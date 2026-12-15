@@ -15,14 +15,21 @@ They do not read or change game memory or save files. They are for singleplayer.
 
 ## Terraria
 
+Notes from the wiki are in `terraria/knowledge.md`, and a plan for a new character in `terraria/fresh_start.md`.
+Both were written by a helper agent and have not been checked line by line.
+
 | Script | What it does | Status |
 | --- | --- | --- |
 | `chat.py` | Natural conversation: hears the player, speaks Claude's replies, V opens a typing box | Heard real speech well; faster interruption tested only in simulation; typing box never tried |
-| `copilot.py` | Stays running, obeys commands and hotkeys, freezes the game when unsure | Freezing, resuming and hotkeys work in the game; `fight` mode never run |
+| `autoplay.py` | Plays whole Martian invasions: probe, town, arena, loot, repeat | Ran full rounds in the game; its automatic escape when stuck has never been seen to fire |
+| `copilot.py` | Stays running, obeys commands and hotkeys, fights and loots, freezes the game when unsure | Works in the game; does the fighting for `autoplay.py` |
+| `talk.py` | Lets a second Claude agent do the talking while the first one plays | Works |
+| `position.py` | Reads the Shellphone's position and height numbers | 96 of 96 recorded readings correct; in a live fight about 1 in 6 could not be read |
+| `inventory.py` | Reads item labels in the bag, or moves slots to the trash | Works |
 | `windows.py` | Freezes and unfreezes the game by changing the front window | Works |
 | `listener.ps1` | Offline voice commands for `copilot.py` | 32 of 32 generated test phrases correct; never used with a real voice |
 | `fight.py` | Strafes above enemies with the Zenith, retreats when hurt | Cleared a Martian invasion from 26% to the end; the retreat was never triggered |
-| `probe_hunter.py` | Clears Harpies, stops attacking when a rare creature appears | Found a Martian Probe without killing it |
+| `probe_hunter.py` | Clears Harpies, spares a Martian Probe, flies into its green light | Started several invasions |
 | `track_probe.py` | Flies toward a Martian Probe's green light | Never locked on; the probe spotted the player during a search pass |
 | `voice_check.py`, `chat_check.py`, `cutin_check.py` | Test speech and interruptions without a microphone | Work |
 | `wait_heard.py`, `freeze_now.py` | Small tools Claude uses while playing | Work |
@@ -63,6 +70,10 @@ python terraria\copilot.py --minutes 10
 
 It waits until told what to do. Add a line such as `fight 60` or `hover 20` to
 `terraria\commands.txt` to start a mode. `--no-mic` turns listening off and `--mute` turns speech off.
+
+To play Martian invasions without stopping, keep `copilot.py --no-mic --mute` running and start
+`python terraria\autoplay.py hunt 2` for two rounds. It is built for one world: the ocean and town pylons
+and the arena are at fixed places in that world.
 
 It assumes this setup:
 

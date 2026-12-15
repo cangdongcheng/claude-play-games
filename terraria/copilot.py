@@ -176,13 +176,40 @@ class View:
         return ((a[:, :, 0] > 190) & (a[:, :, 1] > 160) & (a[:, :, 2] < 110)).mean() > 0.25
 
     def inventory_open(self):
-        """The white 'Inventory' title only shows while the inventory is open."""
-        a = self.l((28, 1, 88, 16))
-        lo, hi = a.min(2), a.max(2)
-        return bool(((hi - lo < 25) & (lo > 200)).mean() > 0.08 and (hi < 40).mean() > 0.10)
+        """The grid of slots only shows while the inventory is open: boxes unlike the gaps between."""
+        a = t.grab(self.hwnd, (0, 0, 400, 240)).astype(int)
+        k = a.shape[1] / 400
+        at = lambda x, y: a[int(y * k), int(x * k)]
+        hits = 0
+        for row in (32, 68, 104, 140, 176):              # an item label can cover part of them
+            for col in range(9):
+                x = 32 + 36 * col
+                box, gap = at(x - 12, row - 8), at(x + 18, row)
+                hits += bool(box[2] > 85 and box[2] > box[0] + 25 and np.abs(box - gap).sum() > 60)
+        return hits >= 18
 
     def minimap(self):
         return self.r((1242, 74, 1410, 238))
+
+    def arena(self):
+        """How far right (+) or left (-) the arena's centre is on the minimap, 0-110, or None.
+        Its wooden platforms are thin orange lines, the only such colour above ground here."""
+        m = self.minimap().astype(int)
+        red, g, b = m[:, :, 0], m[:, :, 1], m[:, :, 2]
+        ys, xs = np.nonzero((abs(red - 188) < 12) & (abs(g - 141) < 12) & (abs(b - 111) < 12))
+        if len(xs) <= 40:
+            return None
+        lo, hi, w = xs.min(), xs.max(), m.shape[1]
+        if hi - lo < 45 and lo > 3 and hi < w - 4:          # whole, but small: the town house, same wood
+            return None
+        if hi - lo > 45 or lo <= 3 or hi >= w - 4:
+            cols = np.bincount(xs, minlength=w) > 0
+            runs = np.split(np.nonzero(cols)[0], np.nonzero(np.diff(np.nonzero(cols)[0]) > 8)[0] + 1)
+            best = max(runs, key=len)                       # widest piece is the arena
+            if len(best) < 12:
+                return None
+            lo, hi = best.min(), best.max()
+        return float((lo + hi) / 2 - w * 0.48)
 
     def ground_gap(self):
         """Minimap distance from the player down to solid ground, or None if not in view."""
@@ -204,6 +231,8 @@ class Pilot:
     def __init__(self, hwnd, speaker, ears):
         self.hwnd, self.speaker, self.ears = hwnd, speaker, ears
         self.window = PauseWindow(hwnd)
+        self.until, self.stuck_count = 0, 0
+        self.side = "A"                                     # the arena is left of the town pylon
         self.held, self.down, self.pos = {}, False, None
         self.last_heal = self.last_select = -99.0
         self.stay_high_until = 0.0
@@ -315,9 +344,14 @@ class Pilot:
                     self.stay_high_until = 0
                     self.hold("S", 0.6)
                 else:
-                    self.hold("W", 0.3)
+                    if (View(self.hwnd).ground_gap() or 99) < 11:
+                        self.hold("W", 0.3)                 # just enough to clear bumps
                     self.hold("A" if cmd == "left" else "D", 1.0)
                 self.stuck_ref = None
+            elif cmd.startswith(("fight ", "loot ")):
+                self.style = cmd.split()[0]
+                self.until = time.time() + float(cmd.split()[1])
+                log("going on for", cmd.split()[1], "s")
             elif cmd != "resume":
                 log("ignored while playing:", cmd)
 
@@ -359,15 +393,30 @@ class Pilot:
         elif time.time() - self.stuck_ref[0] > 0.8:
             if np.abs(m - self.stuck_ref[1]).mean() < 1.5:
                 self.release_all()
-                self.speaker.say("I am stuck. Flying up.")
-                self.hold("W", 0.8)
+                self.stuck_count += 1
+                if self.stuck_count % 2:
+                    self.speaker.say("I am stuck. Flying up.")
+                    self.hold("W", 0.8)
+                else:                                       # a roof or wall: duck under it and out sideways
+                    self.speaker.say("Still stuck. Ducking out.")
+                    self.hold("S", 1.0)
+                    self.hold(moving, 1.2)
             self.stuck_ref = None
 
-    def fight(self, seconds):
-        end = time.time() + seconds
+    # Flying height (minimap distance to the ground), seconds per sweep, distance kept from the arena.
+    STYLES = {"fight": (17, 32, 1.1, 22), "loot": (9, 12, 2.6, 60)}
+
+    def loot(self, seconds):
+        """Like fight, but skims the ground so dropped items are picked up."""
+        self.fight(seconds, "loot")
+
+    def fight(self, seconds, style="fight"):
+        self.style = style
+        self.until = time.time() + seconds                  # a new 'fight N' moves this, see obey()
         self.aim(728, 500)
-        while time.time() < end:
+        while time.time() < self.until:
             v, now = self.frame(), time.time()
+            low, high, sweep, room = self.STYLES[self.style]
             if not v.weapon_selected():
                 self.press(False)
                 if now - self.last_select > 0.6:
@@ -376,16 +425,21 @@ class Pilot:
                     win32api.mouse_event(0x0100, 0, 0, 2)
                     self.last_select = now
                 continue
-            moving = "A" if int(now / 1.1) % 2 == 0 else "D"
+            moving = "A" if int(now / sweep) % 2 == 0 else "D"  # wide enough to clear the town house
+            off = v.arena()                                 # stay where the campfire and buffs are
+            if off is not None:
+                self.side = "D" if off > 0 else "A"
+            if off is None or abs(off) > room:              # out of sight: head for where it last was
+                moving = self.side
             self.key("D" if moving == "A" else "A", False)
             self.key(moving, True)
             gap = v.ground_gap()                            # keep a steady height
             high = now < self.stay_high_until
-            self.key("W", not high and gap is not None and gap < 17)
-            self.key("S", not high and (gap is None or gap > 32))
+            self.key("W", not high and gap is not None and gap < low)
+            self.key("S", not high and ((gap is None and low > 10) or (gap is not None and gap > high)))
             self.unstick(v, moving)
             self.aim(728 + 400 * math.cos(now * 3), 470 + 170 * math.sin(now * 5.1))
-            self.press(True)
+            self.press(self.style == "fight" or v.line("enemies") == "lit")   # no pointless swinging
         self.release_all()
         self.hold("W", 1.2)
         self.pause("Round finished")
@@ -429,7 +483,7 @@ def main():
                 if word == "pause":
                     p.pause("OK")
                     continue
-                if word in ("fight", "hover"):
+                if word in ("fight", "loot", "hover"):
                     mode = (word, float(rest[0]) if rest else 30.0)
                 elif word not in ("resume", "up", "down", "left", "right", "heal"):
                     log("unknown command:", cmd)

@@ -8,3 +8,12 @@ commands.txt
 models/
 heard.txt
 say.txt
+terraria/seen.txt
+terraria/*.png
+terraria/chat.log
+terraria/status.txt
+terraria/wishes.txt
+terraria/orders.txt
+terraria/heard_before.txt
+terraria/hunt_out.txt
+terraria/auto.log

@@ -20,6 +20,7 @@ import win32con
 from PIL import Image
 
 import terra_io as t
+import windows
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 VK_F8 = 0x77
@@ -33,6 +34,12 @@ def log(*parts):
     print(line, flush=True)
     with open(os.path.join(HERE, "hunter.log"), "a", encoding="utf-8") as f:
         f.write(line + "\n")
+
+
+def tell(text):
+    """News for the player, spoken by whoever is doing the talking (see talk.py)."""
+    with open(os.path.join(HERE, "status.txt"), "a", encoding="utf-8") as f:
+        f.write(time.strftime("%H:%M:%S") + "|" + text + "\n")
 
 
 def text_state(img):
@@ -115,6 +122,13 @@ class Controls:
         self.down = False
 
 
+def event_message(hwnd):
+    """True while purple event text such as "Martians are invading!" shows at the bottom left."""
+    a = t.grab(hwnd, (50, 735, 330, 800)).astype(int)
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    return int(((b > 170) & (r > 100) & (r < b - 30) & (g < r - 50)).sum()) > 60
+
+
 def selftest(hwnd):
     """The live panel has known dim and lit lines; check both are classified."""
     got = {k: text_state(t.grab(hwnd, b)) for k, b in t.LINES.items()}
@@ -126,6 +140,70 @@ def selftest(hwnd):
     ok = got["altitude"] == "lit" and got["treasure"] == "dim" and text_state(blank) == "unknown"
     print("SELFTEST", "PASS" if ok else "FAIL")
     return ok
+
+
+def green_light(img):
+    """Centre (x, y) of the probe's green cone in reference pixels, or None. img starts at y=95."""
+    a = img[::4, ::4].astype(int)
+    r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
+    m = (g > 70) & (g > 1.9 * r) & (g > 1.6 * b)
+    ys, xs = np.where(m)
+    if len(xs) < 60:
+        return None
+    mx, my = np.median(xs), np.median(ys)
+    near = (abs(xs - mx) < 35) & (abs(ys - my) < 35)
+    if near.sum() < 60:
+        return None
+    return float(xs[near].mean() * t.REF_W / a.shape[1]), float(95 + ys[near].mean() * 705 / a.shape[0])
+
+
+def chase(c, seconds=40):
+    """Fly into the probe's green light without attacking, until the invasion message shows."""
+    hwnd, held, last, speed, gone = c.hwnd, {}, None, (0, 0), time.time()
+    start, shots = time.time(), 0
+
+    def steer(**want):
+        for k in "WASD":
+            on = bool(want.get(k))
+            if held.get(k, False) != on:
+                win32api.keybd_event(ord(k), 0, 0 if on else 2, 0)
+                held[k] = on
+
+    try:
+        while time.time() - start < seconds:
+            now = time.time()
+            if not t.is_foreground(hwnd) or c.user_moved():
+                return "the player took over"
+            if event_message(hwnd):
+                tell("Martians are invading! The probe spotted us.")
+                return "INVADING"
+            if not heart_full(hwnd, 6):
+                return "health low"
+            if now - start > shots:
+                snapshot(hwnd, f"probe_{shots:02d}.png")
+                shots += 1
+            if text_state(t.grab(hwnd, t.LINES["rare"])) == "lit":
+                gone = now
+            elif now - gone > 7:                        # leave time for the message to appear
+                return "it left"
+            spot = green_light(t.grab(hwnd, (0, 95, 1456, 800)))
+            if spot:
+                if last and 0 < now - last[2] < 0.3:
+                    dt = now - last[2]
+                    speed = tuple(0.7 * v + 0.3 * (n - o) / dt for v, n, o in zip(speed, spot, last))
+                last = (*spot, now)
+                dx = spot[0] + 0.25 * speed[0] - 728
+                dy = spot[1] + 0.25 * speed[1] - 398
+                steer(D=dx > 30, A=dx < -30, S=dy > 25, W=dy < -25)
+            elif last and now - last[2] < 2.5:          # off screen: keep going where it went
+                dx, dy = last[0] - 728, last[1] - 398
+                steer(D=dx > 60, A=dx < -60, S=dy > 60, W=dy < -60)
+            else:                                       # not seen yet: look around
+                steer(**{"WDSSAAWW"[int((now - start) / 0.7) % 8]: True})
+            time.sleep(0.01)
+        return "time limit in chase"
+    finally:
+        steer()
 
 
 def hunt(hwnd, seconds, dry):
@@ -205,10 +283,9 @@ def hunt(hwnd, seconds, dry):
         c.key(SAFE_SLOT)
     log("STOP:", result, f"| loops={n} attack={attack_s:.1f}s")
     if result == "RARE CREATURE":
-        for i in range(16):
-            snapshot(hwnd, f"probe_{i:02d}.png")
-            log(i, "rare line:", text_state(t.grab(hwnd, t.LINES["rare"])))
-            time.sleep(0.5)
+        tell("Found something rare! Sword down, chasing its green light so it spots us.")
+        result += " " + chase(c)
+        log("CHASE:", result)
     else:
         snapshot(hwnd, "last.png")
     return result
@@ -219,10 +296,23 @@ if __name__ == "__main__":
     ap.add_argument("--seconds", type=float, default=90)
     ap.add_argument("--dry", action="store_true")
     ap.add_argument("--selftest", action="store_true")
+    ap.add_argument("--climb", type=float, default=0, help="seconds to fly up first")
     args = ap.parse_args()
     window = t.find_terraria()
     if not window:
         raise SystemExit("Terraria window not found")
     if args.selftest:
         raise SystemExit(0 if selftest(window) else 1)
-    hunt(window, args.seconds, args.dry)
+    tell("Up in space now, clearing Harpies and waiting for a Martian Probe.")
+    windows.bring_to_front(window)
+    if args.climb:
+        win32api.keybd_event(ord("W"), 0, 0, 0)
+        time.sleep(args.climb)
+        win32api.keybd_event(ord("W"), 0, 2, 0)
+    why = hunt(window, args.seconds, args.dry)
+    if t.is_foreground(window):              # leave it alone if the player is doing something else
+        windows.park()
+    tell({"RARE CREATURE INVADING": "It worked! Next stop: town.",
+          "RARE CREATURE it left": "It flew off without noticing us. Looking for another.",
+          "time limit": "No probe yet this round.",
+          "user moved the mouse": "The mouse moved, so I let go and froze the game."}.get(why, f"Stopped: {why}."))

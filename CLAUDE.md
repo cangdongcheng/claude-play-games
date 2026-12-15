@@ -26,12 +26,19 @@
   comment on what is happening, and check `heard.txt` after every move.
 - What the microphone hears is game chat only. Ask in the app before doing anything outside the game.
 
+## Who does what
+- `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
+- They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
+  `orders.txt` (`unstuck` or `stop` for the autopilot), `commands.txt` (commands for the co-pilot).
+- Read `heard.txt` yourself before announcing an end or a change of plan. The player may just have asked for the opposite.
+- Name rare items to the player before trashing them.
+- Leave houses by pylon, not by door: the saucer does not fit through doors.
+
 ## Next
-1. Try `chat.py` with the player again: is cutting in fast enough with real speakers?
-2. Try the V typing box in the game.
-3. Run `fight` mode somewhere safe, then replace `fight.py` with it.
-4. Move the probe hunt into `copilot.py`.
-5. Maybe a more human voice. The player would like one, but ask before downloading.
+1. A vitals script that works with 100 health, then mining and boss scripts, if the player wants a new character.
+2. Watch the automatic escape work once. It uses the position numbers and has only been compiled, not seen.
+3. Try the V typing box in the game.
+4. Maybe a more human voice. Ask before downloading.
 
 Known gap: if `copilot.py` is killed from outside while playing, it cannot freeze the game first.
 Run `freeze_now.py` when that happens.
