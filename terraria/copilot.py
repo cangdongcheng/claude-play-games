@@ -3,8 +3,8 @@
 Voice: go up / go down / go left / go right / heal / pause / resume / stop
 Keys:  F8 stop, F9 go up, F10 heal   (captured here, so the game never sees them)
 
-Every way out (mouse moved, Alt or Win pressed, error, time up) opens the inventory,
-which freezes a singleplayer game while Terraria's Autopause setting is on.
+Every way out (mouse moved, Alt or Win pressed, error, time up) puts a small window in
+front of the game, which freezes it while "Pause When Unfocused" is on. See windows.py.
 Other programs can append commands to commands.txt, e.g. "fight 60".
 """
 import argparse, ctypes, math, os, queue, subprocess, threading, time
@@ -17,6 +17,7 @@ import win32com.client
 from PIL import Image
 
 import terra_io as t
+from windows import PauseWindow, park
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 CMD_FILE = os.path.join(HERE, "commands.txt")
@@ -202,6 +203,7 @@ class View:
 class Pilot:
     def __init__(self, hwnd, speaker, ears):
         self.hwnd, self.speaker, self.ears = hwnd, speaker, ears
+        self.window = PauseWindow(hwnd)
         self.held, self.down, self.pos = {}, False, None
         self.last_heal = self.last_select = -99.0
         self.stay_high_until = 0.0
@@ -215,7 +217,7 @@ class Pilot:
     def key(self, ch, on):
         if self.held.get(ch, False) == on or (on and not self.front()):
             return
-        vk = win32con.VK_ESCAPE if ch == "ESC" else ord(ch)
+        vk = ord(ch)
         win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if on else win32con.KEYEVENTF_KEYUP, 0)
         self.held[ch] = on
 
@@ -241,41 +243,23 @@ class Pilot:
 
     # -- pausing --
     def pause(self, why):
-        """Freeze the game by opening the inventory, and confirm that it opened."""
+        """Freeze the game by putting our own small window in front of it."""
         self.release_all()
-        ok = False
-        for _ in range(3):
-            if View(self.hwnd).inventory_open():
-                ok = True
-                break
-            if not self.front():
-                break
-            self.tap("ESC")
-            time.sleep(0.15)
-        ok = ok or View(self.hwnd).inventory_open()
+        ok = self.window.freeze()
         self.pos = None
         self.speaker.say(f"{why}. " + ("Game paused." if ok else "Warning. I could not freeze the game."))
         return ok
 
     def unpause(self):
-        if not self.front():
-            # Windows lets a program raise a window right after an Alt tap.
-            win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
-            win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
-            try:
-                win32gui.SetForegroundWindow(self.hwnd)
-            except Exception as e:
-                log("could not raise the game:", e)
-            time.sleep(0.4)
-        if not self.front():
+        if not self.window.unfreeze():
             self.speaker.say("Please click the game window first.")
             return False
-        self.aim(728, 300)
+        time.sleep(0.2)
         if View(self.hwnd).inventory_open():
-            self.tap("ESC")
-            time.sleep(0.2)
-        win32api.GetAsyncKeyState(win32con.VK_MENU)
-        return not View(self.hwnd).inventory_open()
+            self.pause("Please close the inventory first")
+            return False
+        self.aim(728, 300)
+        return True
 
     # -- safety, run many times a second in every mode --
     def check(self):
@@ -443,8 +427,7 @@ def main():
                     speaker.say("Stopping.")
                     break
                 if word == "pause":
-                    if not View(hwnd).inventory_open():
-                        p.pause("OK")
+                    p.pause("OK")
                     continue
                 if word in ("fight", "hover"):
                     mode = (word, float(rest[0]) if rest else 30.0)
@@ -471,6 +454,8 @@ def main():
         ears.close()
         log("microphone off; finished")
         time.sleep(3 if speaker.enabled else 0)
+        if win32gui.GetForegroundWindow() in (hwnd, p.window.hwnd):
+            log("parked:", park())
 
 
 if __name__ == "__main__":

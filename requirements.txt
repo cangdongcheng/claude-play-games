@@ -1,3 +1,5 @@
+faster-whisper
 numpy
 pillow
 pywin32
+sounddevice

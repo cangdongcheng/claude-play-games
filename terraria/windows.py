@@ -1,0 +1,58 @@
+"""Freeze and unfreeze the game by changing which window is in front.
+
+Needs Terraria's "Pause When Unfocused" setting on. Escape is never pressed: while Claude
+controls the screen, Escape is the emergency stop for Claude itself.
+"""
+import threading, time
+import win32api, win32con, win32gui
+import terra_io as t
+
+
+def bring_to_front(hwnd):
+    """Raise a window. Windows only allows this right after a key event, hence the Alt tap."""
+    for _ in range(3):
+        if win32gui.GetForegroundWindow() == hwnd:
+            return True
+        win32api.keybd_event(win32con.VK_MENU, 0, 0, 0)
+        win32api.keybd_event(win32con.VK_MENU, 0, win32con.KEYEVENTF_KEYUP, 0)
+        try:
+            win32gui.SetForegroundWindow(hwnd)
+        except win32gui.error:
+            pass
+        time.sleep(0.15)
+    return win32gui.GetForegroundWindow() == hwnd
+
+
+def park():
+    """Leave the desktop in front, so the game stays frozen after our own window is gone."""
+    return bring_to_front(win32gui.FindWindow("Progman", None))
+
+
+class PauseWindow(threading.Thread):
+    """A small label over the game. Putting it in front freezes the game."""
+    def __init__(self, game):
+        super().__init__(daemon=True)
+        self.game, self.hwnd, self.made = game, None, threading.Event()
+        self.start()
+        self.made.wait(3)
+
+    def run(self):
+        x, y, w, _ = t.client_rect(self.game)
+        self.hwnd = win32gui.CreateWindowEx(
+            win32con.WS_EX_TOPMOST | win32con.WS_EX_TOOLWINDOW, "STATIC", "Paused by Claude",
+            win32con.WS_POPUP | win32con.WS_BORDER | win32con.SS_CENTER,
+            x + w // 2 - 110, y + 70, 220, 26, 0, 0, 0, None)
+        self.made.set()
+        win32gui.PumpMessages()
+
+    def freeze(self):
+        """True when the game is no longer in front."""
+        if t.is_foreground(self.game):
+            win32gui.ShowWindow(self.hwnd, win32con.SW_SHOWNA)
+            bring_to_front(self.hwnd)
+        return not t.is_foreground(self.game)
+
+    def unfreeze(self):
+        ok = bring_to_front(self.game)
+        win32gui.ShowWindow(self.hwnd, win32con.SW_HIDE)
+        return ok

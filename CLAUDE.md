@@ -18,12 +18,20 @@
 - Screen grabs take about 16 ms each, so take one large grab per frame and slice it.
 - Dictation as a noise filter made recognition worse. Fixed phrases alone worked better.
 
+- Never press Escape from a script. While Claude controls the screen, Escape is Claude's emergency stop.
+  It ended two sessions before this was found. Do not work around it.
+- Do not use the "open application" tool to raise Terraria. It can launch a second copy. Use `windows.py`.
+- Focus returns to the game when our own window closes, which unfreezes it. `park()` prevents that.
+- The player wants a conversation, like a sibling watching, not a remote control. Keep spoken lines short,
+  comment on what is happening, and check `heard.txt` after every move.
+- What the microphone hears is game chat only. Ask in the app before doing anything outside the game.
+
 ## Next
-1. Finish `live_check.py`. Seen so far: F9 registers and "pause" freezes the game.
-   Not confirmed: "resume", freezing on a mouse nudge, F8.
-2. Try the microphone with the player's real voice and game sound, in `hover` mode.
+1. Try `chat.py` with the player again: is cutting in fast enough with real speakers?
+2. Try the V typing box in the game.
 3. Run `fight` mode somewhere safe, then replace `fight.py` with it.
 4. Move the probe hunt into `copilot.py`.
+5. Maybe a more human voice. The player would like one, but ask before downloading.
 
-Known gap: if `copilot.py` is killed from outside, it cannot pause the game first.
-Terraria's "Pause When Unfocused" option (off now) might cover this; ask the player before turning it on.
+Known gap: if `copilot.py` is killed from outside while playing, it cannot freeze the game first.
+Run `freeze_now.py` when that happens.
