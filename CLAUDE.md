@@ -33,6 +33,10 @@
 - Sell, do not trash. The player corrected this. Howard the Merchant is in town, above the pylon at 64 feet east.
 - Do not freeze the game out of habit. The player dislikes pauses; work in parallel and freeze only when in danger.
 
+- The "Martians are invading" message can be missed. While an invasion waits in town no new probe can appear, so a hunt
+  that finds nothing may mean it has already started. Look for the panel in town after every lost probe.
+- Check the bag after at most two invasions; three filled it, and loot is then left behind.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),

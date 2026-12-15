@@ -80,6 +80,16 @@ def key(k, s=.1):
     win32api.keybd_event(ord(k), 0, 0, 0); time.sleep(s); win32api.keybd_event(ord(k), 0, 2, 0); time.sleep(.2)
 
 
+def invasion_shows(seconds=6):
+    """The panel only shows near the town, and takes a moment after arriving."""
+    end = time.time() + seconds
+    while time.time() < end:
+        if invasion_on():
+            return True
+        time.sleep(.3)
+    return False
+
+
 def home_then_pylon(x, y):
     """Shellphone to the ocean house, then click a pylon on the fully zoomed-out map."""
     front()
@@ -171,8 +181,9 @@ def hunt(travel=True, minutes=25):
             return
         if "took over" in out or "moved the mouse" in out:
             raise Over("somebody used the mouse or another window")
-        if "RARE" in out:
-            p.tell("That probe got away without starting anything. Hunting on.")
+        if "RARE" in out:                            # the message can be missed, so look in town
+            p.tell("That probe left. Checking in town whether it noticed us.")
+            return
         elif "time limit" not in out:
             raise Over(out.strip()[-80:])
         front()
@@ -183,11 +194,12 @@ def main():
     start, rounds = sys.argv[1], int(sys.argv[2])
     try:
         for i in range(rounds):
+            travel = bool(i) or start == "hunt"
             if i or start in ("hunt", "space"):
-                hunt(travel=bool(i) or start == "hunt")
+                hunt(travel)
             if i or start != "here":
                 to_town()
-            if not invasion_on():
+            while not invasion_shows():
                 p.tell("No invasion after all, back to hunting.")
                 hunt(); to_town()
             fight()
