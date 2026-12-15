@@ -1,6 +1,6 @@
 # Game plan
 
-Written on 2026-12-16, after eight Martian invasions. Short on purpose. Details are in
+Written on 2026-12-16, after eight Martian invasions. The Arc Surge dropped in the 25th, the same morning. Short on purpose. Details are in
 `terraria/fresh_start.md` (new character), `terraria/knowledge.md` (wiki) and `docs/agent_ideas.md` (other projects).
 
 ## How a player thinks, and what I have for it
