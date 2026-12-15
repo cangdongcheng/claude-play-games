@@ -160,7 +160,11 @@ def fight():
         time.sleep(.5)
     p.tell("The invasion is cleared! Sweeping the whole arena for loot.")
     order("fight 8"); time.sleep(6)                  # the last stragglers
-    order("pause"); time.sleep(1)
+    order("pause")
+    end = time.time() + 4                            # let the co-pilot finish pausing before taking the window back
+    while c.t.is_foreground(h) and time.time() < end:
+        time.sleep(.1)
+    time.sleep(.5)
     front()
     key(p.SAFE_SLOT)
     swept = collect.sweep(h)

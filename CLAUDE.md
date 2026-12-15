@@ -37,6 +37,10 @@
   that finds nothing may mean it has already started. Look for the panel in town after every lost probe.
 - Check the bag after at most two invasions; three filled it, and loot is then left behind.
 
+- The game twice lost the front window just as a chat message with computer use in it ended (probably the hidden windows
+  coming back; not proven). Keep the turn open until the round is over, and run `whos_front.py MINUTES` to see who took it.
+- "Being fought now" is only true if it was checked after the last thing that could stop it.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
