@@ -40,6 +40,21 @@ def tell(text):
     """News for the player, spoken by whoever is doing the talking (see talk.py)."""
     with open(os.path.join(HERE, "status.txt"), "a", encoding="utf-8") as f:
         f.write(time.strftime("%H:%M:%S") + "|" + text + "\n")
+    remember(text)
+
+
+def remember(text):
+    """Keep a small picture with each piece of news in log/DATE/, to look up later what went wrong."""
+    try:
+        hwnd = t.find_terraria()
+        if t.is_foreground(hwnd):
+            folder = os.path.join(HERE, "log", time.strftime("%Y-%m-%d"))
+            os.makedirs(folder, exist_ok=True)
+            name = time.strftime("%H%M%S_") + "".join(ch if ch.isalnum() else "_" for ch in text[:40]) + ".jpg"
+            picture = Image.fromarray(t.grab(hwnd, (0, 0, t.REF_W, t.REF_H)))
+            picture.resize((960, 540)).save(os.path.join(folder, name), quality=70)
+    except Exception as e:                              # a lost picture must never stop the game loop
+        print("no picture:", e)
 
 
 def text_state(img):
