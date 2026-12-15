@@ -157,23 +157,26 @@ def fight():
     p.tell("The loot sweep is done." if swept else "The loot sweep was cut short.")
 
 
-def hunt(travel=True):
+def hunt(travel=True, minutes=25):
     front()
     if travel:
         to_space()
     if c.View(h).ground_gap() is not None:
         raise Over("I am not up in space; probably stuck at the house")
-    key("B")                                         # Battle Potion: more spawns, so more probes
-    for _ in range(4):
-        out = run("probe_hunter.py", "--seconds", "300")
+    end = time.time() + 60 * minutes
+    while time.time() < end:
+        key("B")                                     # Battle Potion, when the last one has run out: more spawns
+        out = run("probe_hunter.py", "--seconds", "240")
         if "INVADING" in out:
             return
+        if "took over" in out or "moved the mouse" in out:
+            raise Over("somebody used the mouse or another window")
         if "RARE" in out:
             p.tell("That probe got away without starting anything. Hunting on.")
-            front()
         elif "time limit" not in out:
             raise Over(out.strip()[-80:])
-    raise Over("no probe after 20 minutes")
+        front()
+    raise Over(f"no probe after {minutes} minutes")
 
 
 def main():
