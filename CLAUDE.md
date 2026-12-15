@@ -41,6 +41,11 @@
   coming back; not proven). Keep the turn open until the round is over, and run `whos_front.py MINUTES` to see who took it.
 - "Being fought now" is only true if it was checked after the last thing that could stop it.
 
+- Never steer by a number that was read once. The loot sweep took "1" for 150 in daylight, rejected every correct reading
+  after it as a jump, and flew to a sky island at half health. `collect.py` now needs three readings that agree, holds
+  still without fresh ones, and ends (and goes home) outside the arena or below 14 hearts. `collect.log` shows its path.
+- "Done" must mean checked. The old sweep said it was done even when stretches timed out and loot was left.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),

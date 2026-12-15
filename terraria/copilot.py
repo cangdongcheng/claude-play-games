@@ -129,6 +129,22 @@ class Ears:
 
 
 # ---------- reading the screen ----------
+def bag_shows(a):
+    """The grid of slots only shows while the inventory is open: boxes of one blue, unlike the gaps between.
+    The top row is the hotbar, which always shows. Blue sky between leaves is many different blues."""
+    a = a.astype(int); k = a.shape[1] / 400
+    at = lambda x, y: a[int(y * k), int(x * k)]
+    for y in (68, 104, 140, 176):                    # an item label covers the rows below it, never all of them
+        cells = [(at(20 + 36 * c, y - 8), at(50 + 36 * c, y)) for c in range(9)]
+        blue = np.array([(box[2], box[2] - box[0]) for box, _ in cells])
+        apart = np.array([np.abs(box - gap).sum() > 30 for box, gap in cells])
+        middle = np.median(blue, axis=0)
+        alike = (np.abs(blue - middle) < 20).all(axis=1)
+        if middle[1] > 45 and (alike & apart).sum() >= 7:
+            return True
+    return False
+
+
 class View:
     """One grab of the top-right corner and one of the top-left, sliced as needed."""
     RX, RY, RW, RH = 1230, 0, 226, 370
@@ -176,17 +192,7 @@ class View:
         return ((a[:, :, 0] > 190) & (a[:, :, 1] > 160) & (a[:, :, 2] < 110)).mean() > 0.25
 
     def inventory_open(self):
-        """The grid of slots only shows while the inventory is open: boxes unlike the gaps between."""
-        a = t.grab(self.hwnd, (0, 0, 400, 240)).astype(int)
-        k = a.shape[1] / 400
-        at = lambda x, y: a[int(y * k), int(x * k)]
-        hits = 0
-        for row in (32, 68, 104, 140, 176):              # an item label can cover part of them
-            for col in range(9):
-                x = 32 + 36 * col
-                box, gap = at(x - 12, row - 8), at(x + 18, row)
-                hits += bool(box[2] > 85 and box[2] > box[0] + 25 and np.abs(box - gap).sum() > 60)
-        return hits >= 18
+        return bag_shows(t.grab(self.hwnd, (0, 0, 400, 240)))
 
     def minimap(self):
         return self.r((1242, 74, 1410, 238))

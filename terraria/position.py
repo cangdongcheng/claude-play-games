@@ -16,15 +16,17 @@ SPLIT = 22                            # pixel row between the two lines
 
 
 def ink(line):
-    """Brightness of the text from 0 to 1. The text fades in and out, so scale by its own peak."""
-    lo = line.astype(float).min(2)
-    top, low = np.percentile(lo, 98.5), np.percentile(lo, 40)
-    return np.clip((lo - low) / max(top - low, 30), 0, 1)
+    """Brightness of the text from 0 to 1. The text is pure grey, so colour counts against a pixel:
+    that removes sky and leaves in daylight. It also fades in and out, so scale by its own peak."""
+    f = line.astype(float)
+    lo = np.clip(f.min(2) - 1.5 * (f.max(2) - f.min(2)), 0, None)
+    return np.clip((lo - 25) / max(np.percentile(lo, 98.5) - 25, 60), 0, 1)
 
 
 def number(line, known):
-    """Digits from the left until something else matches better. Returns (value, end column)."""
-    a, text = ink(line), ""
+    """Digits from the left up to the foot mark. Returns (value, end column), or None without that mark:
+    a number cut short ("1" for 150) once flew us off to a sky island."""
+    a, text, whole = ink(line), "", False
     cols = np.nonzero(a.max(0) > 0.5)[0]
     if not len(cols):
         return None, 0
@@ -40,13 +42,14 @@ def number(line, known):
                 if miss < best[0]:
                     best = (miss, name, max(0, x + shift) + g.shape[1])
         if best[1] is None or not best[1].startswith("d"):
+            whole = best[1] is not None
             break
         text += best[1][1]
         rest = np.nonzero(a[:, best[2]:].max(0) > 0.5)[0]
         if not len(rest) or rest[0] > 5:
             break
         x = best[2] + int(rest[0])
-    return (int(text), x) if text else (None, 0)
+    return (int(text), x) if text and whole else (None, 0)
 
 
 _known = None

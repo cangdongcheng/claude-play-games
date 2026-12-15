@@ -106,7 +106,28 @@ def home_then_pylon(x, y):
 
 def to_town():
     home_then_pylon(1136, 415)
-    key("W", .15); key("A", 1.6); key("W", .8); key("A", 1.6)   # out from under the town house, then left
+    key("A", 1.2)                                    # out from under the town house
+    saucer()
+    key("W", .8); key("A", 1.6)
+
+
+def saucer():
+    """Get on the mount unless already flying. Up for a moment: on foot that is only a small hop."""
+    before = height()
+    key("W", .6); time.sleep(.5)
+    after = height()
+    if before is not None and after is not None and after - before < 8:
+        key("R"); time.sleep(.4)
+
+
+def height():
+    got = []
+    end = time.time() + 2
+    while len(got) < 3 and time.time() < end:
+        up = position.read(h)[1]
+        got += [up] if up is not None else []
+        time.sleep(.05)
+    return sorted(got)[len(got) // 2] if got else None
 
 
 def to_space():
@@ -168,7 +189,9 @@ def fight():
     front()
     key(p.SAFE_SLOT)
     swept = collect.sweep(h)
-    p.tell("The loot sweep is done." if swept else "The loot sweep was cut short.")
+    p.tell("The loot sweep is done." if swept else "The loot sweep was cut short. Going home.")
+    if not swept:
+        home_then_pylon(1136, 415)                   # never stay where the sweep lost its way
 
 
 def hunt(travel=True, minutes=25):
