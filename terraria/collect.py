@@ -3,9 +3,10 @@
 Items are only picked up within a few tiles, so hovering in the middle leaves the rest lying there.
 Positions are in feet, from position.py, and belong to this world's arena.
 
-Usage: collect.py            (the game in front, the co-pilot paused)
+Usage: collect.py [town]     (the game in front, the co-pilot paused)
 """
 import os
+import sys
 import time
 import win32api
 import position, probe_hunter as p, terra_io as t
@@ -23,7 +24,9 @@ LEGS = (                                 # (height to fly at, where to); None is
 
 class Pilot:
     """Flies by the numbers, so it only moves while the numbers are fresh, and gives up outside the arena."""
-    def __init__(self, hwnd):
+    def __init__(self, hwnd, area=(EAST - 45, WEST + 45), east=False):
+        self.low, self.high = area
+        self.out, self.back = ("D", "A") if east else ("A", "D")     # away from the centre, towards it
         self.h, self.c, self.held = hwnd, p.Controls(hwnd, False), {}
         self.x = self.up = None
         self.seen = {"x": 0, "up": 0}                 # when each was last read
@@ -60,7 +63,7 @@ class Pilot:
             self.why = "the player took over"
         elif not p.heart_full(self.h, 14):
             self.why = "health is getting low"
-        elif self.x is not None and not EAST - 45 < self.x < WEST + 45:
+        elif self.x is not None and not self.low < self.x < self.high:
             self.why = f"outside the arena, at {self.x} W"
         elif self.up is not None and not 235 < self.up < 380:
             self.why = f"outside the arena, at height {self.up}"
@@ -86,7 +89,7 @@ class Pilot:
                     self.why = "I cannot read the position"
                     return False
                 time.sleep(.03); continue
-            side = "" if abs(self.x - x) < 8 else ("A" if self.x < x else "D")
+            side = "" if abs(self.x - x) < 8 else (self.out if self.x < x else self.back)
             level = up is None or abs(self.up - up) < 4
             if not side and level:
                 return True
@@ -103,16 +106,19 @@ class Pilot:
         return True                      # took too long: carry on with the next leg
 
 
-def sweep(hwnd):
+TOWN_LEGS = ((None, 330), (None, 75))           # east of the town pylon, for fights that strayed there
+
+
+def sweep(hwnd, town=False):
     """True when every stretch was flown. Otherwise the caller should go home."""
-    a = Pilot(hwnd)
+    a, legs = (Pilot(hwnd, (40, 370), True), TOWN_LEGS) if town else (Pilot(hwnd), LEGS)
     try:
         while a.look() and a.blind() > .7 and len(a.trace) < 30:     # up to 8 s to find out where we are
             time.sleep(.05)
         if a.why or a.blind() > .7:
             a.why = a.why or "I cannot read the position"
             return False
-        for level, x in LEGS:
+        for level, x in legs:
             if not a.go(a.x if x is None else x, level, 3 if x is None else 12):
                 return False
         return True
@@ -121,9 +127,9 @@ def sweep(hwnd):
         with open(os.path.join(p.HERE, "collect.log"), "w", encoding="utf-8") as f:     # where it really went
             f.write("\n".join([a.why] + a.late + [" ".join(map(str, row)) for row in a.trace]))
         if a.why or a.late:
-            p.tell("Loot sweep: " + (a.why or f"gave up on {len(a.late)} of {len(LEGS)} stretches, first {a.late[0]}"))
+            p.tell("Loot sweep: " + (a.why or f"gave up on {len(a.late)} of {len(legs)} stretches, first {a.late[0]}"))
 
 
 if __name__ == "__main__":
     start = time.time()
-    print("swept" if sweep(t.find_terraria()) else "cut short", f"{time.time() - start:.0f}s")
+    print("swept" if sweep(t.find_terraria(), "town" in sys.argv) else "cut short", f"{time.time() - start:.0f}s")

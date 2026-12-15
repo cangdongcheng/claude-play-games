@@ -46,6 +46,9 @@
   still without fresh ones, and ends (and goes home) outside the arena or below 14 hearts. `collect.log` shows its path.
 - "Done" must mean checked. The old sweep said it was done even when stretches timed out and loot was left.
 
+- R takes the saucer off as easily as it puts it on. Only press it after seeing that we do not climb, then check again
+  (`saucer()` in `autoplay.py`). On foot the co-pilot drifts east of town; `collect.py town` picks up what fell there.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
