@@ -9,7 +9,7 @@ Usage: autoplay.py START ROUNDS      START is "fight" (invasion is on), "here" (
 import os, subprocess, sys, time
 import numpy as np
 import win32api, win32con, win32gui
-import terra_io as t, copilot as c, probe_hunter as p, position, windows
+import terra_io as t, copilot as c, probe_hunter as p, position, collect, windows
 
 h = t.find_terraria()
 BAR = (1292, 772, 1438, 804)      # the "Cleared N%" panel at the bottom right
@@ -148,16 +148,13 @@ def fight():
         if time.time() - last > 30:
             order("fight 60"); last = time.time()
         time.sleep(.5)
-    p.tell("The invasion is cleared! Scooping up loot.")
-    order("loot 45")
-    end = time.time() + 44
-    while time.time() < end:
-        if not copilot_is_playing():
-            raise Over("the co-pilot froze the game")
-        if "unstuck" in new_orders():
-            break
-        time.sleep(.3)
-    time.sleep(3)                                    # the round ends and freezes by itself
+    p.tell("The invasion is cleared! Sweeping the whole arena for loot.")
+    order("fight 8"); time.sleep(6)                  # the last stragglers
+    order("pause"); time.sleep(1)
+    front()
+    key(p.SAFE_SLOT)
+    swept = collect.sweep(h)
+    p.tell("The loot sweep is done." if swept else "The loot sweep was cut short.")
 
 
 def hunt(travel=True):
@@ -166,6 +163,7 @@ def hunt(travel=True):
         to_space()
     if c.View(h).ground_gap() is not None:
         raise Over("I am not up in space; probably stuck at the house")
+    key("B")                                         # Battle Potion: more spawns, so more probes
     for _ in range(4):
         out = run("probe_hunter.py", "--seconds", "300")
         if "INVADING" in out:

@@ -25,7 +25,10 @@ Both were written by a helper agent and have not been checked line by line.
 | `copilot.py` | Stays running, obeys commands and hotkeys, fights and loots, freezes the game when unsure | Works in the game; does the fighting for `autoplay.py` |
 | `talk.py` | Lets a second Claude agent do the talking while the first one plays | Works |
 | `position.py` | Reads the Shellphone's position and height numbers | 96 of 96 recorded readings correct; in a live fight about 1 in 6 could not be read |
-| `inventory.py` | Reads item labels in the bag, or moves slots to the trash | Works |
+| `inventory.py` | Reads item labels, sells to a merchant, or trashes | Works |
+| `collect.py` | Sweeps the whole arena for loot by coordinates | Swept the ground and two platforms; the new route around the tower on the top platform is untested |
+| `lookout.py` | Watches for gold critters and merchant messages | Found the one real gold worm in 79 screenshots, no false alarms; not yet seen to fire live |
+| `talk_to.py`, `walk.py`, `net.py` | Right-click, walk to a coordinate, sweep with the bug net | Work |
 | `windows.py` | Freezes and unfreezes the game by changing the front window | Works |
 | `listener.ps1` | Offline voice commands for `copilot.py` | 32 of 32 generated test phrases correct; never used with a real voice |
 | `fight.py` | Strafes above enemies with the Zenith, retreats when hurt | Cleared a Martian invasion from 26% to the end; the retreat was never triggered |

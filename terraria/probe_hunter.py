@@ -157,10 +157,21 @@ def green_light(img):
     return float(xs[near].mean() * t.REF_W / a.shape[1]), float(95 + ys[near].mean() * 705 / a.shape[0])
 
 
+BACK = {"W": "S", "S": "W", "A": "D", "D": "A"}
+
+
+def sweep():
+    """(key, seconds) to look for a probe that is sensed but not on screen. The sensor reaches
+    farther than the screen, above all up and down, so sweep that way first."""
+    while True:
+        yield from (("S", 1.5), ("W", 3.0), ("S", 1.5), ("D", 1.6), ("A", 3.2), ("D", 1.6))
+
+
 def chase(c, seconds=40):
     """Fly into the probe's green light without attacking, until the invasion message shows."""
     hwnd, held, last, speed, gone = c.hwnd, {}, None, (0, 0), time.time()
     start, shots = time.time(), 0
+    looks, look, until, sensed = sweep(), None, 0, True
 
     def steer(**want):
         for k in "WASD":
@@ -182,7 +193,9 @@ def chase(c, seconds=40):
             if now - start > shots:
                 snapshot(hwnd, f"probe_{shots:02d}.png")
                 shots += 1
-            if text_state(t.grab(hwnd, t.LINES["rare"])) == "lit":
+            state = text_state(t.grab(hwnd, t.LINES["rare"]))
+            faded, sensed = sensed and state == "dim", (state == "lit") or (sensed and state != "dim")
+            if state == "lit":
                 gone = now
             elif now - gone > 7:                        # leave time for the message to appear
                 return "it left"
@@ -199,7 +212,12 @@ def chase(c, seconds=40):
                 dx, dy = last[0] - 728, last[1] - 398
                 steer(D=dx > 60, A=dx < -60, S=dy > 60, W=dy < -60)
             else:                                       # not seen yet: look around
-                steer(**{"WDSSAAWW"[int((now - start) / 0.7) % 8]: True})
+                if faded and look:                      # wrong way: turn back
+                    look, until = BACK[look], now + 2.5
+                elif now > until:
+                    look, length = next(looks)
+                    until = now + length
+                steer(**{look: True})
             time.sleep(0.01)
         return "time limit in chase"
     finally:

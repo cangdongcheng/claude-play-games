@@ -26,6 +26,13 @@
   comment on what is happening, and check `heard.txt` after every move.
 - What the microphone hears is game chat only. Ask in the app before doing anything outside the game.
 
+- Right-clicks work when held about 0.15 s from a script (`talk_to.py`). The screen-control tool's are too short.
+- A gold critter's name is in gold letters on the rare creatures line, which "lit" does not match. Trust the player's eyes
+  over a script that says "nothing there", and look at the picture.
+- Key 9 selects nothing here. For slot 9 press 8 and turn the wheel one notch, then check the slot is lit before using it.
+- Sell, do not trash. The player corrected this. Howard the Merchant is in town, above the pylon at 64 feet east.
+- Do not freeze the game out of habit. The player dislikes pauses; work in parallel and freeze only when in danger.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
