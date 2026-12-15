@@ -29,6 +29,10 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - Farming tip from wiki: two portals/teleporters ~500 tiles apart despawn regular invaders without adding progress, giving Saucers more tries once at 30%+.
 - Sources: https://terraria.wiki.gg/wiki/Martian_Madness , https://terraria.wiki.gg/wiki/Martian_Probe
 
+- Arc Surge: magic weapon, 180 damage, only from Martian Saucers at 2%, in every mode, since version 1.4.5.7 (checked
+  2026-12-16 on terraria.wiki.gg/wiki/Arc_Surge; this game is 1.4.6.2 and contains it). One saucer at a time, from 30%
+  progress on. Each drops exactly one of the six main items, so counting those counts saucers: about 3 or 4 per invasion.
+
 ### Pirate Invasion
 - Trigger: Pirate Map (needs a 200+ max HP player), or random at dawn in Hardmode (about 3.3% first time, 1.6% later; needs an Altar destroyed).
 - Enters from left or right world edge, walks toward spawn; spawns only near the invasion front (or near town NPCs once at centre). Same depth/distance rule as above (67.5 down, 187.5 sideways).
