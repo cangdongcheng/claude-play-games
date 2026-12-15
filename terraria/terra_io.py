@@ -1,0 +1,77 @@
+"""Read-only helpers: find the Terraria window and grab small regions of it.
+
+Coordinates are fractions of the game's client area, so they do not depend on
+which monitor the game is on.
+"""
+import ctypes
+
+import numpy as np
+import win32con
+import win32gui
+import win32process
+import win32ui
+
+# Use physical pixels on every monitor.
+ctypes.windll.user32.SetProcessDpiAwarenessContext(ctypes.c_void_p(-4))
+
+# Layout measured on a 1456x819 screenshot of the game.
+REF_W, REF_H = 1456.0, 819.0
+LINES = {  # info-accessory text lines: x0, y0, x1, y1
+    "treasure": (1258, 300, 1425, 315),
+    "rare": (1258, 317, 1425, 332),
+    "enemies": (1258, 333, 1425, 348),
+    "altitude": (1258, 350, 1425, 365),
+}
+
+
+def find_terraria():
+    """Return the hwnd of the visible window owned by Terraria.exe, or None."""
+    hits = []
+
+    def cb(hwnd, _):
+        if win32gui.IsWindowVisible(hwnd) and win32gui.GetWindowText(hwnd).startswith("Terraria"):
+            _, pid = win32process.GetWindowThreadProcessId(hwnd)
+            h = ctypes.windll.kernel32.OpenProcess(0x1000, False, pid)
+            if h:
+                buf = ctypes.create_unicode_buffer(1024)
+                size = ctypes.c_ulong(1024)
+                ctypes.windll.kernel32.QueryFullProcessImageNameW(h, 0, buf, ctypes.byref(size))
+                ctypes.windll.kernel32.CloseHandle(h)
+                if buf.value.lower().endswith("\\terraria.exe"):
+                    hits.append(hwnd)
+        return True
+
+    win32gui.EnumWindows(cb, None)
+    return hits[0] if hits else None
+
+
+def client_rect(hwnd):
+    """Client area in physical screen pixels: x, y, w, h."""
+    _, _, w, h = win32gui.GetClientRect(hwnd)
+    x, y = win32gui.ClientToScreen(hwnd, (0, 0))
+    return x, y, w, h
+
+
+def grab(hwnd, box):
+    """Grab a box given in reference coordinates; returns an HxWx3 RGB array."""
+    cx, cy, cw, ch = client_rect(hwnd)
+    x0, y0 = int(box[0] / REF_W * cw), int(box[1] / REF_H * ch)
+    x1, y1 = int(box[2] / REF_W * cw), int(box[3] / REF_H * ch)
+    w, h = x1 - x0, y1 - y0
+    screen = win32gui.GetDC(0)
+    src = win32ui.CreateDCFromHandle(screen)
+    mem = src.CreateCompatibleDC()
+    bmp = win32ui.CreateBitmap()
+    bmp.CreateCompatibleBitmap(src, w, h)
+    mem.SelectObject(bmp)
+    mem.BitBlt((0, 0), (w, h), src, (cx + x0, cy + y0), win32con.SRCCOPY)
+    arr = np.frombuffer(bmp.GetBitmapBits(True), np.uint8).reshape(h, w, 4)[:, :, 2::-1].copy()
+    win32gui.DeleteObject(bmp.GetHandle())
+    mem.DeleteDC()
+    src.DeleteDC()
+    win32gui.ReleaseDC(0, screen)
+    return arr
+
+
+def is_foreground(hwnd):
+    return win32gui.GetForegroundWindow() == hwnd
