@@ -16,6 +16,7 @@ def gold_name(hwnd):
     a = t.grab(hwnd, (1256, 316, 1430, 333)).astype(int)
     r, g, b = a[:, :, 0], a[:, :, 1], a[:, :, 2]
     m = (r > 120) & (g > 0.6 * r) & (b < 0.55 * r)
+    m[m.mean(1) > 0.5] = False                          # a platform behind the panel is a full row
     # Letters are thin strokes along the whole line; scenery behind the panel is a solid patch.
     return m.sum() > 60 and m.mean() < 0.35 and (m.any(0).reshape(1, -1)[:, :m.shape[1] // 3]).mean() > 0.45
 
