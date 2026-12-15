@@ -32,6 +32,7 @@ class Pilot:
         self.seen = {"x": 0, "up": 0}                 # when each was last read
         self.odd = {"x": [], "up": []}                # readings that did not fit, in a row
         self.moved, self.mark, self.hop = time.time(), None, 0
+        self.dodge = "S"                              # which way to slip past something: alternates
         self.late, self.trace, self.noted, self.why = [], [], 0, ""
 
     def steer(self, keys):
@@ -96,8 +97,11 @@ class Pilot:
             now = time.time()
             if side and now - self.moved > .5:
                 self.hop, self.moved = now + .35, now
-            if up is None:
-                lift = "W" if now < self.hop else "S"
+                self.dodge = "S" if up is not None and self.dodge == "W" else "W"     # on the ground only up helps
+            if side and now < self.hop:
+                lift = self.dodge
+            elif up is None:
+                lift = "S"
             else:
                 lift = "" if level else ("W" if self.up < up else "S")
             self.steer(side + lift)
