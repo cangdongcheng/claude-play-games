@@ -15,19 +15,23 @@ BOX = (378, 130, 1078, 640)
 def bars(g, x0=0, y0=0):
     """Middle points of the monsters (above their bars) in a picture at reference size, nearest first."""
     g = g.astype(int); top = g[:, :, :2].max(2)
-    m = (top > 38) & (g[:, :, 2] < top * .42) & ((g[:, :, 1] > g[:, :, 0] * .72) | (g[:, :, 1] < g[:, :, 0] * .55)); found = []
+    m = (top > 38) & (g[:, :, 2] < top * .42) & ((g[:, :, 1] > g[:, :, 0] * .72) | (g[:, :, 1] < g[:, :, 0] * .55)); good = []
     long = np.zeros(m.shape, int); run = np.zeros(m.shape[0], int)
     for x in range(m.shape[1]):                           # length of the run of bar colour that ends here
         run = (run + 1) * m[:, x]; long[:, x] = run
     ends = (long >= 10) & (long <= 34) & (np.pad(long, ((0, 0), (0, 1)))[:, 1:] == 0)
-    for y, x in zip(*np.nonzero(ends)):
-        w = long[y, x]; mid = x - w // 2
-        if found and any(abs(mid - fx) < 14 and 0 <= y - fy < 15 for fx, fy, _, _ in found):
-            i = next(i for i, f in enumerate(found) if abs(mid - f[0]) < 14 and 0 <= y - f[1] < 15)
-            found[i][2] = y - found[i][1] + 1; found[i][3] = max(found[i][3], w)
+    rows = {}
+    for y, x in zip(*np.nonzero(ends)):                   # a bar is a rectangle: 3 to 10 equally long rows, grass is not
+        near = next((k for k in rows if abs(k[0] - x) < 3 and abs(k[1] - long[y, x]) < 5 and 0 < y - rows[k][-1] < 3), None)
+        if near:
+            rows[near].append(y)
         else:
-            found.append([mid, y, 1, w])
-    good = [(int(x + x0), int(y + y0 - 26)) for x, y, rows, w in found if 3 <= rows <= 8 and w >= 12]
+            rows[(x, long[y, x], y)] = [y]
+    for (x, w, y), ys in rows.items():
+        x0_, y1 = x - w + 1, ys[-1]
+        edge = np.r_[m[max(0, y - 4):max(0, y - 2), x0_:x + 1].ravel(), m[y1 + 3:y1 + 5, x0_:x + 1].ravel()]
+        if 3 <= len(ys) <= 10 and y1 - y < 11 and w >= 16 and edge.mean() < .25:
+            good.append((int(x - w // 2 + x0), int(y + y0 - 26)))
     return sorted(good, key=lambda p: np.hypot(p[0] - 728, p[1] - 409))
 
 

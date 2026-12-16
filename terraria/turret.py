@@ -1,4 +1,4 @@
-"""Stand still and shoot whatever moves:  turret.py [seconds] [sword]     weapon.txt says which slot shoots; a sword in slot 1
+"""Stand still and shoot whatever moves:  turret.py [seconds] [sword] [low]     weapon.txt says which slot shoots; a sword in slot 1
 
 Two pictures a moment apart show what moves. The biggest moving thing near enough is the target: far away the bow,
 within arm's reach shurikens, or with the word "sword" the sword. My own fire arrows are orange and left out. Stops when the hearts get low.
@@ -11,7 +11,8 @@ from PIL import Image
 import autoplay as a, bars, probe_hunter as p, terra_io as t
 from little_hands import busy, foe_side, lit, red, slot
 
-BOX = (428, 130, 1028, 440)                           # what I watch; I stand at 728, 409
+LOW = "low" in sys.argv                                # standing high: the targets are below me
+BOX = (428, 250, 1028, 660) if LOW else (428, 130, 1028, 440)     # what I watch; I stand at 728, 409
 CELL = 10                                             # one square of the search, in reference pixels
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
 FAR = int(open("weapon.txt").read())                  # slot of the weapon that has ammunition now: the planner writes it
@@ -41,7 +42,7 @@ def target():
     s = np.pad(many, 1); s = sum(s[1 + y:rows + 1 + y, 1 + x:cols + 1 + x] for y in (-1, 0, 1) for x in (-1, 0, 1))
     x, y = np.meshgrid(BOX[0] + CELL * (np.arange(cols) + .5), BOX[1] + CELL * (np.arange(rows) + .5))
     far = np.hypot(x - 728, y - 405)
-    s[((np.abs(x - 728) < 24) & (np.abs(y - 405) < 34)) | (y > 432)] = 0          # me and the ground
+    s[((np.abs(x - 728) < 24) & (np.abs(y - 405) < 34)) | ((y > 432) & (not LOW))] = 0          # me and the ground
     worth = s if bored is None else s - 2.5 * bored
     bored = s * .5 if bored is None else bored * .97 + s * .03 * (1 + 4 * (s > 60))
     i = np.unravel_index(np.argmax(worth), s.shape); was, last = last, (x[i], y[i], time.time())
