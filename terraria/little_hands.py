@@ -128,9 +128,9 @@ def air(picture=None):
         BUBBLE = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bubble.npy")); BUBBLE = BUBBLE - BUBBLE.mean()
     g = picture if picture is not None else np.asarray(Image.fromarray(t.grab(a.h, (618, 334, 848, 369))).resize((184, 28))).astype(float).sum(2)
     for n in range(10):
-        x, y = round((641 + 19.7 * n - 618) * .8), round(15.5); best = 0
+        x, y = round((641 + 19.7 * n - 618) * .8), 13; best = 0
         for dx in (-1, 0, 1):
-            for dy in (-2, -1, 0, 1):
+            for dy in (-1, 0, 1):
                 c = g[y + dy - 7:y + dy + 8, x + dx - 7:x + dx + 8]
                 if c.shape == BUBBLE.shape and c.std() > 15:
                     c = c - c.mean(); best = max(best, (c * BUBBLE).sum() / np.sqrt((c * c).sum() * (BUBBLE * BUBBLE).sum()))

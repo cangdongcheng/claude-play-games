@@ -33,6 +33,8 @@ def fence():
     fight = subprocess.Popen([sys.executable, "turret.py", "5"], cwd=os.path.dirname(os.path.abspath(__file__)))
     while fight.poll() is None:                            # the potions stay my job
         sip(red()); time.sleep(.1)
+        if air() is not None and air() <= 3:
+            fight.terminate(); break
     say(f"the fight is over at {red()}")
 
 
