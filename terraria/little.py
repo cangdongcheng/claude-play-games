@@ -10,7 +10,7 @@
 
 Stops at once when a heart is lost, unless the first word is "brave".
 """
-import re, sys, time
+import os, re, sys, time
 import numpy as np
 import win32api, win32con
 import autoplay as a, probe_hunter as p, shot_small, terra_io as t
@@ -19,6 +19,11 @@ from little_hands import busy, foe_side, red, slot
 UP = win32con.KEYEVENTF_KEYUP
 words = sys.argv[1:]
 brave = words[:1] == ["brave"]
+HERE = os.path.dirname(os.path.abspath(__file__)); homes = sum("going home" in x for x in open(HERE + "/guard.log")) if os.path.exists(HERE + "/guard.log") else 0
+seen = int(open(HERE + "/homes.txt").read() or 0) if os.path.exists(HERE + "/homes.txt") else 0
+open(HERE + "/homes.txt", "w").write(str(homes))
+if homes > seen and words[1:2] != ["7"]:                                              # I once dug out my own bed, believing I was still in the cave
+    sys.exit("STOP: the guard took me home meanwhile. Look first, then repeat.")
 hand = p.Controls(a.h, False)
 held = set()
 

@@ -20,10 +20,12 @@ def picture():
 
 
 def smart(on):
-    """Switch the smart cursor. Looks for its yellow square (400 dots against 13): blind toggling ended inverted after an interrupted dig."""
+    """Switch the smart cursor. Looks for its yellow square: blind toggling ended inverted after an interrupted dig."""
     for _ in range(3):
         g = t.grab(a.h, (638, 319, 818, 499)).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]
-        if (((r > b + 70) & (gr > b + 70) & (abs(r - gr) < 30)).sum() > 200) == on:
+        yellow = np.pad(((r > b + 60) & (gr > b + 60) & (abs(r - gr) < 40)).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+        full = (yellow[13:, 13:] - yellow[:-13, 13:] - yellow[13:, :-13] + yellow[:-13, :-13]).max() / 169     # a torch is no square
+        if (full > .8) == on:
             return
         key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.35)
 

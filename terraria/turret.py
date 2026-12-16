@@ -8,7 +8,7 @@ is worth nothing; a far thing is worth an arrow only when it was seen in two loo
 import sys, time
 import numpy as np
 from PIL import Image
-import autoplay as a, probe_hunter as p, terra_io as t
+import autoplay as a, bars, probe_hunter as p, terra_io as t
 from little_hands import busy, foe_side, lit, red, slot
 
 BOX = (428, 130, 1028, 440)                           # what I watch; I stand at 728, 409
@@ -60,6 +60,10 @@ try:
         was, now = now, red()
         if now < 260:
             print("low health"); break
+        hurt = bars.look()                            # a health bar is the surest sign of a monster, also in the dark
+        if hurt and np.hypot(hurt[0][0] - 728, hurt[0][1] - 409) < 330:
+            x, y = hurt[0]; far = np.hypot(x - 728, y - 409); take(FAR)
+            hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.2); shots += 1; continue
         if now < was - 20:                            # bitten: the sword, to the side where it moves, until it stops
             take(NEAR); hand.press(); until = time.time() + 1.6
             while time.time() < until and not hand.user_moved():

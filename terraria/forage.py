@@ -45,6 +45,8 @@ while time.time() < end:
         continue
     if "gems" in sys.argv and sum(g[0] < 90 for g in gems.gems((640, 320, 816, 498))) > 2 and gems.sparkle((640, 320, 816, 498)) > 8:
         why = "gems in reach"; break
+    if depth < 5 and time.time() > end - seconds + 20 and "deep" not in sys.argv:
+        why = "no way down here: still at the surface"; break
     health = l.red()
     x, y, what = down.leg(way, 40); x, y = x / TILE, y / TILE; depth += y; side += x
     print(f"{way}: {what}, {x:.0f} sideways, {y:.0f} down, hearts {l.red()}", flush=True)
@@ -68,5 +70,7 @@ while time.time() < end:
                 print("dig", way, flush=True); subprocess.run([sys.executable, "dig.py", {"A": "left", "D": "right"}[way], "6"], cwd=HERE, capture_output=True)
                 l.busy(); l.slot(8); hand.aim(718, 396); continue
             print("hook", way, flush=True); swing(way)
+if l.air() is not None and "guard" not in why and "player" not in why:
+    swing(way)                                                # never wait for the planner in the water: that cost me 900 of 950 once
 key(0x41, False); key(0x44, False); key(0x20, False); time.sleep(.2); shot_small.save()
 print(f"{why} | {depth:.0f} tiles down, {side:+.0f} sideways, {seconds - end + time.time():.0f} s, hearts {l.red()}")
