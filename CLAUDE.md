@@ -98,7 +98,7 @@
 - The player's tip: several chests at home, and quick-stack everything into them. No sorting.
 
 ### Control (since 2026-12-16)
-- Read `docs/reflection_2026-12-16.md` first. `player.py` plays, I only write lines into `todo.txt`. Never kill it: the last order is `stop`.
+- Read `docs/reflection_2026-12-16.md` and `docs/control_design.md` first. `player.py` plays, I only write lines into `todo.txt`. Never kill it: the last order is `stop`.
 - The player speaks: answer aloud first (`status.txt`), then act. Name a cause only after looking at the enlarged picture.
 - Voice chat: `chat.py --minutes N` and `voice.py N` in the background, and a Monitor on `heard.txt`.
 
