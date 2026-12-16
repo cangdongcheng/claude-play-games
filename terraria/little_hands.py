@@ -19,12 +19,12 @@ def slot(n):
     l, u, w, h = t.client_rect(a.h); x, y = win32api.GetCursorPos()
     if not (l < x < l + w and u < y < u + h):
         win32api.SetCursorPos((l + w // 2 + 60, u + h // 2)); time.sleep(.15)
-    for _ in range(14):
+    for _ in range(30):
         now = lit()
         if now == n:
             return
         back = now is None or (now - n) % 10 <= 5
-        win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, 120 if back else -120); time.sleep(.09)
+        win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, 120 if back else -120); time.sleep(.11)
     raise SystemExit(f"slot {n} not reached, at {lit()}")
 
 
@@ -39,10 +39,27 @@ BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
 
 
 def busy():
-    """Tell the bodyguard (guard.py) that a script has the hands now, until this script ends."""
+    """Take the hands, and tell the bodyguard (guard.py) so, until this script ends. Only one script may have them:
+    the next one waits in the queue (two at once pulled left and right, and I stood still). A script started by the
+    one that has the hands may use them too."""
+    end = time.time() + 90
+    while is_busy() and holder() not in (os.getpid(), os.getppid(), int(os.environ.get("HANDS", 0))):
+        if time.time() > end:
+            raise SystemExit("the hands are busy")
+        time.sleep(.1)
+    if os.environ.get("HANDS") and is_busy():
+        return
+    os.environ["HANDS"] = str(os.getpid())
     with open(BUSY, "w") as f:
         f.write(str(os.getpid()))
-    atexit.register(lambda: os.path.exists(BUSY) and os.remove(BUSY))
+    atexit.register(lambda: holder() == os.getpid() and os.remove(BUSY))
+
+
+def holder():
+    try:
+        return int(open(BUSY).read())
+    except (OSError, ValueError):
+        return 0
 
 
 def is_busy():

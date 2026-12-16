@@ -2,7 +2,7 @@
 
     little.py D1.2              hold D for 1.2 s (A, S, W and _ for the jump key work alike; D_0.4 holds D and jump)
     little.py D1.2x             the same while swinging at the last aimed point
-    little.py 3                 press key 3 (hotbar slot)
+    little.py 3                 take hotbar slot 3 (0 or 10: the last one; to wait ten seconds write 10.0)
     little.py @800,420:1.5      aim there and hold the left button 1.5 s   (@800,420 only aims)
     little.py !800,420          right-click there
     little.py .5                wait half a second
@@ -50,7 +50,7 @@ try:
                 hand.press()
             hold(m[1]); spend(float(m[2])); hand.release()
             hold("")
-        elif re.fullmatch(r"\d", w):
+        elif re.fullmatch(r"\d|10", w):
             slot(int(w) or 10)
         elif m := re.fullmatch(r"@([\d.]+),([\d.]+)(?::([\d.]+))?", w):
             hand.aim(float(m[1]), float(m[2])); time.sleep(.12)
