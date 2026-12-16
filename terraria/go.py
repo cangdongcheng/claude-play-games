@@ -2,7 +2,7 @@
 
 I (the slow brain, 10 s per thought) only say where to; this skill looks five times a second and does the rest:
 it measures its own steps from how the land slides by, hops over what blocks the way, brakes in time, and stops
-when we fall, when we are wounded or when a wall stays. Its radar takes our own movement out of the picture: what
+and turns back when the air gets short, stops when we fall, when we are wounded or when a wall stays. Its radar takes our own movement out of the picture: what
 still moves and comes nearer within a second is a monster. Then it stands and shoots first (turret.py), and walks on. "bridge" puts stones (slot 10) under the next step.
 Prints how far we got, as tiles to the side and tiles down. The quick reflexes (guard.py) stay on duty behind it.
 """
@@ -97,6 +97,13 @@ def go(way, tiles, bridge=False, fights=0):
                 if hops > 4:
                     why = "a wall"; break
                 key(0x20, True); time.sleep(.16 + .08 * hops); key(0x20, False); end += 1
+            breath = l.air()
+            if breath is not None and breath <= 6:        # back the way I came: there was air
+                why = f"water, {breath} bubbles"; key(vk, False); back = ord("A" if way == "D" else "D"); key(back, True)
+                late = time.time() + 9
+                while l.air() is not None and time.time() < late:
+                    key(0x20, True); time.sleep(.3); key(0x20, False); time.sleep(.12)
+                time.sleep(.4); key(back, False); break
             if time.time() > end:
                 why = "time is up"; break
     finally:

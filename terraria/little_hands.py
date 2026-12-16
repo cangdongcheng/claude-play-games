@@ -109,3 +109,14 @@ def foe_side():
     move = np.abs(one - two) > 45; w = move.shape[1]
     left, right = int(move[:, :int(w * .33)].sum()), int(move[:, int(w * .67):].sum())
     return 0 if max(left, right) < 12 else 1 if right > left else -1
+
+
+def air():
+    """The number of full air bubbles over my head, or None when I am not under water. Full ones are bright, empty ones dim."""
+    import autoplay as a, numpy as np, terra_io as t
+    g = t.grab(a.h, (630, 338, 830, 362)).astype(float).sum(2); k = g.shape[1] / 200
+    spot = lambda x, r: g[int(6 * k):int(18 * k), int((x - r) * k):int((x + r) * k)].std()
+    ring = [spot(11 + 19.7 * n, 6) for n in range(10)]; gap = [spot(20.8 + 19.7 * n, 2) for n in range(9)]
+    if sum(r > 2.5 * x + 4 for r, x in zip(ring, gap)) < 7:
+        return None
+    return sum(r > 45 for r in ring)

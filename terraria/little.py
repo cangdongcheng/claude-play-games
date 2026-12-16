@@ -60,6 +60,8 @@ try:
             hand.aim(float(m[1]), float(m[2])); time.sleep(.2)
             win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0); time.sleep(.15)
             win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0); time.sleep(.3)
+        elif m := re.fullmatch(r"E([\d.]+),([\d.]+)(?::([\d.]+))?", w):      # grappling hook; let go with "_0.1"
+            hand.aim(float(m[1]), float(m[2])); time.sleep(.12); hold("E"); time.sleep(.12); hold(""); spend(float(m[3] or 1))
         elif re.fullmatch(r"[\d.]+", w):
             spend(float(w))
         elif m := re.fullmatch(r"F([\d.]+)", w):

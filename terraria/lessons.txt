@@ -1,1 +1,3 @@
 # How many tiles a short walk really makes: go.py A 4 went 9 (it runs on after its last measurement)
+Cannot walk? Move the pointer away and look at the tiles at knee, foot and head first. The pickaxe beside the pointer is only an icon, not a swing.
+Explore with the torch in the hand (slot 8): it lights the whole cave. The bodyguard draws the bow by itself.
