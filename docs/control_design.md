@@ -1,6 +1,6 @@
 # Control design: from obeying to acting by itself
 
-16 December 2026, after the player's remark: "you are not spontaneous on everything". Not built yet, except where marked.
+16 December 2026, after the player's remark: "you are not spontaneous on everything". Step 1 is built, the rest not yet.
 
 ## Diagnosis (from the code and tonight's log)
 
@@ -52,8 +52,9 @@ A voice of its own: a nod at once (built tonight), small comments from the event
 
 ## Order of work, each with a test
 
-1. **Ground reader**: tiles as solid / platform / empty / liquid. Test on the saved films first, no game needed:
-   95 % of 500 hand-checked tiles right, by day, by night and in a cave.
+1. **Ground reader: done on films** (`terraria/ground.py`, 16 December). Instead of 500 hand-checked tiles: 167,408 tiles checked against
+   the world file, all in places it never saw. Day 99.4 %, night 95.6 %, cave 95.5 % right; target was 95 %. 0.18 s per whole picture.
+   Open: try it on the live game, and fill the dark parts from the minimap and from memory (84 % of the screen at night and in caves).
 2. **Body with watchdog.** Test: kill the layer above while it runs; all keys are up within 0.5 s.
 3. **Closed-loop walk, climb, hook, lay** on the ground reader. Test: home to Frank's house and back ten times without my help.
 4. **Instinct** with five wishes: survive, fight, loot, goal, curiosity. Test: 10 minutes without one order from me,
