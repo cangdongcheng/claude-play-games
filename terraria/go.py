@@ -52,6 +52,19 @@ def key(vk, down):
     win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if down else UP, 0)
 
 
+def tiptoe(way, tiles):
+    """Short and exact: tap, let the legs come to rest, measure, tap again."""
+    side = 1 if way == "D" else -1; hand = p.Controls(a.h, False); l.busy(); a.front(); time.sleep(.15)
+    last = ground()[0]; x = y = 0; log = []
+    while side * x < (tiles - .4) * TILE and len(log) < 14 and not hand.user_moved():
+        left = tiles - side * x / TILE
+        key(ord(way), True); time.sleep(min(.12 + .05 * left, .4)); key(ord(way), False); time.sleep(.3)
+        new = ground()[0]; dx, dy = slide(last, new); last = new; x += dx; y += dy; log.append(round(dx))
+        if len(log) > 2 and max(map(abs, log[-3:])) < 2:
+            break
+    return f"tiptoe {log}: {x / TILE:.1f} sideways, {y / TILE:.1f} down, hearts {l.red()}"
+
+
 def go(way, tiles, bridge=False, fights=0):
     side = 1 if way == "D" else -1; vk = ord(way); hand = p.Controls(a.h, False)
     l.busy(); a.front(); time.sleep(.15)
@@ -98,4 +111,5 @@ def go(way, tiles, bridge=False, fights=0):
 
 
 if __name__ == "__main__":
-    print(go(sys.argv[1], float(sys.argv[2]), "bridge" in sys.argv)); time.sleep(.25); shot_small.save()
+    far = float(sys.argv[2]); bridge = "bridge" in sys.argv
+    print(tiptoe(sys.argv[1], far) if far < 7 and not bridge else go(sys.argv[1], far, bridge)); time.sleep(.25); shot_small.save()

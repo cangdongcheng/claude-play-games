@@ -1,0 +1,1 @@
+# How many tiles a short walk really makes: go.py A 4 went 9 (it runs on after its last measurement)
