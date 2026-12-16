@@ -248,12 +248,30 @@ class Board(threading.Thread):
                 print("board:", type(e).__name__, flush=True)
 
 
+class Iris:
+    """Opens up in dark caves, so that viewers see what is going on, and leaves daylight alone. Changes slowly, like an eye."""
+    def __init__(self):
+        self.gamma = 1.0; self.n = 0; self.table = None
+
+    def light(self, picture):
+        y = picture[:picture.shape[0] * 2 // 3]
+        if self.n % 5 == 0:
+            mean = float(y[::16, ::16].mean()) - 16                       # about 8 in a cave, 25 at night, 90 by day
+            want = .5 + .5 * min(1, max(0, (mean - 12) / 45))
+            self.gamma += .08 * (want - self.gamma)
+            v = np.clip((np.arange(256) - 16) / 219, 0, 1)
+            self.table = (16 + 219 * v ** self.gamma).round().astype(int).tolist()
+        self.n += 1
+        y[:] = np.asarray(Image.fromarray(y).point(self.table))
+        return picture
+
+
 class Camera(threading.Thread):
     """Keeps the newest game picture, or None when it may hold anything else than the game."""
     def __init__(self, h):
         super().__init__(daemon=True)
         self.h, self.place, self.picture, self.seen, self.why = h, t.client_rect(h), None, 0, ""
-        self.graph = self.open()
+        self.graph = self.open(); self.iris = Iris()
 
     def open(self):
         """The graphics card's own copy of the game's screen, cut to the game. The screens' sizes tell them apart."""
@@ -331,7 +349,7 @@ class Camera(threading.Thread):
             if now - dirty < .5:                      # the first pictures after a change may still be old ones
                 self.picture = None; continue
             k = min(GW / f.width, GH / f.height)
-            self.picture, self.seen = nv12(f, int(f.width * k) // 2 * 2, int(f.height * k) // 2 * 2), now
+            self.picture, self.seen = self.iris.light(nv12(f, int(f.width * k) // 2 * 2, int(f.height * k) // 2 * 2)), now
 
     def now(self):
         p = self.picture

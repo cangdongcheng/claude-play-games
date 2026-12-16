@@ -84,6 +84,19 @@
 - The pick reaches about 4 tiles down and 5 sideways; one lead ore takes 1.5 s with the copper pickaxe.
 - `status.txt` is shown on the live stream and in the film: nothing private, nothing rude.
 
+### Lessons of the long stream (2026-12-16)
+- Explore natural caves boldly and dig little: the player asked for it, and it found everything good.
+- Order of decisions: planner (me, 10-17 s), skills (5-60 s scripts), reflexes (`guard.py`, 0.1 s). Restart `guard.py` after changing it.
+- Life Crystals look BLUE under water and in jellyfish light. Look for the heart shape in `dark.png`, not for red.
+- Jellyfish: never swim with one. Hang from the hook above the water and shoot.
+- Stone right under the feet blocks my arrows; `turret.py` does not recognise skeletons.
+- One bomb at a time, 10 tiles away or behind a corner, look at the health between them (death 14).
+- "Gravel" in a cave may be cobweb. Loom + cobwebs + wood: Cobwhip (30) and silk for a bed (35). A bed only counts in a real room.
+- Furniture will not stand when one floor block is missing: look at the floor first.
+- The second Life Crystal: from the pit in the secret cave (deep.sh) through the bombed hole, about 16 tiles right and 20 down,
+  on the left shore of a lake with jellyfish. Not fetched yet. A present lies in the blue cave on the left.
+- The player's tip: several chests at home, and quick-stack everything into them. No sorting.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),

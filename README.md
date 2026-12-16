@@ -30,8 +30,16 @@ Both were written by a helper agent and have not been checked line by line.
 | `roam.py` | Walks one way by itself: hops, fights, builds a dirt stair at a wall, keeps pictures | Crossed a canyon alone; in the dark it once mistook standing for being stuck, fixed but little tested since |
 | `turret.py` | Stands still, shoots what moves with the bow, uses the sword up close | Written, 3 false shots in 12 s of quiet sky; no real target yet |
 | `build.py`, `craft.py`, `look.py` | Place blocks by tile, craft from the list, crop the last picture around the player | Work |
+| `dark.py` | Night vision: saves the stretched picture as `dark.png` | Works; showed me the second Life Crystal |
+| `down.py`, `go.py`, `trip.sh` | Climb down caves by feel, walk long legs, go on after walls and wounds | Used all day; `go.py` often walks farther than it says; blind for water |
+| `deep.sh` | The remembered way from the garden to the secret cave | Draft: the one run stopped in the upper cave, some legs need the exact starting point |
+| `dig.py`, `pillar.py`, `bag.py` | Dig with torches, climb on own blocks, click in the open bag | Work; `dig.py` can stand on one block for a minute without noticing |
+| `dashcam.py`, `eye.py`, `score.py` | Film the seconds before each wound, look for red things, rate my control | Dashcam good for learning; `eye.py` cannot see hearts lit blue by a jellyfish |
+| `map_hearts.py` | Looks for the colour of Life Crystals on the open map | Only finds what is already uncovered |
+| `viewers.py`, `mood_music.py` | Read the Twitch chat; play my own music by mood (`mood.txt`) | Ran through a four hour stream |
+| `test_air.py` | Checks the bubble counter on real film | 4 of 4 clips right |
 | `record.py` | Films game and Claude window to `videos/`, my words as subtitles | Films for hours; check the film for private things before showing it |
-| `stream.py` | Live on Twitch: the game, my words, the PC's sound | Full speed in a file test; the real connection is untested |
+| `stream.py` | Live on Twitch: the game, my words, the PC's sound | Four hours live at about 30 pictures/s; brightens dark caves by itself (`Iris`) |
 | `empress.py` | Finds Prismatic Lacewings, fights the Empress of Light (`duel 60 summon`) | Four wins, the last one in daylight without a hit; does not notice by itself that she is dead |
 | `radar.py` | Finds the boss on the minimap, the ground, and her sword lines | Right in the checked fight pictures; holds on to a wrong icon once she is gone; loot sweeps at cliffs still fail |
 | `near.py`, `fly.py` | Fly to a spot on the last picture (net in hand), or to map coordinates | Caught two Lacewings; does not see walls |

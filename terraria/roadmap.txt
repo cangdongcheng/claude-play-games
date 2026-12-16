@@ -1,6 +1,7 @@
-x First LIFE CRYSTAL!
-x 120 health, 60 mana
-> Deep cave under our house
-- Find crystal number two
-- A bed near the cave
-- Summoner weapon (Flinx)
+x first Life Crystal
+x bed, loom, sawmill
+x summoner weapon: Cobwhip!
+x way to heart two is open
+> fetch the heart
+- do not bomb myself
+- sapphire hook: 2 more
