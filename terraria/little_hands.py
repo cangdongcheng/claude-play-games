@@ -14,7 +14,11 @@ def lit():
 
 
 def slot(n):
-    """By the mouse wheel: some number keys are bound to other things in this game."""
+    """By the mouse wheel: some number keys are bound to other things in this game. The wheel reaches only the window
+    under the pointer, and the player may have left it on the other screen."""
+    l, u, w, h = t.client_rect(a.h); x, y = win32api.GetCursorPos()
+    if not (l < x < l + w and u < y < u + h):
+        win32api.SetCursorPos((l + w // 2 + 60, u + h // 2)); time.sleep(.15)
     for _ in range(14):
         now = lit()
         if now == n:
