@@ -8,3 +8,4 @@
 | 4 | Green demon eye | first night outside, no armour, sword on the wrong side | the sword looks for what moves (`foe_side`); nights at home until armour is on |
 | 5 | Two zombies in a ditch, live on Twitch | fought on at 40 % health while I was thinking and talking | `guard.py` drinks a recall potion when low and no medicine may be drunk; never stand in a ditch |
 | 6, 7 | The same zombies, twice | my new reflex drank a recall potion, which lands on the spawn field among them, not at my house | recall reflex off until a hut or bed stands there; after a death run home at once |
+| 8, 9 | One zombie with a balloon, twice | the recall potion saved me from a Viking, but I landed one step outside my hut with one heart; a platform roof does not stop zombies | potion reflex fires once per danger; fire arrows instead of the wooden sword (`turret.py`); hut gets moved to where I really land; then Life Crystals |

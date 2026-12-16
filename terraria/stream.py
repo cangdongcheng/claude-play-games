@@ -21,8 +21,8 @@ BORN = datetime(2026, 12, 16, 11, 9)                  # when little Claude was m
 DOING = {"little.py": "moving", "turret.py": "shooting", "roam.py": "exploring", "build.py": "building"}
 SERVER = "rtmps://ingest.global-contribute.live-video.net/app/"
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEY, STOP, STATUS, GOAL, DEATHS, BUSY, GUARD = (os.path.join(HERE, f) for f in (
-    "twitch.key", "stream.stop", "status.txt", "goal.txt", "deaths.md", "hands.busy", "guard.log"))
+KEY, STOP, STATUS, GOAL, DEATHS, BUSY, GUARD, ROAD = (os.path.join(HERE, f) for f in (
+    "twitch.key", "stream.stop", "status.txt", "goal.txt", "deaths.md", "hands.busy", "guard.log", "roadmap.txt"))
 TEST = os.path.abspath(os.path.join(HERE, "..", "videos", "stream_test.flv"))
 PAGE, CARD, LINE, CREAM = (31, 30, 29), (48, 47, 44), (74, 71, 66), (250, 246, 236)
 INK, DARK, DIM, CORAL = (240, 236, 226), (52, 46, 38), (178, 171, 156), (222, 125, 92)
@@ -114,10 +114,31 @@ def head(im):
     d.line((x + 2, y + 114, x + w - 3, y + 114), LINE, 2)
 
 
-def board(status, goal, deaths, played):
+def road(im, text):
+    """The roadmap under the head, from roadmap.txt: "x" done, ">" now, "-" later. Gives back where it ends."""
+    x, y, w, _ = PANEL; y += 116; d = ImageDraw.Draw(im); f = font(25)
+    steps = [s.strip() for s in text.splitlines() if s.strip()[:2] in ("x ", "> ", "- ")][:8]
+    if not steps:
+        return y
+    im.paste(CARD, (x + 2, y, x + w - 2, y + 50 + 34 * len(steps)))
+    d.text((x + 30, y + 8), "Roadmap", CORAL, font(26, BOLD)); y += 46
+    for s in steps:
+        now = s[0] == ">"; mid = y + 16
+        d.ellipse((x + 32, mid - 8, x + 48, mid + 8), CORAL if s[0] == "x" else None, CORAL if s[0] != "-" else DIM, 3)
+        if s[0] == "x":
+            d.line((x + 36, mid, x + 39, mid + 4, x + 45, mid - 4), CARD, 2)
+        g = font(25, BOLD) if now else f; name = s[2:]
+        while g.getlength(name) > w - 92:
+            name = name[:-2]
+        d.text((x + 62, mid), name, INK if now else DIM, g, "lm"); y += 34
+    d.line((x + 2, y + 6, x + w - 3, y + 6), LINE, 2)
+    return y + 8
+
+
+def board(status, goal, deaths, played, steps=""):
     """The whole picture except the game and the line about what I am doing."""
     im = empty().copy(); d = ImageDraw.Draw(im)
-    x, y, w, h = PANEL; top, low = y + 116, y + h - 104
+    x, y, w, h = PANEL; low = y + h - 104; top = road(im, steps)
     said = [s.split("|", 1)[1] for s in status.splitlines() if s[2:3] == ":" and "|" in s]
     for age, text in enumerate(reversed(said[-9:])):
         size = next((z for z in (34, 32, 30) if len(wrap(text, font(z), w - 72)) * z * 1.3 < 560), 28) if age == 0 else 28
@@ -134,7 +155,7 @@ def board(status, goal, deaths, played):
         low -= 34
         if low < top:
             break
-    im.paste(CARD, (x + 2, y + 24, x + w - 2, top)); head(im)     # old words slide under the top
+    im.paste(CARD, (x + 2, y + 24, x + w - 2, top)); head(im); road(im, steps)     # old words slide under the top
     x, y, w, h = BAR
     f = font(32, BOLD); dead = f"Deaths: {deaths}"; right = x + w - 28
     d.text((right, y + 56), dead, CORAL, f, "rs")
@@ -189,7 +210,7 @@ def words():
     deaths = sum(len(re.findall(r"\d+", s.split("|")[1])) for s in read(DEATHS, 10 ** 6).splitlines() if re.match(r"\| *\d", s))
     now = datetime.now(); minutes = int((now - BORN).total_seconds() // 60)
     played = f"Day {(now.date() - BORN.date()).days + 1} \u00b7 playing for {minutes // 60} h {minutes % 60} min"
-    return read(STATUS), read(GOAL), deaths, played
+    return read(STATUS), read(GOAL), deaths, played, read(ROAD)
 
 
 def away():
