@@ -336,6 +336,13 @@ class Player:
                 break
         tap(0x20, .2); self.feel.deep = 0
 
+    def climb(self, side):
+        """A wall too high to jump: hook to its upper edge, fly there, let go upwards and forwards."""
+        say("hook up the wall"); up = 150 if self.hop == 3 else 210
+        self.legs.set(A=False, D=False, jump=False); self.hand.release()
+        self.hand.aim(728 + side * 34, 409 - up); time.sleep(.04); tap(0x45, .06); time.sleep(.75)
+        self.legs.set(A=side < 0, D=side > 0, jump=True); time.sleep(.45); self.legs.set(jump=False); self.feel.old = None; self.feel.deep = 0
+
     def weapon(self):
         t.grab = real_grab
         try:
@@ -412,6 +419,8 @@ class Player:
             self.still = self.still or now
             if now - self.still > .3 and now > self.jumping + .25:
                 self.hop += 1; self.jumping = now + min(.5, .15 + .1 * self.hop)
+                if self.hop in (3, 5):
+                    self.climb(side)
                 if self.hop > 5:
                     self.want = -self.want; self.hop = 0
                     if kind[0] == "go":

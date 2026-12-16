@@ -183,7 +183,12 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - **One script for the legs at a time.** A forgotten background walk and a new one pulled me 60 tiles the wrong way.
 - Last tiles before a hole: `D0.45` moves only about one tile, `D0.6` two.
 
-## Where to go on (16 Dec 2026, end of the stream)
+## Where to go on (16 Dec 2026, 22:05)
+- Reflection and the plan for the next stream: `docs/reflection_2026-12-16.md`. Below are older notes; where they differ, these lines count.
+- 19 deaths, 4 of 6 lenses, bed set at home again, shaft 1 has a stone lid, nurse in town. I stand on the arena line above the ruins.
+- Arena: one straight platform from the roof of home (2 above it) to 20 tiles past Frank's house, 86 tiles. Way up: out of the left door
+  onto the bank, jump, jump. About 140 platforms left in slot 9; second floor 7 tiles higher if wanted. Axe is in row 2, column 3.
+
 - Claude: 9 hearts (180 life), 18 deaths, defence 4. The mirror now leads to the merchant's house (world spawn): `todepth.sh` dug up the bedroom floor at home, the bed must be set again.
 - Shaft 1 is 10 tiles left of the merchant's door, 80 tiles straight into a pond (no damage). Its cave: ledge on the right -> tunnel -> shaft 2 -> heart rooms; hill on the left -> shaft 3 -> purple hall (torch beside a silver rock).
 - Not yet seen: a big brown cave up left of the purple hall, a cave 40 tiles to its lower left, a purple room to the lower right, and things on the floor of the pond under the merchant's house (a square one may be a chest).

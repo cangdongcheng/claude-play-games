@@ -1,16 +1,16 @@
 """The school book:  school.py [MINUTES]     examples for a small neural network that may one day steer me
 
 Four times a second: a small picture of the game (182x102) with the keys and the mouse of that moment. Only while the
-game is in front, and only the keys of the game. One file of ~1000 examples every four minutes in ../school/ (not in git).
+game is in front, and only the keys of the game. One file of ~1000 examples every four minutes in the folder `school` of films.py (the WD_BLACK drive).
 """
 import os, sys, time
 import numpy as np, win32api
 from PIL import Image
-import autoplay as a, terra_io as t
+import autoplay as a, films, terra_io as t
 
 KEYS = {"A": 0x41, "D": 0x44, "S": 0x53, "W": 0x57, "jump": 0x20, "hook": 0x45, "potion": 0x48, "left": 1, "right": 2}
 end = time.time() + 60 * float(sys.argv[1] if len(sys.argv) > 1 else 240)
-home = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "school"); os.makedirs(home, exist_ok=True)
+home = films.folder("school")
 pictures, keys, mouse, when = [], [], [], []
 
 

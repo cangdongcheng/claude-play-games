@@ -21,6 +21,8 @@ try:
         key(vk, True); time.sleep(.24); key(vk, False); time.sleep(.16)
         new = ground()[0]; dx, dy = slide(last, new); last = new; x += dx; y += dy
         still = still + 1 if abs(dx) < 3 else 0
+        if dy < -6:
+            why = "climbed over a block in the way: dig it out, go back, lay again"; break
         if dy > 14:
             why = "I fell"; break
         if still > 4:
