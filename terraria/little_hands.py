@@ -111,12 +111,26 @@ def foe_side():
     return 0 if max(left, right) < 12 else 1 if right > left else -1
 
 
-def air():
-    """The number of full air bubbles over my head, or None when I am not under water. Full ones are bright, empty ones dim."""
+BUBBLE = None
+
+
+def air(picture=None):
+    """The number of full air bubbles over my head, or None when there are none (dry, or the air is all gone).
+    Knows the shape of a full bubble (bubble.npy, from my dashcam); empty ones cannot be seen against bright water."""
+    global BUBBLE
+    import os
     import autoplay as a, numpy as np, terra_io as t
-    g = t.grab(a.h, (630, 338, 830, 362)).astype(float).sum(2); k = g.shape[1] / 200
-    spot = lambda x, r: g[int(6 * k):int(18 * k), int((x - r) * k):int((x + r) * k)].std()
-    ring = [spot(11 + 19.7 * n, 6) for n in range(10)]; gap = [spot(20.8 + 19.7 * n, 2) for n in range(9)]
-    if sum(r > 2.5 * x + 4 for r, x in zip(ring, gap)) < 7:
-        return None
-    return sum(r > 45 for r in ring)
+    from PIL import Image
+    if BUBBLE is None:
+        BUBBLE = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bubble.npy")); BUBBLE = BUBBLE - BUBBLE.mean()
+    g = picture if picture is not None else np.asarray(Image.fromarray(t.grab(a.h, (618, 334, 848, 369))).resize((184, 28))).astype(float).sum(2)
+    for n in range(10):
+        x, y = round((641 + 19.7 * n - 618) * .8), round(15.5); best = 0
+        for dx in (-1, 0, 1):
+            for dy in (-2, -1, 0, 1):
+                c = g[y + dy - 7:y + dy + 8, x + dx - 7:x + dx + 8]
+                if c.shape == BUBBLE.shape and c.std() > 15:
+                    c = c - c.mean(); best = max(best, (c * BUBBLE).sum() / np.sqrt((c * c).sum() * (BUBBLE * BUBBLE).sum()))
+        if best < .75:
+            return n or None
+    return 10

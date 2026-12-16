@@ -15,7 +15,7 @@ from little_hands import air, job, red, slot, snatch
 
 UP = win32con.KEYEVENTF_KEYUP
 end = float("inf"); taxi = "taxi" in sys.argv
-view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999
+view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999; last = 10; when = 0
 
 
 def say(text):
@@ -65,8 +65,12 @@ while time.time() < end:
     if health < 15 or view.inventory_open():
         seen = []; continue
     sip(health); breath = air()
+    if breath is not None:
+        last = breath; when = time.time()
+    elif last <= 2 and time.time() - when < 12:            # the last bubble went out and I never saw them come back: no air at all
+        breath = 0
     if taxi and breath is not None and breath <= 3 and time.time() > home:        # a bubble lasts 2.3 s (deaths 12 and 13)
-        say(f"{breath} bubbles left"); snatch(); flee(health); seen = []; continue
+        say(f"{breath} bubbles left"); snatch(); flee(health); seen = []; last = 10; continue
     lost = max(seen) - health; work = job()
     if lost > 55 and work and work in ("build.py", "dig.py", "pillar.py", "drop.py") and air() is None:   # the others are my own quick moves
         snatch(); say(f"emergency: took the hands from {work}"); fence(); seen = []
