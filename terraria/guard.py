@@ -3,13 +3,14 @@
 Low health: drink a potion (H), also while another script has the hands.
 With "taxi" as a word: very low and no potion may be drunk yet: drink the recall potion in slot 6. Only once there is a
 bed or a hut where it lands: without one it threw me back among the zombies twice.
-Hurt while no script has the hands: let turret.py fight for 5 s.
+Hurt while no script has the hands: let turret.py fight for 5 s. Badly hurt while one has them (building, digging):
+snatch the hands from it first. Emergency beats everything; I once hammered on at a roof until I was dead.
 Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
 """
 import os, subprocess, sys, time
 import win32api, win32con
 import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
-from little_hands import is_busy, red, slot
+from little_hands import job, red, slot, snatch
 
 UP = win32con.KEYEVENTF_KEYUP
 end = float("inf"); taxi = "taxi" in sys.argv
@@ -63,6 +64,9 @@ while time.time() < end:
     if health < 15 or view.inventory_open():
         seen = []; continue
     sip(health)
-    if health < max(seen) - 25 and not is_busy():
-        wound = time.time(); fence(); seen = []
+    lost = max(seen) - health; work = job()
+    if lost > 55 and work and work not in ("turret.py", "go.py"):      # these two look after themselves
+        snatch(); say(f"emergency: took the hands from {work}"); fence(); seen = []
+    elif lost > 25 and not work:
+        fence(); seen = []
 say("off duty")

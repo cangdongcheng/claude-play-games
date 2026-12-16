@@ -1,4 +1,4 @@
-"""Stand still and shoot whatever moves:  turret.py [seconds] [sword]     needs a bow in slot 4, shurikens in slot 3, a sword in slot 1
+"""Stand still and shoot whatever moves:  turret.py [seconds] [sword]     weapon.txt says which slot shoots; a sword in slot 1
 
 Two pictures a moment apart show what moves. The biggest moving thing near enough is the target: far away the bow,
 within arm's reach shurikens, or with the word "sword" the sword. My own fire arrows are orange and left out. Stops when the hearts get low.
@@ -14,7 +14,8 @@ from little_hands import busy, foe_side, lit, red, slot
 BOX = (428, 130, 1028, 440)                           # what I watch; I stand at 728, 409
 CELL = 10                                             # one square of the search, in reference pixels
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
-NEAR = 1 if "sword" in sys.argv else 4                # the wooden sword does 1 to 4 damage; the shurikens are used up
+FAR = int(open("weapon.txt").read())                  # slot of the weapon that has ammunition now: the planner writes it
+NEAR = 1 if "sword" in sys.argv else FAR
 busy(); time.sleep(.4); hand = p.Controls(a.h, False)
 shots = 0; now = red(); side = 1; bored = None; last = (0, 0, 0); looks = 0
 
@@ -71,8 +72,8 @@ try:
             hand.release(); continue
         x, y, far, size = q
         if far < 70:
-            take(NEAR); hand.aim(x, y) if NEAR == 4 else hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
+            take(NEAR); hand.aim(x, y) if NEAR == FAR else hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
         else:
-            take(4); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
+            take(FAR); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
 finally:
     hand.release(); print(f"{shots} shots, hearts {now}")

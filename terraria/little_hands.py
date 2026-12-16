@@ -52,7 +52,7 @@ def busy():
         return
     os.environ["HANDS"] = str(os.getpid())
     with open(BUSY, "w") as f:
-        f.write(str(os.getpid()))
+        f.write(f"{os.getpid()} {os.path.basename(sys.argv[0])}")
     begin, health = time.time(), red()
 
     def done():
@@ -65,14 +65,36 @@ def busy():
 
 def holder():
     try:
-        return int(open(BUSY).read())
-    except (OSError, ValueError):
+        return int(open(BUSY).read().split()[0])
+    except (OSError, ValueError, IndexError):
         return 0
+
+
+def job():
+    """Name of the script that has the hands, or ""."""
+    try:
+        return open(BUSY).read().split()[1] if is_busy() else ""
+    except (OSError, IndexError):
+        return ""
+
+
+def snatch():
+    """Emergency: end the script that has the hands, whatever it is doing, and let go of every key and button."""
+    import signal
+    try:
+        os.kill(holder(), signal.SIGTERM)
+    except (OSError, ValueError):
+        pass
+    for vk in (0x41, 0x44, 0x53, 0x57, 0x20):
+        win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), win32con.KEYEVENTF_KEYUP, 0)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
 
 
 def is_busy():
     try:
-        pid = int(open(BUSY).read())
+        pid = holder()
+        if not pid:
+            return False
         h = win32api.OpenProcess(0x1000, False, pid)
         alive = win32process.GetExitCodeProcess(h) == 259; win32api.CloseHandle(h)
         return alive
