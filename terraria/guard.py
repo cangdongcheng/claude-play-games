@@ -26,6 +26,15 @@ def tap(vk, seconds):
     win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), UP, 0)
 
 
+def wet():
+    """Are the air bubbles on the screen? Then the wound is missing air, and arrows do not help (death 12)."""
+    import numpy as np, terra_io as t
+    g = t.grab(a.h, (630, 338, 830, 362)).astype(float).sum(2); k = g.shape[1] / 200
+    ring = [g[int(6 * k):int(18 * k), int((11 + 19.7 * n - 6) * k):int((11 + 19.7 * n + 6) * k)].std() for n in range(10)]
+    gap = [g[int(6 * k):int(18 * k), int((20.8 + 19.7 * n - 2) * k):int((20.8 + 19.7 * n + 2) * k)].std() for n in range(9)]
+    return sum(r > 2.5 * x + 4 for r, x in zip(ring, gap)) >= 5
+
+
 def fence():
     """Let the turret fight: it looks where the foe is. (My own blind swings shot 90 arrows into the sky.)"""
     say(f"wounded at {red()}: turret")
@@ -65,8 +74,8 @@ while time.time() < end:
         seen = []; continue
     sip(health)
     lost = max(seen) - health; work = job()
-    if lost > 55 and work and work not in ("turret.py", "go.py"):      # these two look after themselves
+    if lost > 55 and work and work in ("build.py", "dig.py", "pillar.py", "drop.py") and not wet():   # the others are my own quick moves
         snatch(); say(f"emergency: took the hands from {work}"); fence(); seen = []
-    elif lost > 25 and not work:
+    elif lost > 25 and not work and not wet():
         fence(); seen = []
 say("off duty")
