@@ -23,7 +23,7 @@ SERVER = "rtmps://ingest.global-contribute.live-video.net/app/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEY, STOP, STATUS, GOAL, DEATHS, BUSY, GUARD, ROAD = (os.path.join(HERE, f) for f in (
     "twitch.key", "stream.stop", "status.txt", "goal.txt", "deaths.md", "hands.busy", "guard.log", "roadmap.txt"))
-TEST = os.path.abspath(os.path.join(HERE, "..", "videos", "stream_test.flv"))
+TEST = os.path.join(films.folder(), "stream_test.flv")
 PAGE, CARD, LINE, CREAM = (31, 30, 29), (48, 47, 44), (74, 71, 66), (250, 246, 236)
 INK, DARK, DIM, CORAL = (240, 236, 226), (52, 46, 38), (178, 171, 156), (222, 125, 92)
 warnings.filterwarnings("ignore", module="soundcard")

@@ -1,4 +1,4 @@
-"""Film the game, with the Claude window beside it, to videos/NAME_01.mkv, _02 ... and my commentary as .srt subtitles.
+"""Film the game, with the Claude window beside it, to the WD_BLACK drive (films.py), NAME_01.mkv, _02 ... and my commentary as .srt subtitles.
 
     record.py NAME [MINUTES]      stop early by creating record.stop
 
@@ -10,12 +10,12 @@ from fractions import Fraction
 import av, numpy as np
 import win32api, win32con, win32gui, win32process, win32ui
 from PIL import Image
-import terra_io as t, copilot as c
+import films, terra_io as t, copilot as c
 
 FPS, W, H, SIDE = 30, 1280, 720, 530                  # game size and width of the Claude panel
 PART = 3600
 name, minutes = sys.argv[1], float(sys.argv[2]) if len(sys.argv) > 2 else 60
-folder = os.path.abspath(os.path.join(c.HERE, "..", "videos")); os.makedirs(folder, exist_ok=True)
+folder = films.folder()
 STOP, STATUS = os.path.join(c.HERE, "record.stop"), os.path.join(c.HERE, "status.txt")
 if os.path.exists(STOP):
     os.remove(STOP)

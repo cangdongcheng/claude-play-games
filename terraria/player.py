@@ -1,0 +1,454 @@
+"""The player: ONE loop that never waits for the planner.  player.py [dry]
+
+Measured on 16 Dec: my hands lay still 58% of the time, 11 s between two actions, because I (10 s per thought) was inside the
+loop. Now I only append lines to todo.txt; this program plays, about 20 looks a second:
+  see     one picture of the screen; every older skill reads from that same picture
+  feel    how far the land slid by: my own position, speed, falling
+  track   what moves over the LAND (torches and flowers do not) is a creature; its speed follows from its track
+  judge   six moves (left, stay, right, each with or without a jump) are simulated 0.9 s ahead against all tracks;
+          the cheapest is taken, and judged again 0.05 s later
+  shoot   at the same time, with lead and drop, at the creature that is worth most
+  guard   potion, mirror, hook against a deep fall, up for air
+todo.txt, one order per line; an endless order ends when another line stands behind it:
+  patrol LEFT RIGHT      stay between these tiles, counted from where the order began (endless)
+  boss LEFT RIGHT        the same, but the big thing is the target and the mirror stays in the pocket (endless)
+  go A|D TILES           walk there, dodging and shooting on the way
+  greet                  find the villager who walks about here, follow, right-click (shop, nurse)
+  run SCRIPT ARGS        an older skill gets the hands (digging, home by mirror ...); the guard watches
+"""
+import os, subprocess, sys, threading, time
+import numpy as np
+import win32api, win32con, win32gui, win32ui
+from PIL import Image, ImageDraw
+import autoplay as a, bars, copilot, little_hands as l, probe_hunter as p, terra_io as t
+
+DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
+HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
+BOX = (328, 60, 1128, 640)                             # where I look for creatures
+RUN, PUSH, JUMP, HOLD, FALL = 136, 218, 228, .25, 1092   # my own movement, in reference pixels and seconds (from the game's numbers)
+REACH = {1: 150, 4: 360}                                # how far each slot strikes: the whip, the bow
+ARROW = 437                                            # speed of a flaming arrow
+real_grab = t.grab
+
+
+class Screen:
+    """One picture per look. t.grab is replaced, so red(), air(), bars and lit() all read this picture for free.
+    The window handles are kept and the colours are turned round only where somebody looks: 71 ms became a fraction."""
+    def __init__(self):
+        x, y, self.w, self.h = t.client_rect(a.h); self.place = (x, y); self.dc = win32gui.GetDC(0)
+        self.src = win32ui.CreateDCFromHandle(self.dc); self.mem = self.src.CreateCompatibleDC(); self.bmp = win32ui.CreateBitmap()
+        self.bmp.CreateCompatibleBitmap(self.src, self.w, self.h); self.mem.SelectObject(self.bmp)
+        self.new = None; self.ready = threading.Event(); threading.Thread(target=self.camera, daemon=True).start()
+
+    def camera(self):
+        """Takes the next picture while the last one is still being judged."""
+        while True:
+            self.mem.BitBlt((0, 0), (self.w, self.h), self.src, self.place, win32con.SRCCOPY); then = time.time()
+            self.new = np.frombuffer(self.bmp.GetBitmapBits(True), np.uint8).reshape(self.h, self.w, 4)[:, :, 2::-1], then; self.ready.set()
+
+    def look(self):
+        self.ready.wait(); self.ready.clear(); self.all, self.time = self.new
+
+    def crop(self, hwnd, box):
+        kx, ky = self.w / t.REF_W, self.h / t.REF_H
+        return self.all[int(box[1] * ky):int(box[3] * ky), int(box[0] * kx):int(box[2] * kx)]
+
+
+def say(*text):
+    print(time.strftime("%H:%M:%S"), *text, flush=True)
+
+
+class Legs:
+    """Only changes of a key are sent."""
+    def __init__(self):
+        self.held = {}
+
+    def set(self, **want):
+        for name, on in want.items():
+            vk = 0x20 if name == "jump" else ord(name)
+            if self.held.get(name, False) != on and not DRY:
+                win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if on else 2, 0)
+            self.held[name] = on
+
+    def stop(self):
+        self.set(A=False, D=False, S=False, jump=False)
+
+
+def tap(vk, s=.05):
+    if not DRY:
+        win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0, 0); time.sleep(s); win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 2, 0)
+
+
+class Feel:
+    """Own movement from the sliding land (phase correlation, log of the light, so that torches do not rule the night)."""
+    def __init__(self):
+        self.old = None; self.x = self.y = 0.0; self.vx = self.vy = 0.0; self.when = 0; self.deep = 0; self.fix = (0, 0)
+
+    def look(self, s):
+        g = s.crop(0, (472, 250, 984, 634))[::3, ::3].astype(np.int32).sum(2); k = 512 / g.shape[1]
+        g = np.log(g[:g.shape[0] // 8 * 8, :g.shape[1] // 8 * 8] + 12.0); n, m = g.shape
+        g[int(125 / k):int(195 / k), int(228 / k):int(286 / k)] = g.mean()
+        g = (g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m); new = np.fft.rfft2(g)
+        dt = max(.02, s.time - self.when); self.when = s.time; dx = dy = 0
+        if self.old is not None and self.old.shape == new.shape and dt < .5:
+            f = self.old * np.conj(new); c = np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)); y, x = np.unravel_index(int(c.argmax()), c.shape)
+            x = x - m if x > m // 2 else x; y = y - n if y > n // 2 else y
+            if abs(x * k) < 420 * dt + 6 and abs(y * k) < 560 * dt + 6:
+                dx, dy = x * k, y * k
+        self.old = new; self.dx, self.dy = dx, dy; self.x += dx; self.y += dy
+        self.vx = .5 * self.vx + .5 * dx / dt; self.vy = .5 * self.vy + .5 * dy / dt
+        self.deep = self.deep + dy if self.vy > 110 else 0
+
+    def move(self, x, y):
+        """The map knows better. The tracks must move along, so they ask for this."""
+        self.x += x; self.y += y; self.fix = (self.fix[0] + x, self.fix[1] + y)
+
+
+class Map:
+    """The minimap is drawn with one point per tile and scrolls with me: no light, cloud or monster can deceive it. It tells my place
+    to the tile; the sliding land only fills the time between."""
+    BOX = (1242, 76, 1412, 244)
+
+    def __init__(self):
+        self.key = None; self.x = self.y = 0
+
+    def look(self, s, feel):
+        g = s.crop(0, self.BOX).astype(np.int32).sum(2).astype(float); n, m = (v // 8 * 8 for v in g.shape); g = g[:n, :m]; k = 1 if self.key is None else self.unit
+        g[n // 2 - 14:n // 2 + 14, m // 2 - 14:m // 2 + 14] = g.mean(); g = (g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m); new = np.fft.rfft2(g)
+        if self.key is None:
+            self.key, self.kx, self.ky, self.unit = new, feel.x, feel.y, 1; return
+        f = self.key * np.conj(new); c = np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)); y, x = np.unravel_index(int(c.argmax()), c.shape); sure = c.max() / (c.std() + 1e-9)
+        x = x - m if x > m // 2 else x; y = y - n if y > n // 2 else y; self.sure = sure
+        if sure < 12:
+            self.key, self.kx, self.ky = new, feel.x, feel.y; return
+        px, py = self.kx + x * TILE, self.ky + y * TILE; ex, ey = px - feel.x, py - feel.y
+        if abs(ex) > TILE:
+            feel.move(ex * .7, 0)
+        if abs(ey) > TILE:
+            feel.move(0, ey * .7)
+        if abs(x) > 25 or abs(y) > 25:
+            self.key, self.kx, self.ky = new, px, py
+
+
+class Track:
+    def __init__(self, x, y, size, now):
+        self.path = [(x, y, now)]; self.size = size; self.seen = now; self.born = now; self.bar = 0; self.vx = self.vy = 0
+        self.box = [x, x, y, y]
+
+    def add(self, x, y, size, now):
+        self.path = [q for q in self.path if now - q[2] < .7] + [(x, y, now)]; self.size = .6 * self.size + .4 * size; self.seen = now
+        b = self.box; self.box = [min(b[0], x), max(b[1], x), min(b[2], y), max(b[3], y)]
+        old = next((q for q in self.path if now - q[2] < .3), self.path[0])
+        if now - old[2] > .04:
+            self.vx = .4 * self.vx + .6 * (x - old[0]) / (now - old[2]); self.vy = .4 * self.vy + .6 * (y - old[1]) / (now - old[2])
+
+    def at(self, now):
+        x, y, then = self.path[-1]; d = min(now - then, .5); return x + self.vx * d, y + self.vy * d
+
+    def alive(self):
+        """It moved over the land: more than a tile. With a health bar half a tile is enough; a sunflower never moves."""
+        xs, ys = [q[0] for q in self.path], [q[1] for q in self.path]
+        return len(self.path) > 3 and max(max(xs) - min(xs), max(ys) - min(ys)) > 15
+
+
+def health_bars(s):
+    """The health bar eye (bars.py) was exact but took 63 ms. Now a rough look first: 9 bar-coloured points in a row, on two
+    rows, at half size; the exact eye judges only these places."""
+    g = s.crop(0, bars.BOX)[::2, ::2].astype(np.int16); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]; top = np.maximum(r, gr)
+    m = (top > 38) & (b * 12 < top * 5) & ((gr * 25 > r * 18) | (gr * 20 < r * 11)); k = (bars.BOX[2] - bars.BOX[0]) / m.shape[1]
+    c = np.cumsum(np.pad(m, ((0, 0), (1, 0))), 1, dtype=np.int32); run = c[:, 9:] - c[:, :-9] == 9; run = run[:-1] & run[1:]
+    out = []
+    for y, x in zip(*np.nonzero(run)):
+        px, py = bars.BOX[0] + (x + 4) * k, bars.BOX[1] + y * k
+        if any(abs(px - u) < 40 and abs(py - v) < 14 for u, v, _ in out) or len(out) > 12:
+            continue
+        x0, y0 = int(max(0, px - 34)), int(max(0, py - 16)); piece = s.crop(0, (x0, y0, x0 + 68, y0 + 32))
+        out.append((px, py, bars.bars(np.asarray(Image.fromarray(piece.copy()).resize((68, 32), Image.BOX)), x0, y0)))
+    return [q for _, _, found in out for q in found[:1]]
+
+
+class Tracker:
+    """Creatures: what differs from the last picture after my own movement is taken out, joined to tracks on the land."""
+    def __init__(self):
+        self.old = None; self.tracks = []; self.n = 0
+
+    def look(self, s, feel):
+        raw = s.crop(0, BOX)[::3, ::3].astype(np.int16); k = (BOX[2] - BOX[0]) / raw.shape[1]
+        for q in self.tracks if feel.fix != (0, 0) else ():
+            q.path = [(x + feel.fix[0], y + feel.fix[1], w) for x, y, w in q.path]; q.box = [v + feel.fix[i // 2] for i, v in enumerate(q.box)]
+        feel.fix = (0, 0); fire = (raw[:, :, 0] > 190) & (raw[:, :, 1] > 90) & (raw[:, :, 2] < 110); g = raw.sum(2); now = s.time; found = []
+        if self.old is not None:
+            X, Y = round(feel.dx / k), round(feel.dy / k); best = np.full(g.shape, 999, np.int16)
+            reach = 1 if abs(X) + abs(Y) else 0
+            for j in range(-reach, reach + 1):
+                for i in range(-reach, reach + 1):
+                    best = np.minimum(best, np.abs(np.roll(self.old, (-Y + j, -X + i), (0, 1)) - g))
+            move = (best > (70 if reach else 42)) & ~fire; e = max(abs(X), abs(Y)) + 2
+            move[:e] = move[-e:] = False; move[:, :e] = move[:, -e:] = False
+            found = self.blobs(move, k)
+        self.old = g; self.n += 1
+        hurt = health_bars(s) if self.n % 2 == 0 else []
+        self.join([(x + feel.x, y + feel.y, size) for x, y, size in found], now)
+        for x, y in hurt:                                  # a bar only confirms what moves already: alone it was a flower, a wall, a lamp
+            x, y = x - ME[0] + feel.x, y - ME[1] + feel.y
+            q = min((q for q in self.tracks if q.alive()), key=lambda q: np.hypot(q.at(now)[0] - x, q.at(now)[1] - y), default=None)
+            if q is not None and np.hypot(q.at(now)[0] - x, q.at(now)[1] - y) < 32:
+                q.bar = now
+        return [q for q in self.tracks if q.alive() and not self.mine(q, feel)]
+
+    @staticmethod
+    def blobs(move, k):
+        """Groups of moving squares of one tile, joined with their neighbours: (x, y from me, number of moving points)."""
+        c = max(2, round(TILE / k)); h, w = move.shape; m = move[:h // c * c, :w // c * c].reshape(h // c, c, -1, c).sum((1, 3))
+        y, x = np.mgrid[:m.shape[0], :m.shape[1]]; x = (x + .5) * c * k + BOX[0] - ME[0]; y = (y + .5) * c * k + BOX[1] - ME[1]
+        m = np.where((np.abs(x) < 26) & (np.abs(y) < 38), 0, m); left = m >= 3; out = []
+        if left.sum() > 260:                               # the whole picture changed: a flash, a door, the map
+            return []
+        for i in np.argsort(-m, axis=None):
+            if not left.flat[i] or m.flat[i] < 4 or len(out) > 14:
+                break
+            heap, group = [np.unravel_index(i, m.shape)], []
+            while heap:
+                r, q = heap.pop()
+                if 0 <= r < m.shape[0] and 0 <= q < m.shape[1] and left[r, q]:
+                    left[r, q] = False; group.append((r, q)); heap += [(r + b, q + d) for b in (-1, 0, 1) for d in (-1, 0, 1)]
+            r, q = map(np.array, zip(*group)); n = m[r, q]
+            if n.sum() >= 7:
+                out.append((float((x[r, q] * n).sum() / n.sum()), float((y[r, q] * n).sum() / n.sum()), float(n.sum())))
+        return out
+
+    def join(self, found, now):
+        self.tracks = [q for q in self.tracks if now - q.seen < (1.2 if q.bar else .45)]
+        pairs = sorted((np.hypot(x - q.at(now)[0], y - q.at(now)[1]), i, j) for i, q in enumerate(self.tracks) for j, (x, y, _) in enumerate(found))
+        used, taken = set(), set()
+        for d, i, j in pairs:
+            if d < 48 + .2 * self.tracks[i].size ** .5 * 10 and i not in used and j not in taken:
+                used.add(i); taken.add(j); self.tracks[i].add(*found[j], now)
+        self.tracks += [Track(*f, now) for j, f in enumerate(found) if j not in taken]
+
+    @staticmethod
+    def mine(q, feel):
+        """My own arrows are faster than any monster here. And small things on the ground are bunnies."""
+        x, y = q.path[-1][0] - feel.x, q.path[-1][1] - feel.y; out = x * q.vx + y * q.vy > 0
+        return not q.bar and (np.hypot(q.vx, q.vy) > (230 if out else 340) and q.size < 150 or q.size < 22 and y > -8)
+
+
+MOVES = [(side, jump) for jump in (0, 1) for side in (0, -1, 1)]
+STEPS = np.arange(1, 10) * .1
+
+
+def judge(feel, foes, want, low, high, grounded, rising, now):
+    """Value every move: where would I be, how near would the creatures come, does it serve the order?"""
+    best = None
+    for side, jump in MOVES:
+        v = feel.vx; xs = []; x = 0
+        for _ in STEPS:
+            v = np.clip(v + side * PUSH * .1, -RUN, RUN) if side else v * .55; x += v * .1; xs.append(x)
+        xs = np.array(xs)
+        if jump and (grounded or rising):
+            ys = np.where(STEPS < HOLD, -JUMP * STEPS, -JUMP * HOLD - JUMP * (STEPS - HOLD) + FALL / 2 * (STEPS - HOLD) ** 2); ys = np.minimum(ys, 0)
+        else:
+            ys = np.zeros(len(STEPS)) if grounded else np.minimum(feel.vy * STEPS + FALL / 2 * STEPS ** 2, 60)
+        cost = .05 * jump
+        for q in foes:
+            qx, qy = q.at(now); r = 26 + min(60, q.size ** .5 * 3)
+            d = np.hypot((qx - feel.x + q.vx * STEPS - xs) / r, (qy - feel.y + q.vy * STEPS - ys) / (r + 8))
+            cost += (np.exp(-d ** 2) * (1.5 - STEPS)).sum() * 1.6
+        end = feel.x + xs[-1]; cost -= .006 * want * xs[-1]
+        cost += .03 * max(0, low - end) + .03 * max(0, end - high)
+        if best is None or cost < best[0] - 1e-6:
+            best = cost, side, jump
+    return best
+
+
+class Player:
+    def __init__(self):
+        self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
+        self.s.look(); t.grab = self.s.crop
+        self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
+        self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.friend = None; self.drawn = 0; self.page = 0
+
+    # ---- orders
+    def orders(self):
+        try:
+            return [x.strip() for x in open(TODO, encoding="utf8") if x.strip()]
+        except OSError:
+            return []
+
+    def next(self, done=False):
+        """Take the next order; keep an endless one while nothing stands behind it."""
+        lines = self.orders()
+        if done and lines:
+            say("done:", lines.pop(0)); open(TODO, "w", encoding="utf8").write("".join(x + "\n" for x in lines)); self.order = None
+        elif self.order and lines and lines[0] == self.order[0] and self.order[1][0] in ("patrol", "boss") and len(lines) > 1:
+            return self.next(True)
+        if not lines:
+            self.order = self.order if self.order and self.order[0] == "" else ("", ["patrol", "-12", "12"], self.feel.x)
+        elif not self.order or self.order[0] != lines[0]:
+            self.order = (lines[0], lines[0].split(), self.feel.x); say("order:", lines[0])
+            if self.order[1][0] == "run":
+                self.pause(); env = dict(os.environ, HANDS=str(os.getpid()))
+                self.skill = subprocess.Popen([sys.executable] + self.order[1][1:], cwd=HERE, env=env, stdout=open("skill.out", "w"), stderr=subprocess.STDOUT)
+
+    def pause(self):
+        self.legs.stop(); self.hand.release(); self.hand.pos = None
+
+    # ---- guard
+    def guard(self, health):
+        now = time.time(); boss = self.order and self.order[1][0] == "boss"
+        if 15 < health < max(470, self.full * .48) and now > self.drink:
+            tap(0x48, .06); self.drink = now + 61; say(f"drank a potion at {health}")
+        elif not boss and 15 < health < self.full * .2 and now > self.home:
+            say(f"home by mirror at {health}"); self.pause()
+            if self.skill:
+                self.skill.kill(); self.skill = None
+            self.home = now + 25; t.grab = real_grab; l.slot(7)
+            for _ in range(9):
+                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
+            time.sleep(1); t.grab = self.s.crop; open(TODO, "w").write("patrol -8 8\n"); self.order = None; self.weapon()
+
+    def brake(self):
+        say(f"brake after {self.feel.deep / TILE:.0f} tiles")
+        for side in (1, -1):
+            self.hand.aim(728 + 74 * side, 445); time.sleep(.03); tap(0x45, .05); time.sleep(.12)
+            one = real_grab(a.h, BOX)[::6, ::6].astype(int); time.sleep(.06); two = real_grab(a.h, BOX)[::6, ::6].astype(int)
+            if np.abs(one - two).mean() < 6:
+                break
+        tap(0x20, .2); self.feel.deep = 0
+
+    def weapon(self):
+        t.grab = real_grab
+        try:
+            n = int(open("weapon.txt").read()); self.reach = REACH.get(n, 360)
+            if l.lit() != n:
+                self.hand.release(); time.sleep(.1); l.slot(n)
+        finally:
+            t.grab = self.s.crop
+
+    # ---- one look
+    def shoot(self, foes, now, boss):
+        f = self.feel; best = None
+        for q in foes:
+            x, y = q.at(now); far = np.hypot(x - f.x, y - f.y); coming = -((x - f.x) * q.vx + (y - f.y) * q.vy) / max(far, 1)
+            worth = (200 if q.bar else 0) + min(q.size, 400) * (3 if boss else .3) + coming * .4 - far + (60 if q is self.target else 0)
+            if far < self.reach and (q.bar or q.size > 24 and now - q.born > .3) and (y - f.y < 60 or q.bar) and (best is None or worth > best[0]):
+                best = worth, q, x, y, far
+        if best:
+            _, q, x, y, far = best; self.target = q; tx, ty = x + q.vx * .12, y + q.vy * .12; fly = far / ARROW if self.reach > 200 else .12
+            for _ in range(2 if self.reach > 200 else 0):
+                fly = fly; tx, ty = x + q.vx * fly, y + q.vy * fly; fly = np.hypot(tx - f.x, ty - f.y) / ARROW
+            drop = 136 * max(0, fly - .25) ** 2 if self.reach > 200 else 0; px, py = ME[0] + tx - f.x, ME[1] + ty - f.y - drop
+            k = min(1, 380 / max(1, np.hypot(px - ME[0], py - ME[1]))); self.hand.aim(ME[0] + (px - ME[0]) * k, ME[1] + (py - ME[1]) * k)
+            if not self.hand.down:
+                self.hand.press()
+            self.shot = now
+        elif self.hand.down and now - self.shot > .35:
+            self.hand.release(); self.target = None
+
+    def step(self):
+        s, f = self.s, self.feel; s.look(); now = s.time; health = l.red(); self.full = max(self.full, health); f.look(s)
+        self.stats[1] += 1
+        if now - self.stats[0] > 30:
+            n = now - self.stats[0]; say(f"{self.stats[1] / n:.0f} looks/s, moving {100 * self.stats[2] / self.stats[1]:.0f}%, shooting {100 * self.stats[3] / self.stats[1]:.0f}%, map {getattr(self.map, 'sure', 0):.0f}, x {f.x / TILE:.0f} y {f.y / TILE:.0f}, hearts {health}, creatures {len(self.eyes.tracks)}")
+            self.stats = [now, 0, 0, 0]
+        if health < 15:
+            return self.pause()                               # dead, or a menu covers the hearts
+        if self.stats[1] % 5 == 0:
+            self.map.look(s, f)
+        self.guard(health); self.next()
+        if self.skill:
+            if self.skill.poll() is None:
+                self.eyes.tracks = []; return time.sleep(.05)
+            self.skill = None; self.next(True); self.weapon(); f.deep = 0; return
+        if f.deep > 13 * TILE:
+            self.brake()
+        kind = self.order[1]; foes = self.eyes.look(s, f)
+        if kind[0] == "greet":
+            return self.greet(foes, now)
+        boss = kind[0] == "boss"; self.shoot(foes, now, boss)
+        here = (f.x - self.order[2]) / TILE
+        if kind[0] == "go":
+            side = 1 if kind[1] == "D" else -1; low, high = -1e9, 1e9; self.want = side
+            if here * side >= float(kind[2]) - .5:
+                return self.next(True)
+        else:
+            low, high = (self.order[2] + float(kind[n]) * TILE for n in (1, 2))
+            if f.x > high - 2 * TILE:
+                self.want = -1
+            elif f.x < low + 2 * TILE:
+                self.want = 1
+        self.breath = l.air() if self.stats[1] % 4 == 0 else self.breath; breath = self.breath; grounded = abs(f.vy) < 25
+        cost, side, jump = judge(f, foes, self.want, low, high, grounded, now < self.jumping, now)
+        if side and abs(f.vx) < 22 and grounded:               # I push, but the land stands still: hop over it, higher each time
+            self.still = self.still or now
+            if now - self.still > .3 and now > self.jumping + .25:
+                self.hop += 1; self.jumping = now + min(.5, .15 + .1 * self.hop)
+                if self.hop > 5:
+                    self.want = -self.want; self.hop = 0
+                    if kind[0] == "go":
+                        say("a wall at", round(here)); return self.next(True)
+        elif abs(f.vx) > 60:
+            self.still = self.hop = 0
+        else:
+            self.still = 0
+        if jump and grounded and now > self.jumping + .1:
+            self.jumping = now + .28
+        up = now < self.jumping or breath is not None and breath < 6
+        self.legs.set(A=side < 0, D=side > 0, jump=up)
+        self.stats[2] += bool(side or up); self.stats[3] += self.hand.down
+        if foes and now > self.drawn + 1.5:
+            self.drawn = now; self.draw(foes, now)
+        if DRY and foes:
+            say(f"cost {cost:.2f} side {side} jump {jump}", [(round(q.at(now)[0] - f.x), round(q.at(now)[1] - f.y), round(q.vx), round(q.vy), round(q.size), bool(q.bar)) for q in foes])
+
+
+    def greet(self, foes, now):
+        """Villagers wander: walk to where the last movement on the ground was, and click there as soon as the arm reaches."""
+        f = self.feel; near = [q for q in foes if -30 < q.at(now)[1] - f.y < 20 and 18 < q.size < 200]
+        if near:
+            q = min(near, key=lambda q: abs(q.at(now)[0] - f.x)); self.friend = q.at(now), now
+        if not self.friend or now - self.friend[1] > 6:
+            self.legs.stop(); return
+        (x, y), then = self.friend; dx, dy = x - f.x, y - f.y
+        if abs(dx) > 62:
+            return self.legs.set(A=dx < 0, D=dx > 0, jump=abs(f.vx) < 15)
+        self.legs.stop(); self.hand.aim(ME[0] + dx, ME[1] + dy); time.sleep(.05)
+        win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0); time.sleep(.1); win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
+        say(f"greeted somebody at {dx:.0f}, {dy:.0f}"); self.friend = None; self.next(True); raise KeyboardInterrupt
+
+    def draw(self, foes, now):
+        """What do I believe to see? The last 12 pictures, so that mistakes can be studied."""
+        im = Image.fromarray(self.s.crop(0, BOX).copy()).resize((BOX[2] - BOX[0], BOX[3] - BOX[1])); d = ImageDraw.Draw(im); self.page = (self.page + 1) % 12
+        for q in foes:
+            x, y = q.at(now); x += ME[0] - self.feel.x - BOX[0]; y += ME[1] - self.feel.y - BOX[1]; r = 12 + q.size ** .5
+            d.ellipse((x - r, y - r, x + r, y + r), outline=(255, 60, 60) if q.bar else (80, 255, 255)); d.line((x, y, x + q.vx * .3, y + q.vy * .3), fill=(255, 255, 0))
+            d.text((x + r, y - r), f"{q.size:.0f} v{np.hypot(q.vx, q.vy):.0f} {now - q.born:.1f}s" + (" AIM" if q is self.target else ""), fill=(255, 255, 255))
+        os.makedirs("eyes", exist_ok=True); im.save(f"eyes/{self.page:02d}.jpg")
+
+
+def main():
+    q = Player(); view = None; say("on duty" + (" (dry)" if DRY else "")); l.busy() if not DRY else None
+    if not DRY:
+        q.weapon()
+    checked = 0
+    try:
+        while True:
+            if not t.is_foreground(a.h):
+                q.pause(); time.sleep(.2); continue
+            if not q.skill and q.hand.user_moved():            # the player has the mouse: mine rests until theirs does
+                q.pause(); say("the player has the mouse"); last = win32api.GetCursorPos(); calm = time.time()
+                while time.time() - calm < 3:
+                    time.sleep(.1); pos = win32api.GetCursorPos(); calm = time.time() if pos != last else calm; last = pos
+            if time.time() - checked > .3 and not q.skill:
+                checked = time.time(); t.grab = real_grab; open_bag = copilot.View(a.h).inventory_open(); t.grab = q.s.crop
+                if open_bag:
+                    q.pause(); time.sleep(.2); continue
+            q.step()
+    except KeyboardInterrupt:
+        pass
+    finally:
+        q.pause(); say("off duty")
+
+
+if __name__ == "__main__":
+    os.chdir(HERE); main()

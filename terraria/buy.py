@@ -1,4 +1,4 @@
-"""With a shop open: hold the right button on a ware, it buys faster and faster:  buy.py X Y SECONDS SLOT_X SLOT_Y"""
+"""With a shop open: hold the right button on a ware, it buys faster and faster (1 s about 10, 2 s about 60, 6 s 3765 arrows!):  buy.py X Y SECONDS SLOT_X SLOT_Y"""
 import sys, time
 import win32api, win32con
 import autoplay as a, probe_hunter as p, windows
