@@ -24,8 +24,8 @@ LEGS = (                                 # (height to fly at, where to); None is
 
 class Pilot:
     """Flies by the numbers, so it only moves while the numbers are fresh, and gives up outside the arena."""
-    def __init__(self, hwnd, area=(EAST - 45, WEST + 110), east=False):
-        self.low, self.high = area
+    def __init__(self, hwnd, area=(EAST - 45, WEST + 110), east=False, heights=(235, 380)):
+        (self.low, self.high), self.heights = area, heights
         self.out, self.back = ("D", "A") if east else ("A", "D")     # away from the centre, towards it
         self.h, self.c, self.held = hwnd, p.Controls(hwnd, False), {}
         self.x = self.up = None
@@ -66,7 +66,7 @@ class Pilot:
             self.why = "health is getting low"
         elif self.x is not None and not self.low < self.x < self.high:
             self.why = f"outside the arena, at {self.x} W"
-        elif self.up is not None and not 235 < self.up < 380:
+        elif self.up is not None and not self.heights[0] < self.up < self.heights[1]:
             self.why = f"outside the arena, at height {self.up}"
         if self.why:
             return False

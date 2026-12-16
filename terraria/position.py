@@ -56,11 +56,14 @@ _known = None
 
 
 def read(hwnd):
-    """(feet from the centre, feet of height); a part that cannot be read is None."""
+    return numbers(t.grab(hwnd, BOX))
+
+
+def numbers(a):
+    """(feet from the centre, feet of height) from a picture of BOX; a part that cannot be read is None."""
     global _known
     if _known is None:
         _known = dict(np.load(os.path.join(HERE, "digits.npz")))
-    a = t.grab(hwnd, BOX)
     return number(a[:SPLIT], _known)[0], number(a[SPLIT:2 * SPLIT], _known)[0]
 
 
