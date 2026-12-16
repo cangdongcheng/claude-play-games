@@ -77,7 +77,7 @@ def sip(health):
         flee(health)
 
 
-lungs = Lungs()
+lungs = Lungs(); gulp = 0
 say("on duty")
 while time.time() < end:
     time.sleep(.1)
@@ -89,6 +89,10 @@ while time.time() < end:
     sip(health); breath = lungs.left(air())
     if taxi and breath <= 3 and time.time() > home:          # deaths 12 and 13
         say(f"{breath:.0f} bubbles left"); snatch(); flee(health); seen = []; lungs = Lungs(); continue
+    if 3 < breath <= 5.5 and air() is not None:              # first a gulp of air: the mirror took me from a heart one swing away
+        if time.time() > gulp + 8:
+            say(f"{breath:.0f} bubbles: up for a breath")
+        tap(0x20, .45); gulp = time.time()
     lost = max(seen) - health; work = job()
     if lost > 55 and work and work in ("build.py", "dig.py", "pillar.py", "drop.py") and air() is None:   # the others are my own quick moves
         snatch(); say(f"emergency: took the hands from {work}"); fence(); seen = []
