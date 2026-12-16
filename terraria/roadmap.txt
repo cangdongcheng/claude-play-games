@@ -1,7 +1,6 @@
-x Learned to breathe
-x Cross the ice pond
-x FOUND a Life Crystal!!
-> Shoot the jellyfish
-- Dive and grab the crystal
+x First LIFE CRYSTAL!
+x 120 health, 60 mana
+> Deep cave under our house
+- Find crystal number two
 - A bed near the cave
 - Summoner weapon (Flinx)
