@@ -59,6 +59,14 @@
   garden (205 to 250 feet east), and the furry pet, which is a piggy bank full of potions (right-click it).
 - Time flies in the town bed (`sleep.py`): one game hour in about 13 seconds. Right-click the half that shows "zzz".
 - Everything is frozen while the bag is open: no item works and no chest opens until it is closed.
+- **How the daylight Empress was beaten without a hit** (2026-12-16, 17 seconds, one try): start at 3000 feet west, 410 up,
+  and run west in long diagonal legs (`Dancer`). Never fly flat, never turn around, aim with the radar. Every turn or level
+  flight in the earlier films cost a hit. The sword walls (`Walls`) came as diagonal fans in daylight and never reached us.
+- After the win `duel` fought on for 40 seconds against a floating island: the radar held on to a wrong icon. It ends only by time.
+- Lacewings: the Water Candle (stands on furniture or platforms, not on grass) raises spawns only close to it, and the Hunter
+  Potion makes them glow green. Patrol near the candle, 7:30 PM to midnight. Our burning armour can kill one, which wakes her.
+- Keys 2 and 9 do nothing in this game. Turn the mouse wheel and check with `empress.slot_lit(n)`.
+- Show excitement out loud when something great happens, right away. The player missed it.
 - Speak as one Claude ("I"), and keep talking even when the player is silent.
 
 ## Who does what

@@ -25,6 +25,11 @@ Both were written by a helper agent and have not been checked line by line.
 | `copilot.py` | Stays running, obeys commands and hotkeys, fights and loots, freezes the game when unsure | Works in the game; does the fighting for `autoplay.py` |
 | `talk.py` | Lets a second Claude agent do the talking while the first one plays | Works |
 | `position.py` | Reads the Shellphone's position and height numbers | 96 of 96 recorded readings correct; in a live fight about 1 in 6 could not be read |
+| `empress.py` | Finds Prismatic Lacewings, fights the Empress of Light (`duel 60 summon`) | Four wins, the last one in daylight without a hit; does not notice by itself that she is dead |
+| `radar.py` | Finds the boss on the minimap, the ground, and her sword lines | Right in all checked pictures; loot sweeps at cliffs still fail |
+| `near.py`, `fly.py` | Fly to a spot on the last picture (net in hand), or to map coordinates | Caught two Lacewings; does not see walls |
+| `gap_training.py` | Practises the gaps between sword walls without the boss | Errors up to 11 units where 20 is safe |
+| `sleep.py` | Goes to town and lies down, so the night passes | Works, but may stop a few steps beside the bed |
 | `inventory.py` | Reads item labels, sells to a merchant, or trashes | Works |
 | `collect.py` | Sweeps the whole arena for loot by coordinates | Swept the ground and two platforms; the new route around the tower on the top platform is untested |
 | `lookout.py` | Watches for gold critters and merchant messages | Found the one real gold worm in 79 screenshots, no false alarms; not yet seen to fire live |

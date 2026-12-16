@@ -26,7 +26,7 @@ def film(folder, begun):
         start = time.time()
         picture = t.grab(h, (0, 0, t.REF_W, t.REF_H))[::2, ::2]
         Image.fromarray(picture).save(os.path.join(folder, f"{int((start - begun) * 1000):06d}.jpg"), quality=80)
-        time.sleep(max(0, .1 - (time.time() - start)))
+        time.sleep(max(0, .2 - (time.time() - start)))
 
 
 class Glance(c.View):
@@ -41,7 +41,15 @@ class Glance(c.View):
         """How long the rare creature's name is: 'Rainbow Slime' may be attacked, 'Prismatic Lacewing' is longer."""
         text = self.r(t.LINES["rare"])
         cols = ((text.min(2) > 150) & (text.max(2) - text.min(2) < 40)).any(0).nonzero()[0]
-        return 0 if not len(cols) else (cols.max() - cols.min()) / text.shape[1] * 167
+        if not len(cols):
+            return 0
+        scale = 167 / text.shape[1]
+        end = cols[0]
+        for c_ in cols:                                      # a star behind the text once made "Mimic" look longer
+            if (c_ - end) * scale > 14:
+                break
+            end = c_
+        return (end - cols[0]) * scale
 
     def place(self):
         _, _, w, tall = t.client_rect(h)
@@ -176,15 +184,17 @@ def flee():
 def butterfly(seconds):
     """Patrol low over the Hallow. Enemies are cleared, because they take the butterfly's place."""
     f, way, end = Flyer(), "A", time.time() + seconds
-    odd, healed, picked = 0, 0, 0
+    odd, healed, picked, glimpses = 0, 0, 0, []
     f.hand.aim(728, 480)
     try:
         while time.time() < end:
             v, now = f.look(), time.time()
             rare = v.line("rare")
             wide = v.rare_width()
-            slime = rare != "dim" and 70 < wide < 100
+            slime = rare == "lit" and not 111 <= wide <= 117     # Mimic 36, slimes 70-100, the butterfly 114
             odd = odd + 1 if rare != "dim" and not slime else 0
+            if rare != "dim":
+                glimpses.append((time.strftime("%H:%M:%S"), rare, round(wide), f.x))
             if odd:
                 f.hand.release()                             # never swing while unsure
             if odd >= 4 and rare == "lit" or odd >= 25:
@@ -203,7 +213,7 @@ def butterfly(seconds):
                 f.let_go(); flee()
                 return False
             if f.x is not None:
-                way = "D" if f.x > WEST - 10 else "A" if f.x < EAST + 10 else way
+                way = "D" if f.x > 3350 else "A" if f.x < 3040 else way           # the water candle burns at 3200
             lift = "" if f.up is None else "W" if f.up < 382 else "S" if f.up > 398 else ""
             f.steer(way + lift)
             if now - picked > .6:
@@ -218,6 +228,7 @@ def butterfly(seconds):
         return False
     finally:
         f.let_go()
+        print(len(glimpses), "glimpses", glimpses[:3], glimpses[-3:])
 
 
 def net_in_hand():
@@ -307,16 +318,17 @@ def summon():
 
 
 class Dancer:
-    """Decides where to fly from where she is. Learned from the film of the first fight:
-    her bolts hit when we turn around, her sun rays when we stay near her, and her dash when our height stands still.
-    So: long straight runs, away from her, and steady climbing or sinking while she lines up at our height."""
-    ENDS = (3640, 2800)
-    LOW, HIGH = 392, 540
+    """Decides where to fly. Learned from the films: her bolts hit when we fly flat or turn around, her sun rays when we
+    stay near her, and her dash when our height stands still. So we always fly diagonally, which is also 40% faster:
+    one long run west, climbing and sinking in long legs. The first three seconds are flat, so that the first climb
+    lasts as long as her first bolts do."""
+    ENDS = (3840, 2960)                                      # a floating island starts at 3880 west, 580 feet up
+    LOW, HIGH = 396, 580
 
     def __init__(self):
         self.way = self.lift = None
-        self.turned = self.dodging = 0
-        self.was = None
+        self.turned = 0
+        self.begun = None
 
     def keys(self, now, x, up, her):
         """X and UP are our feet west and height; HER is her offset in screen units (right, down) or None."""
@@ -324,36 +336,18 @@ class Dancer:
             return ""
         if self.way is None:                                 # run towards the longer side
             self.way = "A" if self.ENDS[0] - x > x - self.ENDS[1] else "D"
-        speed = 0
-        if her and self.was and now > self.was[0]:
-            speed = (her[0] - self.was[1]) / (now - self.was[0])
-        if her and (self.was is None or now - self.was[0] > .12):
-            self.was = (now, her[0])
+            self.begun = now
         if self.way == "A" and x > self.ENDS[0] or self.way == "D" and x < self.ENDS[1]:
             self.way, self.turned = "AD"[self.way == "A"], now
-        elif her and now - self.turned > 3 and now > self.dodging:
-            ahead = her[0] if self.way == "D" else -her[0]   # she hangs in front of us: do not fly into her rays
-            room = self.ENDS[0] - x if self.way == "D" else x - self.ENDS[1]       # on the other side
-            if ahead > 230 and abs(her[1]) > 170 and room > 250:
-                self.way, self.turned = "AD"[self.way == "A"], now
-        level = her and (abs(her[1]) < 120 or abs(her[0]) > 190 and -190 < her[1] < 170)
-        if level or her and abs(speed) > 900 and abs(her[1]) < 250:
-            if now > self.dodging:                           # choose once, then keep going the same way
-                down = her[1] < 0
-                if down and up - self.LOW < 45:
-                    down = False
-                if not down and self.HIGH - up < 45:
-                    down = True
-                self.lift = "S" if down else "W"
-            self.dodging = now + .7
-        if now < self.dodging:
-            if up < self.LOW:
-                self.lift = "W"
-            elif up > self.HIGH:
-                self.lift = "S"
-            return self.way + self.lift
-        middle = (self.LOW + self.HIGH) / 2
-        return self.way + ("W" if up < middle - 12 else "S" if up > middle + 12 else "")
+        if now - self.begun < 3 and up < self.LOW + 50:
+            return self.way + ("W" if up < self.LOW else "")
+        if self.lift is None:
+            self.lift = "W" if up < (self.LOW + self.HIGH) / 2 else "S"
+        if up > self.HIGH:
+            self.lift = "S"
+        elif up < self.LOW:
+            self.lift = "W"
+        return self.way + self.lift
 
 
 class Walls:
@@ -363,6 +357,7 @@ class Walls:
 
     def __init__(self):
         self.waves, self.track = [], []                      # waves: [first seen, last seen, phase]
+        self.goal = None                                     # (wave, height of the gap we chose for it)
 
     def lift(self, now, up, seen):
         """W, S or "" to get into the gap, or None when there are no walls. SEEN: output of radar.lines()."""
@@ -383,8 +378,13 @@ class Walls:
         self.waves = [w for w in self.waves if now - w[0] < self.PASS]
         if not self.waves:
             return None
-        gap = self.waves[0][2] + self.STEP / 2
-        rise = (gap - up * 6.07 - speed * .35 + self.STEP / 2) % self.STEP - self.STEP / 2
+        wave = self.waves[0]
+        if self.goal is None or self.goal[0] is not wave:    # choose once, with our momentum, and stay with it
+            ahead = up * 6.07 + speed * .35
+            self.goal = [wave, ahead + (wave[2] + self.STEP / 2 - ahead + self.STEP / 2) % self.STEP - self.STEP / 2]
+        near = self.goal[1]                                  # the lines are measured better and better: follow them
+        self.goal[1] = near + (wave[2] + self.STEP / 2 - near + self.STEP / 2) % self.STEP - self.STEP / 2
+        rise = self.goal[1] - up * 6.07 - speed * .35
         return "W" if rise > 12 else "S" if rise < -12 else ""
 
 

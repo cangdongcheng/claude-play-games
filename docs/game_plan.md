@@ -32,7 +32,8 @@ read, loot left at the edges, a probe above the screen, a full bag. So better ey
 
 | Practice | What it teaches | Done when |
 | --- | --- | --- |
-| Eye of Cthulhu | dodge a straight charge | three fights in a row with fewer than two hits |
+| ~~Eye of Cthulhu~~ | dodge a straight charge | skipped: too easy for this character, the player wanted a real challenge |
+| **Empress of Light** | aim with a radar, read patterns, plan a route | **Done 2026-12-16**: three wins at night, then in daylight without a hit (Terraprisma) |
 | Skeletron | change behaviour when the pattern changes | the same |
 | The Twins, The Destroyer, Skeletron Prime | several threats at once | a win without healing in an emergency |
 | Wall of Flesh, new character | keep running and shooting | a win |
