@@ -49,6 +49,18 @@
 - R takes the saucer off as easily as it puts it on. Only press it after seeing that we do not climb, then check again
   (`saucer()` in `autoplay.py`). On foot the co-pilot drifts east of town; `collect.py town` picks up what fell there.
 
+- **The minimap is the best boss sensor.** Her icon is on it even off the screen or behind fireworks, and it shows holes in
+  the ground. `radar.py` reads both. Town residents and pylons have icons too, so follow the nearest one to the last place.
+- Aim beats everything: blind sword circles took 1,100 health a second from the Empress, aiming with the radar 12,000.
+- Film a fight, then look at the pictures just before each hit. Every hit so far had a simple cause (`empress.py`, `Dancer`, `Walls`).
+- A place read from a picture is old by the time we move, because we drift on. `empress.picture()` stores where it was taken.
+- Stars, the moon and clouds travel with the screen. Real things do not. `chase.py` once chased a star.
+- Walk or fly home by looking at the map first. Chests: the shelf in town (45 to 75 feet east), the workshop with the herb
+  garden (205 to 250 feet east), and the furry pet, which is a piggy bank full of potions (right-click it).
+- Time flies in the town bed (`sleep.py`): one game hour in about 13 seconds. Right-click the half that shows "zzz".
+- Everything is frozen while the bag is open: no item works and no chest opens until it is closed.
+- Speak as one Claude ("I"), and keep talking even when the player is silent.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
