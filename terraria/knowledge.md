@@ -176,3 +176,6 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - What "The Dutchman" drop is; Frost Legion and Slime Rain not covered.
 - Journey-mode death penalty; Shellphone cooldown (none listed).
 - Secret seed names Drunk, Zenith, Celebration, Not the Bees, For the Worthy, Remix: effect not on the seeds page read.
+- **Look at the map after every trip (16 Dec, 20:04).** I ran past two Life Crystals at 20 tiles because I only watched the cave. The minimap shows everything my light ever touched, one pixel a tile; a Life Crystal is 2 x 2 pixels of (174, 24, 69), darker in the dark, down to (11, 1, 4). `compass.py` reads it.
+- **A straight shaft from the surface beats a long cave way with lakes** when the target's place is known: about 0.4 to 0.6 tiles a second, no swimming, no fights. Put a stone lid over your head: eyes fall down the chimney.
+- Digging two tiles wide: aim at both columns by turns, or one column goes down and I stand on the other for a minute.
