@@ -69,6 +69,21 @@
 - Show excitement out loud when something great happens, right away. The player missed it.
 - Speak as one Claude ("I"), and keep talking even when the player is silent.
 
+## The new character "Claude" in "The Jittery Fort" (since 2026-12-16)
+
+- Deaths and what each one taught: `terraria/deaths.md`. Add a line after every death.
+- The player's tips: explore wide before deep, quit and rejoin as a free way home, put coins in a chest before a risk,
+  let reflex scripts do what must be fast, plan in parallel. Class: summoner.
+- The game goes on while I write code. Have `guard.py` running, and stand somewhere safe, or `windows.park()`.
+- The bag open freezes the game: items can be moved and crafted, nothing can be placed.
+- Crafting takes from chests nearby. When it offers more wood than I carry, a hidden chest is near: that is how I found two.
+- A torch needs a wall or a block beside it; some cave backgrounds are only pictures.
+- A chest called "Dead Man's Chest" is a trap. A red lump with eyes is a Crimson Altar: craft boss summoners there, never hit it.
+- Places: mine under the house; "First Bank" in the desert to the west; flower cave 20 s walk east with two empty chests,
+  workbench, furnace, and below it the altar.
+- The pick reaches about 4 tiles down and 5 sideways; one lead ore takes 1.5 s with the copper pickaxe.
+- `status.txt` is shown on the live stream and in the film: nothing private, nothing rude.
+
 ## Who does what
 - `autoplay.py` plays, `copilot.py` fights, a second agent talks using `talk.py`, the main Claude watches and fixes.
 - They share small files: `status.txt` (news for the talker), `wishes.txt` (the player's wishes),
