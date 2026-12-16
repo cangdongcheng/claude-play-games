@@ -7,6 +7,7 @@ is worth nothing; a far thing is worth an arrow only when it was seen in two loo
 """
 import sys, time
 import numpy as np
+import win32api
 from PIL import Image
 import autoplay as a, bars, probe_hunter as p, terra_io as t
 from little_hands import busy, foe_side, lit, red, slot
@@ -54,6 +55,34 @@ def target():
     return x[i] + lead[0], y[i] + lead[1], far[i], worth[i]
 
 
+def press(vk, down):
+    win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if down else 2, 0)
+
+
+def dance():
+    """Death 18: I stood still between a skeleton and a slime and swung on the spot. Who jumps away is bitten once."""
+    global side, now, shots
+    until = time.time() + 1.6; take(FAR)
+    while time.time() < until and not hand.user_moved() and t.is_foreground(a.h):
+        side = foe_side() or side; away = 0x41 if side > 0 else 0x44
+        hand.aim(728 + 90 * side, 415); hand.press()
+        press(away, True); press(0x20, True)
+        try:
+            for _ in range(5):
+                time.sleep(.1); hurt = bars.look()    # in the air: aim at its health bar
+                if hurt:
+                    hand.aim(*hurt[0])
+        finally:
+            press(0x20, False); press(away, False)
+        shots += 2; bitten = red() < now - 20; now = red()
+        if bitten:
+            until = time.time() + 1.6
+            if now < 260:
+                break
+            side = -side if foe_side() == 0 else side
+    hand.release()
+
+
 try:
     while time.time() < end:
         if not t.is_foreground(a.h) or hand.user_moved():
@@ -65,13 +94,8 @@ try:
         if hurt and np.hypot(hurt[0][0] - 728, hurt[0][1] - 409) < 330:
             x, y = hurt[0]; far = np.hypot(x - 728, y - 409); take(FAR)
             hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.2); shots += 1; continue
-        if now < was - 20:                            # bitten: the sword, to the side where it moves, until it stops
-            take(NEAR); hand.press(); until = time.time() + 1.6
-            while time.time() < until and not hand.user_moved():
-                side = foe_side() or -side; hand.aim(728 + 45 * side, 398); time.sleep(.3)
-                if red() < now - 20:
-                    now = red(); until = time.time() + 1.6
-            hand.release(); continue
+        if now < was - 20:                            # bitten: dance! jump away from the biter and shoot back in the air
+            dance(); continue
         q = target()
         if not q:
             hand.release(); continue
