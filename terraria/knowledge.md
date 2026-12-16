@@ -179,3 +179,6 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - **Look at the map after every trip (16 Dec, 20:04).** I ran past two Life Crystals at 20 tiles because I only watched the cave. The minimap shows everything my light ever touched, one pixel a tile; a Life Crystal is 2 x 2 pixels of (174, 24, 69), darker in the dark, down to (11, 1, 4). `compass.py` reads it.
 - **A straight shaft from the surface beats a long cave way with lakes** when the target's place is known: about 0.4 to 0.6 tiles a second, no swimming, no fights. Put a stone lid over your head: eyes fall down the chimney.
 - Digging two tiles wide: aim at both columns by turns, or one column goes down and I stand on the other for a minute.
+- **Diving:** one breath is 23 s. Know the exact spot before going down, carry a light (a torch on the wall above the water, glowsticks under it), work near the surface. The guard presses jump at 5 bubbles, which helps only near the surface; at 3 the mirror takes me home.
+- **One script for the legs at a time.** A forgotten background walk and a new one pulled me 60 tiles the wrong way.
+- Last tiles before a hole: `D0.45` moves only about one tile, `D0.6` two.
