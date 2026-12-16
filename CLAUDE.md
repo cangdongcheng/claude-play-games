@@ -85,3 +85,11 @@
 
 Known gap: if `copilot.py` is killed from outside while playing, it cannot freeze the game first.
 Run `freeze_now.py` when that happens.
+
+## Shops and people (2026-12-16)
+
+- Away from a pylon the full map shows people's faces instead of crystals; enlarge the raw pixels to recognise them.
+- The Goblin Tinkerer (Knogs) lives with the Mechanic (Amy) at the cavern pylon, 511 W, 378 ft down. The sky house is boxed in: fly there from above.
+- Press key 8 before talking to somebody, or the right click reels in a kite.
+- Mount first, then fly. Water throws the player off the mount, and it cannot be called under water.
+- A spending limit needs the worst price per try, not the average: I went 2 platinum over mine and had to say so.

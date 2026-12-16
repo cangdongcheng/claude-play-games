@@ -30,6 +30,7 @@ Both were written by a helper agent and have not been checked line by line.
 | `near.py`, `fly.py` | Fly to a spot on the last picture (net in hand), or to map coordinates | Caught two Lacewings; does not see walls |
 | `gap_training.py` | Practises the gaps between sword walls without the boss | Errors up to 11 units where 20 is safe |
 | `sleep.py` | Goes to town and lies down, so the night passes | Works, but may stop a few steps beside the bed |
+| `reforge.py` | Reforges the item in the goblin's slot until enough bonus lines appear (4 = Fabled or Loyal) | Works: Fabled Terraprisma after 74 tries |
 | `inventory.py` | Reads item labels, sells to a merchant, or trashes | Works |
 | `collect.py` | Sweeps the whole arena for loot by coordinates | Swept the ground and two platforms; the new route around the tower on the top platform is untested |
 | `lookout.py` | Watches for gold critters and merchant messages | Found the one real gold worm in 79 screenshots, no false alarms; not yet seen to fire live |
