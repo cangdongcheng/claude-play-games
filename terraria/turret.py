@@ -40,14 +40,14 @@ def target():
     s = np.pad(many, 1); s = sum(s[1 + y:rows + 1 + y, 1 + x:cols + 1 + x] for y in (-1, 0, 1) for x in (-1, 0, 1))
     x, y = np.meshgrid(BOX[0] + CELL * (np.arange(cols) + .5), BOX[1] + CELL * (np.arange(rows) + .5))
     far = np.hypot(x - 728, y - 405)
-    s[(far < 34) | ((y > 385) & (far < 60)) | (y > 432)] = 0          # me, my weapon, the grass
+    s[((np.abs(x - 728) < 24) & (np.abs(y - 405) < 34)) | (y > 432)] = 0          # me and the ground
     worth = s if bored is None else s - 2.5 * bored
     bored = s * .5 if bored is None else bored * .97 + s * .03 * (1 + 4 * (s > 60))
     i = np.unravel_index(np.argmax(worth), s.shape); was, last = last, (x[i], y[i], time.time())
     if worth[i] < 90 or (far[i] > 70 and np.hypot(x[i] - was[0], y[i] - was[1]) > 90):
         return None
     dt = last[2] - was[2]; fly = far[i] / 900 + .1        # an arrow needs that long: aim where the target will be then
-    lead = [max(-60, min(60, (last[n] - was[n]) / dt * fly)) if dt < .6 else 0 for n in (0, 1)]
+    lead = [max(-40, min(40, (last[n] - was[n]) / dt * fly)) if dt < .6 and far[i] > 130 else 0 for n in (0, 1)]
     return x[i] + lead[0], y[i] + lead[1], far[i], worth[i]
 
 

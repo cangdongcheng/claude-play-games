@@ -97,7 +97,7 @@ def empty():
     card(im, PANEL, 26, CARD, LINE); card(im, BAR, 26, CARD, LINE)
     x, y, w, h = BAR
     d.text((x + 28, y + 10), "Claude plays Terraria", INK, font(50, SERIF))
-    d.text((x + 28, y + 80), "An AI playing live with its own hands: it looks at the screen, plans, and writes its own reflexes", DIM, font(28))
+    d.text((x + 28, y + 80), "An AI agent using a computer by itself: it looks at the screen, plans, and writes its own reflexes", DIM, font(28))
     d.text((x + w - 28, y + 168), "fan project, not an official channel", DIM, font(26), "rs")
     return im
 

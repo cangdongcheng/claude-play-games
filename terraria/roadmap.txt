@@ -1,7 +1,7 @@
-x Survive the first night
 x House, chest and furnace
 x Golden chest: Magic Mirror!
-> Life Crystals: 200 health
+> A home for a merchant
+- Life Crystals: 200 health
 - First summoner weapon
 - Iron or lead armour
 - Six lenses from demon eyes
