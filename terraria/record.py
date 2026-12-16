@@ -19,6 +19,16 @@ folder = os.path.abspath(os.path.join(c.HERE, "..", "videos")); os.makedirs(fold
 STOP, STATUS = os.path.join(c.HERE, "record.stop"), os.path.join(c.HERE, "status.txt")
 if os.path.exists(STOP):
     os.remove(STOP)
+def codec():
+    """The graphics card's encoder when it works: the processor one made the whole game slow while streaming."""
+    try:
+        x = av.CodecContext.create("h264_amf", "w"); x.width, x.height, x.pix_fmt, x.time_base = W, H, "yuv420p", Fraction(1, FPS)
+        x.open(); return "h264_amf"
+    except Exception:
+        return "libx264"
+
+
+CODEC = codec()
 clock = lambda s: time.strftime("%H:%M:%S", time.gmtime(s)) + f",{int(s % 1 * 1000):03d}"
 h = t.find_terraria()
 
@@ -93,8 +103,9 @@ while time.time() < end and not os.path.exists(STOP):
     while os.path.exists(path + ".mkv"):
         part += 1; path = os.path.join(folder, f"{name}_{part:02d}")
     out = av.open(path + ".mkv", "w")
-    v = out.add_stream("libx264", rate=FPS); v.width, v.height, v.pix_fmt = W + SIDE, H, "yuv420p"
-    v.time_base = Fraction(1, FPS); v.options = {"preset": "veryfast", "crf": "26"}
+    v = out.add_stream(CODEC, rate=FPS); v.width, v.height, v.pix_fmt = W + SIDE, H, "yuv420p"
+    v.time_base = Fraction(1, FPS); v.options = {"preset": "veryfast", "crf": "26"} if CODEC == "libx264" else {"rc": "vbr_peak", "quality": "speed"}
+    v.bit_rate = 0 if CODEC == "libx264" else 3_000_000
     subs = open(path + ".srt", "w", encoding="utf8")
     n, k, film, last, side, seen = -1, 0, 0., time.time(), None, 0          # film = seconds filmed in this part
     try:

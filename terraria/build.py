@@ -26,7 +26,7 @@ try:
             for col in cols:
                 if hand.user_moved():
                     raise SystemExit("the player moved the mouse")
-                hand.aim(x0 + TILE * col, y0 - TILE * row); time.sleep(.07)
-                hand.press(); time.sleep(.13); hand.release(); time.sleep(.05)
+                hand.aim(x0 + TILE * col, y0 - TILE * row); time.sleep(.12)
+                hand.press(); time.sleep(.3); hand.release(); time.sleep(.1)
 finally:
     hand.release(); time.sleep(.2); shot_small.save()

@@ -28,3 +28,6 @@ terraria/twitch.key
 terraria/stream.stop
 terraria/viewers.txt
 terraria/guard.log
+terraria/mood.txt
+terraria/mood.stop
+terraria/music.log
