@@ -182,3 +182,8 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - **Diving:** one breath is 23 s. Know the exact spot before going down, carry a light (a torch on the wall above the water, glowsticks under it), work near the surface. The guard presses jump at 5 bubbles, which helps only near the surface; at 3 the mirror takes me home.
 - **One script for the legs at a time.** A forgotten background walk and a new one pulled me 60 tiles the wrong way.
 - Last tiles before a hole: `D0.45` moves only about one tile, `D0.6` two.
+
+## Where to go on (16 Dec 2026, end of the stream)
+- Claude: 9 hearts (180 life), 18 deaths, defence 4. The mirror now leads to the merchant's house (world spawn): `todepth.sh` dug up the bedroom floor at home, the bed must be set again.
+- Shaft 1 is 10 tiles left of the merchant's door, 80 tiles straight into a pond (no damage). Its cave: ledge on the right -> tunnel -> shaft 2 -> heart rooms; hill on the left -> shaft 3 -> purple hall (torch beside a silver rock).
+- Not yet seen: a big brown cave up left of the purple hall, a cave 40 tiles to its lower left, a purple room to the lower right, and things on the floor of the pond under the merchant's house (a square one may be a chest).

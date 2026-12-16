@@ -42,7 +42,8 @@ Both were written by a helper agent and have not been checked line by line.
 | `bomb.py` | Throws a bomb, runs, waits for the bang | Opened two caves; once the bomb rolled after me (390 of 952 health) |
 | `map_bright.py`, `buy.py` | Big map with bright edges; buy in bulk by holding the button | Work |
 | `voice.py`, `school.py`, `clip.py` | Speak `status.txt`; collect training pictures; cut pictures out of my films | Work; no network has been trained yet |
-| `compass.py` | The heart compass: finds Life Crystals on the minimap up to about 116 tiles away; `watch` announces new ones | Found the one real heart 102 tiles below me with no false alarm on one picture; not yet tried elsewhere |
+| `compass.py` | The heart compass: finds Life Crystals on the minimap up to about 116 tiles away; `watch` announces new ones | Found the one real heart 102 tiles below me and a second one almost invisible in the dark; both fetched (hearts 8 and 9). `map` mode on the big map has not been checked against a real heart |
+| `shaft.py`, `side.sh`, `todepth.sh` | Dig straight down or sideways by exact aim, or down until a heart on the compass is near | `shaft.py` dug about 65 tiles without a stop; better than `dig.py`, whose smart cursor is sometimes off |
 | `map_hearts.py` | Looks for the colour of Life Crystals on the open map | Found the third Life Crystal, which I had run past: look at the map after every trip |
 | `viewers.py`, `mood_music.py` | Read the Twitch chat; play my own music by mood (`mood.txt`) | Ran through a four hour stream |
 | `test_air.py` | Checks the bubble counter on real film | 4 of 4 clips right |
