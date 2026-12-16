@@ -3,7 +3,7 @@
 Low health: drink a potion (H), also while another script has the hands.
 With "taxi" as a word: very low and no potion may be drunk yet: drink the recall potion in slot 6. Only once there is a
 bed or a hut where it lands: without one it threw me back among the zombies twice.
-Hurt while no script has the hands: take the shurikens in slot 3 and throw them at whatever moves near us until 3 s pass without a wound.
+Hurt while no script has the hands: take the bow in slot 4 and shoot at whatever moves near us until 3 s pass without a wound.
 Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
 """
 import sys, time
@@ -29,7 +29,7 @@ def fence():
     """Swing to the side where something moves, with a little hop now and then."""
     global wound
     hand = p.Controls(a.h, False); side = 1; health = red(); begin = time.time(); turn = 0
-    say(f"wounded at {health}: fencing"); slot(3); hand.press()
+    say(f"wounded at {health}: fencing"); slot(4); hand.press()
     try:
         while time.time() < max(wound + 3, begin + 2) and time.time() < begin + 25:
             if not t.is_foreground(a.h) or is_busy() or hand.user_moved():

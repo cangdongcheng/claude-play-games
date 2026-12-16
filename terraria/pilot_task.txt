@@ -1,0 +1,2 @@
+Goal now: hunt demon eyes near the house for LENSES until the sky gets light. Stay within 60 tiles of the house (the house is left of you).
+Stand on open flat ground, use turret.py 10 again and again, pick up what they drop (walk over it). With fewer than 25 arrows (number on slot 4) or health under 300: mirror home and stand inside the house.

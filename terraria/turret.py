@@ -2,6 +2,8 @@
 
 Two pictures a moment apart show what moves. The biggest moving thing near enough is the target: far away the bow,
 within arm's reach shurikens, or with the word "sword" the sword. My own fire arrows are orange and left out. Stops when the hearts get low.
+Value judgement: what keeps wiggling at one place (sunflowers, torches: they once cost me ten shurikens) gets boring and
+is worth nothing; a far thing is worth an arrow only when it was seen in two looks running.
 """
 import sys, time
 import numpy as np
@@ -12,9 +14,9 @@ from little_hands import busy, foe_side, lit, red, slot
 BOX = (428, 130, 1028, 440)                           # what I watch; I stand at 728, 409
 CELL = 10                                             # one square of the search, in reference pixels
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
-NEAR = 1 if "sword" in sys.argv else 3                # the wooden sword does 1 to 4 damage, a shuriken 10 and flies fast
+NEAR = 1 if "sword" in sys.argv else 4                # the wooden sword does 1 to 4 damage; the shurikens are used up
 busy(); time.sleep(.4); hand = p.Controls(a.h, False)
-shots = 0; now = red(); side = 1
+shots = 0; now = red(); side = 1; bored = None; last = (0, 0, 0)
 
 
 def take(n):
@@ -29,7 +31,8 @@ def look():
 
 
 def target():
-    """Place of the biggest moving thing, or None."""
+    """Place of the biggest moving thing that is not boring, or None."""
+    global bored, last
     one, fire1 = look(); time.sleep(.06); two, fire2 = look()
     move = (np.abs(one - two).sum(2) > 38) & ~fire1 & ~fire2
     k = CELL * move.shape[1] / (BOX[2] - BOX[0]); rows, cols = int(move.shape[0] / k), int(move.shape[1] / k)
@@ -38,8 +41,14 @@ def target():
     x, y = np.meshgrid(BOX[0] + CELL * (np.arange(cols) + .5), BOX[1] + CELL * (np.arange(rows) + .5))
     far = np.hypot(x - 728, y - 405)
     s[(far < 34) | ((y > 385) & (far < 60)) | (y > 432)] = 0          # me, my weapon, the grass
-    i = np.unravel_index(np.argmax(s), s.shape)
-    return (x[i], y[i], far[i], s[i]) if s[i] > 90 else None
+    worth = s if bored is None else s - 2.5 * bored
+    bored = s * .5 if bored is None else bored * .97 + s * .03 * (1 + 4 * (s > 60))
+    i = np.unravel_index(np.argmax(worth), s.shape); was, last = last, (x[i], y[i], time.time())
+    if worth[i] < 90 or (far[i] > 70 and np.hypot(x[i] - was[0], y[i] - was[1]) > 90):
+        return None
+    dt = last[2] - was[2]; fly = far[i] / 900 + .1        # an arrow needs that long: aim where the target will be then
+    lead = [max(-60, min(60, (last[n] - was[n]) / dt * fly)) if dt < .6 else 0 for n in (0, 1)]
+    return x[i] + lead[0], y[i] + lead[1], far[i], worth[i]
 
 
 try:
@@ -61,7 +70,7 @@ try:
             hand.release(); continue
         x, y, far, size = q
         if far < 70:
-            take(NEAR); hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
+            take(NEAR); hand.aim(x, y) if NEAR == 4 else hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
         else:
             take(4); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
 finally:

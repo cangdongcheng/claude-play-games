@@ -1,5 +1,5 @@
 """Choosing a hotbar slot, reading the hearts."""
-import atexit, os, time
+import atexit, os, sys, time
 import numpy as np
 import pywintypes, win32api, win32con, win32process
 import autoplay as a, terra_io as t
@@ -36,6 +36,7 @@ def red():
 
 
 BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
+DIARY = os.path.join(os.path.dirname(BUSY), "hands.log")
 
 
 def busy():
@@ -52,7 +53,14 @@ def busy():
     os.environ["HANDS"] = str(os.getpid())
     with open(BUSY, "w") as f:
         f.write(str(os.getpid()))
-    atexit.register(lambda: holder() == os.getpid() and os.remove(BUSY))
+    begin, health = time.time(), red()
+
+    def done():
+        if holder() == os.getpid():
+            os.remove(BUSY)
+        with open(DIARY, "a", encoding="utf8") as f:      # for score.py: when the hands worked, and what it cost
+            f.write(f"{begin:.1f} {time.time():.1f} {health} {red()} {' '.join(sys.argv)[:80]}\n")
+    atexit.register(done)
 
 
 def holder():

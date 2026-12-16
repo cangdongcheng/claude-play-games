@@ -17,6 +17,7 @@ UP = win32con.KEYEVENTF_KEYUP; TILE = 12.14
 def ground():
     """The land around us, flat and with soft borders; we ourselves (in the middle) are left out. And the raw picture."""
     g = t.grab(a.h, (472, 280, 984, 600)).astype(float).sum(2); raw = g.copy()
+    g = np.log(g + 12)                                   # at night the dark ground counts as much as a torch
     r = g.shape[1] / 512
     g[int(95 * r):int(170 * r), int(225 * r):int(310 * r)] = g.mean()
     g = g[:g.shape[0] // 2 * 2, :g.shape[1] // 2 * 2].reshape(g.shape[0] // 2, 2, -1, 2).mean((1, 3))
