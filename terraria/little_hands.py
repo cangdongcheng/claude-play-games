@@ -57,7 +57,10 @@ def busy():
 
     def done():
         if holder() == os.getpid():
-            os.remove(BUSY)
+            try:
+                os.remove(BUSY)
+            except OSError:
+                pass
         with open(DIARY, "a", encoding="utf8") as f:      # for score.py: when the hands worked, and what it cost
             f.write(f"{begin:.1f} {time.time():.1f} {health} {red()} {' '.join(sys.argv)[:80]}\n")
     atexit.register(done)
