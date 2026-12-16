@@ -12,16 +12,17 @@ from go import TILE, ground, key, slide
 
 def leg(way, most, duck=False, steer=None):
     side = 1 if way == "D" else -1; vk = ord(way); last = ground()[0]; x = y = 0; start = l.red()
-    fell = still = hops = 0; end = time.time() + 5; hold = True; key(vk, True)
+    fell = still = hops = look = 0; end = time.time() + 5; hold = True; key(vk, True)
     if duck:
         key(0x53, True)
     try:
         while time.time() < end and not hand.user_moved():
-            time.sleep(.07); new = ground()[0]; dx, dy = slide(last, new); last = new
+            time.sleep(.05); new = ground()[0]; dx, dy = slide(last, new); last = new
             if abs(dx) > 90 or abs(dy) > 130:
                 continue
             x += dx; y += dy
-            if l.red() < start - 70:
+            look += 1
+            if look % 3 == 0 and l.red() < start - 70:
                 return x, y, "wounded"
             if dy > 5:
                 fell += dy; still = 0
@@ -36,7 +37,7 @@ def leg(way, most, duck=False, steer=None):
                 fell = fell if not hold else 0
                 if hold and side * x > most * TILE:
                     return x, y, "walked"
-                if hold and abs(dx) < 1.5 and still > 7:
+                if hold and abs(dx) < 1.5 and still > 5:
                     if hops == 2:
                         return x, y, "wall"
                     hops += 1; still = 0; key(0x20, True); time.sleep(.12 + .1 * hops); key(0x20, False); last = ground()[0]
@@ -47,12 +48,14 @@ def leg(way, most, duck=False, steer=None):
             key(ord(steer), False)
 
 
-l.busy(); a.front(); time.sleep(.15); hand = p.Controls(a.h, False)
-for word in sys.argv[1:]:
-    duck = word.endswith("S"); way = word.rstrip("S")
-    steer = way[-1] if len(way) > 1 and way[-2] in "AD" else None; way = way[:-1] if steer else way
-    x, y, why = leg(way[-1], float(way[:-1] or 99), duck, steer)
-    print(f"{word}: {why}, {x / TILE:.0f} sideways, {y / TILE:.0f} down, hearts {l.red()}", flush=True)
-    if why in ("wounded", "time"):
-        break
-time.sleep(.2); shot_small.save()
+hand = p.Controls(a.h, False)
+if __name__ == "__main__":
+    l.busy(); a.front(); time.sleep(.15)
+    for word in sys.argv[1:]:
+        duck = word.endswith("S"); way = word.rstrip("S")
+        steer = way[-1] if len(way) > 1 and way[-2] in "AD" else None; way = way[:-1] if steer else way
+        x, y, why = leg(way[-1], float(way[:-1] or 99), duck, steer)
+        print(f"{word}: {why}, {x / TILE:.0f} sideways, {y / TILE:.0f} down, hearts {l.red()}", flush=True)
+        if why in ("wounded", "time"):
+            break
+    time.sleep(.2); shot_small.save()

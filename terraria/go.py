@@ -16,12 +16,21 @@ UP = win32con.KEYEVENTF_KEYUP; TILE = 12.14
 
 def ground():
     """The land around us, flat and with soft borders; we ourselves (in the middle) are left out. And the raw picture."""
-    g = t.grab(a.h, (472, 280, 984, 600)).astype(float).sum(2); raw = g.copy()
-    g = np.log(g + 12)                                   # at night the dark ground counts as much as a torch
-    r = g.shape[1] / 512
-    g[int(95 * r):int(170 * r), int(225 * r):int(310 * r)] = g.mean()
-    g = g[:g.shape[0] // 2 * 2, :g.shape[1] // 2 * 2].reshape(g.shape[0] // 2, 2, -1, 2).mean((1, 3))
-    return (g - g.mean()) * np.hanning(g.shape[0])[:, None] * np.hanning(g.shape[1]), raw
+    global SCALE
+    raw = t.grab(a.h, (472, 280, 984, 600)).astype(np.int32).sum(2); r = raw.shape[1] / 512; SCALE = 2 / r
+    g = raw[::2, ::2]; g = np.log(g[:g.shape[0] // 16 * 16, :g.shape[1] // 16 * 16] + 12.0)     # every second pixel, and a size the FFT likes
+    q = r / 2                                            # at night the dark ground counts as much as a torch (log)
+    g[int(95 * q):int(170 * q), int(225 * q):int(310 * q)] = g.mean()
+    return (g - g.mean()) * WINDOW(g.shape), raw
+
+
+_window = {}; SCALE = 2 * t.REF_W / 1920                # reference pixels per pixel of the small picture; ground() corrects it
+
+
+def WINDOW(shape):
+    if shape not in _window:
+        _window[shape] = np.hanning(shape[0])[:, None] * np.hanning(shape[1])
+    return _window[shape]
 
 
 def radar(old, new, dx, dy):
@@ -42,8 +51,8 @@ def radar(old, new, dx, dy):
 
 def slide(old, new):
     """How far we moved between two looks: right, down (reference pixels)."""
-    f = np.fft.fft2(old) * np.conj(np.fft.fft2(new)); f /= np.abs(f) + 1e-9
-    c = np.fft.ifft2(f).real; y, x = np.unravel_index(int(c.argmax()), c.shape); k = 512 / c.shape[1]
+    f = np.fft.rfft2(old) * np.conj(np.fft.rfft2(new)); f /= np.abs(f) + 1e-9
+    c = np.fft.irfft2(f, old.shape); y, x = np.unravel_index(int(c.argmax()), c.shape); k = SCALE
     x = x - c.shape[1] if x > c.shape[1] // 2 else x; y = y - c.shape[0] if y > c.shape[0] // 2 else y
     return x * k, y * k
 

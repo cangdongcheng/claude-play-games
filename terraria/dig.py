@@ -1,6 +1,6 @@
 """The mole:  dig.py up|down|left|right SECONDS     pickaxe in slot 2, torches in slot 8
 
-Digs a shaft two wide or a tunnel three high. Every 9 s a torch goes to the shaft wall, because only that shows me
+Digs a shaft two wide or a tunnel three high. Every 16 s a torch goes to the shaft wall, because only that shows me
 where I am. Stops when wounded, when we fall more than a few tiles (a cave!), or when the player takes the mouse.
 """
 import sys, time
@@ -19,8 +19,17 @@ def picture():
     return t.grab(a.h, (628, 340, 828, 480)).astype(int).sum(2)
 
 
-l.busy(); a.front(); time.sleep(.2); l.slot(2); key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.1)
-hand = p.Controls(a.h, False); start = l.red(); light = time.time() + 5; why = "time is up"; turn = falls = 0
+def smart(on):
+    """Switch the smart cursor. Looks for its yellow square (400 dots against 13): blind toggling ended inverted after an interrupted dig."""
+    for _ in range(3):
+        g = t.grab(a.h, (638, 319, 818, 499)).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]
+        if (((r > b + 70) & (gr > b + 70) & (abs(r - gr) < 30)).sum() > 200) == on:
+            return
+        key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.35)
+
+
+l.busy(); a.front(); time.sleep(.2); l.slot(2); hand = p.Controls(a.h, False); hand.aim(*PLACES[0]); time.sleep(.3); smart(True)
+start = l.red(); light = time.time() + 5; why = "time is up"; turn = falls = 0
 try:
     hand.aim(*PLACES[0]); hand.press()
     if walk:
@@ -38,8 +47,8 @@ try:
             why = "falling: a cave"; break
         if time.time() > light:
             hand.release(); time.sleep(.35); l.slot(8); hand.aim(728 - 6 * (side or 1), 392); hand.press(); time.sleep(.15)
-            hand.release(); time.sleep(.2); l.slot(2); hand.aim(*PLACES[0]); hand.press(); light = time.time() + 9
+            hand.release(); time.sleep(.2); l.slot(2); hand.aim(*PLACES[0]); hand.press(); light = time.time() + 16
 finally:
     if walk:
         key(walk, 1)
-    hand.release(); key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.2); print(why, l.red()); shot_small.save()
+    hand.release(); l.slot(2); time.sleep(.3); smart(False); print(why, l.red()); shot_small.save()

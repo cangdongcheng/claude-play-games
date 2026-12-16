@@ -127,6 +127,7 @@ def air(picture=None):
     if BUBBLE is None:
         BUBBLE = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bubble.npy")); BUBBLE = BUBBLE - BUBBLE.mean()
     g = picture if picture is not None else np.asarray(Image.fromarray(t.grab(a.h, (618, 334, 848, 369))).resize((184, 28))).astype(float).sum(2)
+    full = []
     for n in range(10):
         x, y = round((641 + 19.7 * n - 618) * .8), 13; best = 0
         for dx in (-1, 0, 1):
@@ -134,19 +135,25 @@ def air(picture=None):
                 c = g[y + dy - 7:y + dy + 8, x + dx - 7:x + dx + 8]
                 if c.shape == BUBBLE.shape and c.std() > 15:
                     c = c - c.mean(); best = max(best, (c * BUBBLE).sum() / np.sqrt((c * c).sum() * (BUBBLE * BUBBLE).sum()))
-        if best < .75:
-            return n or None
-    return 10
+        full.append(best >= .75)
+    n = max((i + 1 for i in range(10) if full[i]), default=0)     # they go out from the right: a full one proves all left of it
+    if sum(full) < n * .5:
+        n = full.index(False)                                     # a lonely round thing somewhere in the row is no proof
+    return n or None
 
 
 class Lungs:
     """How much air is left, by what is possible: one bubble lasts 2.3 s, so a sudden 9 -> 3 is only loot text over the bubbles."""
 
     def __init__(self):
-        self.full = self.when = 0
+        self.full = self.when = 0; self.odd = []
 
     def left(self, seen, now=None):
         now = now or time.time()
+        if seen is not None and seen < 8 and not self.full:      # nobody dives with one bubble: a splash looked like one
+            self.odd = [w for w in self.odd if now - w < 1.5] + [now]
+            if self.odd[-1] - self.odd[0] < .8 or len(self.odd) < 5:
+                return 10
         if seen is not None:
             self.full = max(self.full, now - (10 - seen) * 2.3); self.when = now
         rest = 10 - (now - self.full) / 2.3
