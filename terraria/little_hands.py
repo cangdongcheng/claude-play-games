@@ -137,3 +137,21 @@ def air(picture=None):
         if best < .75:
             return n or None
     return 10
+
+
+class Lungs:
+    """How much air is left, by what is possible: one bubble lasts 2.3 s, so a sudden 9 -> 3 is only loot text over the bubbles."""
+
+    def __init__(self):
+        self.full = self.when = 0
+
+    def left(self, seen, now=None):
+        now = now or time.time()
+        if seen is not None:
+            self.full = max(self.full, now - (10 - seen) * 2.3); self.when = now
+        rest = 10 - (now - self.full) / 2.3
+        if seen is None:
+            if now - self.when > (12 if rest <= 2 else 1):    # dry again
+                self.full = 0
+            return 0 if self.full and rest <= 2 else 10
+        return max(rest, seen)

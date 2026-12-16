@@ -1,6 +1,7 @@
-x Candy cane shop for Frank
-x 22 healing potions
-x Amethyst Hook!
-> Life Crystals
-- A summoner weapon
-- Eye of Cthulhu
+x Learned to breathe
+x Cross the ice pond
+x FOUND a Life Crystal!!
+> Shoot the jellyfish
+- Dive and grab the crystal
+- A bed near the cave
+- Summoner weapon (Flinx)

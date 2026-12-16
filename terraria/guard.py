@@ -11,11 +11,11 @@ Does nothing when the game is not in front or the bag is open. Prints one line f
 import os, subprocess, sys, time
 import win32api, win32con
 import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
-from little_hands import air, job, red, slot, snatch
+from little_hands import Lungs, air, job, red, slot, snatch
 
 UP = win32con.KEYEVENTF_KEYUP
 end = float("inf"); taxi = "taxi" in sys.argv
-view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999; last = 10; when = 0
+view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999
 
 
 def say(text):
@@ -33,7 +33,7 @@ def fence():
     fight = subprocess.Popen([sys.executable, "turret.py", "5"], cwd=os.path.dirname(os.path.abspath(__file__)))
     while fight.poll() is None:                            # the potions stay my job
         sip(red()); time.sleep(.1)
-        if air() is not None and air() <= 3:
+        if lungs.left(air()) <= 3:
             fight.terminate(); break
     say(f"the fight is over at {red()}")
 
@@ -58,6 +58,7 @@ def sip(health):
         tap(0x48, .12); drink = time.time() + 61; say(f"drank a potion at {health}")
 
 
+lungs = Lungs()
 say("on duty")
 while time.time() < end:
     time.sleep(.1)
@@ -66,13 +67,9 @@ while time.time() < end:
     health = red(); seen = (seen + [health])[-8:]
     if health < 15 or view.inventory_open():
         seen = []; continue
-    sip(health); breath = air()
-    if breath is not None:
-        last = breath; when = time.time()
-    elif last <= 2 and time.time() - when < 12:            # the last bubble went out and I never saw them come back: no air at all
-        breath = 0
-    if taxi and breath is not None and breath <= 3 and time.time() > home:        # a bubble lasts 2.3 s (deaths 12 and 13)
-        say(f"{breath} bubbles left"); snatch(); flee(health); seen = []; last = 10; continue
+    sip(health); breath = lungs.left(air())
+    if taxi and breath <= 3 and time.time() > home:          # deaths 12 and 13
+        say(f"{breath:.0f} bubbles left"); snatch(); flee(health); seen = []; lungs = Lungs(); continue
     lost = max(seen) - health; work = job()
     if lost > 55 and work and work in ("build.py", "dig.py", "pillar.py", "drop.py") and air() is None:   # the others are my own quick moves
         snatch(); say(f"emergency: took the hands from {work}"); fence(); seen = []
