@@ -3,7 +3,7 @@
 Low health: drink a potion (H), also while another script has the hands.
 With "taxi" as a word: very low and no potion may be drunk yet: drink the recall potion in slot 6. Only once there is a
 bed or a hut where it lands: without one it threw me back among the zombies twice.
-Hurt while no script has the hands: take the sword and swing at whatever moves near us until 3 s pass without a wound.
+Hurt while no script has the hands: take the shurikens in slot 3 and throw them at whatever moves near us until 3 s pass without a wound.
 Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
 """
 import sys, time
@@ -13,7 +13,7 @@ from little_hands import foe_side, is_busy, red, slot
 
 UP = win32con.KEYEVENTF_KEYUP
 end = float("inf"); taxi = "taxi" in sys.argv
-view = c.View(a.h); seen = []; drink = wound = home = 0
+view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999
 
 
 def say(text):
@@ -29,7 +29,7 @@ def fence():
     """Swing to the side where something moves, with a little hop now and then."""
     global wound
     hand = p.Controls(a.h, False); side = 1; health = red(); begin = time.time(); turn = 0
-    say(f"wounded at {health}: fencing"); slot(1); hand.press()
+    say(f"wounded at {health}: fencing"); slot(3); hand.press()
     try:
         while time.time() < max(wound + 3, begin + 2) and time.time() < begin + 25:
             if not t.is_foreground(a.h) or is_busy() or hand.user_moved():
@@ -47,16 +47,19 @@ def fence():
 
 def flee(health):
     """Home by recall potion; the swing is let go first, because the potion takes a second to drink."""
-    global home
+    global home, safe
     say(f"going home at {health}"); home = time.time() + 20
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); slot(6)
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.25)
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(1.2)
+    safe = red()  # at home: the next potion only once wounded again there, not just for being weak
 
 
 def sip(health):
-    global drink
-    if taxi and 15 < health < 210 and time.time() < drink - 2 and time.time() > home:
+    global drink, safe
+    if health > 300:
+        safe = 999
+    if taxi and 15 < health < min(210, safe - 25) and time.time() < drink - 2 and time.time() > home:
         flee(health)
     if 15 < health < 300 and time.time() > drink:
         tap(0x48, .12); drink = time.time() + 61; say(f"drank a potion at {health}")

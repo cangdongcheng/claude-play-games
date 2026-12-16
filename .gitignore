@@ -31,3 +31,5 @@ terraria/guard.log
 terraria/mood.txt
 terraria/mood.stop
 terraria/music.log
+terraria/near_misses/
+terraria/*.out
