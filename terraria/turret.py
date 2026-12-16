@@ -7,13 +7,19 @@ import sys, time
 import numpy as np
 from PIL import Image
 import autoplay as a, probe_hunter as p, terra_io as t
-from little_hands import busy, red, slot
+from little_hands import busy, foe_side, lit, red, slot
 
 BOX = (428, 130, 1028, 440)                           # what I watch; I stand at 728, 409
 CELL = 10                                             # one square of the search, in reference pixels
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
 busy(); time.sleep(.4); hand = p.Controls(a.h, False)
-shots = 0; now = red()
+shots = 0; now = red(); side = 1
+
+
+def take(n):
+    """Change the slot with the button let go: held down, it used every item on the way (two potions and a stone)."""
+    if lit() != n:
+        hand.release(); time.sleep(.12); slot(n)
 
 
 def look():
@@ -39,16 +45,23 @@ try:
     while time.time() < end:
         if not t.is_foreground(a.h) or hand.user_moved():
             print("not in front, or the mouse was moved"); break
-        now = red()
+        was, now = now, red()
         if now < 260:
             print("low health"); break
+        if now < was - 20:                            # bitten: the sword, to the side where it moves, until it stops
+            take(1); hand.press(); until = time.time() + 1.6
+            while time.time() < until and not hand.user_moved():
+                side = foe_side() or -side; hand.aim(728 + 45 * side, 398); time.sleep(.3)
+                if red() < now - 20:
+                    now = red(); until = time.time() + 1.6
+            hand.release(); continue
         q = target()
         if not q:
             hand.release(); continue
         x, y, far, size = q
         if far < 70:
-            slot(1); hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
+            take(1); hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
         else:
-            slot(4); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
+            take(4); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
 finally:
     hand.release(); print(f"{shots} shots, hearts {now}")

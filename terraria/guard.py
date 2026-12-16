@@ -1,6 +1,8 @@
-"""The bodyguard: runs all the time and keeps little Claude alive while Claude thinks.  guard.py [minutes]
+"""The bodyguard: runs all the time and keeps little Claude alive while Claude thinks.  guard.py [taxi]
 
 Low health: drink a potion (H), also while another script has the hands.
+With "taxi" as a word: very low and no potion may be drunk yet: drink the recall potion in slot 6. Only once there is a
+bed or a hut where it lands: without one it threw me back among the zombies twice.
 Hurt while no script has the hands: take the sword and swing at whatever moves near us until 3 s pass without a wound.
 Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
 """
@@ -10,8 +12,8 @@ import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
 from little_hands import foe_side, is_busy, red, slot
 
 UP = win32con.KEYEVENTF_KEYUP
-end = time.time() + 60 * float(sys.argv[1]) if len(sys.argv) > 1 else float("inf")
-view = c.View(a.h); seen = []; drink = wound = 0
+end = float("inf"); taxi = "taxi" in sys.argv
+view = c.View(a.h); seen = []; drink = wound = home = 0
 
 
 def say(text):
@@ -43,8 +45,19 @@ def fence():
         hand.release(); say(f"the fight is over at {red()}")
 
 
+def flee(health):
+    """Home by recall potion; the swing is let go first, because the potion takes a second to drink."""
+    global home
+    say(f"going home at {health}"); home = time.time() + 20
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); slot(6)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.25)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(1.2)
+
+
 def sip(health):
     global drink
+    if taxi and 15 < health < 210 and time.time() < drink - 2 and time.time() > home:
+        flee(health)
     if 15 < health < 300 and time.time() > drink:
         tap(0x48, .12); drink = time.time() + 61; say(f"drank a potion at {health}")
 

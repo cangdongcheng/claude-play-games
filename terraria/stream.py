@@ -1,4 +1,4 @@
-"""Show the game live on Twitch, with what I say beside it and the PC's sound.
+"""Show the game live on Twitch, with what I say in a chat panel beside it and the PC's sound.
 
     stream.py [MINUTES] [mic] [private]   stop early by creating stream.stop; "private": only Twitch Inspector sees it
     stream.py test SECONDS [mic]          the same stream into videos/stream_test.flv, nothing is sent
@@ -6,7 +6,8 @@
 The game is shown only while Terraria is in front with nothing lying over it. Otherwise strangers see "Back in a moment"
 and hear nothing. The microphone is off unless "mic" is given. The stream key is read from twitch.key, never printed.
 """
-import ctypes, gc, os, sys, threading, time, warnings
+import ctypes, functools, gc, os, re, sys, threading, time, warnings
+from datetime import datetime
 from fractions import Fraction
 import av, numpy as np, soundcard
 import win32api, win32gui, win32process
@@ -14,14 +15,20 @@ from PIL import Image, ImageDraw, ImageFont
 import terra_io as t
 
 FPS, W, H, RATE = 30, 1920, 1080, 48000
-GW, GH = 1536, 864                                    # room for the game; my words go right of it, the title below
+GAME, PANEL, BAR = (24, 24, 1440, 810), (1488, 24, 408, 1032), (24, 858, 1440, 198)          # x, y, width, height
+GX, GY, GW, GH = GAME
+BORN = datetime(2026, 12, 16, 11, 9)                  # when little Claude was made
+DOING = {"little.py": "moving", "turret.py": "shooting", "roam.py": "exploring", "build.py": "building"}
 SERVER = "rtmps://ingest.global-contribute.live-video.net/app/"
 HERE = os.path.dirname(os.path.abspath(__file__))
-KEY, STOP, STATUS, GOAL = (os.path.join(HERE, f) for f in ("twitch.key", "stream.stop", "status.txt", "goal.txt"))
+KEY, STOP, STATUS, GOAL, DEATHS, BUSY, GUARD = (os.path.join(HERE, f) for f in (
+    "twitch.key", "stream.stop", "status.txt", "goal.txt", "deaths.md", "hands.busy", "guard.log"))
 TEST = os.path.abspath(os.path.join(HERE, "..", "videos", "stream_test.flv"))
-BACK, INK, DIM, GOLD = (22, 24, 34), (236, 236, 240), (150, 155, 175), (255, 205, 95)
+PAGE, CARD, LINE, CREAM = (31, 30, 29), (48, 47, 44), (74, 71, 66), (250, 246, 236)
+INK, DARK, DIM, CORAL = (240, 236, 226), (52, 46, 38), (178, 171, 156), (222, 125, 92)
 warnings.filterwarnings("ignore", module="soundcard")
-font = lambda size, bold=False: ImageFont.truetype("segoeuib.ttf" if bold else "segoeui.ttf", size)
+font = functools.cache(lambda size, name="segoeui": ImageFont.truetype(name + ".ttf", size))
+BOLD, SERIF = "segoeuib", "georgiab"
 
 
 def nv12(f, w=W, h=H):
@@ -32,6 +39,9 @@ def nv12(f, w=W, h=H):
 def wrap(text, f, width):
     lines = [""]
     for word in text.split():
+        while f.getlength(word) > width:              # a very long "Hahaha"
+            k = next(k for k in range(len(word), 0, -1) if f.getlength(word[:k]) <= width)
+            lines += [word[:k], ""]; word = word[k:]
         longer = (lines[-1] + " " + word).strip()
         if f.getlength(longer) <= width:
             lines[-1] = longer
@@ -49,43 +59,172 @@ def read(path, size=6000):
         return ""
 
 
-def board(status, goal):
-    """The whole picture except the game."""
-    im = Image.new("RGB", (W, H), BACK); d = ImageDraw.Draw(im)
-    d.text((40, GH + 22), "Claude plays Terraria", INK, font(58, True))
-    d.text((44, GH + 98), "An AI plays, the player watches from the sofa", DIM, font(28))
-    if goal.strip():
-        f = font(34, True); d.text((44, GH + 148), wrap("Goal: " + " ".join(goal.split()), f, W - 90)[0], GOLD, f)
-    f, y, new = font(27), GH - 20, True
-    for line in reversed([s.split("|", 1)[1] for s in status.splitlines() if s[2:3] == ":" and "|" in s]):
-        rows = wrap(line, f, W - GW - 48)
-        y -= 36 * len(rows) + 22
-        if y < 20:
-            break
+def put(whole, part, x, y):
+    """Lay one nv12 picture into another."""
+    h, w = part.shape[0] * 2 // 3, part.shape[1]
+    whole[y:y + h, x:x + w], whole[H + y // 2:H + (y + h) // 2, x:x + w] = part[:h], part[h:]
+
+
+def round_mask(w, h, r, edge=0):
+    """A smooth rounded box, or only its edge."""
+    m = Image.new("L", (w * 3, h * 3)); d = ImageDraw.Draw(m)
+    d.rounded_rectangle((0, 0, w * 3 - 1, h * 3 - 1), r * 3, 0 if edge else 255, 255, edge * 3)
+    return m.resize((w, h), Image.BOX)
+
+
+def card(im, box, r, fill, edge=None):
+    x, y, w, h = box
+    im.paste(fill, (x, y), round_mask(w, h, r))
+    if edge:
+        im.paste(edge, (x, y), round_mask(w, h, r, 2))
+
+
+@functools.cache
+def frame():
+    """Where the board covers the game: the slim frame and the corners outside it. Places in the nv12 picture, strength."""
+    cover = np.maximum(255 - np.asarray(round_mask(GW, GH, 18)), np.asarray(round_mask(GW, GH, 18, 4)))
+    m = np.zeros((H, W), np.uint8); m[GY:GY + GH, GX:GX + GW] = cover
+    colour = np.repeat(np.asarray(Image.fromarray(m).resize((W // 2, H // 2), Image.BOX)), 2, 1)
+    m = np.vstack([m, colour]).ravel(); at = np.flatnonzero(m)
+    return at, m[at].astype(np.uint16)
+
+
+@functools.cache
+def empty():
+    """Everything that never changes."""
+    im = Image.new("RGB", (W, H), PAGE); d = ImageDraw.Draw(im)
+    card(im, GAME, 18, (0, 0, 0)); im.paste(CORAL, GAME[:2], round_mask(GW, GH, 18, 4))
+    card(im, PANEL, 26, CARD, LINE); card(im, BAR, 26, CARD, LINE)
+    x, y, w, h = BAR
+    d.text((x + 28, y + 10), "Claude plays Terraria", INK, font(50, SERIF))
+    d.text((x + 28, y + 80), "An AI playing live with its own hands: it looks at the screen, plans, and writes its own reflexes", DIM, font(28))
+    d.text((x + w - 28, y + 168), "fan project, not an official channel", DIM, font(26), "rs")
+    return im
+
+
+def head(im):
+    """The top of the chat panel, with a face of our own."""
+    x, y, w, h = PANEL; d = ImageDraw.Draw(im)
+    card(im, (x + 22, y + 22, 72, 72), 36, CORAL)
+    for e in (45, 67):
+        card(im, (x + e, y + 44, 7, 14), 3, CREAM)
+    d.arc((x + 43, y + 50, x + 75, y + 78), 35, 145, CREAM, 4)
+    d.text((x + 108, y + 14), "Claude", INK, font(42, SERIF))
+    d.text((x + 108, y + 66), "Opus 5.5 \u00b7 playing live", CORAL, font(26))
+    d.line((x + 2, y + 114, x + w - 3, y + 114), LINE, 2)
+
+
+def board(status, goal, deaths, played):
+    """The whole picture except the game and the line about what I am doing."""
+    im = empty().copy(); d = ImageDraw.Draw(im)
+    x, y, w, h = PANEL; top, low = y + 116, y + h - 104
+    said = [s.split("|", 1)[1] for s in status.splitlines() if s[2:3] == ":" and "|" in s]
+    for age, text in enumerate(reversed(said[-9:])):
+        size = next((z for z in (34, 32, 30) if len(wrap(text, font(z), w - 72)) * z * 1.3 < 560), 28) if age == 0 else 28
+        f, step = font(size), int(size * 1.3); rows = wrap(text, f, w - 72)
+        rows = rows[:19] + ["..."] * (len(rows) > 19); tall = step * len(rows)
+        if age == 0:
+            card(im, (x + 14, low - tall - 30, w - 28, tall + 30), 20, CREAM); low -= 17
+        tone = max(.45, .95 - .17 * age)
+        ink = DARK if age == 0 else tuple(int(c * (1 - tone) + i * tone) for c, i in zip(CARD, INK))
+        low -= tall
         for i, row in enumerate(rows):
-            d.text((GW + 24, y + 36 * i), row, INK if new else DIM, f)
-        new = False
+            if low + step * i > top - step:
+                d.text((x + 36, low + step * i), row, ink, f)
+        low -= 34
+        if low < top:
+            break
+    im.paste(CARD, (x + 2, y + 24, x + w - 2, top)); head(im)     # old words slide under the top
+    x, y, w, h = BAR
+    f = font(32, BOLD); dead = f"Deaths: {deaths}"; right = x + w - 28
+    d.text((right, y + 56), dead, CORAL, f, "rs")
+    d.text((right - f.getlength(dead) - 40, y + 56), played, INK, f, "rs")
+    goal = "Goal: " + " ".join(goal.split())
+    f = next((font(z, BOLD) for z in (34, 32, 30, 28) if font(z, BOLD).getlength(goal) < 950), font(28, BOLD))
+    rows = wrap(goal, f, 950 if f.getlength(goal) < 950 else 910)
+    if goal != "Goal: ":
+        d.text((x + 28, y + 168), rows[0] + " ..." * (len(rows) > 1), CORAL, f, "ls")
     return nv12(im)
 
 
+def doing_line(what, dots):
+    """What I am doing now, with three dots that take turns while I think."""
+    x, y, w, h = PANEL; im = Image.new("RGB", (w - 28, 64), CARD); d = ImageDraw.Draw(im)
+    card(im, (0, 0, w - 28, 64), 32, PAGE, LINE)
+    card(im, (22, 24, 16, 16), 8, CORAL); d.text((54, 43), what, INK, font(30), "ls")
+    for i in range(3 if dots >= 0 else 0):
+        card(im, (int(66 + font(30).getlength(what)) + 20 * i, 31, 10, 10), 5, CORAL if i == dots else LINE)
+    return nv12(im, *im.size)
+
+
+def command(pid):
+    """The command line of a running process."""
+    h = win32api.OpenProcess(0x1000, False, pid)
+    if win32process.GetExitCodeProcess(h) != 259:
+        return ""
+    buf = ctypes.create_string_buffer(8192)
+    ctypes.windll.ntdll.NtQueryInformationProcess(int(h), 60, buf, 8192, None)      # 60: command line
+    size = int.from_bytes(buf.raw[:2], "little")
+    return buf.raw[16:16 + size].decode("utf-16-le", "replace")
+
+
+def doing():
+    """One plain word from the script that has the hands now. Nothing else about it is shown."""
+    try:
+        line = command(int(read(BUSY)))
+        if line:
+            return next((v for k, v in DOING.items() if k in line), "playing")
+    except Exception:
+        pass
+    try:                                              # the bodyguard, when started with its output to guard.log
+        if time.time() - os.path.getmtime(GUARD) < 30 and "fencing" in read(GUARD).strip().splitlines()[-1]:
+            return "fighting"
+    except (OSError, IndexError):
+        pass
+    return "thinking"
+
+
+def words():
+    """Everything on the board that can change."""
+    deaths = sum(len(re.findall(r"\d+", s.split("|")[1])) for s in read(DEATHS, 10 ** 6).splitlines() if re.match(r"\| *\d", s))
+    now = datetime.now(); minutes = int((now - BORN).total_seconds() // 60)
+    played = f"Day {(now.date() - BORN.date()).days + 1} \u00b7 playing for {minutes // 60} h {minutes % 60} min"
+    return read(STATUS), read(GOAL), deaths, played
+
+
 def away():
-    im = Image.new("RGB", (W, H), BACK); d = ImageDraw.Draw(im)
-    d.text((W // 2, H // 2 - 40), "Back in a moment", INK, font(110, True), "mm")
-    d.text((W // 2, H // 2 + 70), "Claude plays Terraria", DIM, font(44), "mm")
+    im = Image.new("RGB", (W, H), PAGE); d = ImageDraw.Draw(im)
+    card(im, (360, 300, 1200, 480), 40, CARD, LINE)
+    d.text((W // 2, 490), "Back in a moment", INK, font(110, SERIF), "mm")
+    d.text((W // 2, 610), "Claude plays Terraria", CORAL, font(46), "mm")
+    d.text((W // 2, 700), "fan project, not an official channel", DIM, font(28), "mm")
     return nv12(im)
 
 
 class Board(threading.Thread):
-    """Draws the board again when its words change. That takes 0.1 s, too long between two pictures."""
+    """Draws the board again when its words change, which is too slow between two pictures. The line about what I am
+    doing is small and laid on top."""
     def __init__(self):
         super().__init__(daemon=True)
-        self.words = read(STATUS), read(GOAL); self.picture = board(*self.words)
+        self.words, self.line, self.tick = None, None, 0
+        self.renew()
+
+    def renew(self):
+        new = words(); self.tick += 1
+        if new != self.words:
+            self.words, self.plain, self.line = new, board(*new), None
+        what = doing(); line = what, self.tick % 3 if what == "thinking" else -1
+        if line != self.line:
+            whole = self.plain.copy(); put(whole, doing_line(*line), PANEL[0] + 14, PANEL[1] + PANEL[3] - 80)
+            self.line, self.picture = line, whole
 
     def run(self):
         while True:
-            time.sleep(.5); new = read(STATUS), read(GOAL)
-            if new != self.words:
-                self.words, self.picture = new, board(*new)
+            time.sleep(.4)
+            try:
+                self.renew()
+            except Exception as e:
+                print("board:", type(e).__name__, flush=True)
 
 
 class Camera(threading.Thread):
@@ -245,9 +384,9 @@ def send(url, options, end, camera, side, sounds, codec):
             if game is None:
                 whole, heard = gone, np.zeros_like(heard)
             else:
-                whole = side.picture.copy(); h, w = game.shape[0] * 2 // 3, game.shape[1]
-                x, y = (GW - w) // 4 * 2, (GH - h) // 4 * 2
-                whole[y:y + h, x:x + w], whole[H + y // 2:H + (y + h) // 2, x:x + w] = game[:h], game[h:]
+                whole = side.picture.copy(); at, cover = frame(); edge = whole.ravel()[at].astype(np.uint16)
+                put(whole, game, GX + (GW - game.shape[1]) // 4 * 2, GY + (GH - game.shape[0] * 2 // 3) // 4 * 2)
+                whole.ravel()[at] = (edge * cover + whole.ravel()[at] * (255 - cover)) // 255
             f = av.VideoFrame.from_ndarray(whole, "nv12"); f.pts, f.time_base = n, Fraction(1, FPS)
             f.colorspace, f.color_range = 1, 1
             a = av.AudioFrame.from_ndarray(np.clip(heard, -1, 1).T.copy(), "fltp", "stereo")
