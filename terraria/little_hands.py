@@ -1,6 +1,7 @@
-"""Choosing a hotbar slot."""
-import time
-import win32api, win32con
+"""Choosing a hotbar slot, reading the hearts."""
+import atexit, os, time
+import numpy as np
+import pywintypes, win32api, win32con, win32process
 import autoplay as a, terra_io as t
 
 
@@ -21,3 +22,39 @@ def slot(n):
         back = now is None or (now - n) % 10 <= 5
         win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, 120 if back else -120); time.sleep(.09)
     raise SystemExit(f"slot {n} not reached, at {lit()}")
+
+
+def red():
+    """How much heart red shows at the top right; a lost heart turns dark.
+    Green stays under 68, for a pink evening sky shines through beside the hearts."""
+    g = t.grab(a.h, (1225, 8, 1425, 54)).astype(int)
+    return int(((g[:, :, 0] > 170) & (g[:, :, 1] < 68) & (g[:, :, 2] < 120)).sum())
+
+
+BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
+
+
+def busy():
+    """Tell the bodyguard (guard.py) that a script has the hands now, until this script ends."""
+    with open(BUSY, "w") as f:
+        f.write(str(os.getpid()))
+    atexit.register(lambda: os.path.exists(BUSY) and os.remove(BUSY))
+
+
+def is_busy():
+    try:
+        pid = int(open(BUSY).read())
+        h = win32api.OpenProcess(0x1000, False, pid)
+        alive = win32process.GetExitCodeProcess(h) == 259; win32api.CloseHandle(h)
+        return alive
+    except (OSError, ValueError, pywintypes.error):
+        return False
+
+
+def foe_side():
+    """Where something moves near us while we stand: 1 right, -1 left, 0 nothing. Our own swing is left out."""
+    box = (560, 290, 896, 470)
+    one = t.grab(a.h, box).astype(int).sum(2); time.sleep(.05); two = t.grab(a.h, box).astype(int).sum(2)
+    move = np.abs(one - two) > 45; w = move.shape[1]
+    left, right = int(move[:, :int(w * .33)].sum()), int(move[:, int(w * .67):].sum())
+    return 0 if max(left, right) < 12 else 1 if right > left else -1

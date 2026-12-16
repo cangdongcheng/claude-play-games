@@ -14,7 +14,7 @@ def span(s):
     return range(int(lo), int(hi or lo) + 1)
 
 
-a.front(); time.sleep(.2)
+l.busy(); a.front(); time.sleep(.5)
 if c.View(a.h).inventory_open():
     raise SystemExit("the bag is open")
 hand = p.Controls(a.h, False); l.slot(int(sys.argv[1]))

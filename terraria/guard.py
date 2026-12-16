@@ -1,0 +1,63 @@
+"""The bodyguard: runs all the time and keeps little Claude alive while Claude thinks.  guard.py [minutes]
+
+Low health: drink a potion (H), also while another script has the hands.
+Hurt while no script has the hands: take the sword and swing at whatever moves near us until 3 s pass without a wound.
+Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
+"""
+import sys, time
+import win32api, win32con
+import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
+from little_hands import foe_side, is_busy, red, slot
+
+UP = win32con.KEYEVENTF_KEYUP
+end = time.time() + 60 * float(sys.argv[1]) if len(sys.argv) > 1 else float("inf")
+view = c.View(a.h); seen = []; drink = wound = 0
+
+
+def say(text):
+    print(time.strftime("%H:%M:%S"), text, flush=True)
+
+
+def tap(vk, seconds):
+    win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0, 0); time.sleep(seconds)
+    win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), UP, 0)
+
+
+def fence():
+    """Swing to the side where something moves, with a little hop now and then."""
+    global wound
+    hand = p.Controls(a.h, False); side = 1; health = red(); begin = time.time(); turn = 0
+    say(f"wounded at {health}: fencing"); slot(1); hand.press()
+    try:
+        while time.time() < max(wound + 3, begin + 2) and time.time() < begin + 25:
+            if not t.is_foreground(a.h) or is_busy() or hand.user_moved():
+                return
+            side = foe_side() or -side; hand.aim(728 + 45 * side, 398); time.sleep(.34); turn += 1
+            now = red()
+            if now < health - 25:
+                wound = time.time()
+            health = now; sip(now)
+            if turn % 5 == 4:
+                tap(0x20, .15)
+    finally:
+        hand.release(); say(f"the fight is over at {red()}")
+
+
+def sip(health):
+    global drink
+    if 15 < health < 300 and time.time() > drink:
+        tap(0x48, .12); drink = time.time() + 61; say(f"drank a potion at {health}")
+
+
+say("on duty")
+while time.time() < end:
+    time.sleep(.1)
+    if not t.is_foreground(a.h):
+        seen = []; continue
+    health = red(); seen = (seen + [health])[-8:]
+    if health < 15 or view.inventory_open():
+        seen = []; continue
+    sip(health)
+    if health < max(seen) - 25 and not is_busy():
+        wound = time.time(); fence(); seen = []
+say("off duty")

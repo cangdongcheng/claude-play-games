@@ -6,6 +6,7 @@
     little.py @800,420:1.5      aim there and hold the left button 1.5 s   (@800,420 only aims)
     little.py !800,420          right-click there
     little.py .5                wait half a second
+    little.py F4                fence 4 s: swing to the side where something moves, else to both sides in turns
 
 Stops at once when a heart is lost, unless the first word is "brave".
 """
@@ -13,19 +14,13 @@ import re, sys, time
 import numpy as np
 import win32api, win32con
 import autoplay as a, probe_hunter as p, shot_small, terra_io as t
-from little_hands import slot
+from little_hands import busy, foe_side, red, slot
 
 UP = win32con.KEYEVENTF_KEYUP
 words = sys.argv[1:]
 brave = words[:1] == ["brave"]
 hand = p.Controls(a.h, False)
 held = set()
-
-
-def red():
-    """How much heart red shows at the top right; a lost heart turns dark."""
-    g = t.grab(a.h, (1225, 8, 1425, 54)).astype(int)
-    return int(((g[:, :, 0] > 170) & (g[:, :, 1] < 110) & (g[:, :, 2] < 120)).sum())
 
 
 def hold(keys):
@@ -47,10 +42,10 @@ def spend(seconds):
         time.sleep(.03)
 
 
-a.front(); time.sleep(.15); start = red()
+busy(); a.front(); time.sleep(.15); start = red()
 try:
     for w in words[brave:]:
-        if m := re.fullmatch(r"([ADSW_]+)([\d.]+)(x?)", w):
+        if m := re.fullmatch(r"([ADSWHB_]+)([\d.]+)(x?)", w):
             if m[3]:
                 hand.press()
             hold(m[1]); spend(float(m[2])); hand.release()
@@ -67,6 +62,11 @@ try:
             win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0); time.sleep(.3)
         elif re.fullmatch(r"[\d.]+", w):
             spend(float(w))
+        elif m := re.fullmatch(r"F([\d.]+)", w):
+            hand.press(); end = time.time() + float(m[1]); side = 1
+            while time.time() < end:
+                side = foe_side() or -side; hand.aim(728 + 45 * side, 398); spend(.35)
+            hand.release()
         else:
             raise SystemExit(f"what is {w}?")
 finally:
