@@ -1,0 +1,74 @@
+"""Hands for a new character: no compass, no mount, 100 health. Runs small moves in order, then saves now.png.
+
+    little.py D1.2              hold D for 1.2 s (A, S, W and _ for the jump key work alike; D_0.4 holds D and jump)
+    little.py D1.2x             the same while swinging at the last aimed point
+    little.py 3                 press key 3 (hotbar slot)
+    little.py @800,420:1.5      aim there and hold the left button 1.5 s   (@800,420 only aims)
+    little.py !800,420          right-click there
+    little.py .5                wait half a second
+
+Stops at once when a heart is lost, unless the first word is "brave".
+"""
+import re, sys, time
+import numpy as np
+import win32api, win32con
+import autoplay as a, probe_hunter as p, shot_small, terra_io as t
+from little_hands import slot
+
+UP = win32con.KEYEVENTF_KEYUP
+words = sys.argv[1:]
+brave = words[:1] == ["brave"]
+hand = p.Controls(a.h, False)
+held = set()
+
+
+def red():
+    """How much heart red shows at the top right; a lost heart turns dark."""
+    g = t.grab(a.h, (1225, 8, 1425, 54)).astype(int)
+    return int(((g[:, :, 0] > 170) & (g[:, :, 1] < 110) & (g[:, :, 2] < 120)).sum())
+
+
+def hold(keys):
+    for k in set(keys) - held:
+        vk = 0x20 if k == "_" else ord(k); win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0, 0); held.add(k)
+    for k in held - set(keys):
+        vk = 0x20 if k == "_" else ord(k); win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), UP, 0); held.discard(k)
+
+
+def spend(seconds):
+    end = time.time() + seconds
+    while time.time() < end:
+        if not t.is_foreground(a.h):
+            raise SystemExit("another window came in front")
+        if hand.user_moved():
+            raise SystemExit("the player moved the mouse")
+        if not brave and start > 60 and red() < start * .9:
+            raise SystemExit(f"OUCH: hearts {red()} of {start}")
+        time.sleep(.03)
+
+
+a.front(); time.sleep(.15); start = red()
+try:
+    for w in words[brave:]:
+        if m := re.fullmatch(r"([ADSW_]+)([\d.]+)(x?)", w):
+            if m[3]:
+                hand.press()
+            hold(m[1]); spend(float(m[2])); hand.release()
+            hold("")
+        elif re.fullmatch(r"\d", w):
+            slot(int(w) or 10)
+        elif m := re.fullmatch(r"@([\d.]+),([\d.]+)(?::([\d.]+))?", w):
+            hand.aim(float(m[1]), float(m[2])); time.sleep(.12)
+            if m[3]:
+                hand.press(); spend(float(m[3])); hand.release(); time.sleep(.08)
+        elif m := re.fullmatch(r"!([\d.]+),([\d.]+)", w):
+            hand.aim(float(m[1]), float(m[2])); time.sleep(.2)
+            win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0); time.sleep(.15)
+            win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0); time.sleep(.3)
+        elif re.fullmatch(r"[\d.]+", w):
+            spend(float(w))
+        else:
+            raise SystemExit(f"what is {w}?")
+finally:
+    hold(""); hand.release(); time.sleep(.1)
+    print("hearts", red(), "of", start); shot_small.save()
