@@ -1,0 +1,45 @@
+"""The mole:  dig.py up|down|left|right SECONDS     pickaxe in slot 2, torches in slot 8
+
+Digs a shaft two wide or a tunnel three high. Every 9 s a torch goes to the shaft wall, because only that shows me
+where I am. Stops when wounded, when we fall more than a few tiles (a cave!), or when the player takes the mouse.
+"""
+import sys, time
+import numpy as np
+import win32api, win32con
+import autoplay as a, little_hands as l, probe_hunter as p, shot_small, terra_io as t
+
+UP = win32con.KEYEVENTF_KEYUP
+where, end = sys.argv[1], time.time() + float(sys.argv[2])
+side = {"left": -1, "right": 1}.get(where, 0); walk = {-1: 0x41, 1: 0x44}.get(side)
+PLACES = [(728 + 90 * side, 409)] if side else [(728, 290 if where == "up" else 520)]   # far away: the smart cursor (Ctrl) picks the tiles
+key = lambda vk, up=0: win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), UP * up, 0)
+
+
+def picture():
+    return t.grab(a.h, (628, 340, 828, 480)).astype(int).sum(2)
+
+
+l.busy(); a.front(); time.sleep(.2); l.slot(2); key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.1)
+hand = p.Controls(a.h, False); start = l.red(); light = time.time() + 5; why = "time is up"; turn = falls = 0
+try:
+    hand.aim(*PLACES[0]); hand.press()
+    if walk:
+        key(walk)
+    while time.time() < end:
+        l.busy()
+        if not t.is_foreground(a.h) or hand.user_moved():
+            why = "the player took over"; break
+        if l.red() < start - 45:
+            why = "wounded"; break
+        hand.aim(*PLACES[turn % len(PLACES)]); turn += 1
+        one = picture(); time.sleep(.12); two = picture(); time.sleep(.28)
+        falls = falls + 1 if where == "down" and (np.abs(one - two) > 90).mean() > .3 else 0
+        if falls >= 2:
+            why = "falling: a cave"; break
+        if time.time() > light:
+            hand.release(); time.sleep(.35); l.slot(8); hand.aim(728 - 6 * (side or 1), 392); hand.press(); time.sleep(.15)
+            hand.release(); time.sleep(.2); l.slot(2); hand.aim(*PLACES[0]); hand.press(); light = time.time() + 9
+finally:
+    if walk:
+        key(walk, 1)
+    hand.release(); key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.2); print(why, l.red()); shot_small.save()
