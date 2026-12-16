@@ -11,7 +11,7 @@ import autoplay as a, little_hands as l, probe_hunter as p, shot_small, terra_io
 UP = win32con.KEYEVENTF_KEYUP
 where, end = sys.argv[1], time.time() + float(sys.argv[2])
 side = {"left": -1, "right": 1}.get(where, 0); walk = {-1: 0x41, 1: 0x44}.get(side)
-PLACES = [(728 + 90 * side, 409)] if side else [(728, 290 if where == "up" else 520)]   # far away: the smart cursor (Ctrl) picks the tiles
+PLACES = [(728 + 90 * side, 409)] if side else [(728, 290)] if where == "up" else [(724, 520)] * 2 + [(742, 520)] * 2   # both columns by turns, or I hack the left tile and stand on the right one; far away: the smart cursor (Ctrl) picks the tiles
 key = lambda vk, up=0: win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), UP * up, 0)
 
 

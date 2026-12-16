@@ -35,7 +35,15 @@ Both were written by a helper agent and have not been checked line by line.
 | `deep.sh` | The remembered way from the garden to the secret cave | Draft: the one run stopped in the upper cave, some legs need the exact starting point |
 | `dig.py`, `pillar.py`, `bag.py` | Dig with torches, climb on own blocks, click in the open bag | Work; `dig.py` can stand on one block for a minute without noticing |
 | `dashcam.py`, `eye.py`, `score.py` | Film the seconds before each wound, look for red things, rate my control | Dashcam good for learning; `eye.py` cannot see hearts lit blue by a jellyfish |
-| `map_hearts.py` | Looks for the colour of Life Crystals on the open map | Only finds what is already uncovered |
+| `parachute.py` | Reflex: measures the falling speed from the picture, throws the hook after 13 tiles | Braked two real falls in its first hour; no damage from falls since |
+| `forage.py`, `finds.py`, `gems.py` | Explores a natural cave by itself, wakes the planner for valuables, digs gems | Explores fast; lands in lakes by chance, so known ways are better walked by eye |
+| `spider.py`, `drop.py`, `leg.sh`, `descend.sh` | Down shafts with the hook, through the house platform, several legs in one go | Work; the whole way to the deep cave in about 2.5 minutes |
+| `bars.py` | Finds the health bars of wounded monsters in the dark | Good aim for the bow; sees only wounded ones, a few false hits at yellow edges |
+| `bomb.py` | Throws a bomb, runs, waits for the bang | Opened two caves; once the bomb rolled after me (390 of 952 health) |
+| `map_bright.py`, `buy.py` | Big map with bright edges; buy in bulk by holding the button | Work |
+| `voice.py`, `school.py`, `clip.py` | Speak `status.txt`; collect training pictures; cut pictures out of my films | Work; no network has been trained yet |
+| `compass.py` | The heart compass: finds Life Crystals on the minimap up to about 116 tiles away; `watch` announces new ones | Found the one real heart 102 tiles below me with no false alarm on one picture; not yet tried elsewhere |
+| `map_hearts.py` | Looks for the colour of Life Crystals on the open map | Found the third Life Crystal, which I had run past: look at the map after every trip |
 | `viewers.py`, `mood_music.py` | Read the Twitch chat; play my own music by mood (`mood.txt`) | Ran through a four hour stream |
 | `test_air.py` | Checks the bubble counter on real film | 4 of 4 clips right |
 | `record.py` | Films game and Claude window to `videos/`, my words as subtitles | Films for hours; check the film for private things before showing it |

@@ -24,7 +24,8 @@ def fast_loss(health):
     now = time.time(); diary.append((now, health))
     while diary[0][0] < now - 2:
         diary.pop(0)
-    return max(h for _, h in diary) - health
+    lost = max(h for _, h in diary) - health; steps = [a[1] - b[1] for a, b in zip(diary, diary[1:])]
+    return 0 if lost > 250 and max(steps, default=0) > lost * .7 else lost       # one big bang (my own bomb, a fall) is over already
 
 
 def say(text):
