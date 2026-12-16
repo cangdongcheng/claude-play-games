@@ -3,3 +3,5 @@ numpy
 pillow
 pywin32
 sounddevice
+av
+soundcard
