@@ -3,13 +3,13 @@
 Low health: drink a potion (H), also while another script has the hands.
 With "taxi" as a word: very low and no potion may be drunk yet: drink the recall potion in slot 6. Only once there is a
 bed or a hut where it lands: without one it threw me back among the zombies twice.
-Hurt while no script has the hands: take the bow in slot 4 and shoot at whatever moves near us until 3 s pass without a wound.
+Hurt while no script has the hands: let turret.py fight for 5 s.
 Does nothing when the game is not in front or the bag is open. Prints one line for every deed.
 """
-import sys, time
+import os, subprocess, sys, time
 import win32api, win32con
 import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
-from little_hands import foe_side, is_busy, red, slot
+from little_hands import is_busy, red, slot
 
 UP = win32con.KEYEVENTF_KEYUP
 end = float("inf"); taxi = "taxi" in sys.argv
@@ -26,23 +26,12 @@ def tap(vk, seconds):
 
 
 def fence():
-    """Swing to the side where something moves, with a little hop now and then."""
-    global wound
-    hand = p.Controls(a.h, False); side = 1; health = red(); begin = time.time(); turn = 0
-    say(f"wounded at {health}: fencing"); slot(4); hand.press()
-    try:
-        while time.time() < max(wound + 3, begin + 2) and time.time() < begin + 25:
-            if not t.is_foreground(a.h) or is_busy() or hand.user_moved():
-                return
-            side = foe_side() or -side; hand.aim(728 + 45 * side, 398); time.sleep(.34); turn += 1
-            now = red()
-            if now < health - 25:
-                wound = time.time()
-            health = now; sip(now)
-            if turn % 5 == 4:
-                tap(0x20, .15)
-    finally:
-        hand.release(); say(f"the fight is over at {red()}")
+    """Let the turret fight: it looks where the foe is. (My own blind swings shot 90 arrows into the sky.)"""
+    say(f"wounded at {red()}: turret")
+    fight = subprocess.Popen([sys.executable, "turret.py", "5"], cwd=os.path.dirname(os.path.abspath(__file__)))
+    while fight.poll() is None:                            # the potions stay my job
+        sip(red()); time.sleep(.1)
+    say(f"the fight is over at {red()}")
 
 
 def flee(health):

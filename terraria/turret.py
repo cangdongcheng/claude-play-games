@@ -16,7 +16,7 @@ CELL = 10                                             # one square of the search
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
 NEAR = 1 if "sword" in sys.argv else 4                # the wooden sword does 1 to 4 damage; the shurikens are used up
 busy(); time.sleep(.4); hand = p.Controls(a.h, False)
-shots = 0; now = red(); side = 1; bored = None; last = (0, 0, 0)
+shots = 0; now = red(); side = 1; bored = None; last = (0, 0, 0); looks = 0
 
 
 def take(n):
@@ -32,7 +32,7 @@ def look():
 
 def target():
     """Place of the biggest moving thing that is not boring, or None."""
-    global bored, last
+    global bored, last, looks
     one, fire1 = look(); time.sleep(.06); two, fire2 = look()
     move = (np.abs(one - two).sum(2) > 38) & ~fire1 & ~fire2
     k = CELL * move.shape[1] / (BOX[2] - BOX[0]); rows, cols = int(move.shape[0] / k), int(move.shape[1] / k)
@@ -44,7 +44,8 @@ def target():
     worth = s if bored is None else s - 2.5 * bored
     bored = s * .5 if bored is None else bored * .97 + s * .03 * (1 + 4 * (s > 60))
     i = np.unravel_index(np.argmax(worth), s.shape); was, last = last, (x[i], y[i], time.time())
-    if worth[i] < 90 or (far[i] > 70 and np.hypot(x[i] - was[0], y[i] - was[1]) > 90):
+    looks += 1                                            # the first second only watches: what wiggles here anyway?
+    if worth[i] < 90 or (looks < 8 and far[i] > 60) or (far[i] > 70 and np.hypot(x[i] - was[0], y[i] - was[1]) > 90):
         return None
     dt = last[2] - was[2]; fly = far[i] / 900 + .1        # an arrow needs that long: aim where the target will be then
     lead = [max(-40, min(40, (last[n] - was[n]) / dt * fly)) if dt < .6 and far[i] > 130 else 0 for n in (0, 1)]
