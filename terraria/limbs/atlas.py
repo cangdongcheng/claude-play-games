@@ -17,7 +17,7 @@ UPMOST, DROP, DEEP = 6, 20, 40                           # tiles I can jump up; 
 
 class Atlas:
     def __init__(self):
-        w, h = 2 * MID[0], 2 * MID[1]; self.v = np.zeros((4, w, h), np.float32); self.kind = np.full((w, h), DARK, np.int8); self.rope = np.zeros((w, h), bool); self.sure = np.zeros((w, h), bool); self.dull = np.zeros((w, h), bool); self.n = 0; self.torches = []; self.calm = 0
+        w, h = 2 * MID[0], 2 * MID[1]; self.v = np.zeros((4, w, h), np.float32); self.kind = np.full((w, h), DARK, np.int8); self.rope = np.zeros((w, h), bool); self.sure = np.zeros((w, h), bool); self.dull = np.zeros((w, h), bool); self.n = 0; self.torches = []; self.calm = 0; self.hung = 0
         self.lit = np.zeros((w, h), np.float32)          # when I last could read this tile
 
     def see(self, s):
@@ -55,7 +55,7 @@ class Atlas:
                     self.put(s.x + d, round(s.y), SOLID, False)
 
     def hang(self, c, r0, r1, there=True):
-        self.rope[int(c) + MID[0], int(min(r0, r1)) + MID[1]:int(max(r0, r1)) + MID[1] + 1] = there
+        q = self.rope[int(c) + MID[0], int(min(r0, r1)) + MID[1]:int(max(r0, r1)) + MID[1] + 1]; self.hung += int((~q).sum()) if there else 0; q[:] = there
 
     def roped(self, c, r):
         return bool(self.rope[int(c) + MID[0], int(r) + MID[1]])

@@ -43,7 +43,7 @@ REFLEXES = (("guard.py", "taxi"), ("parachute.py",))
 
 
 def bodyguard(wanted):
-    """My reflexes on duty whenever a script has the hands; off when player.py plays, which has its own.
+    """My reflexes on duty whenever a script has the hands; off when player.py or limbs/play.py plays, which have their own.
     Death 27: I had sent the guard away for the fighter and forgot it; a skeleton needed 15 s in the dark.
     Death 28: I fell past my own rope; the parachute was written, but nobody started it."""
     import signal, subprocess
@@ -76,7 +76,7 @@ def busy():
     os.environ["HANDS"] = str(os.getpid())
     with open(BUSY, "w") as f:
         f.write(f"{os.getpid()} {os.path.basename(sys.argv[0])}")
-    begin, health = time.time(), red(); bodyguard(os.path.basename(sys.argv[0]) != "player.py")
+    begin, health = time.time(), red(); bodyguard(os.path.basename(sys.argv[0]) not in ("player.py", "play.py"))
 
     def done():
         if holder() == os.getpid():

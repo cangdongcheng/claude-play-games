@@ -44,3 +44,6 @@ terraria/parachute.pid
 terraria/last_place.txt
 terraria/trail.txt
 terraria/score.now
+terraria/limbs/order.json
+terraria/limbs/report.txt
+terraria/limbs/delay.json

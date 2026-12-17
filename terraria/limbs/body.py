@@ -38,12 +38,17 @@ class Book:
 class Body:
     def __init__(self, io, book=None, say=None):
         self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
-        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
 
     # ---- one decision
     def tick(self, skill):
         """False when the skill has ended; its answer is in self.end"""
-        s = self.s = self.io.sense(); self.ticks += 1; self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None); i = self.reflex(s)
+        s = self.s = self.io.sense(); self.ticks += 1
+        if getattr(self.io, "jumped", False):                                                   # my place was corrected: everything I know lies elsewhere
+            self.io.jumped = False; self.atlas = Atlas(); self.hearts = []; self.rope = False; self.line = None; self.say("I know now where I am: a new map")
+        if not hasattr(self.io, "w"):                            # the game does not tell: I count what I used
+            s.ropes = self.io.ropes - self.atlas.hung; s.torches = self.io.torches - len(self.atlas.torches)
+        self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None); i = self.reflex(s)
         s.px, s.pv = self.ahead(s)
         if i is None:
             try:

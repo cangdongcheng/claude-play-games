@@ -370,7 +370,8 @@ def smash(b, heart):
 def hearts(b, seconds=600, want=1):
     """The one big order: look for hearts in this cave. Light the dark, go where something new can be seen, rather down than up; no step of mine is needed."""
     end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = 0
-    fresh = lambda: [h for h in b.hearts if h[2] > 2 and not any(abs(h[0] - q[0]) + abs(h[1] - q[1]) < 5 for q in given_up)]
+    floor = lambda h: all(b.atlas.at(h[0] + d, round(h[1])) != EMPTY for d in (-.5, .5)) and (b.deepest is None or h[1] > b.deepest)      # candy walls and cactus flowers look like hearts too; they hang in the air or lie on the surface (films)
+    fresh = lambda: [h for h in b.hearts if h[2] > 2 and floor(h) and not any(abs(h[0] - q[0]) + abs(h[1] - q[1]) < 5 for q in given_up)]
     yield from torch(b)
     while b.s.t < end:
         seen = fresh()

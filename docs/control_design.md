@@ -111,3 +111,34 @@ I went on adding reflexes after each death instead. Eight deaths come from exact
 
 Workshop and play are separate sessions. On 17 December the mistake was not building, it was patching in the middle of play.
 Measure every session: commands from me per 10 minutes (17 Dec: about 24), share of idle hands, success of each skill.
+
+## 18 December, built in the night: the body, the watchdog, the skills (`terraria/limbs/README.md`)
+
+Steps 1 to 3 of the list above exist. All of it was tested in a practice world and on old films, nothing in the live game.
+Step 1: all keys up 0.47 s after a hang, at once after a kill (on paper, no real keys). Step 3: practice finds about one heart in half an hour.
+
+What practice taught (each was a real fault of mine, found without losing a life):
+- The top of a jump looks like standing still. Some "failed" jumps were only judged too early.
+- Late eyes: I steered for where I had been. Now the body works out where I am from the keys it has sent.
+- The order looked for hearts only at single moments and walked past some it had seen.
+- Ropes are invisible to the ground reader, so the map must remember them. 160 pieces are gone quickly: rope has a price now.
+- Going back again and again for a spot I fell away from wastes time. After a failed step I choose anew.
+
+### Corrections from the literature (`literature_review_2026-12-17.md`)
+
+| It says | Done |
+| --- | --- |
+| An order needs goal, limits, done-if, call-me-if, a number | `play.py`, `Watch` |
+| Watch the skill from outside; same failure again and again = stop | `Watch`: no new land for 45 s, or 5 equal failures at one place |
+| Map and planner before more skills | `atlas.py` |
+| Measure the true delay first | `play.py delay`, for the live test |
+| Practise with the reader's real kind of mistakes: in patches | `world.py`; the patches are made up, not replayed |
+| Practice rejects, it never approves; count live | `play.py book` |
+
+### First live test, in this order
+
+1. Bag into the chest, torches on slot 3, `reward.py`.
+2. `live_look.py` (no keys), then `play.py delay` on flat ground at home. Is a push really 0.8 tiles? If not, the practice world is wrong: stop and correct it first.
+3. `play.py drill tries=30` near home. Compare `play.py book` with practice. What is far below goes back to the workshop.
+4. `play.py hearts minutes=10` in the nearest natural cave, three times, whatever happens. Then judge.
+5. Idea to check on the wiki first: a Spelunker Potion shows treasure through earth. Seeing farther is worth more than moving faster.
