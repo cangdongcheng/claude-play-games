@@ -1,0 +1,98 @@
+"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 10]    watch_player.py test
+
+Agreed with the player (18 December 2026): they start it themselves. Only while Terraria is in front. Only the game's own keys in the list below and the mouse:
+no other key is ever asked for, so nothing typed elsewhere can get in; while the chat line is open nothing is written either. No microphone, no sound.
+Goes to the WD Black: films.folder()/player_N.mkv (the game, 30 pictures a second) and player_N.jsonl (60 lines a second: time, keys, mouse). Ends by itself;
+earlier: F8, or close this window. Nobody else reads it, and the player may delete it at any time.
+"""
+import json, os, sys, threading, time
+from fractions import Fraction
+
+KEYS = {"left": 0x41, "right": 0x44, "up": 0x57, "down": 0x53, "jump": 0x20, "hook": 0x45, "smart": 0xA0, "cursor": 0xA2, "mount": 0x52, "heal": 0x48, "buff": 0x42, "use": 1, "use2": 2,
+        **{f"key{n}": 0x30 + n for n in range(10)}, "side1": 5, "side2": 6}            # from input profiles.json, Custom; careful: key 1 takes slot 10, key 2 slot 9, the mouse's side keys 1 and 2
+STOP, ENTER, ESCAPE, T = 0x77, 0x0D, 0x1B, 0x54
+FPS = 30
+
+
+class Chat:
+    """Enter opens the game's chat line; Enter or Escape closes it. These two are only looked at to fall silent, never written down."""
+    def __init__(self): self.open = False; self.was = False
+
+    def step(self, enter, escape):
+        if enter and not self.was:
+            self.open = not self.open
+        self.was = enter
+        if escape:
+            self.open = False
+        return self.open
+
+
+def line(t, pressed, mouse, box):
+    """box: the game's picture on the screen. The mouse in shares of it, seen from its middle, where the player stands."""
+    x, y, w, h = box; return {"t": round(t, 3), "keys": sorted(pressed), "mouse": [round((mouse[0] - x) / w - .5, 4), round((mouse[1] - y) / h - .5, 4)]}
+
+
+def watch(minutes):
+    import av, win32api, win32con, win32gui
+    import films, terra_io as io
+    h = io.find_terraria()
+    if not h:
+        raise SystemExit("Terraria is not open.")
+    folder = films.folder(); n = 1 + max([int(f[7:-6]) for f in os.listdir(folder) if f.startswith("player_") and f.endswith(".jsonl") and f[7:-6].isdigit()], default=0); base = os.path.join(folder, f"player_{n:02d}")
+    mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None
+    for k in range(4):                                                         # the graphics card's copy of the game's screen, as in record.py
+        g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={FPS}:draw_mouse=1"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
+        for a, b in zip(chain, chain[1:]): a.link_to(b)
+        g.configure()
+        if abs(g.pull().height - (mon[3] - mon[1])) < 9: break
+    else:
+        raise SystemExit("I do not find the screen with the game.")
+    print(f"Waiting for Terraria in front. Then {minutes:g} minutes: picture and game keys only. F8 stops. Files: {base}.*", flush=True)
+    box = av.open(base + ".mkv", "w"); codec = "libx264"
+    try:
+        c = av.CodecContext.create("h264_amf", "w"); c.width, c.height, c.pix_fmt, c.time_base = 1280, 720, "yuv420p", Fraction(1, FPS); c.open(); codec = "h264_amf"      # the graphics card writes the film: the game must not get slow
+    except Exception:
+        pass
+    v = box.add_stream(codec, rate=FPS); v.width, v.height, v.pix_fmt, v.time_base = 1280, 720, "yuv420p", Fraction(1, 1000); v.options = {"b": "8000000"} if codec == "h264_amf" else {"preset": "veryfast", "crf": "24"}
+    down = lambda c: bool(win32api.GetAsyncKeyState(c) & 0x8000); front = lambda: win32gui.GetForegroundWindow() == h; now = {"begin": None, "quiet": False, "end": False, "keys": 0, "pictures": 0}
+
+    def hands(out):
+        """Sixty times a second, apart from the pictures, so a slow picture never hides a short tap."""
+        chat = Chat()
+        while not now["end"]:
+            time.sleep(1 / 70)
+            if not front() or not now["begin"]:
+                continue
+            now["quiet"] = chat.step(down(ENTER), down(ESCAPE))
+            if not now["quiet"]:
+                out.write(json.dumps(line(time.time() - now["begin"], [k for k, c in KEYS.items() if down(c)], win32api.GetCursorPos(), io.client_rect(h))) + "\n"); now["keys"] += 1
+
+    with open(base + ".jsonl", "w", encoding="utf8") as out:
+        hand = threading.Thread(target=hands, args=(out,), daemon=True); hand.start(); last = -1
+        while (now["begin"] is None or time.time() - now["begin"] < minutes * 60) and not down(STOP):
+            f = g.pull()
+            if not front() or now["quiet"]:                                    # another window or the chat line: no picture, no key
+                continue
+            if not now["begin"]:
+                now["begin"] = time.time(); print("Recording.", flush=True)
+            x, y, w, q = io.client_rect(h); pic = f.to_ndarray(format="bgra")[y - mon[1]:y - mon[1] + q, x - mon[0]:x - mon[0] + w]; pts = int((time.time() - now["begin"]) * 1000)
+            if pts > last:
+                last = pts; e = av.VideoFrame.from_ndarray(pic.copy(order="C"), format="bgra").reformat(1280, 720, "yuv420p"); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1
+                for packet in v.encode(e): box.mux(packet)
+        now["end"] = True; hand.join(1)
+        for packet in v.encode(): box.mux(packet)
+    box.close(); print(f"Done: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
+
+
+def test():
+    c = Chat(); got = [c.step(*q) for q in ((0, 0), (1, 0), (1, 0), (0, 0), (0, 0), (1, 0), (0, 0), (1, 0), (0, 1), (0, 0))]
+    assert got == [False, True, True, True, True, False, False, True, False, False], got
+    p = line(1.23456, ["right", "jump"], (1060, 540), (100, 0, 1920, 1080)); assert p == {"t": 1.235, "keys": ["jump", "right"], "mouse": [0, 0]}, p
+    allowed = set(KEYS.values()); assert not allowed & {T, ENTER, ESCAPE, STOP} and len(allowed) == len(KEYS)
+    print("ok: chat falls silent, the mouse is measured from the player, only", len(KEYS), "game keys are asked for")
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a == ["test"]: test()
+    else: watch(min(10, float(a[0]) if a else 5))
