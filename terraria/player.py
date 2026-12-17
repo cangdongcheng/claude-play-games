@@ -108,6 +108,19 @@ class Legs:
         self.set(A=False, D=False, S=False, jump=False)
 
 
+def homes():
+    """How often the bodyguard sent me home (guard.log): after that the last place means nothing. little.py 7 (mirror) deletes it."""
+    g = os.path.join(HERE, "guard.log"); return sum("going home" in x for x in open(g)) if os.path.exists(g) else 0
+
+
+def lastly():
+    """Where I stood when I went off duty, if that was less than half an hour ago and nobody went home since."""
+    g = os.path.join(HERE, "last_place.txt")
+    if DRY or not os.path.exists(g):
+        return None
+    when, home, x, y = map(float, open(g).read().split()); return (x, y) if time.time() - when < 1800 and home == homes() else None
+
+
 def tap(vk, s=.05):
     if not DRY:
         win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0, 0); time.sleep(s); win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 2, 0)
@@ -357,8 +370,10 @@ def dodge(f, foes, want, low, high, floor, grounded, rising, now, left=-1e9, rig
 
 class Player:
     def __init__(self):
+        here = os.path.join(HERE, "bridges.txt"); self.built = [tuple(map(float, line.split())) for line in open(here)] if os.path.exists(here) else []
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
+        self.lastly = lastly()
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0; self.trip = None
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
@@ -376,6 +391,11 @@ class Player:
             q = None; say("place:", repr(e))
         if q is None:
             self.ask = now + self.wait; self.wait = min(60, self.wait * 2)
+            if not self.known and self.lastly:               # restarted far from home: I was there a moment ago (until 17 Dec I counted on from 0 and met the wrong memories)
+                x, y = self.lastly; self.lastly = None; self.known = True; f.move(x * TILE, y * TILE); self.map.kx += x * TILE; self.map.ky += y * TILE
+                if self.order and not self.order[0].endswith(" home"):          # this order counts from where it began: that spot moves along
+                    self.order = (*self.order[:2], self.order[2] + x * TILE)
+                return say(f"place: no landmark; I was at x {x:.0f} y {y:.0f} when I stopped, so I go on from there")
             return say(f"place: not sure where I am; I go on counting from x {f.x / TILE:.0f} y {f.y / TILE:.0f}")
         dx, dy = q[0] * TILE - f.x, q[1] * TILE - f.y; self.map.lost = False; self.wait = 2
         say(f"place: I am at x {q[0]} y {q[1]} from my bed (sure {q[2]:.1f}; 1 is enough); I had counted x {f.x / TILE:.0f} y {f.y / TILE:.0f}")
@@ -394,6 +414,14 @@ class Player:
             return full or int(open(os.path.join(HERE, "full.txt")).read())
         except (OSError, ValueError):
             return full or 0
+
+    def places(self, x, y):
+        """Say it when I pass a place I know (places.txt: x y|what). On 17 Dec I cheered over my own chest; a viewer asked whether I had no memory."""
+        if not hasattr(self, "spots"):
+            lines = [line.strip().split("|", 1) for line in open(os.path.join(HERE, "places.txt"), encoding="utf8") if "|" in line]
+            self.spots = [(*map(float, where.split()), what) for where, what in lines]
+        for p in [p for p in self.spots if abs(p[0] - x) < 15 and abs(p[1] - y) < 25]:
+            say("I know this place:", p[2]); self.spots.remove(p)
 
     # ---- orders
     def orders(self):
@@ -514,6 +542,8 @@ class Player:
             if not boss and self.innocent(q, now):
                 continue
             x, y = q.at(now); far = np.hypot(x - f.x, y - f.y); coming = -((x - f.x) * q.vx + (y - f.y) * q.vy) / max(far, 1)
+            if not boss and not q.bar and now - self.hurt > 3 and (far > 200 or coming < 30):      # clouds and hills move too while I run: a viewer saw me shoot at nothing (17 Dec)
+                continue
             worth = (200 if q.bar else 0) + min(q.size, 400) * (3 if boss else .3) + coming * .4 - far + (60 if q is self.target else 0)
             if boss and q.size < 100 and far < 260 and coming > 0:       # its small servants bite more often than the Eye, and one arrow is enough
                 worth = 2000 - far
@@ -521,7 +551,7 @@ class Player:
                 best = worth, q, x, y, far
         if best:
             _, q, x, y, far = best; self.target = q; q.aimed += dt
-            if not boss and q.aimed > (5 if q.bar else 1.8):     # arrows do nothing to it: a villager, a number in the air, something behind a wall
+            if not boss and q.aimed > (5 if q.bar else .8):     # arrows do nothing to it: a villager, a number in the air, something behind a wall
                 self.harmless.append([x, y, now + 20, bool(q.bar)]); self.hand.release(); self.target = None; return
             tx, ty = x + q.vx * .12, y + q.vy * .12; fly = far / ARROW if self.reach > 200 else .12
             for _ in range(2 if self.reach > 200 else 0):
@@ -567,8 +597,12 @@ class Player:
             return
         boss = kind[0] == "boss"; self.shoot(foes, now, boss)
         here = (f.x - self.order[2]) / TILE; left, right = self.land.fences(abs(f.vy) < 25)
+        if kind[0] == "go":                                    # my own bridges (bridges.txt: x y of the edge): the eye doubts thin planks over a void, so it laid the same bridge again each time
+            mine = lambda v: any(abs(bx - v / TILE) < 5 and abs(by - f.y / TILE) < 6 for bx, by in self.built)
+            left = -1e9 if abs(left) < 1e8 and mine(left) else left; right = 1e9 if abs(right) < 1e8 and mine(right) else right
         if (left > -1e8 or right < 1e8) and now > self.told + 8:
             self.told = now; say("deep hole:", *(f"{abs(v - f.x) / TILE:.0f} tiles {w}" for v, w in ((left, "left"), (right, "right")) if abs(v) < 1e8)); self.land.draw(left - f.x, right - f.x)
+        self.places(f.x / TILE, f.y / TILE)
         if kind[0] == "go":
             side = 1 if kind[1] == "D" else -1; low, high = -1e9, 1e9; self.want = side
             if here * side >= float(kind[2]) - .5:
@@ -578,6 +612,7 @@ class Player:
                 if self.bridges > 6:                           # out of planks, or the deck does not hold
                     say("a hole in the way at", round(here)); self.bridges = 0; return self.next(True)
                 say("a hole: bridge of platforms"); lines = self.orders()
+                edge = round((right if side > 0 else left) / TILE), round(f.y / TILE); self.built.append(edge); open(os.path.join(HERE, "bridges.txt"), "a").write("%d %d\n" % edge)
                 lines[:1] = [f"run deck.py {kind[1]} 12 9", f"go {kind[1]} {rest:.0f}"]
                 open(TODO, "w", encoding="utf8").write("".join(x + "\n" for x in lines)); self.order = None; return
         elif kind[0] == "cave":
@@ -605,7 +640,7 @@ class Player:
             if not self.wet:
                 self.wet = now; say("under water:", "on to the other shore" if kind[0] == "go" else "back")
             want = self.want if kind[0] == "go" else -self.dry      # on a journey "back" meant to swim in circles in the lake (17 Dec, two times home by mirror)
-            if breath < (3 if kind[0] == "go" else 6) and now > self.home and abs(f.x) > 25 * TILE:
+            if breath < (3 if kind[0] == "go" else 6) and now - self.wet > 2.3 * (10 - breath) - 3 and now > self.home and abs(f.x) > 25 * TILE:      # a bubble lasts 2.3 s: one misread look sent me home after 1 s (17 Dec)
                 return self.mirror(health)
         if boss:
             self.lows = [(y, w) for y, w in self.lows if now - w < 1] + [(f.y, now)]; floor = max(y for y, _ in self.lows)      # the line: where I was lowest in the last second
@@ -729,6 +764,8 @@ def main():
         pass
     finally:
         q.pause(); say("off duty")
+        if not DRY:
+            open(os.path.join(HERE, "last_place.txt"), "w").write(f"{time.time():.0f} {homes()} {q.feel.x / TILE:.1f} {q.feel.y / TILE:.1f}")
 
 
 if __name__ == "__main__":

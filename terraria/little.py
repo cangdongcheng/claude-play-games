@@ -24,6 +24,8 @@ seen = int(open(HERE + "/homes.txt").read() or 0) if os.path.exists(HERE + "/hom
 open(HERE + "/homes.txt", "w").write(str(homes))
 if homes > seen and words[1:2] != ["7"]:                                              # I once dug out my own bed, believing I was still in the cave
     sys.exit("STOP: the guard took me home meanwhile. Look first, then repeat.")
+if "7" in words and os.path.exists(HERE + "/last_place.txt"):
+    os.remove(HERE + "/last_place.txt")                                               # the mirror: the runner must not go on counting from far away
 hand = p.Controls(a.h, False)
 held = set()
 

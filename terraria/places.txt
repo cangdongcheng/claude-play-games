@@ -1,0 +1,10 @@
+0 0|my house: bed, pine chest, work shops on the roof
+88 10|my ore shaft with two ropes: some tungsten and gold at the bottom, lead all dug out
+-88 0|my old shaft, bridged
+-190 12|my old dirt wall: hook over it
+-355 11|MY OWN chest (once a Dead Man's Chest, death 2), my camp fire and torches. Below it the giant desert: antlions, not without real armour
+-524 -67|flower cave in the mountain
+-580 -60|mountain lake
+-780 -60|the big valley with my long bridge
+-905 -60|flower grotto with two statues: chest is looted; my tunnel leads on west
+-1070 -60|jungle: waterfall cliff, vine corridor going west, something in it hits for nineteen

@@ -19,7 +19,7 @@ class Memory:
 
 def player(order, *answers):
     f, m = space["Feel"](), space["Map"](); m.kx = m.ky = 0
-    return Thing(map=m, feel=f, s=Thing(all=None), place=Memory(*answers), known=False, ask=0, wait=2, friend=None, eyes=Thing(loot=[(100.0, 5)]), harmless=[[10.0, 20.0, 9, False]], order=(order, order.split(), 0))
+    return Thing(map=m, feel=f, s=Thing(all=None), place=Memory(*answers), known=False, lastly=None, ask=0, wait=2, friend=None, eyes=Thing(loot=[(100.0, 5)]), harmless=[[10.0, 20.0, 9, False]], order=(order, order.split(), 0))
 
 
 ask = space["whereami"]
@@ -31,6 +31,8 @@ ask(p, 11); assert p.place.asked == 1                        # the track holds: 
 p = player("go D 30", (-100, 0, 900), (-90, 0, 900)); ask(p, 10); assert round(p.order[2] / TILE) == -100; p.map.lost = True; ask(p, 12); assert round(p.order[2] / TILE) == -100 and round(p.feel.x / TILE) == -90
 # no answer: nothing changes, and the questions become rarer
 p = player("patrol -38 20 home", None, None, (5, 0, 900)); ask(p, 10); ask(p, 11); assert p.place.asked == 1 and p.feel.x == 0 and p.map.lost and p.feel.fix == (0, 0) and not p.known; ask(p, 12.1); ask(p, 14); assert p.place.asked == 2; ask(p, 17); assert round(p.feel.x / TILE) == 5
+# restarted far from home without a landmark: go on from where I stopped, once
+p = player("go A 300", None, None, None); p.lastly = (-600, -60); ask(p, 10); assert round(p.feel.x / TILE) == -600 and round(p.feel.y / TILE) == -60 and round(p.order[2] / TILE) == -600 and p.known; ask(p, 20); assert round(p.feel.x / TILE) == -600
 # one tile beside is rounding
 p = player("", (1, -1, 900)); ask(p, 10); assert p.feel.x == 0 and p.known and not p.map.lost
 print(*log, sep="\n"); print("all good")
