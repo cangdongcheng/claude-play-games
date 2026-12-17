@@ -1,0 +1,79 @@
+<h2 class="sr-only">Three playable dark caves. Find three hearts using torches and glowsticks while avoiding lava, bats and slimes; the key presses and path in the game are collected as text.</h2>
+<div id="l" role="group" aria-label="Cave" style="display:flex;gap:8px;flex-wrap:wrap;padding:1rem 0 8px"></div>
+<canvas id="c" width="680" height="400" tabindex="0" aria-label="Dark cave game" style="width:100%;display:block;outline:none;border:0.5px solid var(--border-strong);cursor:crosshair"></canvas>
+<div id="t" style="font-size:13px;font-weight:500;margin:8px 0 4px"></div>
+<div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">A D move, space jump, S down through a platform. Left mouse dig or hit, right mouse platform. <span style="font-weight:500">Shift</span> torch at the mouse, <span style="font-weight:500">G</span> throw a glowstick to the mouse. Falls over 25 blocks hurt.</div>
+<button id="r"><i class="ti ti-refresh" aria-hidden="true"></i> Start again</button> <button id="x">Stop here</button> <button id="s">Send my caves to Claude ↗</button>
+<div id="e" role="status" style="font-size:13px;color:var(--text-secondary);margin-top:8px"></div>
+<script>
+const $=i=>document.getElementById(i),cv=$("c"),q=cv.getContext("2d"),T=16,VW=680,VH=400,W=170,H=100,SX=24;
+let id=1,m,p,S,K={},M={x:0,y:0,l:false,r:false},E,I,torch,glow,log,pos,tick,last,run,done,cool,arc,work,pl,tn,gn,dead,found,chests;const runs={};
+const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const ev=(k,a)=>{if(!run||done)return;log.push((tick-last)+k+(a||""));last=tick};
+const at=(c,r)=>r<0||c<0||r>=H||c>=W?"#":m[r][c],cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+function make(seed){const R=rng(seed*7919),ends=[],spots=[];m=Array.from({length:H},()=>Array(W).fill("#"));
+ const hole=(x,y,r)=>{for(let k=Math.floor(y-r);k<=y+r;k++)for(let c=Math.floor(x-r*1.2);c<=x+r*1.2;c++)if(c>1&&k>1&&c<W-2&&k<H-2&&((c+.5-x)/(r*1.15))**2+((k+.5-y)/r)**2<1)m[k][c]="."};
+ const worm=(x,y,a,n,d,len)=>{let r=2.4+R()*1.5;for(let i=0;i<n;i++){a+=(R()-.5)*.7;x+=Math.cos(a)*1.4;y+=Math.sin(a);if(x<9||x>W-9)a=Math.PI-a;if(y<9||y>H-9)a=-a;x=cl(x,8,W-8);y=cl(y,8,H-8);r=cl(r+(R()-.5)*.8,2.2,5.5);hole(x,y,r);len++;if(i%6==0)spots.push([x,y]);if(d<3&&i>8&&R()<.05)worm(x,y,a+(R()<.5?-1:1)*(.7+R()*.8),20+R()*45|0,d+1,len)}ends.push([x,y,len])};
+ hole(SX,12,5);worm(SX,12,.5,90,0,0);let guard=0;while(ends.length<10&&guard++<30){const o=spots[R()*spots.length|0];worm(o[0],o[1],R()*6.28,25+R()*40|0,2,20)}
+ const floor=(x,y)=>{let c=x|0,r=y|0;while(r<H-3&&m[r][c]!="#")r++;return r};
+ const sy=floor(SX,12);for(let c=SX-3;c<SX+4;c++)for(let r=sy-5;r<sy;r++)m[r][c]=".";S=[SX*T+8,sy*T];I=[];const far=(x,y)=>Math.hypot(x-SX,y-12);ends.sort((a,b)=>far(b[0],b[1])-far(a[0],a[1]));
+ const pick=(k,n,sep)=>{let got=0;for(;got<n&&sep>=0;sep-=4)for(const o of ends){if(got>=n)break;const c=cl(o[0]|0,3,W-5),r=floor(o[0],o[1]);if(far(c,r)<15||I.some(v=>Math.hypot(v.c-c,v.r-r)<Math.max(4,sep)))continue;for(const a of[0,1])for(const b of[1,2])m[r-b][c+a]=".";for(const a of[0,1])m[r][c+a]="#";I.push({k,c,r});got++}};
+ pick("H",3,30);pick("C",4,16);
+ for(let i=0,n=0;i<60&&n<6;i++){const o=spots[R()*spots.length|0],c=o[0]|0,r=floor(o[0],o[1]);if(far(c,r)<14||r>H-6||I.some(v=>Math.hypot(v.c-c,v.r-r)<9))continue;for(let a=-2;a<3;a++)for(let b=0;b<2;b++)if(m[r+b][c+a]=="#")m[r+b][c+a]="~";n++}
+ const B=[];for(let i=0;i<80&&B.length<12;i++){const o=spots[R()*spots.length|0];if(far(o[0],o[1])<24)continue;const b=B.length%2==0,r=floor(o[0],o[1]);if(!b&&m[r-1][o[0]|0]=="~")continue;B.push({k:b?"b":"s",x:(o[0]|0)*T+8,y:b?o[1]*T:r*T})}
+ return B}
+function spawn(){p={x:S[0],y:S[1],vx:0,vy:0,hold:0,let:true,feet:true,hp:5,safe:60,top:S[1],face:1}}
+function load(i){id=i;E=make(i).map(o=>({...o,vx:0,vy:0,hp:3,wait:30}));torch=[];glow=[];log=[];pos=[];tick=last=0;run=done=false;cool=arc=0;work={};pl=60;tn=30;gn=15;dead=0;found=0;chests=0;K={};M.l=M.r=false;spawn();$("e").textContent="Click the picture to start.";[...$("l").children].forEach((b,j)=>{b.setAttribute("aria-pressed",j+1==i);b.style.borderColor=j+1==i?"var(--border-accent)":""})}
+const free=(x,y,w=10,h=42)=>{for(let c=Math.floor((x-w)/T);c<=Math.floor((x+w-.01)/T);c++)for(let r=Math.floor((y-h)/T);r<=Math.floor((y-.01)/T);r++)if(at(c,r)=="#")return false;return true};
+const stand=(x,y,w,s)=>{const r=Math.round(y/T);for(let c=Math.floor((x-w)/T);c<=Math.floor((x+w-.01)/T);c++){const k=at(c,r);if(k=="#"||k=="="&&!s)return true}return false};
+const cam=()=>[cl(p.x-VW/2,0,W*T-VW),cl(p.y-VH/2-10,0,H*T-VH)];
+const die=()=>{dead++;ev("!");spawn()},reach=(c,r)=>Math.abs(c+.5-p.x/T)<=5.3&&Math.abs(r+.5-(p.y-21)/T)<=4.3&&r>0&&c>0&&r<H-1&&c<W-1;
+function light(){if(!tn)return;const[a,b]=cam();let c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);if(!reach(c,r)||m[r][c]!="."){c=Math.floor(p.x/T);r=Math.floor((p.y-24)/T)}if(m[r][c]!="."||torch.some(o=>o[0]==c&&o[1]==r))return;tn--;torch.push([c,r]);ev("t",c+","+r)}
+function toss(){if(!gn)return;gn--;const[a,b]=cam(),dx=M.x+a-p.x,dy=M.y+b-(p.y-24),n=Math.hypot(dx,dy)||1;glow.push({x:p.x,y:p.y-24,vx:dx/n*6,vy:dy/n*6});ev("g",Math.round(dx/T)+","+Math.round(dy/T))}
+function hands(){if(arc)arc--;if(cool){cool--;return}if(!(M.l||M.r))return;const[a,b]=cam(),wx=M.x+a,c=Math.floor(wx/T),r=Math.floor((M.y+b)/T),s=wx<p.x?-1:1;
+ if(M.l){const v=E.filter(o=>Math.abs(o.y-8-(p.y-21))<56&&(o.x-p.x)*s>-12&&(o.x-p.x)*s<64);if(v.length){cool=20;arc=8;p.face=s;ev("h");v.forEach(o=>{o.hp--;o.vx=4.5*s;o.vy=-3;o.wait=40});E=E.filter(o=>o.hp>0);return}}
+ if(!reach(c,r))return;const k=m[r][c];
+ if(M.l&&(k=="#"||k=="=")){cool=15;const n=c+","+r;work[n]=(work[n]||0)+1;if(work[n]>1){m[r][c]=".";delete work[n];ev("x",n)}}
+ else if(M.r&&pl>0&&k=="."&&[[1,0],[-1,0],[0,1],[0,-1]].some(d=>"#=".includes(at(c+d[0],r+d[1])))){cool=12;pl--;m[r][c]="=";ev("p",c+","+r)}}
+function beasts(){for(const o of E){const dx=p.x-o.x,dy=p.y-21-(o.y-8);if(Math.abs(dx)>18*T||Math.abs(dy)>13*T)continue;
+ if(o.k=="b"){if(o.wait>0)o.wait--;else{o.vx=cl(o.vx+Math.sign(dx)*.06,-2.1,2.1);o.vy=cl(o.vy+Math.sign(dy)*.05+Math.sin(tick/9)*.05,-1.6,1.6)}if(free(o.x+o.vx,o.y,10,16))o.x+=o.vx;else o.vx*=-.8;if(free(o.x,o.y+o.vy,10,16))o.y+=o.vy;else o.vy*=-.8}
+ else{o.vy=Math.min(9,o.vy+.35);if(free(o.x+o.vx,o.y,14,20))o.x+=o.vx;else o.vx=0;const n=o.y+o.vy;if(o.vy>0){const r=Math.ceil(o.y/T-1e-6);if(r<=Math.floor(n/T)&&stand(o.x,r*T,14,false)){o.y=r*T;o.vy=0;o.vx=0;if(--o.wait<0){o.wait=45;o.vy=-6;o.vx=Math.sign(dx)*2}}else o.y=n}else if(free(o.x,n,14,20))o.y=n;else o.vy=0}
+ if(!p.safe&&Math.abs(p.x-o.x)<(o.k=="b"?18:22)&&o.y>p.y-42&&o.y-16<p.y){p.hp--;p.safe=45;p.hold=0;p.vy=-4;p.vx=dx<0?-4:4;p.feet=false;ev("o");if(p.hp<1){die();return}}}
+ E=E.filter(o=>at(Math.floor(o.x/T),Math.floor((o.y-4)/T))!="~")}
+function over(txt){done=true;runs[id]={t:tick/60,found,chests,dead,hp:p.hp,tn:30-tn,gn:15-gn,pl:60-pl,log:log.join(" "),pos:pos.join(" ")};$("e").textContent=txt}
+function step(){tick++;if(p.safe)p.safe--;if(tick%900==0&&p.hp<5)p.hp++;hands();const s=(K.D?1:0)-(K.A?1:0);
+ if(s){if(p.vx*s<0)p.vx+=.2*s;if(p.vx*s<3)p.vx=Math.min(3,p.vx*s+.08)*s}else{const f=p.feet?.2:.1;p.vx=Math.max(0,Math.abs(p.vx)-f)*Math.sign(p.vx)}
+ if(K.J){if(p.feet&&p.let){p.hold=15;p.let=false}if(p.hold){p.vy=-5.01;p.hold--}}else{p.let=true;p.hold=0}
+ if(!p.hold)p.vy=Math.min(10,p.vy+.4);
+ const nx=p.x+p.vx;if(free(nx,p.y))p.x=nx;else if(p.feet&&free(nx,p.y-T)&&free(p.x,p.y-T)){p.x=nx;p.y-=T}else p.vx=0;
+ const ny=p.y+p.vy;if(p.vy>0){let on=false;for(let r=Math.ceil(p.y/T-1e-6);r<=Math.floor(ny/T);r++)if(stand(p.x,r*T,10,K.S)){p.y=r*T;p.vy=0;on=true;break}if(on){if(!p.feet&&(p.y-p.top)/T>25){p.hp-=2;ev("f");if(p.hp<1){die();return}}p.feet=true;p.top=p.y}else{p.y=ny;p.feet=false}}else{if(free(p.x,ny))p.y=ny;else{p.vy=0;p.hold=0}p.feet=false;p.top=p.y}
+ if(at(Math.floor(p.x/T),Math.floor((p.y-4)/T))=="~"){die();return}
+ for(const o of glow){o.vy=Math.min(8,o.vy+.2);if(free(o.x+o.vx,o.y,3,6))o.x+=o.vx;else o.vx*=-.5;if(free(o.x,o.y+o.vy,3,6))o.y+=o.vy;else{o.vy*=-.4;o.vx*=.8}}
+ beasts();if(tick%60==0)pos.push((p.x/T).toFixed(0)+","+(p.y/T).toFixed(0));
+ for(const o of I)if(!o.got&&Math.abs(p.x/T-o.c-1)<2&&p.y/T>o.r-3&&p.y/T<o.r+3){o.got=true;if(o.k=="H"){found++;p.hp=5;ev("H",found)}else{chests++;pl+=15;tn+=8;gn+=4;ev("C",chests)}}
+ if(found==3)over("All three hearts in "+(tick/60).toFixed(0)+" s! Send it, or try the next cave.")}
+const Lt=new Float32Array(W*H);
+function shine(x0,x1,y0,y1){for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++)Lt[r*W+c]=m[r][c]=="~"?.55:0;const put=(x,y,v)=>{const c=Math.floor(x/T),r=Math.floor(y/T);if(c>=x0&&c<=x1&&r>=y0&&r<=y1)Lt[r*W+c]=Math.max(Lt[r*W+c],v)};put(p.x,p.y-24,.5);torch.forEach(o=>put(o[0]*T,o[1]*T,1.25));glow.forEach(o=>put(o.x,o.y-3,.9));
+ const d=(c,r)=>m[r][c]=="#"?.6:.9;for(let n=0;n<2;n++){for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const i=r*W+c,f=d(c,r);let v=Lt[i];if(c>x0)v=Math.max(v,Lt[i-1]*f);if(r>y0)v=Math.max(v,Lt[i-W]*f);Lt[i]=v}for(let r=y1;r>=y0;r--)for(let c=x1;c>=x0;c--){const i=r*W+c,f=d(c,r);let v=Lt[i];if(c<x1)v=Math.max(v,Lt[i+1]*f);if(r<y1)v=Math.max(v,Lt[i+W]*f);Lt[i]=v}}}
+function draw(){const[a,b]=cam(),x0=Math.floor(a/T),y0=Math.floor(b/T),x1=Math.min(W-1,x0+43),y1=Math.min(H-1,y0+26);shine(Math.max(0,x0-14),Math.min(W-1,x1+14),Math.max(0,y0-14),Math.min(H-1,y1+14));q.fillStyle="#D3D1C7";q.fillRect(0,0,VW,VH);
+ for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const k=m[r][c],x=c*T-a,y=r*T-b;if(k=="#"){q.fillStyle=work[c+","+r]?"#F0997B":"#5F5E5A";q.fillRect(x,y,T+.5,T+.5)}else if(k=="="){q.fillStyle="#854F0B";q.fillRect(x,y,T,5)}else if(k=="~"){q.fillStyle="#D85A30";q.fillRect(x,y,T+.5,T+.5)}}
+ for(const o of I)if(!o.got){const x=o.c*T-a,y=(o.r-2)*T-b;if(o.k=="H"){q.fillStyle="#D4537E";q.fillRect(x+3,y+5,26,15);q.fillRect(x+3,y,11,6);q.fillRect(x+18,y,11,6);q.fillRect(x+10,y+20,12,9)}else{q.fillStyle="#EF9F27";q.fillRect(x,y+8,32,24);q.fillStyle="#633806";q.fillRect(x,y+17,32,3)}}
+ E.forEach(o=>{q.fillStyle=o.k=="b"?"#534AB7":"#1D9E75";const w=o.k=="b"?10:14,h=o.k=="b"?16:20;q.fillRect(o.x-w-a,o.y-h-b,w*2,h)});
+ for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const v=1-Math.min(1,Lt[r*W+c]*1.35);if(v>.02){q.fillStyle=`rgba(0,0,0,${v>.9?1:v})`;q.fillRect(Math.floor(c*T-a),Math.floor(r*T-b),T+1,T+1)}}
+ torch.forEach(o=>{q.fillStyle="#FAC775";q.fillRect(o[0]*T-a+5,o[1]*T-b+2,6,12)});glow.forEach(o=>{q.fillStyle="#5DCAA5";q.fillRect(o.x-4-a,o.y-6-b,8,5)});
+ q.fillStyle=p.safe%10>5?"#F09595":"#E24B4A";q.fillRect(p.x-10-a,p.y-42-b,20,42);
+ if(arc){q.strokeStyle="#85B7EB";q.lineWidth=4;q.beginPath();p.face>0?q.arc(p.x-a,p.y-21-b,44,-1.1,1.1):q.arc(p.x-a,p.y-21-b,44,Math.PI-1.1,Math.PI+1.1);q.stroke()}
+ const c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);q.strokeStyle=reach(c,r)?"#85B7EB":"#888780";q.lineWidth=1.5;q.strokeRect(c*T-a,r*T-b,T,T);if(!run){q.fillStyle="#ffffff";q.font="500 16px sans-serif";q.textAlign="center";q.fillText("Click here, then find the three hearts",VW/2,36)}
+ $("t").textContent=`${(tick/60).toFixed(0)} s, found ${found} of 3, chests ${chests}, health ${p.hp}, torches ${tn}, glowsticks ${gn}, platforms ${pl}, deaths ${dead}`}
+let old=0,acc=0;function loop(n){acc=Math.min(.1,acc+(n-old)/1000);old=n;while(acc>=1/60){acc-=1/60;if(run&&!done)step()}draw();requestAnimationFrame(loop)}
+const key=e=>({KeyA:"A",ArrowLeft:"A",KeyD:"D",ArrowRight:"D",Space:"J",KeyS:"S",ArrowDown:"S"})[e.code];
+cv.addEventListener("keydown",e=>{if(e.code.startsWith("Shift")||e.code=="KeyG"){e.preventDefault();if(!e.repeat&&!done){run=true;e.code=="KeyG"?toss():light()}return}const k=key(e);if(!k)return;e.preventDefault();if(!K[k]){if(!done)run=true;K[k]=true;ev(k)}});
+cv.addEventListener("keyup",e=>{const k=key(e);if(!k)return;e.preventDefault();K[k]=false;ev(k.toLowerCase())});
+cv.addEventListener("blur",()=>{for(const k in K)if(K[k]){K[k]=false;ev(k.toLowerCase())}M.l=M.r=false});
+const mv=e=>{const r=cv.getBoundingClientRect();M.x=(e.clientX-r.left)/r.width*VW;M.y=(e.clientY-r.top)/r.height*VH;M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0};
+["pointermove","pointerup"].forEach(t=>cv.addEventListener(t,mv));cv.addEventListener("pointerdown",e=>{mv(e);cv.focus();cv.setPointerCapture(e.pointerId)});cv.addEventListener("contextmenu",e=>e.preventDefault());
+[1,2,3].forEach(i=>{const b=document.createElement("button");b.textContent="Dark cave "+i;b.style.fontSize="13px";b.onclick=()=>{load(i);cv.focus()};$("l").appendChild(b)});
+$("r").onclick=()=>{load(id);cv.focus()};$("x").onclick=()=>{if(run&&!done)over("Stopped. You can send this one too.")};
+$("s").onclick=()=>{const k=Object.keys(runs);if(!k.length){$("e").textContent="Finish a cave or press Stop here first.";return}sendPrompt("My dark caves (ticks since the last event + key; capital down, small up; x dug, p platform, t torch at column,row; g glowstick thrown by columns,rows; H heart, C chest, h hit, o got hurt, f hard fall, ! died):\n"+k.map(i=>{const o=runs[i];return `Cave ${i}: ${o.t.toFixed(0)} s, hearts ${o.found} of 3, chests ${o.chests}, deaths ${o.dead}, torches ${o.tn}, glowsticks ${o.gn}, platforms ${o.pl}\nkeys ${o.log}\nplace each second ${o.pos}`}).join("\n\n"))};
+load(1);requestAnimationFrame(n=>{old=n;loop(n)});
+</script>
