@@ -119,3 +119,20 @@ all exam numbers before 3:30 AM on 18 December were measured with the mistake.
 **Gear for training** (the player's idea): `dark_cave_runs.html` has rope, climbing claws, double jump and fast boots to switch on. Checked by script: jump 6.2 blocks, double jump 10.8, boots twice
 as fast. Same cave with and without: what does each piece change in the way a person goes? My body practises with boots, double jumps and horseshoe (`gear.py`). **Claws are missing
 there**: next.
+
+## 16. Hook and rope in cave 2 (`terraria/player_runs/2026-12-18_hook_and_rope.json`)
+
+The same cave: before, 30 torches and nothing else: 0 hearts, 2 deaths, given up at 106 s. Now hook, 100 rope, 99 torches: **3 of 3 hearts, 4 of 4 chests, 1 death, 213.5 s.** 58 torches, 58 rope, 29 hook
+throws, 10 platforms (35 before). More torches, more light and more experience with this cave changed too, so it does not show what the hook alone is worth.
+- Into the dark hole a rope first, a torch beside it, then the next piece of rope. After the death in it they came back and went on sideways from the rope, round the lava.
+- A torch every 7 blocks, every 2.3 s.
+
+## 17. New body against old body, 96 caves neither has seen (3:37 AM)
+
+| | Hearts broken | Hearts per 10 min | New land per min | Fled home | Stuck | Died |
+| --- | --- | --- | --- | --- | --- | --- |
+| Old (evening of 17 December) | 10 | 0.39 | 815 | 19% | 74% | 2% |
+| New | 10 | 0.28 | 649 | 40% | 44% | 1% |
+
+**The new body is not better at finding hearts.** The better number on the first 96 caves (0.50 against 0.35) did not come back here. It gets stuck less, and loses that again by fleeing more and by being slower.
+Both saw only 11 and 12 of 192 hearts: **the moves are not what is missing, it is seeing more land per minute.** On rough floors it is clearly better (68% to 100% through), so keep the moves.
