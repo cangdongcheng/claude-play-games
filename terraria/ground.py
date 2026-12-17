@@ -64,7 +64,7 @@ def patches(im, ox, oy, n, rng):
 def outside(ny, nx, fx, fy, high=67.5):
     """Tiles covered by the quick slots, the minimap, the edge of the picture or my own body."""
     x, y = np.arange(nx) + fx + .5, np.arange(ny) + fy + .5; m = np.zeros((ny, nx), bool)
-    m[np.ix_(y < 5.5, x < 33)] = m[np.ix_(y < 23, x > 100)] = m[np.ix_(abs(y - high / 2) < 3, abs(x - 60) < 2.2)] = True
+    m[np.ix_(y < 5.5, x < 33)] = m[np.ix_(y < 23, x > 100)] = m[np.ix_((y > high / 2 - 3) & (y < high / 2 + 1.2), abs(x - 60) < 2.2)] = True      # (the floor under my feet stays visible)
     m[(y < 2) | (y > high - 1.5)] = True; m[:, (x < 1) | (x > 119)] = True; return m
 
 
@@ -96,11 +96,26 @@ class Ground:
             out.append(-(i + .5 + np.clip((a - b) / (2 * (a + b - 2 * v[i]) + 1e-9), -.5, .5)) / n % 1)
         return out
 
-    def read(self, picture, at=None):
+    def read(self, picture, at=None, near=None):
+        """near = (left, top, right, bottom) in tiles: read only this part, the rest stays DARK"""
         im = picture if isinstance(picture, Image.Image) else Image.fromarray(picture)
         self.at = at or self.phase(im) or self.at or (0, 0); fx, fy = self.at; t = cut(im, fx, fy)
-        seen = (light(t) > DIM) & ~outside(*t.shape[:2], fx, fy, im.size[1] / im.size[0] * ACROSS); r, c = np.nonzero(seen)
+        seen = (light(t) > DIM) & ~outside(*t.shape[:2], fx, fy, im.size[1] / im.size[0] * ACROSS)
+        if near:
+            y, x = np.arange(seen.shape[0]) + fy, np.arange(seen.shape[1]) + fx; seen &= ((y >= near[1]) & (y < near[3]))[:, None] & ((x >= near[0]) & (x < near[2]))
+        r, c = np.nonzero(seen)
         grid = np.full(seen.shape, DARK, np.uint8); sure = np.zeros(seen.shape, np.float32)
         if len(r):
             p = self.judge(features(t, r, c)); grid[r, c] = p.argmax(1); sure[r, c] = p.max(1)
-        return grid, sure
+        self.doubt = self.doubtful(grid, t); return grid, sure
+
+    @staticmethod
+    def doubtful(grid, t, void=6):
+        """"Solid" tiles, one thick, over a deep void, that look just like the back wall below them: maybe there is no floor at all.
+        An open shaft under the sky was read as solid in 62 of 62 bright pictures. As a general rule this would be wrong seven times
+        out of eight (thin earth looks like that), so it only warns: land.py puts a fence there, nothing else believes it."""
+        out = np.zeros(grid.shape, bool); h = len(grid); e = grid == EMPTY; below = np.zeros_like(out); below[:h - void] = np.logical_and.reduce([e[1 + k:h - void + 1 + k] for k in range(void)])
+        for r, c in zip(*np.nonzero((grid == SOLID) & below)):
+            a, b = t[r, c, N // 2:].astype(np.float32).mean((0, 1)), t[r + 1:r + 3, c].astype(np.float32).mean((0, 1, 2)); light_ = b.mean()
+            out[r, c] = light_ > 12 and np.abs(a - b).sum() / (light_ * 3 + 6) < .9
+        return out

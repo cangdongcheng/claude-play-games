@@ -13,7 +13,9 @@ def bag(n):
 good=[n for n in r if not bag(n) and r[n][2]>1.06 and abs(r[n][3])<34 and abs(r[n][4])<34 and not n.startswith('x')]
 def built(n,ii,jj):     # my arena, before it looked as in the world file
     t=int(n.split('_')[-1][:4]) if n.startswith('fast_02') else -1; x,y=np.meshgrid(ii,jj); here=(x>2058)&(x<2162)
-    return here&(((y>=298)&(y<=299)&(t<440))|((y>=300)&(y<=302)&(t<655)))
+    # my two shafts: dug, opened and closed while I filmed. Their lids had taught me "an open shaft is solid ground" (found live on 17 Dec)
+    dug=(((x>=2072)&(x<=2084)&(y>=300)&(y<=350))|((x>=2152)&(x<=2174)&(y>=300)&(y<=345)))&(t<230)
+    return dug|here&(((y>=298)&(y<=299)&(t<440))|((y>=300)&(y<=302)&(t<655)))
 def block(ii,jj): x,y=np.meshgrid(ii//40,jj//40); return ((x*7919+y*104729)%97)%4==0
 def other_light(im,g):  # the same picture in another light: a red blood moon, a dark night, another black level
     k_=np.array([g.uniform(.6,1),g.uniform(.2,1),g.uniform(.15,1)]) if g.random()<.7 else np.ones(3); a=np.asarray(im).astype(np.float32)*k_*g.uniform(.4,1.05)+g.uniform(-4,5)

@@ -12,7 +12,7 @@ from fractions import Fraction
 import av, numpy as np, soundcard
 import win32api, win32gui, win32process
 from PIL import Image, ImageDraw, ImageFont
-import terra_io as t
+import films, terra_io as t
 
 FPS, W, H, RATE = 30, 1920, 1080, 48000
 GAME, PANEL, BAR = (24, 24, 1440, 810), (1488, 24, 408, 1032), (24, 858, 1440, 198)          # x, y, width, height

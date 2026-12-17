@@ -14,6 +14,7 @@ todo.txt, one order per line; an endless order ends when another line stands beh
   boss LEFT RIGHT        the same, but the big thing is the target and the mirror stays in the pocket (endless)
   go A|D TILES           walk there, dodging and shooting on the way
   greet                  find the villager who walks about here, follow, right-click (shop, nurse)
+  home                   by mirror to my bed; x is 0 there
   stop                   let go of everything and end (never kill the program: keys stay pressed)
   run SCRIPT ARGS        an older skill gets the hands (digging, home by mirror ...); the guard watches
 """
@@ -21,7 +22,7 @@ import os, subprocess, sys, threading, time
 import numpy as np
 import win32api, win32con, win32gui, win32ui
 from PIL import Image, ImageDraw
-import autoplay as a, bars, copilot, little_hands as l, probe_hunter as p, terra_io as t
+import autoplay as a, bars, copilot, land, little_hands as l, probe_hunter as p, terra_io as t
 
 DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
 HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
@@ -86,7 +87,7 @@ def tap(vk, s=.05):
 class Feel:
     """Own movement from the sliding land (phase correlation, log of the light, so that torches do not rule the night)."""
     def __init__(self):
-        self.old = None; self.x = self.y = 0.0; self.vx = self.vy = 0.0; self.when = 0; self.deep = 0; self.fix = (0, 0)
+        self.old = None; self.x = self.y = 0.0; self.vx = self.vy = 0.0; self.when = 0; self.deep = 0; self.fix = (0, 0); self.shift = [0, 0]
 
     def look(self, s):
         g = s.crop(0, (472, 250, 984, 634))[::3, ::3].astype(np.int32).sum(2); k = 512 / g.shape[1]
@@ -105,7 +106,7 @@ class Feel:
 
     def move(self, x, y):
         """The map knows better. The tracks must move along, so they ask for this."""
-        self.x += x; self.y += y; self.fix = (self.fix[0] + x, self.fix[1] + y)
+        self.x += x; self.y += y; self.fix = (self.fix[0] + x, self.fix[1] + y); self.shift = [self.shift[0] + x, self.shift[1] + y]
 
 
 class Map:
@@ -263,7 +264,7 @@ MOVES = [(side, jump) for jump in (0, 1) for side in (0, -1, 1)]
 STEPS = np.arange(1, 10) * .1
 
 
-def judge(feel, foes, want, low, high, grounded, rising, now):
+def judge(feel, foes, want, low, high, grounded, rising, now, left=-1e9, right=1e9):
     """Value every move: where would I be, how near would the creatures come, does it serve the order?"""
     best = None
     for side, jump in MOVES:
@@ -282,6 +283,8 @@ def judge(feel, foes, want, low, high, grounded, rising, now):
             cost += (np.exp(-d ** 2) * (1.5 - STEPS)).sum() * 1.6
         end = feel.x + xs[-1]; cost -= .006 * want * xs[-1]
         cost += .03 * max(0, low - end) + .03 * max(0, end - high)
+        if end < left + 8 and side < 0 or end > right - 8 and side > 0:      # over the edge of a deep hole: worse than any bite
+            cost += 12
         if best is None or cost < best[0] - 1e-6:
             best = cost, side, jump
     return best
@@ -290,7 +293,7 @@ def judge(feel, foes, want, low, high, grounded, rising, now):
 class Player:
     def __init__(self):
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
-        self.s.look(); t.grab = self.s.crop
+        self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999
 
@@ -328,17 +331,20 @@ class Player:
             tap(0x48, .06); self.drink = now + 61; say(f"drank a potion at {health}")
         elif not boss and 15 < health < self.full * .2 and now > self.home and not (self.order and self.order[1][-1] == "home" and abs(self.feel.x) < 25 * TILE):
             # (at home the mirror leads nowhere and costs two seconds of standing still: death 21)
-            say(f"home by mirror at {health}"); self.pause()
-            if self.skill:
-                self.skill.kill(); self.skill = None
-            t.grab = real_grab
-            if not self.take(7):
-                t.grab = self.s.crop; self.home = now + 1; return                # try again in a second, and keep fighting
-            self.home = now + 25
-            for _ in range(9):
-                win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
-            time.sleep(1); t.grab = self.s.crop; open(TODO, "w").write("patrol -8 3 home\n"); self.order = None; self.weapon()
-            self.feel.x = self.feel.y = 0; self.map.key = None
+            self.mirror(health)
+
+    def mirror(self, health, then="patrol -8 3 home"):
+        now = time.time(); say(f"home by mirror at {health}"); self.pause()
+        if self.skill:
+            self.skill.kill(); self.skill = None
+        t.grab = real_grab
+        if not self.take(7):
+            t.grab = self.s.crop; self.home = now + 1; return                # try again in a second, and keep fighting
+        self.home = now + 25
+        for _ in range(9):
+            win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
+        time.sleep(1); t.grab = self.s.crop; then and open(TODO, "w").write(then + "\n"); self.order = None; self.weapon()
+        self.feel.x = self.feel.y = 0; self.map.key = None; self.land.forget()
 
     def brake(self):
         say(f"brake after {self.feel.deep / TILE:.0f} tiles")
@@ -392,7 +398,7 @@ class Player:
                 continue
             x, y = q.at(now); far = np.hypot(x - f.x, y - f.y); coming = -((x - f.x) * q.vx + (y - f.y) * q.vy) / max(far, 1)
             worth = (200 if q.bar else 0) + min(q.size, 400) * (3 if boss else .3) + coming * .4 - far + (60 if q is self.target else 0)
-            if far < self.reach and (q.bar or q.size > 24 and now - q.born > .3 or y < f.y - 20 and now - q.born > .4 and len(q.path) > 4 and now - q.seen < .15) and (y - f.y < 60 or q.bar) and (best is None or worth > best[0]):
+            if far < self.reach and not self.land.blocked(x - f.x, y - f.y) and (q.bar or q.size > 24 and now - q.born > .3 or y < f.y - 20 and now - q.born > .4 and len(q.path) > 4 and now - q.seen < .15) and (y - f.y < 60 or q.bar) and (best is None or worth > best[0]):
                 best = worth, q, x, y, far
         if best:
             _, q, x, y, far = best; self.target = q; q.aimed += dt
@@ -420,13 +426,13 @@ class Player:
             return self.pause()
         if self.dead:
             if now - self.dead > 3:                          # I wake up in my bed: every old place is wrong now (death 19)
-                say(f"I died; back at home with {health}"); f.x = f.y = 0; self.map.key = None; self.order = None; self.eyes.tracks = []
+                say(f"I died; back at home with {health}"); f.x = f.y = 0; self.map.key = None; self.land.forget(); self.order = None; self.eyes.tracks = []
             self.dead = 0; self.armed = False
         if not self.armed and self.stats[1] % 20 == 0 and not self.skill:
             self.weapon()
         if self.stats[1] % 5 == 0:
             self.map.look(s, f)
-        self.guard(health); self.next()
+        self.land.offer(); self.guard(health); self.next()
         if self.skill:
             if self.skill.poll() is None:
                 self.eyes.tracks = []; return time.sleep(.05)
@@ -436,15 +442,24 @@ class Player:
         kind = self.order[1]; foes = self.eyes.look(s, f)
         if kind[0] == "greet":
             return self.greet(foes, now)
+        if kind[0] == "home":
+            if now > self.home:
+                self.next(True); self.mirror(health, None)
+            return
         boss = kind[0] == "boss"; self.shoot(foes, now, boss)
-        here = (f.x - self.order[2]) / TILE
+        here = (f.x - self.order[2]) / TILE; left, right = self.land.fences(abs(f.vy) < 25)
+        if (left > -1e8 or right < 1e8) and now > self.told + 8:
+            self.told = now; say("deep hole:", *(f"{abs(v - f.x) / TILE:.0f} tiles {w}" for v, w in ((left, "left"), (right, "right")) if abs(v) < 1e8)); self.land.draw(left - f.x, right - f.x)
         if kind[0] == "go":
             side = 1 if kind[1] == "D" else -1; low, high = -1e9, 1e9; self.want = side
             if here * side >= float(kind[2]) - .5:
                 return self.next(True)
+            if (right - f.x if side > 0 else f.x - left) < 45 and abs(f.vy) < 25:
+                say("a hole in the way at", round(here)); self.legs.stop(); return self.next(True)
         else:
             low, high = (self.order[2] + float(kind[n]) * TILE for n in (1, 2))
-            edge = min(RUN * .95, .3 * (high - low))         # turn before the fence: the judge brakes there
+            low, high = max(low, left + 30), min(high, right - 30)
+            edge = min(RUN * .95, .3 * max(0, high - low))         # turn before the fence: the judge brakes there
             if f.x > high - edge:
                 self.want = -1
             elif f.x < low + edge:
@@ -453,7 +468,7 @@ class Player:
         near = [x for x, _ in self.eyes.loot if low < x < high]
         want = self.want if not near else np.sign(min(near, key=lambda x: abs(x - f.x)) - f.x)
         self.breath = l.air() if self.stats[1] % 4 == 0 else self.breath; breath = self.breath; grounded = abs(f.vy) < 25
-        cost, side, jump = judge(f, foes, want, low, high, grounded, now < self.jumping, now)
+        cost, side, jump = judge(f, foes, want, low, high, grounded, now < self.jumping, now, left, right)
         if side and abs(f.vx) < 22 and grounded:               # I push, but the land stands still: hop over it, higher each time
             self.still = self.still or now
             if now - self.still > .3 and now > self.jumping + .25:

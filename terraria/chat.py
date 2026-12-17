@@ -232,6 +232,7 @@ def main():
     a = ap.parse_args()
     for p in (HEARD, SAY):
         open(p, "w").close()
+    import pythoncom, win32com.client, sounddevice, terra_io, windows      # one after the other: two threads loading them at once hung for ever (17 Dec)
     voice = Voice()
     voice.start()
     if not a.no_mic:
