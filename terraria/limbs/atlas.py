@@ -19,6 +19,7 @@ UPMOST, DROP, DEEP = NOW.upmost, NOW.drop, 42            # tiles I can jump up; 
 class Atlas:
     def __init__(self):
         w, h = 2 * MID[0], 2 * MID[1]; self.v = np.zeros((4, w, h), np.float32); self.kind = np.full((w, h), DARK, np.int8); self.rope = np.zeros((w, h), bool); self.sure = np.zeros((w, h), bool); self.dull = np.zeros((w, h), bool); self.n = 0; self.torches = []; self.calm = 0; self.hung = 0
+        self.bare = []                                   # places where a platform did not hold: no wall behind them
         self.lit = np.zeros((w, h), np.float32)          # when I last could read this tile
 
     def see(self, s):
@@ -207,7 +208,9 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                         break
                     if S[c + s * i][r - j]:
                         a_ = c + 1 if s > 0 else c - 2; loose = sum(not (D[a_][r - m] or D[c - 2 if s > 0 else c + 1][r - m]) for m in range(4, j - UPMOST + 4, 4))      # beside a wall they hold for sure; else only before a background wall, which I cannot see
-                        offer(a, (c + s * i, r - j, 0), 1.2 + .33 * j + 1.5 * loose + (.6 if lump else 0) + .6 * sum(m <= j + 3 for m in lump), ("rise", s * i, j)); break
+                        if loose and any(abs(c + ox - u) < 5 and abs(r + oy - v) < 9 for u, v in atlas.bare):
+                            break
+                        offer(a, (c + s * i, r - j, 0), 1.2 + .33 * j + 4.0 * loose + (.6 if lump else 0) + .6 * sum(m <= j + 3 for m in lump), ("rise", s * i, j)); break
         if hook and c % 2 == 0:                                                # the hook: to the corner of a ledge, then a jump over it. That is how people climb
             dx, dy = edge[:, 0] + .5 - c, edge[:, 1] + .5 - (r - 1.3); m = (dx * edge[:, 2] > 1.5) & (dx * dx + dy * dy < 22 ** 2) & ((dy < -6.5) | (abs(dx) > 12) & (dy < 4)); near = edge[m]
             for a_, b_, s in near[np.argsort(np.abs(near[:, 0] - c) + np.abs(near[:, 1] - r))[:8]].tolist():

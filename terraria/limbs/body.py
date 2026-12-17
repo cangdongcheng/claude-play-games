@@ -39,7 +39,7 @@ class Book:
 class Body:
     def __init__(self, io, book=None, say=None):
         self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
-        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.keep = TORCH; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
 
     # ---- one decision
     def tick(self, skill):
@@ -58,7 +58,7 @@ class Body:
                 self.end = e.value or "done"; self.io.act(Intent()); return False
             i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
             if not hands:
-                self.shoot(s, i); i.slot = i.slot or TORCH                # idle hands hold the light
+                self.shoot(s, i); i.slot = i.slot or self.keep            # idle hands hold the light, or already the tool for the next obstacle
         self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.io.act(i); return True
 
     def look(self, s):

@@ -30,6 +30,8 @@ def course(name, g):
         n = int(g.integers(2, 4)); fill(1, 1 + n, 60, 85, EMPTY); return k, wall, (x, y), (x + s * (n + 3), 60, 0)
     if name == "ropedown":
         n = int(g.integers(22, 27)); fill(1, int(g.integers(3, 9)), 60, 60 + n, EMPTY); return k, wall, (x, y), (x + s * 2, 60 + n, 0)
+    if name == "gap":                                                # a hole 5 to 13 wide, too wide to leap
+        n = int(g.integers(5, 14)); fill(1, 1 + n, 60, 80, EMPTY); return k, wall, (x, y), (x + s * (n + 3), 60, 0)
     if name == "rise":                                               # a wall of 8 to 20, I stand at its foot
         n = int(g.integers(8, 21)); fill(2, 12, 60 - n, 60, SOLID); k[:, 5:12] = EMPTY; return k, wall, (x, y), (x + s * 4, 60 - n, 0)
     if name == "lip":                                                # the player's drawing: one tile sticks out of the wall right above my head
@@ -69,7 +71,7 @@ def one(job):
 
 def moves(n, only=None):
     good = True
-    for name in [only] if only else ["walk", "jump", "drop", "leap", "rise", "lip", "lump", "hookup", "ropedown", "ropeup", "dig", "smash"]:
+    for name in [only] if only else ["walk", "jump", "drop", "leap", "gap", "rise", "lip", "lump", "hookup", "ropedown", "ropeup", "dig", "smash"]:
         with ProcessPoolExecutor(12) as e: v = list(e.map(one, [(name, i, 0) for i in range(n)], chunksize=4))
         ok = np.mean([q[0] for q in v]); good &= ok >= .9; clean = np.mean([q[0] and all(u[1] == "done" for u in q[2]) for q in v])
         print(f"{name:9} reached {ok:4.0%}   at the first try {clean:4.0%}   {np.median([q[3] for q in v]):5.1f} s   hurt {np.mean([q[4] for q in v]):4.0%}   failed: {[i for i, q in enumerate(v) if not q[0]][:6]} {[q[1] for q in v if not q[0]][:3]}")

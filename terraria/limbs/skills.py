@@ -274,7 +274,7 @@ def rise(b, at, over, high):
         else:
             fails += 1
             if fails > 1:
-                return "blocked: platforms do not hold"
+                b.atlas.bare = b.atlas.bare[-40:] + [(at[0], base)]; return "blocked: platforms do not hold"
     return (yield from jump(b, (at[0], base, 0), over, base - (at[1] - high), 1))
 
 
@@ -283,6 +283,7 @@ def bridge(b, at, side, n):
     x, y = at[0], at[1]; goal = x + side * n; yield from stand(b, x, .25, 1.5); s = yield from hold_slot(b, PLANK, (side * 2, .5)); b.free = False; front = x if side > 0 else x - 1
     while (goal - s.x) * side > .6:
         todo = [c for c in range(front, front + side * 5, side) if b.atlas.at(c, y) not in (SOLID, PLATFORM) and (goal - c) * side > (-1 if side > 0 else 0)][:4]
+        s = yield from hold_slot(b, PLANK, (side * 2, .5))
         for c in todo:
             s = yield from wait(.24, Intent(slot=PLANK, aim=(c + .5 - b.s.x, y + .5 - b.s.y), use=True)); b.atlas.put(c, y, PLATFORM, False)
         to = goal if not todo or len(todo) < 4 else todo[-1] + (0 if side > 0 else 1); end = yield from walk(b, (to, y)); s = b.s; front = int(np.floor(s.x)) - (0 if side > 0 else 1)
@@ -328,7 +329,7 @@ def go(b, goal, seconds=60, far=60, dig_=False, until=None):
     A step that fails is not tried again from the same place; then I think anew."""
     begin, life = b.s.t, b.s.life; banned = []; b.tried = {}; bad = 0
     while b.s.t - begin < seconds:
-        b.free = True; s = b.s
+        b.free = True; b.keep = TORCH; s = b.s
         if until and until():
             return note(b, "go", begin, life, "done")
         if not s.ground:
@@ -359,11 +360,14 @@ def go(b, goal, seconds=60, far=60, dig_=False, until=None):
     return note(b, "go", begin, life, "blocked: time")
 
 
+TOOL = dict(rise=PLANK, bridge=PLANK, carve=PICK, dig=PICK, ropedown=STRAND, ropeup=STRAND)          # taken in hand on the way there, not in front of it
+
+
 def follow(b, steps, banned):
     """Walks the steps. Steps of one kind are joined, so that I run and do not stutter."""
     n = 0; started = b.s.t
     while n < len(steps):
-        how, a, z = steps[n]; m = n; b.free = True; before, life = b.s.t, b.s.life
+        how, a, z = steps[n]; m = n; b.free = True; b.keep = next((TOOL[q[0][0]] for q in steps[n:n + 8] if q[0][0] in TOOL), TORCH); before, life = b.s.t, b.s.life
         if abs(b.s.x - a[0] - (.5 if a[2] else 0)) > 1.6 or abs(b.s.y - a[1]) > (12 if a[2] else 2.2):
             return "replan: pushed away"
         if how[0] in ("walk", "climb"):
