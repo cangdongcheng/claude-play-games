@@ -121,6 +121,22 @@ class Land:
             return None
         return q[0], q[1], (self.feel.x - self.feel.shift[0] - q[2]) / TILE, (self.feel.y - self.feel.shift[1] - q[3]) / TILE
 
+    def pond(self, side, wide=12):
+        """Open water on that side, from my knees to nine tiles below, before the next wall? Piranhas live there (death 23)."""
+        q = self.here()
+        if q is None:
+            return False
+        grid, at, mx, my = q; x, y = int(ME[0] - at[0] + mx), int(round(ME[1] + FEET - at[1] + my)); n = 0
+        for k in range(1, wide):
+            c = x + side * k; column = [grid[r, c] for r in range(max(0, y - 2), min(grid.shape[0], y + 9))] if 0 <= c < grid.shape[1] else []
+            if len(column) > 2 and column[0] == column[1] == G.SOLID:
+                break
+            for v in column:
+                if v in (G.SOLID, G.PLATFORM):
+                    break                                  # water under the floor does not count
+                n += v == G.WATER
+        return n > 14
+
     def blocked(self, dx, dy):
         q = self.here()
         if q is None:

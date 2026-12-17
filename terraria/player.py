@@ -16,6 +16,8 @@ todo.txt, one order per line; an endless order ends when another line stands beh
   go A|D TILES           walk there, dodging and shooting on the way
   greet                  find the villager who walks about here, follow, right-click (shop, nurse)
   home                   by mirror to my bed; x is 0 there
+  cave A|D SECONDS [known]   explore a cave downwards: fight while walking, torches, ponds are walls, both ends closed: done;
+                         ends when it sees a heart ("known": the red thing here was judged already)
   stop                   let go of everything and end (never kill the program: keys stay pressed)
   run SCRIPT ARGS        an older skill gets the hands (digging, home by mirror ...); the guard watches
 """
@@ -24,7 +26,7 @@ import av
 import numpy as np
 import win32api, win32con, win32gui, win32ui
 from PIL import Image, ImageDraw
-import autoplay as a, bars, copilot, land, little_hands as l, place, probe_hunter as p, terra_io as t
+import autoplay as a, bars, copilot, finds, land, little_hands as l, place, probe_hunter as p, terra_io as t
 
 DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
 HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
@@ -358,7 +360,7 @@ class Player:
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
-        self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0
+        self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0; self.trip = None
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
 
     # ---- where am I
@@ -425,7 +427,7 @@ class Player:
         now = time.time(); boss = self.order and self.order[1][0] == "boss"
         if 15 < health < max(470, self.full * (.7 if boss else .48)) and now > self.drink:
             tap(0x48, .06); self.drink = now + 61; say(f"drank a potion at {health}")
-        elif not boss and 15 < health < self.full * .2 and now > self.home and not (self.order and self.order[1][-1] == "home" and abs(self.feel.x) < 25 * TILE):
+        elif not boss and 15 < health < self.full * (.35 if self.order and self.order[1][0] == "cave" else .2) and now > self.home and not (self.order and self.order[1][-1] == "home" and abs(self.feel.x) < 25 * TILE):
             # (at home the mirror leads nowhere and costs two seconds of standing still: death 21)
             self.mirror(health)
 
@@ -554,6 +556,10 @@ class Player:
                 return self.next(True)
             if (right - f.x if side > 0 else f.x - left) < 45 and abs(f.vy) < 25:
                 say("a hole in the way at", round(here)); self.legs.stop(); return self.next(True)
+        elif kind[0] == "cave":
+            if not self.cave(now, foes, left, right):
+                return
+            low, high = left, right = -1e9, 1e9                      # falling is the way down; the hook brakes
         else:
             low, high = (self.order[2] + float(kind[n]) * TILE for n in (1, 2))
             room = 97 if min(high, right) - max(low, left) > 400 else 30              # a slime pushed me in from three tiles away
@@ -566,7 +572,7 @@ class Player:
             elif f.x < low + edge:
                 self.want = 1
         self.eyes.loot = [(x, w) for x, w in self.eyes.loot if abs(x - f.x) > 14 and now - w < 25]
-        near = [x for x, _ in self.eyes.loot if low < x < high]
+        near = [x for x, _ in self.eyes.loot if low < x < high and (kind[0] != "cave" or abs(x - f.x) < 6 * TILE)]
         want = self.want if not near else np.sign(min(near, key=lambda x: abs(x - f.x)) - f.x)
         self.breath = l.air() if self.stats[1] % 4 == 0 else self.breath; breath = self.breath; grounded = abs(f.vy) < 25
         if breath is None:
@@ -586,7 +592,7 @@ class Player:
             self.still = self.still or now
             if now - self.still > .3 and now > self.jumping + .25:
                 self.hop += 1; self.jumping = now + min(.5, .15 + .1 * self.hop)
-                if self.hop in (3, 5) and not self.wet:
+                if self.hop in (3, 5) and not self.wet and (kind[0] != "cave" or self.trip["turns"] > 1):      # in a cave the way is down; up only out of a dead end
                     self.climb(side)
                 if self.hop > 5:
                     self.want = -self.want; self.hop = 0
@@ -606,6 +612,49 @@ class Player:
         if DRY and foes:
             say(f"cost {cost:.2f} side {side} jump {jump}", [(round(q.at(now)[0] - f.x), round(q.at(now)[1] - f.y), round(q.vx), round(q.vy), round(q.size), bool(q.bar)) for q in foes])
 
+
+    def cave(self, now, foes, left, right):
+        """Explore downwards. self.want is my direction; a wall turns it in step(), a pond here. True: go on walking."""
+        f = self.feel; kind = self.order[1]; c = self.trip
+        if c is None or c["order"] is not self.order:
+            self.want = 1 if kind[1] == "D" else -1
+            c = self.trip = dict(order=self.order, end=now + float(kind[2]), torch=None, way=self.want, turns=0, at=(f.x, f.y), top=f.y, seen=None, known=(f.x, f.y) if "known" in kind else None, turned=0, hole=None, bad=[])
+        if now > c["end"]:
+            say(f"cave: time, {(f.y - c['top']) / TILE:.0f} tiles down"); self.legs.stop(); self.next(True); return False
+        if self.stats[1] % 8 == 0 and (c["known"] is None or np.hypot(f.x - c["known"][0], f.y - c["known"][1]) > 45 * TILE):
+            for _, what, x, y in finds.look(self.s.crop(0, (0, 0, 1456, 819))[::2, ::2])[:3]:
+                x, y = x - ME[0] + f.x, y - ME[1] + f.y
+                if c["seen"] and np.hypot(x - c["seen"][0], y - c["seen"][1]) < 20:      # twice at the same place: no monster
+                    say(f"FOUND {what} {(x - f.x) / TILE:+.0f} sideways {(y - f.y) / TILE:+.0f} down"); self.legs.stop(); self.hand.release(); self.next(True); return False
+                c["seen"] = x, y
+        calm = not any(np.hypot(q.at(now)[0] - f.x, q.at(now)[1] - f.y) < 260 and q.size > 22 for q in foes)
+        if calm and abs(f.vy) < 25 and not self.wet and (c["torch"] is None or np.hypot(f.x - c["torch"][0], f.y - c["torch"][1]) > 14 * TILE):
+            self.legs.stop(); self.hand.release(); t.grab = real_grab
+            if self.take(8):
+                self.hand.aim(718, 396); time.sleep(.05); self.hand.press(); time.sleep(.14); self.hand.release()
+            self.weapon(); c["torch"] = f.x, f.y; self.eyes.tracks = []; return False
+        calm = not any(np.hypot(q.at(now)[0] - f.x, q.at(now)[1] - f.y) < 120 and q.size > 22 for q in foes)
+        # a hole is the way down, often only two tiles wide: creep over it and let go (at full speed I jump across)
+        if c["hole"] is None and calm and abs(f.vy) < 25:
+            near = [x for x in (left - 1.3 * TILE, right + 1.3 * TILE) if abs(x - f.x) < 16 * TILE and not any(abs(x - b) < 3 * TILE for b in c["bad"])]
+            if near:
+                c["hole"] = min(near, key=lambda x: abs(x - f.x)), now; say(f"down the hole {(c['hole'][0] - f.x) / TILE:+.0f}")
+        if c["hole"]:
+            x, since = c["hole"]
+            if f.vy > 120 or now - since > 7 or not calm:
+                if now - since > 7:
+                    c["bad"].append(x)
+                c["hole"] = None
+            else:
+                off = x - f.x - f.vx * .35; blocked = abs(f.vx) < 15 and abs(x - f.x) > 1.5 * TILE and now - since > 1
+                self.legs.set(A=off < -4, D=off > 4, jump=blocked and now % .8 < .25); return False
+        if self.land.pond(self.want) and now > c["turned"] + 2:
+            say("a pond on the", "right" if self.want > 0 else "left"); c["turned"] = now; self.want = -self.want
+        if self.want != c["way"]:
+            c["way"] = self.want; far = np.hypot(f.x - c["at"][0], f.y - c["at"][1]); c["turns"] = 0 if far > 12 * TILE else c["turns"] + 1; c["at"] = f.x, f.y
+            if c["turns"] > 4:
+                say(f"cave: both ends are closed, {(f.y - c['top']) / TILE:.0f} tiles down"); self.legs.stop(); self.next(True); return False
+        return True
 
     def greet(self, foes, now):
         """Villagers wander: walk to where the last movement on the ground was, and click there as soon as the arm reaches."""
