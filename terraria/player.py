@@ -225,7 +225,7 @@ class Tracker:
             for j in range(-reach, reach + 1):
                 for i in range(-reach, reach + 1):
                     best = np.minimum(best, np.abs(np.roll(self.old, (-Y + j, -X + i), (0, 1)) - g))
-            if reach and g[:30].mean() > 260:               # by day: hills and clouds slide too, only slower than the land
+            if reach:                                       # hills and clouds slide too, only slower than the land (until 17 Dec only by day: at dusk a gap between two hills was a monster)
                 top = slice(0, int((ME[1] - 25 - BOX[1]) / k))
                 for part in (0, .2, .4, .6, .8):
                     best[top] = np.minimum(best[top], np.abs(np.roll(self.old, (-round(Y * part), -round(X * part)), (0, 1))[top] - g[top]))
@@ -237,7 +237,11 @@ class Tracker:
             found = self.blobs(move, k)
         self.mice = [s.mouse]
         self.old = g; self.n += 1
-        hurt = health_bars(s) if self.n % 2 == 0 else []
+        hurt = health_bars(s) if self.n % 2 == 0 or self.boss else []
+        for bx, by in ((x - ME[0], y - ME[1] - 57) for x, y in hurt if self.boss):      # the moving patch is only a piece of the Eye: its bar hangs right below its middle
+            near = [q for q in found if np.hypot(q[0] - bx, q[1] - by) < 75]
+            if sum(q[2] for q in near) > 60:
+                found = [q for q in found if q not in near] + [(bx, by, max(130., sum(q[2] for q in near)))]
         self.join([(x + feel.x, y + feel.y, size) for x, y, size in found], now)
         for x, y in hurt:                                  # a bar only confirms what moves already: alone it was a flower, a wall, a lamp
             x, y = x - ME[0] + feel.x, y - ME[1] + feel.y
