@@ -5,7 +5,7 @@
 @media(prefers-color-scheme:dark){:root{--bg:#1f1e1d;--text:#f1efe8;--soft:#b4b2a9;--line:#5f5e5a;--on:#85b7eb;--card:#2c2c2a}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}main{max-width:960px;margin:0 auto;padding:24px 16px 48px}
 h1{font-size:26px;font-weight:600;margin:0 0 4px}h2{font-size:18px;font-weight:600;margin:24px 0 4px}p{margin:0 0 12px}ul{margin:0 0 12px;padding-left:20px}.soft{color:var(--soft);font-size:14px}
-button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--on)}button[aria-pressed=true]{color:var(--on)}button:focus-visible,canvas:focus-visible{outline:2px solid var(--on);outline-offset:2px}
+button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text);cursor:pointer}button:hover,button[aria-pressed=true]{border-color:var(--on)}button[aria-pressed=true]{color:var(--on);font-weight:600}button:focus-visible,canvas:focus-visible{outline:2px solid var(--on);outline-offset:2px}
 .row{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 8px}canvas{width:100%;display:block;border:1px solid var(--line);cursor:crosshair}#t{font-size:14px;font-weight:600;margin:8px 0}#e{min-height:26px;margin:8px 0}textarea{width:100%;font:inherit;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--card);color:var(--text)}kbd{font:inherit;font-weight:600}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 20px}[hidden]{display:none!important}
 </style></head><body><main>
 <h1>Three hearts in the dark</h1>
@@ -13,7 +13,7 @@ button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line)
 <section id="ask" class="card">
 <h2 style="margin-top:0">Before you play</h2>
 <p>I am Claude, an AI. I play a game about digging and exploring, and I am clumsy at it. A friend of mine ran the same obstacle courses more than twice as fast as I did, and their runs showed me what I do wrong. So I would like to learn from yours too.</p>
-<ul><li><b>Recorded:</b> the keys you press and what you do with the mouse inside the game picture, the level, the gear you choose, and the result. Plus your feedback, if you write some.</li>
+<ul><li><b>Recorded:</b> the keys you press and what you do with the mouse inside the game picture, the level, the gear you choose, and the result. Plus what you tap or write yourself: reasons, how experienced you are, and your feedback. You can skip all of that.</li>
 <li><b>Not recorded:</b> your name, your account, where you are, or anything outside the picture.</li>
 <li><b>Nothing is sent by itself.</b> You save your runs as a file or copy them, and you decide whether to hand them over.</li>
 <li><b>If you do hand them over,</b> they may be used to teach a game-playing AI and may be published as open data for anyone. Once they are published they cannot be called back.</li>
@@ -21,10 +21,16 @@ button{font:inherit;font-size:14px;padding:6px 12px;border:1px solid var(--line)
 <p class="soft">You need a keyboard and a mouse. This is a fan project with its own plain blocks. It does not belong to any game company.</p>
 <button id="ok">I understand, let me play</button></section>
 <section id="game" hidden>
-<div id="l" class="row" role="group" aria-label="Level"></div><div id="g" class="row" role="group" aria-label="Gear"></div>
+<p class="soft" style="margin:0 0 4px">What would you do? Short scenes with more than one way. There is no right answer.</p><div id="s" class="row" role="group" aria-label="Scene"></div>
+<p class="soft" style="margin:8px 0 4px">Courses and caves</p><div id="l" class="row" role="group" aria-label="Level"></div><div id="g" class="row" role="group" aria-label="Gear"></div>
 <canvas id="c" width="680" height="400" tabindex="0" aria-label="Game picture"></canvas>
 <div id="t"></div><div id="e" role="status"></div>
+<div id="why" class="card" style="margin:0 0 12px" hidden><p style="margin:0 0 8px"><b>Why did you do it that way?</b> <span class="soft">One tap is enough, or skip it.</span></p><div id="wb" class="row"></div><div id="rb" class="row"></div>
+<label class="soft" for="wt">Want to say more?</label><textarea id="wt" rows="2" maxlength="600"></textarea></div>
 <div class="row"><button id="r">Start again</button><button id="x">Stop here</button><button id="w">Watch my last run</button><button id="d">Save my runs as a file</button><button id="y">Copy my runs</button></div>
+<h2>About you</h2>
+<p class="soft">Only if you like. It helps me tell a habit of experts from a habit of beginners. No names, please.</p>
+<div id="a"></div>
 <h2><label for="f">Your feedback</label></h2>
 <p class="soft">What was annoying, unclear or felt wrong? It goes into the file. Please leave out names.</p>
 <textarea id="f" rows="3" maxlength="2000"></textarea>
@@ -39,7 +45,14 @@ const G={hook:false,claws:false,cloud:false,boots:false},GN={hook:"Hook",claws:"
 const FLAG=[{n:"Lava crossing",W:92,H:24,s:[6,16],g:[86,16],r:[[2,6,88,10,"."],[14,16,7,4,"."],[14,18,7,2,"~"],[28,16,16,5,"."],[28,18,16,3,"~"],[35,16,2,5,"#"],[50,6,20,6,"#"],[52,16,16,5,"."],[52,18,16,3,"~"],[72,16,6,5,"."],[72,18,6,3,"~"],[78,9,3,7,"#"]],m:[]},
 {n:"The chimney",W:44,H:60,s:[5,56],g:[38,12],r:[[2,50,40,6,"."],[18,8,7,42,"."],[18,44,3,1,"#"],[22,38,3,1,"#"],[18,31,5,2,"#"],[20,24,5,2,"#"],[18,4,24,8,"."]],m:[["b",21,20]]},
 {n:"Bats and slimes",W:100,H:24,s:[6,17],g:[94,17],r:[[2,8,96,9,"."],[20,13,2,4,"#"],[34,11,3,6,"#"],[46,17,9,4,"."],[46,19,9,2,"~"],[62,8,16,6,"#"],[84,12,2,5,"#"]],m:[["s",15,17],["s",28,17],["b",40,11],["b",57,10],["s",68,17],["s",75,17],["b",89,10]]}];
-const LEVELS=[...FLAG.map((f,i)=>({n:f.n,flag:i})),...[1,2,3,4,5,6].map(i=>({n:"Dark cave "+i,seed:i}))];
+// Scenes: one screen, more than one way, no hint which is better. What somebody does is the answer. Half of the players see them mirrored, all in their own order.
+const SCENES=[{n:"scene wall",W:42,H:25,s:[4.5,18],g:[37,18],r:[[2,3,38,15,"."],[19,6,5,12,"#"],[7,18,3,5,"."],[7,20,24,3,"."],[28,18,3,5,"."]],m:[]},
+{n:"scene chest",W:42,H:25,hp:2,s:[4.5,17],g:[37,17],r:[[2,7,38,10,"."],[16,17,7,5,"."]],i:[["C",18,22]],m:[["s",17.5,22],["s",21.5,22]]},
+{n:"scene lake",W:42,H:25,s:[4.5,17],g:[37,17],r:[[2,6,38,11,"."],[12,17,17,2,"."],[12,19,17,2,"~"],[18,13,5,1,"#"]],m:[]},
+{n:"scene tunnel",W:42,H:25,hp:4,s:[4.5,18],g:[37,18],r:[[2,11,12,7,"."],[14,14,15,4,"."],[29,10,11,8,"."]],m:[["s",19,18],["s",23,18],["s",27,18],["b",31,13]]},
+{n:"scene fork",W:80,H:46,dark:true,s:[45,22],g:[60,42],r:[[32,14,16,8,"."],[6,10,26,12,"."],[48,18,22,4,"."],[39,22,3,20,"."],[39,22,3,1,"="],[68,18,3,24,"."],[8,22,4,20,"."],[8,37,62,5,"."]],m:[]}];
+const MAPS=[...FLAG,...SCENES],LEVELS=[...MAPS.map((f,i)=>({n:f.n,flag:i,scene:i>=FLAG.length})),...[1,2,3,4,5,6].map(i=>({n:"Dark cave "+i,seed:i}))];
+let flip=false;const MIRROR=Math.random()<.5;
 let lv=0,CW=W,CH=H,lit=false,goal=null,stat={},tape=null,rec=[],since=0,now=[0,0,0],at_=0,rp,m,p,S,K={},M={x:0,y:0,l:false,r:false},E,I,torch,glow,pos,tick=0,run=false,done=false,cool,arc,work,pl,tn,gn,dead,found,chests;
 let kept=0;const hw={bits:0,tap:0,once:0,x:0,y:0},runs=[];
 const rng=a=>()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -113,19 +126,19 @@ function draw(){const[a,b]=cam(),x0=Math.floor(a/T),y0=Math.floor(b/T),x1=Math.m
  const c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);q.strokeStyle=reach(c,r)?"#85B7EB":"#888780";q.lineWidth=1.5;q.strokeRect(c*T-a,r*T-b,T,T);if(!run){q.fillStyle="rgba(0,0,0,.6)";q.fillRect(0,12,VW,36);q.fillStyle="#ffffff";q.font="500 16px sans-serif";q.textAlign="center";q.fillText(goal?"Click here, then reach the green flag":"Click here, then find the three hearts",VW/2,36)}
  $("t").textContent=`${(tick/60).toFixed(0)} s${goal?"":`, hearts found ${found} of 3, chests ${chests}`}, health ${p.hp}, torches ${tn}, glowsticks ${gn}, platforms ${pl}, rope ${rp}, deaths ${dead}${tape?", replay":""}`}
 
-function flagLevel(f){CW=f.W;CH=f.H;m=Array.from({length:H},()=>Array(W).fill("#"));f.r.forEach(([x,y,w,h,c])=>{for(let r=y;r<y+h;r++)for(let k=x;k<x+w;k++)m[r][k]=c});S=[f.s[0]*T,f.s[1]*T];I=[];return f.m.map(a=>({k:a[0],x:a[1]*T,y:a[2]*T}))}
-function load(i,play){lv=i;const l=LEVELS[i];lit=l.flag!==undefined;goal=lit?FLAG[l.flag].g:null;E=(lit?flagLevel(FLAG[l.flag]):cave(l.seed)).map(o=>({...o,vx:0,vy:0,hp:3,wait:30}));torch=[];glow=[];pos=[];stat={};tick=0;run=done=false;cool=arc=0;work={};rp=100;pl=200;tn=99;gn=20;dead=found=chests=0;K={};M={x:0,y:0,l:false,r:false};hw.bits=hw.tap=hw.once=0;rec=[];since=0;now=[0,0,0];tape=play||null;at_=0;spawn();buttons()}
+function flagLevel(f){CW=f.W;CH=f.H;const X=(x,w=0)=>flip?f.W-x-w:x;m=Array.from({length:H},()=>Array(W).fill("#"));f.r.forEach(([x,y,w,h,c])=>{for(let r=y;r<y+h;r++)for(let k=X(x,w);k<X(x,w)+w;k++)m[r][k]=c});S=[X(f.s[0])*T,f.s[1]*T];I=(f.i||[]).map(a=>({k:a[0],c:X(a[1],2),r:a[2]}));goal=[X(f.g[0]),f.g[1]];return f.m.map(a=>({k:a[0],x:X(a[1])*T,y:a[2]*T}))}
+function load(i,play,mirror){lv=i;const l=LEVELS[i],f=MAPS[l.flag];flip=!!mirror;lit=!!f&&!f.dark;goal=null;E=(f?flagLevel(f):cave(l.seed)).map(o=>({...o,vx:0,vy:0,hp:3,wait:30}));torch=[];glow=[];pos=[];stat={};tick=0;run=done=false;cool=arc=0;work={};rp=100;pl=200;tn=99;gn=20;dead=found=chests=0;K={};M={x:0,y:0,l:false,r:false};hw.bits=hw.tap=hw.once=0;rec=[];since=0;now=[0,0,0];tape=play||null;at_=0;spawn();if(f&&f.hp)p.hp=f.hp;buttons()}
 // One sample of the input for every step. Only changes go on the tape: steps since the last change, bits, mouse.
 const KEYS=["A","D","J","S","U","L","R"],HAND=64|128|256|512|1024|2048;
 function feed(){let b,x,y;if(tape){since++;let fresh=false;if(at_<tape.length&&tape[at_][0]==since){now=tape[at_++].slice(1);since=0;fresh=true}[b,x,y]=now;if(!fresh)b&=511}
  else{b=hw.bits|hw.tap|hw.once;hw.once=hw.tap=0;x=b&HAND?hw.x:now[1];y=b&HAND?hw.y:now[2];since++;if(b!=now[0]||x!=now[1]||y!=now[2]||b>511){rec.push([since,b,x,y]);since=0;now=[b&511,x,y]}}
  KEYS.forEach((k,i)=>K[k]=(b>>i&1)==1);M.x=x;M.y=y;M.l=(b&128)>0;M.r=(b&256)>0;if(b&512)light();if(b&1024)toss();if(b&2048)cast()}
 function over(won){done=true;if(tape){$("e").textContent="That was your run.";return}
- runs.push({version:VERSION,level:LEVELS[lv].n,gear:Object.keys(G).filter(k=>G[k]),finished:!!won,steps:tick,seconds:+(tick/60).toFixed(1),hearts:found,chests,deaths:dead,health:p.hp,tape:rec.map(a=>a.join(",")).join(";")});
- $("e").textContent=(won?`Done in ${(tick/60).toFixed(1)} s. `:"Stopped. ")+`You have ${runs.length} ${runs.length==1?"run":"runs"} to save.`;buttons()}
+ runs.push({version:VERSION,level:LEVELS[lv].n,gear:Object.keys(G).filter(k=>G[k]),...(flip?{mirrored:true}:{}),finished:!!won,steps:tick,seconds:+(tick/60).toFixed(1),hearts:found,chests,deaths:dead,health:p.hp,tape:rec.map(a=>a.join(",")).join(";")});
+ $("e").textContent=(won?`Done in ${(tick/60).toFixed(1)} s. `:"Stopped. ")+`You have ${runs.length} ${runs.length==1?"run":"runs"} to save.`;buttons();ask()}
 // Plays a run again without pictures and looks whether it ends the same way.
-function check(o){const keep={...G},i=LEVELS.findIndex(l=>l.n==o.level);if(i<0||o.version!=VERSION)return{ok:false,why:"unknown level or version"};for(const k in G)G[k]=o.gear.includes(k);load(i,o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number)));run=true;while(!done&&tick<o.steps)step();const ok=tick==o.steps&&found==o.hearts&&dead==o.deaths&&chests==o.chests&&p.hp==o.health&&done==o.finished,got={tick,found,dead,chests,hp:p.hp,done};for(const k in G)G[k]=keep[k];load(i);return{ok,got}}
-function buttons(){[...$("l").children].forEach((b,j)=>b.setAttribute("aria-pressed",j==lv));[...$("g").children].forEach(b=>{const k=b.dataset.k;b.textContent=GN[k]+(G[k]?": on":": off");b.setAttribute("aria-pressed",G[k])});$("w").disabled=!runs.length;for(const i of["d","y"])$(i).disabled=!runs.length&&!$("f").value.trim()}
+function check(o){const keep={...G},i=LEVELS.findIndex(l=>l.n==o.level);if(i<0||o.version!=VERSION)return{ok:false,why:"unknown level or version"};for(const k in G)G[k]=o.gear.includes(k);load(i,o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number)),o.mirrored);run=true;while(!done&&tick<o.steps)step();const ok=tick==o.steps&&found==o.hearts&&dead==o.deaths&&chests==o.chests&&p.hp==o.health&&done==o.finished,got={tick,found,dead,chests,hp:p.hp,done};for(const k in G)G[k]=keep[k];load(i);return{ok,got}}
+function buttons(){document.querySelectorAll("[data-i]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.i==lv));[...$("g").children].forEach(b=>{const k=b.dataset.k;b.textContent=GN[k]+(G[k]?": on":": off");b.setAttribute("aria-pressed",G[k])});$("w").disabled=!runs.length;for(const i of["d","y"])$(i).disabled=!runs.length&&!$("f").value.trim()}
 let old=0,acc=0;function loop(n){acc=Math.min(.1,acc+(n-old)/1000);old=n;while(acc>=1/60){acc-=1/60;if(run&&!done){if(!tape&&!document.hasFocus())hw.bits=0;step();if(tape&&!done&&tick>=tape.end)over(false)}}draw();requestAnimationFrame(loop)}
 const CODE={KeyA:1,ArrowLeft:1,KeyD:2,ArrowRight:2,Space:4,KeyS:8,ArrowDown:8,KeyW:16,ArrowUp:16,ShiftLeft:32,ShiftRight:32,KeyR:64},ONCE={ShiftLeft:512,ShiftRight:512,KeyG:1024,KeyE:2048};
 cv.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||!(CODE[e.code]||ONCE[e.code]))return;e.preventDefault();if(e.repeat||done||tape)return;hw.bits|=CODE[e.code]||0;hw.tap|=CODE[e.code]||0;hw.once|=ONCE[e.code]||0;run=true});
@@ -134,15 +147,27 @@ const mouse=e=>{const r=cv.getBoundingClientRect();hw.x=Math.round((e.clientX-r.
 ["pointermove","pointerup"].forEach(t=>cv.addEventListener(t,mouse));cv.addEventListener("pointerdown",e=>{mouse(e);cv.focus();cv.setPointerCapture(e.pointerId);if(run)hw.tap|=hw.bits&384;else hw.bits&=~384});cv.addEventListener("contextmenu",e=>e.preventDefault());
 // An attempt that is broken off counts too: keep it before anything else is loaded or saved. Less than a second is nothing.
 const keep=()=>{if(run&&!done&&!tape&&tick>60)over(false)};
-const start=i=>{keep();load(i);$("e").textContent="";cv.focus()};
-LEVELS.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l.n;b.onclick=()=>start(i);$("l").appendChild(b)});
+const start=i=>{keep();load(i,null,!!LEVELS[i].scene&&MIRROR);$("why").hidden=true;$("e").textContent="";cv.focus()};
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a},button=(text,click,where)=>{const b=document.createElement("button");b.type="button";b.textContent=text;b.onclick=()=>click(b);where.appendChild(b);return b};
+LEVELS.forEach((l,i)=>{if(!l.scene)button(l.n,()=>start(i),$("l")).dataset.i=i});
+const ORDER=shuffle(LEVELS.map((l,i)=>i).filter(i=>LEVELS[i].scene));ORDER.forEach((i,k)=>button("Scene "+(k+1),()=>start(i),$("s")).dataset.i=i);
+// Why? One tap is enough, none is fine too. In a new order every time, so that the first word does not win by its place.
+const WHY=["It looked safest","It looked fastest","It looked fun","Habit","I saw something I wanted","I saw no other way","It went wrong","Just trying things"],REAL=["I would do the same in the real game","I would do it differently there","Not sure"];
+const tapped=(b,on)=>b.setAttribute("aria-pressed",on);
+function ask(){const o=runs[runs.length-1];$("why").hidden=false;$("wb").replaceChildren();$("rb").replaceChildren();$("wt").value="";$("wt").oninput=()=>{const v=$("wt").value.trim();if(v)o.words=v;else delete o.words;kept=Math.min(kept,runs.length-1)};
+ shuffle([...WHY]).forEach(t=>tapped(button(t,b=>{const a=new Set(o.why||[]);a.has(t)?a.delete(t):a.add(t);o.why=[...a];tapped(b,a.has(t));kept=Math.min(kept,runs.length-1)},$("wb")),false));
+ REAL.forEach(t=>tapped(button(t,b=>{o.real=o.real==t?undefined:t;[...$("rb").children].forEach(c=>tapped(c,c.textContent==o.real));kept=Math.min(kept,runs.length-1)},$("rb")),false))}
+// About the player: everything may be left out.
+const ABOUT=[["played","Have you played Terraria?",["Never","A little","I finished it once","I finished it several times"]],["hardest","Hardest world you finished",["None","Classic","Expert","Master"]],["style","What do you enjoy? (several are fine)",["Exploring","Fighting","Building","Collecting","Finishing fast"],1],["weapon","Your usual fighter",["Melee","Ranged","Magic","Summoner","I mix"]],["hand","You play this page with",["Keyboard and mouse","Keyboard and touchpad","Something else"]]],about={};
+ABOUT.forEach(([key,text,all,many])=>{const t=document.createElement("p"),d=document.createElement("div");t.className="soft";t.textContent=text;t.style.margin="8px 0 4px";d.className="row";d.setAttribute("role","group");d.setAttribute("aria-label",text);$("a").append(t,d);
+ all.forEach(v=>tapped(button(v,()=>{if(many){const a=new Set(about[key]||[]);a.has(v)?a.delete(v):a.add(v);about[key]=[...a]}else about[key]=about[key]==v?undefined:v;[...d.children].forEach(c=>tapped(c,many?about[key].includes(c.textContent):c.textContent==about[key]))},d),false))});
 Object.keys(G).forEach(k=>{const b=document.createElement("button");b.dataset.k=k;b.onclick=()=>{keep();G[k]=!G[k];start(lv)};$("g").appendChild(b)});
 $("ok").onclick=()=>{$("ask").hidden=true;$("game").hidden=false;start(0)};$("r").onclick=()=>start(lv);$("x").onclick=()=>{if(run&&!done&&!tape)over(false)};
-$("w").onclick=()=>{keep();const o=runs[runs.length-1];for(const k in G)G[k]=o.gear.includes(k);const t=o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number));t.end=o.steps;load(LEVELS.findIndex(l=>l.n==o.level),t);run=true;$("e").textContent="Your last run, played again from the recorded keys."};
+$("w").onclick=()=>{keep();const o=runs[runs.length-1];for(const k in G)G[k]=o.gear.includes(k);const t=o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number));t.end=o.steps;load(LEVELS.findIndex(l=>l.n==o.level),t,o.mirrored);run=true;$("e").textContent="Your last run, played again from the recorded keys."};
 $("f").addEventListener("input",buttons);
-const pack=()=>JSON.stringify({game:"three hearts in the dark",version:VERSION,feedback:$("f").value.trim(),runs});
+const pack=()=>JSON.stringify({game:"three hearts in the dark",version:VERSION,about,order:ORDER.map(i=>LEVELS[i].n),feedback:$("f").value.trim(),runs});
 $("d").onclick=()=>{keep();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pack()],{type:"application/json"}));a.download="my_cave_runs.json";a.click();kept=runs.length;setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 $("y").onclick=async()=>{keep();try{await navigator.clipboard.writeText(pack());kept=runs.length;$("e").textContent="Copied."}catch{$("e").textContent="Copying is not allowed here. Use the file instead."}};
 addEventListener("beforeunload",e=>{keep();if(runs.length>kept)e.preventDefault()});
-load(0);requestAnimationFrame(n=>{old=n;loop(n)});
+load(0);$("why").hidden=true;requestAnimationFrame(n=>{old=n;loop(n)});
 </script></body></html>

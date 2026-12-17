@@ -145,7 +145,7 @@ Both saw only 11 and 12 of 192 hearts (corrected later: only about 1 in 4 can be
 - **24 of 48 caves end after 1.5 minutes with "nothing new in reach", about a tenth of the cave seen.** The habit "closed cave: dig down" was decided in experiment 8b and written into the plan, but never built.
 - Built now: `shaft`. Two mistakes found on the way: I "dug" while hanging on a rope, and I aimed at blocks my map believed in instead of simply striking each block under my feet in turn.
 
-**Result, 96 unseen caves (7000 to 7095), 4:01 AM. Digging down is off again.**
+**Result, 96 new starting places (7000 to 7095; same land as before, see `test_sets.md`), 4:01 AM. Digging down is off again.**
 
 | | hearts broken | minutes | per 10 min | land per min | caves ended "nothing new" | went home | died |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -158,3 +158,6 @@ Both saw only 11 and 12 of 192 hearts (corrected later: only about 1 in 4 can be
   By these numbers digging pays only if the way to the next cave takes more than about 9 minutes (rare hearts) or 14 (many). The exam counts no way between caves at all. Measure that way in the live game.
 - 16 of 34 and 11 of 20 trips home were for **air**, not for life. Water is the next thing to look at.
 - Section 18 above says 1 in 4 hearts is beside the main cave; that was counted on caves 6000 to 6095, not on 0 to 95 or 5000 to 5095.
+
+## 19. Next platform while in the air (4:18 AM): thrown away
+100 walls: 9.4 to 9.0 s, but reached at the first try 76 % to 39 % (with a lip over the head 75 % to 63 %). The player places one per jump from a standstill on the platform. Next idea: copy exactly that.
