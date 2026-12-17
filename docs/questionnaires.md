@@ -31,3 +31,6 @@ lake, tunnel with enemies, dark fork). The run is the answer. Afterwards reasons
 | Friends of the player are few and alike | no general claims from fewer than about 30 people |
 
 Not possible yet: water (the small game has none), so questionnaire 1 still needs pictures. Experience and style are asked by tapping, all optional.
+
+**Corrected by the player at once ("too many words, maybe can ask the people after the data gathering"):** no questions between scenes. At the end two taps (experience, what they enjoy) and one text box.
+I ask "why" later, and only about the few moments in a run that surprise me. So the reasons, "same in the real game?", hardest world, class and mouse or touchpad are gone from the page.
