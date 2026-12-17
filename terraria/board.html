@@ -1,0 +1,38 @@
+<h2 class="sr-only">A drawing board of a huge dark cave where each painted block carries a step number, with a question mark label for unsure places.</h2>
+<div style="font-size:13px;color:var(--text-secondary);padding-top:1rem">Step</div>
+<div id="n" role="group" aria-label="Step number" style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 12px"></div>
+<div style="font-size:13px;color:var(--text-secondary)">Action</div>
+<div id="p" role="group" aria-label="Action" style="display:flex;flex-wrap:wrap;gap:8px;padding:6px 0 12px"></div>
+<div id="q"></div>
+<button id="s">Collect my drawing ↗</button>
+<div id="e" role="alert" style="font-size:13px;color:var(--text-danger);margin-top:8px"></div>
+<script>
+const SCENES=[["Huge dark cave. What first, and where does light go?",["#####ddddddddddddddddddd","....dddddddddddddddddddd","....dddddddddddddddddddd",".mm.dddddddddddddddddddd",".mm.dddddddddddddddddddd",".mm.dddddddddddddddddddd","#####ddddddddddddddddddd","#####ddddddddddddddddddd","#####ddddddddddddddddddd","#####ddddddddddddddddddd","#####ddddddddddddddddddd","#####ddddddddddddddddddd"]]];
+const P=[["o","My way","#D4537E"],["j","Jump","#7F77DD"],["h","Hook","#534AB7"],["t","Torch","#BA7517"],["r","Rope","#854F0B"],["b","Put block","#185FA5"],["+","Put platform","#0F6E56"],["x","Dig","#993C1D"],["f","Fight","#A32D2D"],["?","Question mark","#5E5E5E"],[".","Erase","none"]];
+const F={"#":"#878787",m:"#E24B4A",e:"#7F77DD",C:"#639922",G:"#639922",w:"#378ADD",l:"#D85A30",d:"#444444"},N={};P.forEach(q=>{F[q[0]]=q[2];N[q[0]]=q[1]});
+const NS="http://www.w3.org/2000/svg",$=i=>document.getElementById(i),e=$("e");let pen="o",step=1;const B=[];
+const mark=(box,v)=>[...box.children].forEach(q=>{const on=q.dataset.k==v;q.setAttribute("aria-pressed",on);q.style.borderColor=on?"var(--border-accent)":"";q.style.background=on?"var(--bg-accent)":""});
+for(let i=1;i<=8;i++){const q=document.createElement("button");q.textContent=i;q.dataset.k=i;q.style.minWidth="40px";q.onclick=()=>{step=i;mark($("n"),step)};$("n").appendChild(q)}
+P.forEach(([k,n,c])=>{const q=document.createElement("button");q.innerHTML=`<span style="display:inline-block;width:12px;height:12px;margin-right:6px;vertical-align:-1px;border:0.5px solid var(--border-strong);background:${c=="none"?"transparent":c}"></span>${n}`;q.style.fontSize="13px";q.dataset.k=k;q.onclick=()=>{pen=k;mark($("p"),pen)};$("p").appendChild(q)});
+SCENES.forEach(([title,rows],k)=>{
+ const W=24,H=rows.length,Z=20,first=[...rows.join("")];let g=first.map(()=>null),old=[],down=false,last=null;
+ const d=document.createElement("div");d.style.marginBottom="20px";const h=document.createElement("div");h.style="font-size:14px;font-weight:500;margin-bottom:8px";h.textContent=title;
+ const b=document.createElementNS(NS,"svg");b.setAttribute("viewBox",`0 0 ${W*Z} ${H*Z}`);b.setAttribute("width","100%");b.setAttribute("role","img");b.setAttribute("aria-label",title);b.style="display:block;touch-action:none;cursor:crosshair;border:0.5px solid var(--border-strong);background:var(--surface-2)";
+ const R=[],X=[];first.forEach((_,i)=>{const x=i%W*Z,y=Math.floor(i/W)*Z,r=document.createElementNS(NS,"rect"),t=document.createElementNS(NS,"text");for(const[a,v]of[["x",x],["y",y],["width",Z],["height",Z],["stroke","var(--border)"],["stroke-width","0.5"]])r.setAttribute(a,v);t.setAttribute("x",x+10);t.setAttribute("y",y+14);t.setAttribute("text-anchor","middle");t.style="font-size:12px;font-weight:500;fill:#ffffff;pointer-events:none;user-select:none";b.append(r,t);R.push(r);X.push(t)});
+ const draw=i=>{const a=g[i],c=F[a?a[0]:first[i]];R[i].setAttribute("fill",c&&c!="none"?c:"transparent");X[i].textContent=a?(a[0]=="?"?"?":a[1]):""},all=()=>first.forEach((_,i)=>draw(i));
+ const at=v=>{const r=b.getBoundingClientRect(),x=Math.floor((v.clientX-r.left)/r.width*W),y=Math.floor((v.clientY-r.top)/r.height*H);return x<0||y<0||x>=W||y>=H?null:[x,y]};
+ const put=(x,y)=>{const i=y*W+x;g[i]=pen=="."?null:[pen,step];draw(i)};
+ const line=(a,c)=>{const n=Math.max(Math.abs(a[0]-c[0]),Math.abs(a[1]-c[1]),1);for(let i=0;i<=n;i++)put(Math.round(a[0]+(c[0]-a[0])*i/n),Math.round(a[1]+(c[1]-a[1])*i/n))};
+ b.addEventListener("pointerdown",v=>{const q=at(v);if(!q)return;v.preventDefault();b.setPointerCapture(v.pointerId);old.push(g.slice());down=true;last=q;put(...q);e.textContent=""});
+ b.addEventListener("pointermove",v=>{if(!down)return;const q=at(v);if(!q)return;line(last,q);last=q});
+ ["pointerup","pointercancel"].forEach(t=>b.addEventListener(t,()=>{down=false}));
+ const u=document.createElement("button");u.innerHTML='<i class="ti ti-arrow-left" aria-hidden="true"></i> Undo';u.style.marginTop="8px";u.onclick=()=>{if(old.length){g=old.pop();all()}};
+ const t=document.createElement("textarea");t.rows=2;t.dataset.shareEdit="step_note_"+(k+1);t.setAttribute("aria-label","Note for drawing "+(k+1));t.placeholder="1: torch at the edge, 2: rope down, ?: only if I see a floor";t.style="display:block;width:100%;box-sizing:border-box;margin-top:8px;font-size:13px";t.addEventListener("input",()=>e.textContent="");
+ d.append(h,b,u,t);$("q").appendChild(d);all();
+ B.push(()=>{const n=t.value.trim(),used=g.some(Boolean);if(!used&&!n)return"";const o=[title];for(let y=0;y<H;y++)o.push(rows[y]+"   "+g.slice(y*W,y*W+W).map(a=>a?a[0]:"-").join("")+"   "+g.slice(y*W,y*W+W).map(a=>a?(a[0]=="?"?"?":a[1]):"-").join(""));
+  for(let i=1;i<=8;i++){const c={};g.forEach(a=>{if(a&&a[1]==i&&a[0]!="?")c[N[a[0]]]=(c[N[a[0]]]||0)+1});const l=Object.entries(c).map(([a,v])=>`${a} x${v}`).join(", ");if(l)o.push(`Step ${i}: ${l}`)}
+  return o.join("\n")+(n?"\nNote: "+n:"")});
+});
+$("s").onclick=()=>{const v=B.map(f=>f()).filter(Boolean);if(!v.length){e.textContent="Draw or write something first.";return}sendPrompt("My step drawing (left the land, middle my actions, right the step numbers; o way, j jump, h hook, t torch, r rope, b block, + platform, x dig, f fight):\n\n"+v.join("\n\n"))};
+mark($("n"),step);mark($("p"),pen);
+</script>

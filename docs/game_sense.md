@@ -58,3 +58,14 @@ main cave and to the shop is made even **once** (holes filled, knobs dug, light)
 - "I will actually notice the one above you first from afar, because it can be hard to notice when you get close": the way is decided before I stand below it.
 - Pole with a lump: walk out from under it, dig one corner tile, platforms as a staircase beside it.
 - Lump in a tunnel with two tiles of room: dig only its lowest row (3 tiles).
+
+## Cave decisions (18 December, notes under my drawings)
+
+| Situation | The player |
+| --- | --- |
+| Small way left, wide way right, hole down | the wide way first, then come back for the small one |
+| Three enemies before a chest | depends on how easy the fight is; so close, and a chest so good: "you can only fight i guess?" So blocking off is for enemies I do not need to pass |
+| Two hearts left, no potion, enemy close | run away from it while knocking it back; if swinging does not kill it, just use the mirror |
+
+Their idea for later questionnaires: a "?" label for "it depends", and **step numbers on actions**, so that a drawing shows the order. Done: the board is
+saved as `terraria/board.html`; only its `SCENES` line changes from one questionnaire to the next (m me 2x3, e enemy, C chest, G target, w water, l lava, d dark).
