@@ -1,5 +1,5 @@
 0 0|my house: bed, pine chest, work shops on the roof
-88 10|my ore shaft with two ropes: some tungsten and gold at the bottom, lead all dug out
+88 10|my ore shaft with two ropes: lid of planks on top (step on it, S), tunnel at the bottom on the right leads 30 tiles east to the altar cave; some gold lower left
 -88 0|my old shaft, bridged
 -190 12|my old dirt wall: hook over it
 -355 11|MY OWN chest (once a Dead Man's Chest, death 2), my camp fire and torches. Below it the giant desert: antlions, not without real armour
@@ -16,3 +16,5 @@
 725 -10|snow gorge with my bridge: cross it by the HOLE I cut in the snow roof, never go into the cellar below
 860 -40|green forest east of the snow
 1000 -30|the CRIMSON begins (17 Dec). Crimera + Face Monster + slimes took 7 hearts in 5 s in the hollow at 1090. My plank balcony hangs under the overhang at 1096 -44. First crimson heart = The Undertaker (any hammer)
+163 45|CRIMSON ALTAR (place only estimated): ledge on the right of the cave at the east end of the Reindeer Tunnel; the flower cave above leads down to it too
+134 70|blue moss cave under the altar cave, double rope; tungsten on the floor at the right, not mined yet

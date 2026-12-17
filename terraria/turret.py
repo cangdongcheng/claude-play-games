@@ -55,6 +55,20 @@ def target():
     return x[i] + lead[0], y[i] + lead[1], far[i], worth[i]
 
 
+vain = 0; tried = 0.0                                 # arrows since the last health bar; 17 Dec: 122 arrows at birds painted on the sky
+seen = []
+why = []                                              # what each arrow was for; printed at the end
+spots = []                                            # [x, y, shots there]: 17 Dec, 87 arrows at something behind a block
+
+
+def furniture(x, y):
+    """True when seven arrows at this very spot changed nothing. I stand still, so a spot on the screen is a spot in the world."""
+    for spot in spots:
+        if abs(spot[0] - x) < 22 and abs(spot[1] - y) < 22:
+            spot[2] += 1; return spot[2] > 7
+    spots.append([x, y, 1]); return False
+
+
 def press(vk, down):
     win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if down else 2, 0)
 
@@ -90,9 +104,11 @@ try:
         was, now = now, red()
         if now < 260:
             print("low health"); break
-        hurt = bars.look()                            # a health bar is the surest sign of a monster, also in the dark
+        seen, before = [q for q in bars.look() if LOW or q[1] < 432], seen     # my star arrows light up the earth in red and green, like bars
+        hurt = [q for q in seen if any(np.hypot(q[0] - b[0], q[1] - b[1]) < 45 for b in before)
+                and not furniture(*q[:2])]   # a health bar, seen twice, is the surest sign of a monster
         if hurt and np.hypot(hurt[0][0] - 728, hurt[0][1] - 409) < 330:
-            x, y = hurt[0]; far = np.hypot(x - 728, y - 409); take(FAR)
+            x, y = hurt[0]; far = np.hypot(x - 728, y - 409); take(FAR); vain = 0; why.append(f'bar {x:.0f},{y:.0f}')
             hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.2); shots += 1; continue
         if now < was - 20:                            # bitten: dance! jump away from the biter and shoot back in the air
             dance(); continue
@@ -100,9 +116,12 @@ try:
         if not q:
             hand.release(); continue
         x, y, far, size = q
+        if far > 30 and (furniture(x, y) or vain > 8 and time.time() < tried + 2.5):
+            hand.release(); continue
+        vain += far > 30; tried = time.time(); why.append(f'moves {x:.0f},{y:.0f}')
         if far < 70:
             take(NEAR); hand.aim(x, y) if NEAR == FAR else hand.aim(728 + (45 if x > 728 else -45), y); hand.press(); time.sleep(.3)
         else:
             take(FAR); hand.aim(x, y - (far / 100) ** 2 * 3); hand.press(); time.sleep(.22); shots += 1
 finally:
-    hand.release(); print(f"{shots} shots, hearts {now}")
+    hand.release(); print("aimed at:", "; ".join(why[-12:])) if why else None; print(f"{shots} shots, hearts {now}")

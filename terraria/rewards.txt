@@ -299,3 +299,8 @@
 1797506087|first|15|crimson_found
 1797506087|ground|1|43,-2
 1797506245|flight|-5|going home at 316
+1797506862|flight|-5|home by mirror at 359
+1797507318|flight|-5|home by mirror at 383
+1797507469|death|-20|30
+1797510052|flight|-5|home by mirror at 359
+1797510172|first|15|candy_cane_hook

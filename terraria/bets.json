@@ -35,6 +35,24 @@
   "n": 5,
   "p": 0.55,
   "by": 1797507185.5355744,
-  "claim": "two more lenses tonight on the arena deck"
+  "claim": "two more lenses tonight on the arena deck",
+  "came": false,
+  "lesson": "eyes do not come to a village with three people; hunt them away from home, on a tower"
+ },
+ {
+  "n": 6,
+  "p": 0.5,
+  "by": 1797508433.2905467,
+  "claim": "two more points of defence",
+  "came": false,
+  "lesson": "count the ore in the vein before I promise armour"
+ },
+ {
+  "n": 7,
+  "p": 0.6,
+  "by": 1797509733.6041143,
+  "claim": "the sixth lens",
+  "came": false,
+  "lesson": "one eye in three drops a lens: a night gives two or three eyes, so 60% was too high; count arrows before a hunt"
  }
 ]

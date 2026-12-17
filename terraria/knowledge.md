@@ -192,3 +192,12 @@ Wiki says current desktop is about 1.4.6.x; several pages note their source-code
 - Claude: 9 hearts (180 life), 18 deaths, defence 4. The mirror now leads to the merchant's house (world spawn): `todepth.sh` dug up the bedroom floor at home, the bed must be set again.
 - Shaft 1 is 10 tiles left of the merchant's door, 80 tiles straight into a pond (no damage). Its cave: ledge on the right -> tunnel -> shaft 2 -> heart rooms; hill on the left -> shaft 3 -> purple hall (torch beside a silver rock).
 - Not yet seen: a big brown cave up left of the purple hall, a cave 40 tiles to its lower left, a purple room to the lower right, and things on the floor of the pond under the merchant's house (a square one may be a chest).
+
+## 17 December, evening stream
+- Arrows: 2 planks -> 1 Wood -> 25 Wooden Arrows at the workbench (next to the bed; pine wood does not count). 10 of them + 1 fallen star -> 10 Jester's Arrows (anvil). Standing on the workbench both are in reach. The open bag stops the clock.
+- Crafting by click needs a held button: `@35,489:2.6` made 13 times 2 planks -> 1 Wood. Click another recipe once and it moves to (35,489).
+- `patrol L R` counts from where the runner starts, not from my bed. The meadow with torches: from home `patrol 92 130`.
+- A night of hunting eats about 300 arrows. One eye in three drops a lens.
+- Presents from zombies in costume: tree blocks, candy cane blocks, and once the Candy Cane Hook (now equipped; the sapphire hook is in the bag).
+- Rope: the first second of S is slow (2 tiles in 0.6 s), then about 17 tiles a second. D on a rope first swings to its other side, a second D steps off.
+- A thing that will not jump into the bag: the bag is full.
