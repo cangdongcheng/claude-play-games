@@ -2,7 +2,7 @@
 <div id="l" role="group" aria-label="Cave" style="display:flex;gap:8px;flex-wrap:wrap;padding:1rem 0 8px"></div>
 <canvas id="c" width="680" height="400" tabindex="0" aria-label="Dark cave game" style="width:100%;display:block;outline:none;border:0.5px solid var(--border-strong);cursor:crosshair"></canvas>
 <div id="t" style="font-size:13px;font-weight:500;margin:8px 0 4px"></div>
-<div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">A D move, space jump, S down through a platform. Left mouse dig or hit, right mouse platform. <span style="font-weight:500">Shift</span> torch at the mouse, <span style="font-weight:500">G</span> throw a glowstick to the mouse. Falls over 25 blocks hurt.</div>
+<div style="font-size:13px;color:var(--text-secondary);margin-bottom:12px">A D move, space jump, S down through a platform. Left mouse dig or hit, right mouse platform. <span style="font-weight:500">Shift</span> torch at the mouse, hold it to carry a light, <span style="font-weight:500">G</span> throw a glowstick to the mouse. Falls over 25 blocks hurt.</div>
 <button id="r"><i class="ti ti-refresh" aria-hidden="true"></i> Start again</button> <button id="x">Stop here</button> <button id="s">Send my caves to Claude ↗</button>
 <div id="e" role="status" style="font-size:13px;color:var(--text-secondary);margin-top:8px"></div>
 <script>
@@ -40,7 +40,7 @@ function beasts(){for(const o of E){const dx=p.x-o.x,dy=p.y-21-(o.y-8);if(Math.a
  else{o.vy=Math.min(9,o.vy+.35);if(free(o.x+o.vx,o.y,14,20))o.x+=o.vx;else o.vx=0;const n=o.y+o.vy;if(o.vy>0){const r=Math.ceil(o.y/T-1e-6);if(r<=Math.floor(n/T)&&stand(o.x,r*T,14,false)){o.y=r*T;o.vy=0;o.vx=0;if(--o.wait<0){o.wait=45;o.vy=-6;o.vx=Math.sign(dx)*2}}else o.y=n}else if(free(o.x,n,14,20))o.y=n;else o.vy=0}
  if(!p.safe&&Math.abs(p.x-o.x)<(o.k=="b"?18:22)&&o.y>p.y-42&&o.y-16<p.y){p.hp--;p.safe=45;p.hold=0;p.vy=-4;p.vx=dx<0?-4:4;p.feet=false;ev("o");if(p.hp<1){die();return}}}
  E=E.filter(o=>at(Math.floor(o.x/T),Math.floor((o.y-4)/T))!="~")}
-function over(txt){done=true;runs[id]={t:tick/60,found,chests,dead,hp:p.hp,tn:30-tn,gn:15-gn,pl:60-pl,log:log.join(" "),pos:pos.join(" ")};$("e").textContent=txt}
+function over(txt){done=true;runs[id]={t:tick/60,found,chests,dead,hp:p.hp,tn:torch.length,gn:log.filter(x=>/^\d+g/.test(x)).length,pl:log.filter(x=>/^\d+p/.test(x)).length,log:log.join(" "),pos:pos.join(" ")};$("e").textContent=txt}
 function step(){tick++;if(p.safe)p.safe--;if(tick%900==0&&p.hp<5)p.hp++;hands();const s=(K.D?1:0)-(K.A?1:0);
  if(s){if(p.vx*s<0)p.vx+=.2*s;if(p.vx*s<3)p.vx=Math.min(3,p.vx*s+.08)*s}else{const f=p.feet?.2:.1;p.vx=Math.max(0,Math.abs(p.vx)-f)*Math.sign(p.vx)}
  if(K.J){if(p.feet&&p.let){p.hold=15;p.let=false}if(p.hold){p.vy=-5.01;p.hold--}}else{p.let=true;p.hold=0}
@@ -53,13 +53,13 @@ function step(){tick++;if(p.safe)p.safe--;if(tick%900==0&&p.hp<5)p.hp++;hands();
  for(const o of I)if(!o.got&&Math.abs(p.x/T-o.c-1)<2&&p.y/T>o.r-3&&p.y/T<o.r+3){o.got=true;if(o.k=="H"){found++;p.hp=5;ev("H",found)}else{chests++;pl+=15;tn+=8;gn+=4;ev("C",chests)}}
  if(found==3)over("All three hearts in "+(tick/60).toFixed(0)+" s! Send it, or try the next cave.")}
 const Lt=new Float32Array(W*H);
-function shine(x0,x1,y0,y1){for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++)Lt[r*W+c]=m[r][c]=="~"?.55:0;const put=(x,y,v)=>{const c=Math.floor(x/T),r=Math.floor(y/T);if(c>=x0&&c<=x1&&r>=y0&&r<=y1)Lt[r*W+c]=Math.max(Lt[r*W+c],v)};put(p.x,p.y-24,.5);torch.forEach(o=>put(o[0]*T,o[1]*T,1.25));glow.forEach(o=>put(o.x,o.y-3,.9));
+function shine(x0,x1,y0,y1){for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++)Lt[r*W+c]=m[r][c]=="~"?.55:0;const put=(x,y,v)=>{const c=Math.floor(x/T),r=Math.floor(y/T);if(c>=x0&&c<=x1&&r>=y0&&r<=y1)Lt[r*W+c]=Math.max(Lt[r*W+c],v)};put(p.x,p.y-24,K.L?.8:.37);torch.forEach(o=>put(o[0]*T,o[1]*T,1));glow.forEach(o=>put(o.x,o.y-3,.9));
  const d=(c,r)=>m[r][c]=="#"?.6:.9;for(let n=0;n<2;n++){for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const i=r*W+c,f=d(c,r);let v=Lt[i];if(c>x0)v=Math.max(v,Lt[i-1]*f);if(r>y0)v=Math.max(v,Lt[i-W]*f);Lt[i]=v}for(let r=y1;r>=y0;r--)for(let c=x1;c>=x0;c--){const i=r*W+c,f=d(c,r);let v=Lt[i];if(c<x1)v=Math.max(v,Lt[i+1]*f);if(r<y1)v=Math.max(v,Lt[i+W]*f);Lt[i]=v}}}
 function draw(){const[a,b]=cam(),x0=Math.floor(a/T),y0=Math.floor(b/T),x1=Math.min(W-1,x0+43),y1=Math.min(H-1,y0+26);shine(Math.max(0,x0-14),Math.min(W-1,x1+14),Math.max(0,y0-14),Math.min(H-1,y1+14));q.fillStyle="#D3D1C7";q.fillRect(0,0,VW,VH);
  for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const k=m[r][c],x=c*T-a,y=r*T-b;if(k=="#"){q.fillStyle=work[c+","+r]?"#F0997B":"#5F5E5A";q.fillRect(x,y,T+.5,T+.5)}else if(k=="="){q.fillStyle="#854F0B";q.fillRect(x,y,T,5)}else if(k=="~"){q.fillStyle="#D85A30";q.fillRect(x,y,T+.5,T+.5)}}
  for(const o of I)if(!o.got){const x=o.c*T-a,y=(o.r-2)*T-b;if(o.k=="H"){q.fillStyle="#D4537E";q.fillRect(x+3,y+5,26,15);q.fillRect(x+3,y,11,6);q.fillRect(x+18,y,11,6);q.fillRect(x+10,y+20,12,9)}else{q.fillStyle="#EF9F27";q.fillRect(x,y+8,32,24);q.fillStyle="#633806";q.fillRect(x,y+17,32,3)}}
  E.forEach(o=>{q.fillStyle=o.k=="b"?"#534AB7":"#1D9E75";const w=o.k=="b"?10:14,h=o.k=="b"?16:20;q.fillRect(o.x-w-a,o.y-h-b,w*2,h)});
- for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const v=1-Math.min(1,Lt[r*W+c]*1.35);if(v>.02){q.fillStyle=`rgba(0,0,0,${v>.9?1:v})`;q.fillRect(Math.floor(c*T-a),Math.floor(r*T-b),T+1,T+1)}}
+ for(let r=y0;r<=y1;r++)for(let c=x0;c<=x1;c++){const v=1-cl((Lt[r*W+c]-.3)*1.9,0,1);if(v>.02){q.fillStyle=`rgba(0,0,0,${v>.97?1:v})`;q.fillRect(Math.floor(c*T-a),Math.floor(r*T-b),T+1,T+1)}}
  torch.forEach(o=>{q.fillStyle="#FAC775";q.fillRect(o[0]*T-a+5,o[1]*T-b+2,6,12)});glow.forEach(o=>{q.fillStyle="#5DCAA5";q.fillRect(o.x-4-a,o.y-6-b,8,5)});
  q.fillStyle=p.safe%10>5?"#F09595":"#E24B4A";q.fillRect(p.x-10-a,p.y-42-b,20,42);
  if(arc){q.strokeStyle="#85B7EB";q.lineWidth=4;q.beginPath();p.face>0?q.arc(p.x-a,p.y-21-b,44,-1.1,1.1):q.arc(p.x-a,p.y-21-b,44,Math.PI-1.1,Math.PI+1.1);q.stroke()}
@@ -67,9 +67,9 @@ function draw(){const[a,b]=cam(),x0=Math.floor(a/T),y0=Math.floor(b/T),x1=Math.m
  $("t").textContent=`${(tick/60).toFixed(0)} s, found ${found} of 3, chests ${chests}, health ${p.hp}, torches ${tn}, glowsticks ${gn}, platforms ${pl}, deaths ${dead}`}
 let old=0,acc=0;function loop(n){acc=Math.min(.1,acc+(n-old)/1000);old=n;while(acc>=1/60){acc-=1/60;if(run&&!done)step()}draw();requestAnimationFrame(loop)}
 const key=e=>({KeyA:"A",ArrowLeft:"A",KeyD:"D",ArrowRight:"D",Space:"J",KeyS:"S",ArrowDown:"S"})[e.code];
-cv.addEventListener("keydown",e=>{if(e.code.startsWith("Shift")||e.code=="KeyG"){e.preventDefault();if(!e.repeat&&!done){run=true;e.code=="KeyG"?toss():light()}return}const k=key(e);if(!k)return;e.preventDefault();if(!K[k]){if(!done)run=true;K[k]=true;ev(k)}});
-cv.addEventListener("keyup",e=>{const k=key(e);if(!k)return;e.preventDefault();K[k]=false;ev(k.toLowerCase())});
-cv.addEventListener("blur",()=>{for(const k in K)if(K[k]){K[k]=false;ev(k.toLowerCase())}M.l=M.r=false});
+cv.addEventListener("keydown",e=>{if(e.code.startsWith("Shift")||e.code=="KeyG"){e.preventDefault();if(!e.repeat&&!done){run=true;if(e.code=="KeyG")toss();else{K.L=true;light()}}return}const k=key(e);if(!k)return;e.preventDefault();if(!K[k]){if(!done)run=true;K[k]=true;ev(k)}});
+cv.addEventListener("keyup",e=>{if(e.code.startsWith("Shift"))K.L=false;const k=key(e);if(!k)return;e.preventDefault();K[k]=false;ev(k.toLowerCase())});
+cv.addEventListener("blur",()=>{K.L=false;for(const k in K)if(K[k]){K[k]=false;ev(k.toLowerCase())}M.l=M.r=false});
 const mv=e=>{const r=cv.getBoundingClientRect();M.x=(e.clientX-r.left)/r.width*VW;M.y=(e.clientY-r.top)/r.height*VH;M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0};
 ["pointermove","pointerup"].forEach(t=>cv.addEventListener(t,mv));cv.addEventListener("pointerdown",e=>{mv(e);cv.focus();cv.setPointerCapture(e.pointerId)});cv.addEventListener("contextmenu",e=>e.preventDefault());
 [1,2,3].forEach(i=>{const b=document.createElement("button");b.textContent="Dark cave "+i;b.style.fontSize="13px";b.onclick=()=>{load(i);cv.focus()};$("l").appendChild(b)});

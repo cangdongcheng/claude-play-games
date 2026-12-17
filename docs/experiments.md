@@ -88,9 +88,12 @@ My reading, to ask: fight on firm ground first, cross afterwards.
 | 1 | 56.9 s | 3 of 3 | 1 | 1 | 1 | 0 | 6.7 blocks/s | 9 of 55 |
 | 3 | 136.3 s | 3 of 3 | 2 | 1 | 11 | 29 | 6.0 blocks/s | 27 of 135 |
 
-- **Keep moving, also in the dark.** Two thirds to three quarters as fast as on lit ground with nothing to find (about 9 at best); no stop to look around.
-- **Light where it goes on, not everywhere:** in cave 3 five torches before and at the second heart (62 s), six after it, while coming back up and on along the new way.
+- Keep moving (see the limit below). Two thirds to three quarters as fast as on lit ground with nothing to find (about 9 at best); no stop to look around.
+- Torches (see the limit below): in cave 3 five torches before and at the second heart (62 s), six after it, while coming back up and on along the new way.
 - **After a death, another way:** right in cave 3 ended at 21 s; then left and down, and the first heart was there.
 - **A chest is worth a detour:** about 25 s, nine blocks dug and ten platforms for the second chest, with only one heart missing.
 - One dead end (second heart), and straight back up the same way.
+**Limit, found by the player: it was not really dark.** My game lit about 14 blocks around them without any torch; in Terraria one sees almost nothing there. So what these runs say
+about torches and about speed in the dark does not count. Ways, detours and what they did after a death do. The game is corrected (own light 2 blocks); play it again for the light.
+
 Not comparable with my exam: these caves are small, and the hearts lie open. My body has not played them yet.
