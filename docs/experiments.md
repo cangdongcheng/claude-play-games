@@ -75,3 +75,8 @@ decision: where runs are collected, what people are told and agree to, no names 
 2. **A staircase instead of a tower.** At the wall: platforms one step up and one forward, then walk up. No jump needed, so no jump can fail. To check in the real game: does the body
    step up onto a platform by itself?
 3. The gaps of 7 blocks: jump, no building. Building only where the low ceiling forbids the jump.
+
+**The chimney** (39.0 s, one hit taken, no death, 11 of 25 platforms; `terraria/player_runs/2026-12-18_harder.json`): six platforms at the foot, then **one platform per storey**, always on
+the wall, left and right in turn, at the top of a jump's reach (rows 39, 33, 26, 19, 14), and every ledge of the cave used as a step. My `rise` puts two platforms every four blocks.
+**Bats and slimes** (21.9 s, one hit taken, no death): before the lava they stopped at the edge and fought there, and laid only four platforms into the gap, then jumped.
+My reading, to ask: fight on firm ground first, cross afterwards.
