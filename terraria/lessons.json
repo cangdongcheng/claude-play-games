@@ -1,0 +1,8 @@
+[
+ {"tag": "hands", "what": "my own scripts fight over the keys, or I change a tool in mid-fight", "deaths": [10, 12, 15, 19, 20, 23, 24, 27], "cure": "one program owns the keys; nothing is stopped, started or reloaded while a monster is near", "tried": false},
+ {"tag": "fall", "what": "down a hole, mostly one I knew", "deaths": [17, 19, 25, 26, 28, 30], "cure": "a lid or a rope on every known hole, parachute always on", "tried": true},
+ {"tag": "armour", "what": "too weak for the place", "deaths": [1, 4, 22, 27, 29], "cure": "a full set of metal armour", "tried": false},
+ {"tag": "away", "what": "the game ran on while I was thinking, reading or writing", "deaths": [3, 5, 17, 20, 30], "cure": "the fighter plays or the bag is open, never neither", "tried": true},
+ {"tag": "escape", "what": "mirror or recall potion made it worse", "deaths": [6, 7, 8, 9, 21, 29], "cure": "get away first, then the mirror; home is a closed house", "tried": true},
+ {"tag": "water", "what": "ponds", "deaths": [12, 13, 23], "cure": "ponds are walls", "tried": true}
+]

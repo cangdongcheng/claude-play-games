@@ -35,3 +35,15 @@ Rules:
 - Known shafts get a lid or a rope before I walk near them.
 - After every hour, one line: hearts, defence, weapon. If none of them moved, say so aloud and change the method, not the goal.
 - The score of walking stops counting until a heart or armour is gained.
+
+## The reward loop itself (same evening; the player: "that's the key for constant improvement")
+
+What was wrong with it:
+- Easy points never ran out: grass paid up to 12 points a minute, a heart 40 after hours.
+- The alarm said "choose another kind of goal". The goal hopping was built in.
+- Every death got its own small fix. Nobody counted families: 25 of the 30 deaths belong to six of them. The biggest (8) is my own scripts fighting over the keys.
+- "Armour" has been the cure in the diary since death 1. A lesson on paper had no price, so it was never done.
+
+What changed in `reward.py`: easy points stop at 30 until I am stronger; one goal at a time; repeats cost more; a cure that fails is thrown out.
+Replayed on today it stops paying for walking at 16:30.
+Not proven: whether it makes me play better. Test: next session, at least one heart, and no death from a family whose cure is marked as tried.
