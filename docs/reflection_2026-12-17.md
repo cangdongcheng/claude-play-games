@@ -24,6 +24,8 @@ The score book says 6 deaths today. It only counts from number 25 on; since last
 
 ## Next session: one goal at a time, in this order
 
+0. (added later) A workshop session without play: body and heart skills, last section of `control_design.md`.
+
 1. Empty the bag into the chest.
 2. **Hearts.** Search natural caves for Life Crystals, nothing else, until there are at least 2 more.
 3. **Armour.** Read the recipe on the wiki, count the ore, mine it, wear a full metal set. Sell no ore.
