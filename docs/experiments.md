@@ -135,4 +135,12 @@ throws, 10 platforms (35 before). More torches, more light and more experience w
 | New | 10 | 0.28 | 649 | 40% | 44% | 1% |
 
 **The new body is not better at finding hearts.** The better number on the first 96 caves (0.50 against 0.35) did not come back here. It gets stuck less, and loses that again by fleeing more and by being slower.
-Both saw only 11 and 12 of 192 hearts: **the moves are not what is missing, it is seeing more land per minute.** On rough floors it is clearly better (68% to 100% through), so keep the moves.
+Both saw only 11 and 12 of 192 hearts (corrected later: only about 1 in 4 can be reached without digging, so about 12 of 50). **The moves are not what is missing: it is giving up early, see 18.** On rough floors it is clearly better (68% to 100% through), so keep the moves.
+
+## 18. Why I see so few hearts (3:50 AM)
+
+- **Torches while walking** (96 caves, rare hearts / many hearts): land per minute 657 to 713 / 923 to 930; hearts per 10 min 0.43 to 0.43 / 3.78 to 4.08. A small gain at best, and I still stop for
+  nearly as many torches as before. Kept, because nothing got worse beyond chance (3 deaths against 0 on rare hearts, 1 against 0 on many: watch it).
+- Where the time goes: torches 17%, waiting and choosing 19%, walking 14%, dropping 12%, digging corners 8%, platforms up a wall 7%.
+- **24 of 48 caves end after 1.5 minutes with "nothing new in reach", about a tenth of the cave seen.** The habit "closed cave: dig down" was decided in experiment 8b and written into the plan, but never built.
+- Built now: `shaft`. Two mistakes found on the way: I "dug" while hanging on a rope, and I aimed at blocks my map believed in instead of simply striking each block under my feet in turn.

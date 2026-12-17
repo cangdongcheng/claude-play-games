@@ -4,6 +4,7 @@ Written as generators:  s = yield Intent(...)  gives one wish and gets the next 
 They never press a key and never read the screen, so they run the same in practice (world.py) and in the game (game.py).
 """
 import math
+import os
 import numpy as np
 from atlas import ways, route, MID
 from world import DARK, EMPTY, HEART, PICK, PLANK, PLATFORM, SOLID, STRAND, TORCH, WATER, Intent
@@ -446,6 +447,24 @@ def torch(b):
     b.free = True; return note(b, "torch", begin, life, "blocked: no place for a torch")
 
 
+def shaft(b, n=25):
+    """Straight down through the floor, two wide, until I fall into something new. For a closed cave (experiments.md 8b: down beats left, right and every model I asked)."""
+    s = b.s; begin, life, y0, seen = s.t, s.life, s.y, int((b.atlas.kind != DARK).sum()); b.free = False
+    if b.rope or not b.under(s):                                            # the end of a rope and nothing in reach: let go; the reflexes end a long fall
+        s = yield from wait(.2, Intent(up=True)); end = s.t + 5
+        while s.t < end and not (s.ground and s.t > end - 4.4): s = yield Intent()
+        if s.y > y0 + 2:
+            b.free = True; return note(b, "shaft", begin, life, how=round(s.y - y0), end="done")
+    s = yield from hold_slot(b, PICK, (0, .5)); low = s.y, s.t; k = 0; end = s.t + 2 * n; x = s.x
+    while s.t < end and s.y < y0 + n:
+        if s.y > low[0] + .6: low = s.y, s.t
+        elif s.t - low[1] > 7: break                                     # seven seconds and no tile deeper: something holds
+        if s.y > y0 + 3 and s.vy > 12: break                             # I fall: there is air below
+        x += .1 * (s.x - x); cols = range(int(np.floor(x - .62)), int(np.floor(x + .62)) + 1); row = round(s.y); c = cols[k // 14 % len(cols)]; k += 1      # two blows each, in turn, whatever my map says: my eyes are unsure about the ground right at my feet
+        s = yield Intent(slot=PICK, aim=(c + .5 - s.x, row + .5 - s.y), use=True)
+    b.free = True; s = yield from wait(1.2); return note(b, "shaft", begin, life, how=round(s.y - y0), end="done" if s.y > y0 + 2 else "blocked: hard ground")
+
+
 def smash(b, heart):
     """heart: the middle of its foot. Go beside it, hit it until it is gone, walk over what falls out."""
     hx, hy = heart[:2]; begin, life = b.s.t, b.s.life; near = lambda found: min((q for q in found if abs(q[0] - hx) <= 4 and -2.5 <= q[1] - hy <= 4 and not q[2]), key=lambda q: found[q][0], default=None)
@@ -468,7 +487,7 @@ def smash(b, heart):
 
 def hearts(b, seconds=600, want=1):
     """The one big order: look for hearts in this cave. Light the dark, go where something new can be seen, rather down than up; no step of mine is needed."""
-    end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = 0
+    end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = shafts = failed = 0
     floor = lambda h: all(b.atlas.at(h[0] + d, round(h[1])) != EMPTY for d in (-.5, .5)) and (b.deepest is None or h[1] > b.deepest)      # candy walls and cactus flowers look like hearts too; they hang in the air or lie on the surface (films)
     fresh = lambda: [h for h in b.hearts if h[2] > 2 and floor(h) and not any(abs(h[0] - q[0]) + abs(h[1] - q[1]) < 5 for q in given_up)]
     yield from torch(b)
@@ -509,8 +528,10 @@ def hearts(b, seconds=600, want=1):
             dry += 1; b.atlas.dull[:] = False if dry == 1 else b.atlas.dull
             if dry == 1:
                 tired.clear(); yield from torch(b); continue
-            if dry > 3:
-                return "blocked: nothing new in reach"
+            if dry > (1 if shafts else 3):                                 # closed: dig down and look again; three holes that led to nothing are enough
+                if shafts > 5 or failed > 2 or os.environ.get("NOSHAFT"):
+                    return "blocked: nothing new in reach"
+                shafts += 1; ok = yield from shaft(b); failed = failed + 1 if ok != "done" else 0; dry = 0; tired.clear(); chosen.clear(); yield from torch(b)
             continue
         key = spot[0] // 4, spot[1] // 4; tired[key] = tired.get(key, 0) + 1
         if ok == "done":
