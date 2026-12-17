@@ -36,6 +36,18 @@ def land_of(seed, w=440, h=400):
             i = int(g.choice(np.nonzero(fine)[0])); return exam.World(k, wall, (int(x[i]), int(y[i])), seed, 2.0)
 
 
+def true_land_of(seed, w=440, h=400):
+    """The same with the shape of real caves (practice_land.npz, see real_land.py). Only averages may come out of this: no map, no place."""
+    z = np.load("E:/Claude Play Games/ground/practice_land.npz"); g = np.random.default_rng(seed); K, W = z["k"], z["wall"]
+    while True:
+        x, y = int(g.integers(60, K.shape[0] - w - 60)), int(g.integers(0, K.shape[1] - h)); k, wall = K[x:x + w, y:y + h].copy(), W[x:x + w, y:y + h].copy()
+        if g.random() < .5: k, wall = k[::-1].copy(), wall[::-1].copy()
+        k[:4] = k[-4:] = SOLID; k[:, :4] = k[:, -4:] = SOLID
+        stand, part, sizes = exam.rooms(k); a, b = np.nonzero(stand); fine = (sizes[part[a, b]] > 300) & (sizes[part[a, b]] < 9000) & (abs(a - w / 2) < w / 4) & (abs(b - h / 2) < h / 4)
+        if fine.any():
+            i = int(g.choice(np.nonzero(fine)[0])); return exam.World(k, wall, (int(a[i]), int(b[i])), seed, 2.0)
+
+
 def ground(b):
     """Digging needs a floor: first off the rope."""
     if b.rope or not b.s.ground:
@@ -96,16 +108,16 @@ def picture(b, wide=40, high=24):
 
 
 def moment(seed):
-    w = land_of(seed); b = Body(exam.Practice(w), Book()); hurt = seed % 3 == 0 and "hurt" in sys.argv
+    w = (true_land_of if "true" in sys.argv else land_of)(seed); air = float((w.k == EMPTY).mean()); b = Body(exam.Practice(w), Book()); hurt = seed % 3 == 0 and "hurt" in sys.argv
     end = drive(b, skills.hearts(b, 600, 9), 600, (lambda b: b.s.life < .5 * b.s.full and b.s.ground) if hurt else (lambda b: False)); t, land = b.s.t, seen(b); kind = "hurt" if end == "stop" else "stuck" if str(end).startswith("blocked: n") else None
-    out = dict(seed=seed, end=end, t=round(t), land=land, kind=kind)
+    out = dict(seed=seed, air=air, end=end, t=round(t), land=land, kind=kind)
     if kind is None:
         return out
     s = b.s; k = b.atlas.kind; c, r = int(s.x) + MID[0], int(s.y) + MID[1]; bad = {}
     for q in b.book.rows:
         if q["end"] != "done" and q["skill"] != "go": bad[q["skill"]] = bad.get(q["skill"], 0) + 1
     out["facts"] = f"Life {s.life:.0f} of 180, potion {'ready' if s.t > b.potion and w.potions else 'not ready for %d s' % max(0, b.potion - s.t)} ({w.potions} left), rope {s.ropes}, torches {s.torches}, creatures in sight {len(s.foes)}. In this cave for {t:.0f} s, {land} tiles seen. I am {s.y - min(0, s.y) if False else 0:.0f}".rsplit(" I am", 1)[0] + f" Failed steps so far: {bad or 'none'}."
-    out["map"] = picture(b); out["options"] = STUCK if kind == "stuck" else HURT; out["tries"] = {}
+    out["map"] = "" if "true" in sys.argv else picture(b); out["options"] = STUCK if kind == "stuck" else HURT; out["tries"] = {}
     for pick in out["options"]:
         if pick == "A": continue
         rows = []
@@ -123,8 +135,8 @@ def make(n, first):
         if q["kind"]:
             q["worth"] = {"A": 0, **{p: [round(l - rate * (t + (120 if e == "dead" else 0))) for l, t, e in rows] for p, rows in q["tries"].items()}}
     v = [q for q in v if q["kind"]]; json.dump(dict(rate=rate, moments=v), open(FILE, "w"))
-    print(f"rate {rate * 60:.0f} tiles a minute; {len(v)} moments: {sum(q['kind'] == 'stuck' for q in v)} stuck, {sum(q['kind'] == 'hurt' for q in v)} hurt")
-    for q in v:
+    print(f"air {np.mean([q['air'] for q in v]):.0%}; rate {rate * 60:.0f} tiles a minute; {len(v)} moments: {sum(q['kind'] == 'stuck' for q in v)} stuck, {sum(q['kind'] == 'hurt' for q in v)} hurt")
+    for q in [] if "true" in sys.argv else v:
         print(q["seed"], q["kind"], {p: (round(np.mean(w)), round(np.std(w) / TIMES ** .5)) if p != "A" else 0 for p, w in q["worth"].items()}, {p: "".join(str(e)[0] for _, _, e in r) for p, r in q["tries"].items()})
     for kind in ("stuck", "hurt"):
         u = [q for q in v if q["kind"] == kind]

@@ -4,7 +4,7 @@ Worlds are made up by chance, or (with "true") pieces of the real land, mirrored
 they come from: I must not learn from this where the real hearts are.
 """
 import sys, os, time
-sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
+sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]; os.environ["LIMBS"] = "practice"
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from world import *

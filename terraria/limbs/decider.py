@@ -34,8 +34,10 @@ def ask(folder, n, text):
     """-> (answer or None, seconds)"""
     t = time.time(); put(os.path.join(folder, f"q_{n}.json"), text); back = os.path.join(folder, f"a_{n}.json")
     while time.time() - t < PATIENCE:
-        if os.path.exists(back):
+        try:
             return json.load(open(back, encoding="utf8")), time.time() - t
+        except (OSError, ValueError):                     # not there yet, or Windows still holds it for a moment (that ended a whole test on 18 December)
+            pass
         time.sleep(.01)
     put(back, {"pick": "-", "why": "too late"}); return None, time.time() - t
 

@@ -9,6 +9,7 @@ The eyes and the keys belong to io: limbs/world.py (practice) or limbs/game.py (
 Every try of every skill is written into the book: that is how a limb learns whether it gets better.
 """
 import json, math, time
+from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, Intent
 from atlas import Atlas
 
@@ -38,7 +39,7 @@ class Book:
 class Body:
     def __init__(self, io, book=None, say=None):
         self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
-        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
 
     # ---- one decision
     def tick(self, skill):
@@ -77,7 +78,7 @@ class Body:
         while t < s.t + keys:
             side = next((q[1] for q in reversed(self.sent) if q[0] + keys <= t), 0)
             if side:
-                v += (18 if v * side >= 0 else 63) * side / 60; v = max(-11.25, min(11.25, v))
+                v += (18 if v * side >= 0 else 63) * side / 60; v = max(-NOW.fast, min(NOW.fast, v))
             else:
                 v = max(0, abs(v) - brake / 60) * (1 if v > 0 else -1)
             x += v / 60; t += 1 / 60
@@ -111,6 +112,12 @@ class Body:
     # ---- what does not ask
     def reflex(self, s):
         self.top = min(self.top, s.y) if s.vy > 2 else s.y; fall = s.y - self.top
+        if NOW.soft:
+            fall = 0
+        if NOW.again and not self.hooked and (fall > (18 if self.want.deep else 12) and s.vy > 15 or s.t < self.hop):      # the second jump ends the fall; the hook stays for the next one
+            if s.t >= self.hop:
+                self.hop = s.t + .2; self.top = s.y
+            return Intent(up=self.hop - s.t < .16, side=self.want.side, deep=self.want.deep)                              # (first let go: the key may still be down)
         if fall > (21 if self.want.deep else 12) and s.vy > 15:                                  # the hook, beside me and a little down; it needs a wall
             if not self.hooked:
                 self.brakes += 1; self.hooked = s.t; self.hold = self.wall(s)

@@ -3,8 +3,8 @@ import sys
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from world import *
-from body import Body, Book
 from exam import Practice
+from body import Body, Book
 import skills
 
 

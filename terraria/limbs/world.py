@@ -10,6 +10,7 @@ Units outside: tiles and seconds, x right, y down; my place is the middle of my 
 import math
 from dataclasses import dataclass, field
 import numpy as np
+from gear import NOW
 
 EMPTY, SOLID, PLATFORM, WATER, DARK = range(5); ROPE, HEART = 5, 6            # the first five are those of ground.py
 HALF, HIGH = 10, 42                                                           # my box (game)
@@ -18,7 +19,7 @@ ROPE_UP, ROPE_DOWN = 3.5, 4.5                                                 # 
 HOOK_FLY, HOOK_PULL, HOOK_FAR = 11.5, 11.0, 25 * 16                           # Candy Cane Hook (wiki)
 REACH = 5.3, 4.3                                                              # how far my arm gets, in tiles (game, roughly)
 SAFE = 25                                                                     # tiles I may fall; 10 life for each more (wiki)
-WHIP, PICK, TORCH, BOW, STRAND, MIRROR = 1, 2, 3, 4, 5, 7                    # slots of my bar; the torch beside the bow: one notch of the wheel
+WHIP, PICK, TORCH, BOW, STRAND, MIRROR, PLANK = 1, 2, 3, 4, 5, 7, 9          # slots of my bar; the torch beside the bow: one notch of the wheel
 NOISE = dict(late=.12, read=.40, age=.25, keys=.04, fixed=.03, fresh=.02, drift=.12, notch=.11, shake=.04)
 
 
@@ -41,9 +42,9 @@ class Intent:
 class World:
     def __init__(self, kind, wall, start, seed=0, foes=0, noise=None, sky=0, life=180):
         self.k = kind; self.wall = wall; self.w, self.h = kind.shape; self.rnd = np.random.default_rng(seed); self.n = dict(NOISE); self.n.update(noise or {}); self.n["late"] *= self.rnd.uniform(.7, 1.4); self.n["keys"] *= self.rnd.uniform(.7, 1.5); self.eye = None      # (the body only knows the usual delay)
-        self.x, self.y = (start[0]) * 16.0, start[1] * 16.0; self.vx = self.vy = 0.0; self.hold = 0; self.let = True; self.rope = False; self.feet = True
+        self.x, self.y = (start[0]) * 16.0, start[1] * 16.0; self.vx = self.vy = 0.0; self.hold = 0; self.let = True; self.rope = False; self.feet = True; self.spare = False
         self.life = self.full = life; self.air = 600; self.safe = 0; self.top = self.y; self.tick = 0; self.slot = 4; self.want_slot = 4; self.wheel = 0
-        self.hook = None; self.swing = 0; self.work = {}; self.ropes = 160; self.torches = 100; self.got = 0; self.drops = []; self.dead = None; self.home = False; self.mirror = 0
+        self.hook = None; self.swing = 0; self.work = {}; self.ropes = 160; self.torches = 100; self.planks = 99; self.got = 0; self.drops = []; self.dead = None; self.home = False; self.mirror = 0
         self.sky = sky; self.sun = np.zeros(kind.shape, np.float32); self.lamps = []; self.light = np.zeros(kind.shape, np.float32); self.lit()
         # a tile that looks like something else looks so every time (texture), the rest of the mistakes comes and goes
         self.odd = self.rnd.random(kind.shape) < self.n["fixed"] * .4; self.like = self.rnd.choice([EMPTY, SOLID, SOLID, PLATFORM], kind.shape).astype(np.int8)
@@ -162,11 +163,15 @@ class World:
                 self.vx += SLOW * i.side
             if self.vx * i.side < speed:
                 self.vx = min(speed, self.vx * i.side + PUSH) * i.side
-        if not i.side or abs(self.vx) > speed:
+            elif self.feet and not wet and self.vx * i.side < NOW.run:
+                self.vx = min(NOW.run, self.vx * i.side + PUSH * .2) * i.side           # boots: the rest comes slowly
+        if not i.side or abs(self.vx) > (speed if wet else max(speed, NOW.run)):
             s = SLOW if self.feet else .1; self.vx = max(0, abs(self.vx) - s) * (1 if self.vx > 0 else -1)
         if i.up:
             if self.feet and self.let or wet and self.let:
                 self.hold = HOLD; self.let = False
+            elif self.let and self.spare and not self.feet:                  # the second jump, out of a bottle
+                self.hold = NOW.again; self.let = self.spare = False; self.top = self.y
             if self.hold:
                 self.vy = -JUMP * (.6 if wet else 1); self.hold -= 1
         else:
@@ -202,8 +207,8 @@ class World:
                 self.flank = side; self.x += max(-3, min(3, x - self.x)); return
 
     def land(self, y):
-        fall = (y - self.top) / 16; self.y = y; self.vy = 0; self.feet = True; self.top = y; c = int(self.x // 16)
-        if fall > SAFE and not (0 <= c < self.w and self.k[c, int(y // 16) - 1] == WATER):
+        fall = (y - self.top) / 16; self.y = y; self.vy = 0; self.feet = True; self.top = y; self.spare = NOW.again > 0; c = int(self.x // 16)
+        if fall > SAFE and not NOW.soft and not (0 <= c < self.w and self.k[c, int(y // 16) - 1] == WATER):
             self.bite(10 * (fall - SAFE), "fall")
 
     # ---- hands
@@ -242,6 +247,8 @@ class World:
                 r += 1
             if self.k[c, r] == EMPTY and touch(c, r, (ROPE,)):
                 self.swing = 7; self.ropes -= 1; self.k[c, r] = ROPE
+        elif self.slot == PLANK and self.planks and self.k[c, r] in (EMPTY, WATER) and touch(c, r):
+            self.swing = 12; self.planks -= 1; self.k[c, r] = PLATFORM                              # (guess: five a second)
         elif self.slot == PICK and self.k[c, r] in (SOLID, HEART, PLATFORM):
             self.swing = 15; what = self.k[c, r]; self.work[c, r] = self.work.get((c, r), 0) + 1
             if self.work[c, r] >= (2 if what != HEART else 3):

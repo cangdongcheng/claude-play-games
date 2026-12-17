@@ -6,7 +6,7 @@ They never press a key and never read the screen, so they run the same in practi
 import math
 import numpy as np
 from atlas import ways, route, MID
-from world import DARK, EMPTY, HEART, PICK, PLATFORM, SOLID, STRAND, TORCH, WATER, Intent
+from world import DARK, EMPTY, HEART, PICK, PLANK, PLATFORM, SOLID, STRAND, TORCH, WATER, Intent
 
 LATE = .16                                                 # my eyes and my keys together
 
@@ -76,12 +76,14 @@ def drop(b, at, side, deep):
 def jump(b, at, over, high, early):
     """Up to a ledge (over tiles to the side, high tiles up)."""
     side = int(np.sign(over)); yield from stand(b, at[0] - side * .05, .15); s = b.s; x, y = at[0] + over, at[1] - high; end = s.t + 2.0; b.free = False; left = False; hold = max(.09, min(.25, (high + .7 - 2.0) / 18.8))
-    start = s.t
+    start = s.t; more = None; end += (high > 6) * 1.0                                          # more: when the second jump began
     while s.t < end:
+        if high > 6 and more is None and s.t - start > .4 and s.vy > -4:
+            more = s.t
         if left and s.ground and s.t > start + .35:
             return "done" if -2.6 < s.y - y < .7 and s.y < at[1] - .6 else "blocked: fell back"
         left = left or s.y < at[1] - .5; above = s.y < y + .3 + max(0, -s.vy) * LATE
-        s = yield Intent(up=s.t - start < (hold if high < 5 else .32), side=steer(s, x, .15) if side and (above or high < 3 and left) else side if early and s.t > start + .06 else 0)      # close to the wall I push from the start
+        s = yield Intent(up=s.t - start < (hold if high < 5 else .32) or more is not None and s.t - more < .36, side=steer(s, x, .15) if side and (above or high < 3 and left) else side if early and s.t > start + .06 else 0)      # close to the wall I push from the start
     return "blocked: no jump"
 
 
@@ -93,12 +95,16 @@ def leap(b, at, side, far, high):
         t = h + .21 + math.sqrt(max(.1, 2 * (18.8 * h + 2 - high) / 90)); way = v * t + 9 * t * t if v + 18 * t < 11.25 else 11.25 * t - (11.25 - v) ** 2 / 36
         if 18.8 * h + 2 > high + .8 and way > far - .2:
             hold = h; break
+    more = None
+    if far > 6: hold = .3
     while s.t < end:
         if up is None and (x - side * far - s.px) * side < 1.0:
             up = s.t
+        if far > 6 and up and more is None and s.t - up > .45 and s.vy > 3:
+            more = s.t
         if up and s.t > up + .4 and s.ground:
             return "done" if (s.x - x) * side > -1.4 and abs(s.y - (at[1] - high)) < 2.6 else "blocked: too short"
-        s = yield Intent(side=side if up is None or s.ground else steer(s, x, .2), up=up is not None and s.t - up < hold, deep=True)
+        s = yield Intent(side=side if up is None or s.ground else steer(s, x, .2), up=up is not None and s.t - up < hold or more is not None and s.t - more < .36, deep=True)
     return "blocked: no leap"
 
 
@@ -220,6 +226,68 @@ def hookup(b, at, c, r, side):
     b.clung = False; return "blocked: no jump"
 
 
+def hold_slot(b, slot, aim=(0, -2)):
+    s = b.s; end = s.t + 2
+    while s.slot != slot and s.t < end:
+        s = yield Intent(slot=slot, aim=aim)
+    return s
+
+
+def rise(b, at, over, high):
+    """Up a wall on platforms: one four tiles above my feet, jump through it, the next one (the player's way)."""
+    side = 1 if over > 0 else -1; base = at[1]; yield from stand(b, at[0], .2, 1.5); fails = 0
+    s = yield from hold_slot(b, PLANK)
+    while base - (at[1] - high) > 6:
+        b.free = False; row = base - 4; near, far = (at[0], at[0] - 1) if side > 0 else (at[0] - 1, at[0])
+        for c in (near, far, near):                                             # first the one beside the wall, it has something to hold on to
+            s = yield from wait(.24, Intent(slot=PLANK, aim=(c + .5 - b.s.x, row + .5 - b.s.y), use=True))
+        start = s.t
+        while s.t < start + 1.6 and not (s.t > start + .45 and b.calm > 2):
+            s = yield Intent(slot=PLANK, up=s.t - start < .25, side=steer(s, at[0], .15))
+        if abs(s.y - row) < 1:
+            base = row; b.atlas.put(near, row, PLATFORM, False); b.atlas.put(far, row, PLATFORM, False); fails = 0
+        else:
+            fails += 1
+            if fails > 1:
+                return "blocked: platforms do not hold"
+    return (yield from jump(b, (at[0], base, 0), over, base - (at[1] - high), 1))
+
+
+def bridge(b, at, side, n):
+    """Platforms over a gap, up to four at a time, then on."""
+    x, y = at[0], at[1]; goal = x + side * n; yield from stand(b, x, .25, 1.5); s = yield from hold_slot(b, PLANK, (side * 2, .5)); b.free = False; front = x if side > 0 else x - 1
+    while (goal - s.x) * side > .6:
+        todo = [c for c in range(front, front + side * 5, side) if b.atlas.at(c, y) not in (SOLID, PLATFORM) and (goal - c) * side > (-1 if side > 0 else 0)][:4]
+        for c in todo:
+            s = yield from wait(.24, Intent(slot=PLANK, aim=(c + .5 - b.s.x, y + .5 - b.s.y), use=True)); b.atlas.put(c, y, PLATFORM, False)
+        to = goal if not todo or len(todo) < 4 else todo[-1] + (0 if side > 0 else 1); end = yield from walk(b, (to, y)); s = b.s; front = int(np.floor(s.x)) - (0 if side > 0 else 1)
+        if end != "done":
+            return "blocked: bridge, " + end
+        if s.y > y + 1:
+            return "blocked: the bridge does not hold"
+    return "done"
+
+
+def carve(b, at, side, up, count):
+    """One step sideways where a few tiles are in the way: dig just what my body needs, and go on (the player's way round a corner)."""
+    c, r = at[0], at[1]; new = c + 1 if side > 0 else c - 2; col = c if side > 0 else c - 1; z = r - up
+    tiles = ([(c, r - 4), (c - 1, r - 4)] if up > 0 else []) + [(new, z - j) for j in (3, 2, 1)] + ([(col, r)] if up < 0 else [])
+    todo = [q for q in tiles if b.atlas.at(*q) == SOLID]; s = b.s; b.free = False; end = s.t + 3 + 1.8 * len(tiles)
+    if todo:
+        s = yield from hold_slot(b, PICK, (side * 1.5, -1.5))
+    while s.t < end:
+        for q in todo:
+            s = yield from wait(.52, Intent(slot=PICK, aim=(q[0] + .5 - b.s.x, q[1] + .5 - b.s.y), use=True))
+        start = s.t
+        while s.t < start + .7:
+            if abs(s.x - c - side) < .45 and abs(s.y - z) < .5 and s.ground:
+                for q in tiles: b.atlas.put(*q, EMPTY, False)
+                return "done"
+            s = yield Intent(side=steer(s, c + side, .2) or side * (abs(s.x - c - side) > .4), up=up > 0 and .35 < s.t - start < .5)
+        todo = tiles
+    return "blocked: digging too slow"
+
+
 def dig(b, at, side, n):
     """Through a thin wall, three tiles high. Only where the way ends; never for fun."""
     s = b.s; end = s.t + 3 + 3 * n; b.free = False; k = 0; x = at[0] + side * n
@@ -299,6 +367,8 @@ def follow(b, steps, banned):
             end = yield from ropeup(b, a, *how[1:])
         elif how[0] == "hookup":
             end = yield from hookup(b, a, *how[1:])
+        elif how[0] in ("rise", "bridge", "carve"):
+            end = yield from {"rise": rise, "bridge": bridge, "carve": carve}[how[0]](b, a, *how[1:])
         elif how[0] == "dig":
             end = yield from dig(b, a, how[1], how[2])
         note(b, how[0], before, life, end, how=how[1:]); b.free = True

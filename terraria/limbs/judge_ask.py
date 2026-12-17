@@ -36,7 +36,9 @@ def run(folder, name, mode):
     d = D(); f = os.path.join(folder, name); os.makedirs(f, exist_ok=True); rows = []
     while not os.path.exists(os.path.join(f, "ready.json")): time.sleep(.1)
     time.sleep(2)
+    old = os.path.join(folder, f"judged_{name}.json"); rows = json.load(open(old)) if os.path.exists(old) else []      # go on where it broke off
     for q in d["moments"]:
+        if q["seed"] in [r[0] for r in rows]: continue
         a, s = ask(f, f"{q['seed']}", question(q, folder, mode, d["rate"])); rows.append([q["seed"], a and a["pick"], round(s, 2), a and a["why"]]); put(os.path.join(folder, f"judged_{name}.json"), rows); time.sleep(.5)
     open(os.path.join(f, "over"), "w").close(); print(name, len(rows), "asked, median", np.median([r[2] for r in rows]), "s")
 

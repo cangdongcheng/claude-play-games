@@ -6,13 +6,14 @@ yield from ways(atlas, x, y)           every place I can reach from here, with i
 
 A place is (c, r): I stand with my middle on the border between the columns c-1 and c, feet on top of row r. I am 2 tiles wide, 3 high.
 """
-import heapq, math
+import heapq, math, os
 import numpy as np
+from gear import NOW
 from world import DARK, EMPTY, PLATFORM, SOLID, WATER
 
-MID = (2600, 1300)                                       # tile 0, 0 (my bed) lies here in the arrays
-RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=2.5, ropedown=1.5, ropeup=6, dig=1)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
-UPMOST, DROP, DEEP = 6, 20, 40                           # tiles I can jump up; fall without harm (25) and some to spare; longest rope in one go
+MID = (700, 600) if os.environ.get("LIMBS") == "practice" else (2600, 1300)      # tile 0, 0 (my bed) lies here in the arrays; practice worlds are small (15 bodies with the big one filled the memory)
+RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=2.5, ropedown=1.5, ropeup=6, dig=1, rise=1.0, bridge=.5, carve=.5)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
+UPMOST, DROP, DEEP = NOW.upmost, NOW.drop, 42            # tiles I can jump up; fall without harm and some to spare (gear.py); longest rope in one go
 
 
 class Atlas:
@@ -90,6 +91,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
     if start is None and on is None:
         return {}, None
     first = (*start, 0) if start else (on[0], on[1], 1); best = {first: (0.0, None, None)}; heap = [(0.0, first)]; done = set(); n = 0; world = lambda q: (q[0] + ox, q[1] + oy, q[2])
+    cut = {first: 0}                                                           # tiles I had to dig on the way to here
     corner = []                                                                # ledges whose corner I can see from beside: (tile, row, side I push to)
     for s in (1, -1):
         beside = np.roll(full, s, 0); e = solid & thick & ~beside & ~np.roll(beside, 1, 1) & ~np.roll(full, 1, 1); a_, b_ = np.nonzero(e); q = a_ + (1 if s > 0 else 0); good = (q < w) & (b_ > 5); a_, b_, q = a_[good], b_[good], q[good]; u = np.clip(a_[...] + (-1 if s > 0 else 2), 0, w - 1); good = stand[q, b_] & fit[u, b_] & fit[u, b_ - 1] & fit[u, np.minimum(h - 1, b_ + 1)]      # and room beside the edge, where the hook pulls me
@@ -131,6 +133,18 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 offer(a, (t, r, 1), .4, ("grab", t + ox))
             elif L[t][r]:                                                     # a rope that begins at my feet
                 offer(a, (t, r + 1, 1), .5, ("grab", t + ox))
+        for s in (-1, 1):                                                     # the player's way (docs/game_sense.md): dig the few tiles at a corner, under a low ceiling, out of a low tunnel. Not for a whole tunnel
+            col = c if s > 0 else c - 1; new = c + 1 if s > 0 else c - 2
+            for u in (0, 1, -1):
+                z = r - u; tiles = [(new, z - j) for j in (3, 2, 1)] + ([(c - 1, r - 4), (c, r - 4)] if u > 0 else [(col, r)] if u < 0 else [])
+                if not (H[col][z] and u >= 0 or H[new][z]) or S[c + s][z] and F[c][r] and (u <= 0 or F[c][r - 1]):
+                    continue
+                kinds = [K[a_][b_] for a_, b_ in tiles]; count = kinds.count(SOLID); total = cut.get(a, 0) + count
+                if DARK in kinds or WATER in kinds or total > (45 if dig else 12) or not count and F[c][r]:
+                    continue
+                b = (c + s, z, 0); old = best.get(b, (1e9,))[0]; offer(a, b, .15 + .55 * count, ("carve", s, u, count))
+                if best.get(b, (1e9,))[0] < old:
+                    cut[b] = total
         for s in (-1, 1):
             q = c + s
             if S[q][r]:
@@ -150,10 +164,15 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                         e += 1
                     if 5 < e < ropes - 2 and not any(L[t][r + j] for j in (0, 1, 2)) and H[c - 1 if s > 0 else c][r]:
                         offer(a, (t, r + e - 1, 1), 4.5 + e * .45, ("ropedown", t + ox, e))
-                for far_ in range(3, 7):                                      # over a gap
+                i = 2                                                         # platforms over the gap, also over water
+                while i < 16 and F[c + s * i][r] and not S[c + s * i][r]:
+                    i += 1
+                if i < 16 and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r]:
+                    offer(a, (c + s * i, r, 0), 1.0 + .33 * i, ("bridge", s, i))
+                for far_ in range(3, NOW.gap + 1):                                      # over a gap
                     q2 = c + s * far_
                     for r2 in (r, r - 1, r + 1, r - 2, r + 2):
-                        if S[q2][r2] and all(F[c + s * i][min(r, r2) - (2 if far_ == 3 else 3)] for i in range(0, far_)) and F[q2][r2 - 1]:
+                        if S[q2][r2] and all(F[c + s * i][min(r, r2) - (2 if far_ == 3 else 3 if far_ < 7 else 6)] for i in range(0, far_)) and F[q2][r2 - 1]:
                             offer(a, (q2, r2, 0), 1.2 + .15 * far_, ("leap", s, far_, r - r2)); break
             elif dig and all(K[c + i][r - j] != DARK for i in (-2, -1, 0, 1) for j in (1, 2, 3)):
                 n_ = 1
@@ -167,7 +186,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
             up += 1
         for j in range(2, min(up, UPMOST + 1)):
             if S[c][r - j] and not D[c][r - j] and not D[c - 1][r - j]:         # up through a platform
-                offer(a, (c, r - j, 0), .8, ("jump", 0, j, 0))
+                offer(a, (c, r - j, 0), .8 + (j > 6) * .5, ("jump", 0, j, 0))
             for s in (-1, 1):
                 open_ = all(F[c + s][r - m] for m in range(1, j))                # free beside me on the way up: push at once, else only over the ledge
                 for i in (1, 2):
@@ -177,6 +196,14 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                         if i == 1 and (not open_ or j < 5) or i == 2 and open_ and j < 6:
                             offer(a, (c + s * i, r - j, 0), .7 + .06 * j + .3 * i + (j > 5), ("jump", s * i, j, int(i == 2 or D[c + 1 if s > 0 else c - 2][r - 1] or D[c + 1 if s > 0 else c - 2][r - 2])))
                         break
+        for j in range(UPMOST + 1, min(up, 26)):                                # platforms as steps up a wall, four tiles apart
+            for s in (-1, 1):
+                for i in (1, 2):
+                    if not F[c + s * i][r - j]:
+                        break
+                    if S[c + s * i][r - j]:
+                        a_ = c + 1 if s > 0 else c - 2; loose = sum(not (D[a_][r - m] or D[c - 2 if s > 0 else c + 1][r - m]) for m in range(4, j - UPMOST + 4, 4))      # beside a wall they hold for sure; else only before a background wall, which I cannot see
+                        offer(a, (c + s * i, r - j, 0), 1.2 + .33 * j + 1.5 * loose, ("rise", s * i, j)); break
         if hook and c % 2 == 0:                                                # the hook: to the corner of a ledge, then a jump over it. That is how people climb
             dx, dy = edge[:, 0] + .5 - c, edge[:, 1] + .5 - (r - 1.3); m = (dx * edge[:, 2] > 1.5) & (dx * dx + dy * dy < 22 ** 2) & ((dy < -2.8) | (abs(dx) > 5) & (dy < 4)); near = edge[m]
             for a_, b_, s in near[np.argsort(np.abs(near[:, 0] - c) + np.abs(near[:, 1] - r))[:8]].tolist():
