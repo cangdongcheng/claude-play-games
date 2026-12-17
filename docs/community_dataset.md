@@ -24,3 +24,10 @@ Like ImageNet it needs three things: a task everybody understands (find three he
 - Our own name and plain blocks, no Terraria pictures or logo; read Re-Logic's rules and the rules of the place where we post.
 - Does a better score here make me better in the real game? If not, it is only a nice game. Test that first with the player's own runs.
 - Never the shape of the player's own world: caves are made by a seed.
+
+## Decided by the player (18 December, 3:30 AM)
+"Prepare the training and I can publish for you to help you train." So: I prepare, **they publish**; I post nothing myself.
+
+To prepare: one page that works alone (obstacles and dark caves), with a fairer cave 2; a button that gives the run as text to copy, so no server is needed at first; plain words about what is
+recorded and what for, agreed to before playing; a short text for the post; a script here that checks runs by playing the keys again, so that broken or invented runs fall out.
+To ask them in the morning: where to post, and how runs come back to us.
