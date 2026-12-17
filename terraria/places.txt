@@ -10,3 +10,9 @@
 -1070 -60|jungle: waterfall cliff, vine corridor going west, snatchers in it (death 29): shoot from outside, not without real armour
 -946 -51|flower grotto tunnel, at its left end the shaft up to the jungle meadow
 -1010 -60|jungle hill with a tree between two ponds: quiet place to heal; slimes and bats around, at night deadly
+195 -18|opening of the flower valley, bridged with planks
+480 -40|ice cave entrance; rope at 515; second stone wall has a door; hall on the right not seen yet; deep shaft full of water
+575 -52|summit of the snow mountain: two hook shots up from the cave mouth
+725 -10|snow gorge with my bridge: cross it by the HOLE I cut in the snow roof, never go into the cellar below
+860 -40|green forest east of the snow
+1000 -30|the CRIMSON begins (17 Dec). Crimera + Face Monster + slimes took 7 hearts in 5 s in the hollow at 1090. My plank balcony hangs under the overhang at 1096 -44. First crimson heart = The Undertaker (any hammer)

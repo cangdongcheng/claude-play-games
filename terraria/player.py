@@ -391,6 +391,9 @@ class Player:
             q = self.place.where(self.s.all)
         except Exception as e:                              # the fight must go on without it
             q = None; say("place:", repr(e))
+        far = self.lastly if not self.known and self.lastly else (f.x / TILE, f.y / TILE)
+        if q is not None and q[2] < 3 and max(abs(q[0] - far[0]), abs(q[1] - far[1])) > 150:          # 17 Dec: a rock in the Crimson looked like one 700 tiles away (sure 1.2); home says 10
+            say(f"place: x {q[0]} y {q[1]}? (sure {q[2]:.1f}) too far from where I was, I do not believe it"); q = None
         if q is None:
             self.ask = now + self.wait; self.wait = min(60, self.wait * 2)
             if not self.known and self.lastly:               # restarted far from home: I was there a moment ago (until 17 Dec I counted on from 0 and met the wrong memories)

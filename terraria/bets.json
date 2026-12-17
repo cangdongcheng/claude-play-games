@@ -11,6 +11,30 @@
   "n": 2,
   "p": 0.4,
   "by": 1797506069.3748188,
-  "claim": "I find and break a heart crystal in this ice cave"
+  "claim": "I find and break a heart crystal in this ice cave",
+  "came": false,
+  "lesson": "I changed plans and never reached the cave hall; only bet on what I do next"
+ },
+ {
+  "n": 3,
+  "p": 0.65,
+  "by": 1797505747.485266,
+  "claim": "ten new stretches east of the snow mountain, alive",
+  "came": true,
+  "lesson": "walking over ground I never saw pays at once; a runner with planks does ten stretches in four minutes"
+ },
+ {
+  "n": 4,
+  "p": 0.7,
+  "by": 1797506610.4430397,
+  "claim": "twelve more new stretches to the east",
+  "came": true,
+  "lesson": "on open grass he does twelve stretches in one minute; I was far too careful with 70 percent"
+ },
+ {
+  "n": 5,
+  "p": 0.55,
+  "by": 1797507185.5355744,
+  "claim": "two more lenses tonight on the arena deck"
  }
 ]
