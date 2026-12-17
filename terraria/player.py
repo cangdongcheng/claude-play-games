@@ -573,7 +573,7 @@ class Player:
             side = 1 if kind[1] == "D" else -1; low, high = -1e9, 1e9; self.want = side
             if here * side >= float(kind[2]) - .5:
                 return self.next(True)
-            if (right - f.x if side > 0 else f.x - left) < 45 and abs(f.vy) < 25:
+            if (right - f.x if side > 0 else f.x - left) < 45 and abs(f.vy) < 25 and abs(f.x) > 25 * TILE:      # at home it is my own trapdoor: the bridge tore out my front door
                 self.legs.stop(); self.hand.release(); rest = float(kind[2]) - here * side; self.bridges = getattr(self, "bridges", 0) + 1
                 if self.bridges > 6:                           # out of planks, or the deck does not hold
                     say("a hole in the way at", round(here)); self.bridges = 0; return self.next(True)
