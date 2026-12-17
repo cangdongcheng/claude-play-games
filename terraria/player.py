@@ -283,7 +283,9 @@ def judge(feel, foes, want, low, high, grounded, rising, now, left=-1e9, right=1
             cost += (np.exp(-d ** 2) * (1.5 - STEPS)).sum() * 1.6
         end = feel.x + xs[-1]; cost -= .006 * want * xs[-1]
         cost += .03 * max(0, low - end) + .03 * max(0, end - high)
-        if end < left + 8 and side < 0 or end > right - 8 and side > 0:      # over the edge of a deep hole: worse than any bite
+        n = 4 if jump or not grounded else 1                 # can I still brake before the edge? On my feet I decide anew in a tenth of a second, in the air only after landing
+        halt = feel.x + xs[n] + (xs[n] - xs[n - 1]) * 1.3
+        if halt < left + 10 and side < 0 or halt > right - 10 and side > 0:  # over the edge of a deep hole: worse than any bite
             cost += 12
         if best is None or cost < best[0] - 1e-6:
             best = cost, side, jump
@@ -458,7 +460,8 @@ class Player:
                 say("a hole in the way at", round(here)); self.legs.stop(); return self.next(True)
         else:
             low, high = (self.order[2] + float(kind[n]) * TILE for n in (1, 2))
-            low, high = max(low, left + 30), min(high, right - 30)
+            room = 97 if min(high, right) - max(low, left) > 400 else 30              # a slime pushed me in from three tiles away
+            low, high = max(low, left + room), min(high, right - room)
             edge = min(RUN * .95, .3 * max(0, high - low))         # turn before the fence: the judge brakes there
             if f.x > high - edge:
                 self.want = -1
