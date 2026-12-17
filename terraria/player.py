@@ -18,7 +18,8 @@ todo.txt, one order per line; an endless order ends when another line stands beh
   stop                   let go of everything and end (never kill the program: keys stay pressed)
   run SCRIPT ARGS        an older skill gets the hands (digging, home by mirror ...); the guard watches
 """
-import os, subprocess, sys, threading, time
+import gc, os, subprocess, sys, threading, time
+import av
 import numpy as np
 import win32api, win32con, win32gui, win32ui
 from PIL import Image, ImageDraw
@@ -40,11 +41,36 @@ class Screen:
         x, y, self.w, self.h = t.client_rect(a.h); self.place = (x, y); self.dc = win32gui.GetDC(0)
         self.src = win32ui.CreateDCFromHandle(self.dc); self.mem = self.src.CreateCompatibleDC(); self.bmp = win32ui.CreateBitmap()
         self.bmp.CreateCompatibleBitmap(self.src, self.w, self.h); self.mem.SelectObject(self.bmp)
-        self.new = None; self.ready = threading.Event(); threading.Thread(target=self.camera, daemon=True).start()
+        self.graph = self.film(); say("camera:", "graphics card" if self.graph else "old one"); self.new = None; self.ready = threading.Event(); threading.Thread(target=self.camera, daemon=True).start()
+
+    def film(self):
+        """The graphics card's own copy of the screen, like in stream.py: 17 pictures a second beside the stream, the old way gave 8."""
+        def grabber(options):
+            gc.collect(); g = av.filter.Graph(); chain = [g.add("ddagrab", options), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
+            for p1, p2 in zip(chain, chain[1:]):
+                p1.link_to(p2)
+            g.configure(); return g
+        try:
+            l, u, r, b = win32api.GetMonitorInfo(win32api.MonitorFromWindow(a.h))["Monitor"]; fits = []
+            for k in range(3):
+                try:
+                    f = grabber(f"output_idx={k}:framerate=30").pull(); fits += [k] * ((f.width, f.height) == (r - l, b - u)); del f
+                except Exception:
+                    pass
+            if len(fits) == 1:                                     # two screens of one size: no way to tell them apart
+                return grabber(f"output_idx={fits[0]}:framerate=40:draw_mouse=0:offset_x={self.place[0] - l}:offset_y={self.place[1] - u}:video_size={self.w}x{self.h}")
+        except Exception as e:
+            say("no graphics card camera:", repr(e)[:90])
 
     def camera(self):
         """Takes the next picture while the last one is still being judged."""
         while True:
+            if self.graph:
+                try:
+                    x, y = win32api.GetCursorPos(); mouse = (x - self.place[0]) * t.REF_W / self.w, (y - self.place[1]) * t.REF_H / self.h; f = self.graph.pull()
+                    self.new = np.frombuffer(f.planes[0], np.uint8).reshape(self.h, -1, 4)[:, :self.w, 2::-1], time.time() - .02, mouse; self.ready.set(); continue
+                except Exception as e:
+                    self.graph = None; say("the graphics card camera stopped, I take the old one:", repr(e)[:90])
             x, y = win32api.GetCursorPos(); mouse = (x - self.place[0]) * t.REF_W / self.w, (y - self.place[1]) * t.REF_H / self.h
             self.mem.BitBlt((0, 0), (self.w, self.h), self.src, self.place, win32con.SRCCOPY); then = time.time()
             self.new = np.frombuffer(self.bmp.GetBitmapBits(True), np.uint8).reshape(self.h, self.w, 4)[:, :, 2::-1], then, mouse; self.ready.set()
