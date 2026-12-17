@@ -375,7 +375,7 @@ class Player:
         here = os.path.join(HERE, "bridges.txt"); self.built = [tuple(map(float, line.split())) for line in open(here)] if os.path.exists(here) else []
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
-        self.lastly = lastly(); self.trail = 0
+        self.lastly = lastly(); self.trail = self.gaff = self.tugs = 0
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0; self.trip = None
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
@@ -652,6 +652,12 @@ class Player:
             want = self.want if kind[0] == "go" else -self.dry      # on a journey "back" meant to swim in circles in the lake (17 Dec, two times home by mirror)
             if breath < (3 if kind[0] == "go" else 6) and now - self.wet > 2.3 * (10 - breath) - 3 and now > self.home and abs(f.x) > 25 * TILE:      # a bubble lasts 2.3 s: one misread look sent me home after 1 s (17 Dec)
                 return self.mirror(health)
+            if kind[0] == "cave" and now - self.wet > .8 and now > self.gaff + 1.3:      # no flippers: a jump only works from the ground (17 Dec, 13 tiles down in a flooded shaft). The hook pulls me up, left and right by turns
+                self.gaff = now; self.tugs = self.tugs + 1 if now - self.wet > 2 else 0; self.legs.stop(); self.hand.release()
+                self.hand.aim(ME[0] + (-60, 60, -110, 110)[self.tugs % 4], ME[1] - 200); time.sleep(.04); tap(0x45, .06); time.sleep(.6)
+                if self.tugs % 2:
+                    tap(0x20, .1)
+                return
         if boss:
             self.lows = [(y, w) for y, w in self.lows if now - w < 1] + [(f.y, now)]; floor = max(y for y, _ in self.lows)      # the line: where I was lowest in the last second
             cost, side, jump = dodge(f, foes, self.want, low, high, floor, grounded, now < self.jumping, now, left, right)

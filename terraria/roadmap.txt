@@ -1,6 +1,7 @@
 x 29 deaths, all explained
 x arena for the boss
-x new eyes: reading the ground
-x lenses, altar, boss summoner!
-> more hearts and real armour
+x the jungle found, 1000 tiles west
+x my own score system
+> new ground by day, 4 lenses by night
 - first boss: Eye of Cthulhu
+- the sea
