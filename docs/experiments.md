@@ -68,3 +68,10 @@ My `walk` had no limit: hopping counted as moving. **Moving is not getting neare
 
 **Idea of the player (18 December): offer these games to the Terraria community, so that more people's runs teach me.** Open before anything is published, all of it the player's
 decision: where runs are collected, what people are told and agree to, no names or accounts, plain blocks only (no Terraria pictures or logo), the rules of the place where it is posted.
+
+**Lava crossing** (`terraria/player_runs/2026-12-18_lava_crossing.json`): 21.1 s, no death. What to learn, next thing to build:
+1. **Bridge while walking.** 16 platforms in 4.3 s (one every 0.27 s, hardly more than the tool's own 0.2 s); hands and feet work at the same time, short taps of D keep the feet on the last
+   platform. Mine stands still, lays up to four, walks, stops again.
+2. **A staircase instead of a tower.** At the wall: platforms one step up and one forward, then walk up. No jump needed, so no jump can fail. To check in the real game: does the body
+   step up onto a platform by itself?
+3. The gaps of 7 blocks: jump, no building. Building only where the low ceiling forbids the jump.
