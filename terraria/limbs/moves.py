@@ -30,6 +30,12 @@ def course(name, g):
         n = int(g.integers(2, 4)); fill(1, 1 + n, 60, 85, EMPTY); return k, wall, (x, y), (x + s * (n + 3), 60, 0)
     if name == "ropedown":
         n = int(g.integers(22, 27)); fill(1, int(g.integers(3, 9)), 60, 60 + n, EMPTY); return k, wall, (x, y), (x + s * 2, 60 + n, 0)
+    if name == "rise":                                               # a wall of 8 to 20, I stand at its foot
+        n = int(g.integers(8, 21)); fill(2, 12, 60 - n, 60, SOLID); k[:, 5:12] = EMPTY; return k, wall, (x, y), (x + s * 4, 60 - n, 0)
+    if name == "lip":                                                # the player's drawing: one tile sticks out of the wall right above my head
+        n = int(g.integers(7, 13)); fill(1, 12, 60 - n, 60, SOLID); fill(0, 1, 56, 57, SOLID); return k, wall, (x, y), (x + s * 4, 60 - n, 0)
+    if name == "lump":                                               # a lump hangs into the tunnel: two tiles of room
+        n = int(g.integers(2, 6)); fill(4, 4 + n, 10, 58, SOLID); return k, wall, (x, y), (x + s * (n + 7), 60, 0)
     if name in ("ropeup", "hookup"):
         n = int(g.integers(8, 30 if name == "ropeup" else 20)); fill(2, 12, 60 - n, 60, SOLID); return k, wall, (x, y), (x + s * 4, 60 - n, 0)
     if name == "dig":
@@ -55,7 +61,7 @@ def one(job):
     if name == "smash":
         end = b.run(skills.smash(b, (goal[0] + .0, goal[1])), 40); ok = w.got == 1
     else:
-        end = b.run(skills.go(b, {(goal[0] + i, goal[1] + j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1)}, 40, dig_=name == "dig"), 45); ok = abs(w.x / 16 - goal[0]) < 1.9 and abs(w.y / 16 - goal[1]) < 1.1
+        end = b.run(skills.go(b, {(goal[0] + i, goal[1] + j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1)}, 40, dig_=name == "dig"), 45); b.run(skills.wait(1)); ok = abs(w.x / 16 - goal[0]) < 1.9 and abs(w.y / 16 - goal[1]) < 1.1
     used = [(r["skill"], r["end"]) for r in b.book.rows]
     if trace: print("\n".join(lines[:int(trace)])); print(goal, end, used)
     return ok and not w.dead, end, used, w.tick / 60, w.life < w.full
@@ -63,7 +69,7 @@ def one(job):
 
 def moves(n, only=None):
     good = True
-    for name in [only] if only else ["walk", "jump", "drop", "leap", "hookup", "ropedown", "ropeup", "dig", "smash"]:
+    for name in [only] if only else ["walk", "jump", "drop", "leap", "rise", "lip", "lump", "hookup", "ropedown", "ropeup", "dig", "smash"]:
         with ProcessPoolExecutor(12) as e: v = list(e.map(one, [(name, i, 0) for i in range(n)], chunksize=4))
         ok = np.mean([q[0] for q in v]); good &= ok >= .9; clean = np.mean([q[0] and all(u[1] == "done" for u in q[2]) for q in v])
         print(f"{name:9} reached {ok:4.0%}   at the first try {clean:4.0%}   {np.median([q[3] for q in v]):5.1f} s   hurt {np.mean([q[4] for q in v]):4.0%}   failed: {[i for i, q in enumerate(v) if not q[0]][:6]} {[q[1] for q in v if not q[0]][:3]}")

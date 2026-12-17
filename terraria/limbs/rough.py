@@ -72,7 +72,7 @@ def one(job):
         if abs(p[i, 1:] - p[a, 1:]).max() > .5: 
             if p[i, 0] - p[a, 0] > .7: still.append((round(p[a, 0], 1), round(p[i, 0] - p[a, 0], 1), round(p[a, 1], 1), round(p[a, 2], 1)))
             a = i
-    used = [(r["skill"], r["end"]) for r in b.book.rows]
+    used = [(r["skill"] + (str(r.get("how")) if "how" in sys.argv and r["skill"] in ("jump", "hookup") else ""), r["end"], r["s"]) for r in b.book.rows]
     if trace:
         for c0 in (0, 55):
             for r in range(int(min(p[:, 2])) - 8, int(max(p[:, 2])) + 4): print("".join("#" if v == SOLID else "=" if v == PLATFORM else "." for v in k[c0:c0 + 60, r]), r)
@@ -81,14 +81,14 @@ def one(job):
 
 
 def rough(n):
-    with ProcessPoolExecutor(4) as e: v = list(e.map(one, [(i, 0) for i in range(n)], chunksize=2))
+    with ProcessPoolExecutor(10) as e: v = list(e.map(one, [(i, 0) for i in range(n)], chunksize=2))
     fails = {}
     for q in v:
-        for s, end in q[4]:
-            if s != "go": f = fails.setdefault(s, [0, {}]); f[0] += 1; f[1][end] = f[1].get(end, 0) + (end != "done")
+        for s, end, sec in q[4]:
+            if s != "go": f = fails.setdefault(s, [0, {}, 0]); f[0] += 1; f[2] += sec; f[1][end] = f[1].get(end, 0) + (end.startswith("blocked"))
     print(f"gear {NOW.names} | through {np.mean([q[0] for q in v]):.0%} | {np.sum([q[2] for q in v]) / np.sum([q[1] for q in v]):.1f} tiles/s | standing still {sum(len(q[3]) for q in v) / np.sum([q[2] for q in v]) * 100:.1f} times per 100 tiles, {sum(s[1] for q in v for s in q[3]) / sum(q[1] for q in v):.0%} of the time")
     print("not through:", [i for i, q in enumerate(v) if not q[0]], "| most stops:", sorted(range(n), key=lambda i: -len(v[i][3]))[:6])
-    for s, (c, d) in fails.items(): print(f"  {s:9} {c:5}  failed {sum(d.values()) / c:4.0%}  {[(k, m) for k, m in sorted(d.items(), key=lambda q: -q[1]) if m][:4]}")
+    for s, (c, d, sec) in fails.items(): print(f"  {s:9} {c:5} {sec / c:5.1f} s each {sec / sum(q[1] for q in v):4.0%} of all time  failed {sum(d.values()) / c:4.0%}  {[(k, m) for k, m in sorted(d.items(), key=lambda q: -q[1]) if m][:4]}")
 
 
 if __name__ == "__main__":

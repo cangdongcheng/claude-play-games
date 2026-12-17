@@ -50,3 +50,11 @@ could not place a single platform. A chest behind a wall: dig, of course.
 
 **Roads near home:** "for places i visit often, like places near home, i try to make things even and clear so i go through full speed". So: the way from the house to the
 main cave and to the shop is made even **once** (holes filled, knobs dug, light). Not in caves I pass only once; there a few platforms are enough.
+
+## Three drawings (18 December): a lip over my head, a lump on a pole, a lump in a tunnel
+
+- The player drew first what they saw me do: standing under a block that sticks out of the wall, jumping against it again and again.
+- Lip: dig the one block, then **one single platform tile against the wall**, 5 above the feet, the next 3 higher, done. I used three clicks for a two-wide platform.
+- "I will actually notice the one above you first from afar, because it can be hard to notice when you get close": the way is decided before I stand below it.
+- Pole with a lump: walk out from under it, dig one corner tile, platforms as a staircase beside it.
+- Lump in a tunnel with two tiles of room: dig only its lowest row (3 tiles).

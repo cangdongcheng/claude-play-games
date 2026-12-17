@@ -19,8 +19,10 @@ Rules:
 | 6 | Do the new eyes work on real pictures? | 6 pieces of film, 9 minutes | agree with my map 98 to 99.9 % (median), worst tenth 88 %; floor under my feet known in 50 to 100 % of the still moments | my height on the screen corrected by 0.3 tiles; the floor is a weak point to watch live |
 | 7 | How fast can a model decide for the body? | 12 written questions per model | Opus 2.6 s, Sonnet 2.9 s, Haiku 2.8 s from call to order (all on low); the body itself 0.06 ms | models may decide between steps, never during one; speed does not choose the model |
 | 8a | Who decides *well* when the body is stuck or hurt? First trial | practice, 14 caves | **thrown away**: the test itself was broken (see notes) | digging starts on firm ground; much bigger practice worlds |
-| 8b | The same again, fair: Opus, Sonnet, Haiku on low, Opus on high | practice, 100 new caves | running | |
-| 9 | Does a picture help more than a text map? | the same moments as 8b | running | |
+| 8b | The same again, fair: Opus, Sonnet, Haiku on low | 100 new caves gave 68 stuck moments; 34 were asked | always left 1611, always down 1605; best model 1765, Opus 1524 (text), by chance 852, hindsight 2644 | **no model beats the simple rule**; the rule gets the job |
+| 9 | Does a picture help more than a text map? | the same 34 moments | picture minus text: Opus -81; Haiku and Sonnet not comparable (see below) | not shown; text stays |
+| 10 | Why do I get stuck over some tiles? | practice, 40 rough floors of 70 tiles | 68 % through, 9.4 stops per 100 tiles; the hook failed 92 % there (clean test: 2 to 6 %) | my clean tests hid it; `rough.py` is the test now |
+| 11 | The player's way: platforms and digging corners | the same 40 floors | 98 % through, but 51 % of the time not moving | kept; speed is next |
 
 ## Notes to single experiments
 
@@ -38,3 +40,13 @@ Also learned there: for "hurt" moments going home was best 3 times out of 3, so 
 
 **9, seeing.** Both forms hold the same facts: a text map with one sign per 2 x 2 tiles, or the same map drawn in colour. The picture costs one more step
 (it has to be opened). In the broken trial both forms worked: 6.2 s with text, 7.3 s with the picture (Opus low, 14 questions each).
+
+**8b and 9, what they say.** Six deciders (low effort) chose for the same 34 moments. Against "always down" every one of them is inside the noise (90 % ranges like
+-353 to +649). Hindsight shows that a good eye could win 1,000 more, so there is something to see, only they do not see it, or the map I give them does not show it.
+Not fair in places: Haiku with text forgot the folder in its command and stayed silent 15 times; Sonnet with text stopped after 25 of 34 (counted as "leave", so its
+number on the list is only for the 25). The 9 to 27 s per answer are no reaction times: the computer was full with practice caves. Planned and dropped: Opus on
+high effort, because the simple rule had already won against the rest.
+These caves are made up. A run on the shapes of real caves was lost (memory full, then stopped so that the player could record) and has to be repeated.
+
+**10, rough ground.** The player: "getting stuck over some tiles, its clumsy". My walking test said 100 %, because its floor only had single steps. *Lesson: when
+the player sees a fault that my test does not see, the test is wrong.* First version of this test was unfair too (some floors had no way through); repaired before the numbers above.

@@ -12,7 +12,7 @@ from gear import NOW
 from world import DARK, EMPTY, PLATFORM, SOLID, WATER
 
 MID = (700, 600) if os.environ.get("LIMBS") == "practice" else (2600, 1300)      # tile 0, 0 (my bed) lies here in the arrays; practice worlds are small (15 bodies with the big one filled the memory)
-RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=2.5, ropedown=1.5, ropeup=6, dig=1, rise=1.0, bridge=.5, carve=.5)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
+RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=6, ropedown=1.5, ropeup=6, dig=1, rise=1.0, bridge=.5, carve=.5)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
 UPMOST, DROP, DEEP = NOW.upmost, NOW.drop, 42            # tiles I can jump up; fall without harm and some to spare (gear.py); longest rope in one go
 
 
@@ -142,7 +142,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 kinds = [K[a_][b_] for a_, b_ in tiles]; count = kinds.count(SOLID); total = cut.get(a, 0) + count
                 if DARK in kinds or WATER in kinds or total > (45 if dig else 12) or not count and F[c][r]:
                     continue
-                b = (c + s, z, 0); old = best.get(b, (1e9,))[0]; offer(a, b, .15 + .55 * count, ("carve", s, u, count))
+                b = (c + s, z, 0); old = best.get(b, (1e9,))[0]; offer(a, b, .15 + .55 * count + (.9 if not cut.get(a) else 0), ("carve", s, u, count))
                 if best.get(b, (1e9,))[0] < old:
                     cut[b] = total
         for s in (-1, 1):
@@ -165,11 +165,12 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                     if 5 < e < ropes - 2 and not any(L[t][r + j] for j in (0, 1, 2)) and H[c - 1 if s > 0 else c][r]:
                         offer(a, (t, r + e - 1, 1), 4.5 + e * .45, ("ropedown", t + ox, e))
                 i = 2                                                         # platforms over the gap, also over water
-                while i < 16 and F[c + s * i][r] and not S[c + s * i][r]:
+                far_away = min(16, (w - c if s > 0 else c) - 2)
+                while i < far_away and F[c + s * i][r] and not S[c + s * i][r]:
                     i += 1
-                if i < 16 and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r]:
+                if i < far_away and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r]:
                     offer(a, (c + s * i, r, 0), 1.0 + .33 * i, ("bridge", s, i))
-                for far_ in range(3, NOW.gap + 1):                                      # over a gap
+                for far_ in range(3, min(NOW.gap + 1, far_away)):                                      # over a gap
                     q2 = c + s * far_
                     for r2 in (r, r - 1, r + 1, r - 2, r + 2):
                         if S[q2][r2] and all(F[c + s * i][min(r, r2) - (2 if far_ == 3 else 3 if far_ < 7 else 6)] for i in range(0, far_)) and F[q2][r2 - 1]:
@@ -196,16 +197,19 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                         if i == 1 and (not open_ or j < 5) or i == 2 and open_ and j < 6:
                             offer(a, (c + s * i, r - j, 0), .7 + .06 * j + .3 * i + (j > 5), ("jump", s * i, j, int(i == 2 or D[c + 1 if s > 0 else c - 2][r - 1] or D[c + 1 if s > 0 else c - 2][r - 2])))
                         break
-        for j in range(UPMOST + 1, min(up, 26)):                                # platforms as steps up a wall, four tiles apart
+        lump = []; top = 4                                                      # platforms as steps up a wall, four tiles apart; a lip over my head (at most 6 tiles) is dug away first (the player's drawing, 18 December)
+        while top < 26 and r - top > 4 and len(lump) <= 6 and K[c][r - top] not in (DARK, WATER) and K[c - 1][r - top] not in (DARK, WATER):
+            lump += [top] * (D[c][r - top] + D[c - 1][r - top]); top += 1
+        for j in range(4 if lump else UPMOST + 1, top - 3):
             for s in (-1, 1):
                 for i in (1, 2):
                     if not F[c + s * i][r - j]:
                         break
                     if S[c + s * i][r - j]:
                         a_ = c + 1 if s > 0 else c - 2; loose = sum(not (D[a_][r - m] or D[c - 2 if s > 0 else c + 1][r - m]) for m in range(4, j - UPMOST + 4, 4))      # beside a wall they hold for sure; else only before a background wall, which I cannot see
-                        offer(a, (c + s * i, r - j, 0), 1.2 + .33 * j + 1.5 * loose, ("rise", s * i, j)); break
+                        offer(a, (c + s * i, r - j, 0), 1.2 + .33 * j + 1.5 * loose + (.6 if lump else 0) + .6 * sum(m <= j + 3 for m in lump), ("rise", s * i, j)); break
         if hook and c % 2 == 0:                                                # the hook: to the corner of a ledge, then a jump over it. That is how people climb
-            dx, dy = edge[:, 0] + .5 - c, edge[:, 1] + .5 - (r - 1.3); m = (dx * edge[:, 2] > 1.5) & (dx * dx + dy * dy < 22 ** 2) & ((dy < -2.8) | (abs(dx) > 5) & (dy < 4)); near = edge[m]
+            dx, dy = edge[:, 0] + .5 - c, edge[:, 1] + .5 - (r - 1.3); m = (dx * edge[:, 2] > 1.5) & (dx * dx + dy * dy < 22 ** 2) & ((dy < -6.5) | (abs(dx) > 12) & (dy < 4)); near = edge[m]
             for a_, b_, s in near[np.argsort(np.abs(near[:, 0] - c) + np.abs(near[:, 1] - r))[:8]].tolist():
                 q = (a_ + 1 if s > 0 else a_, b_, 0)
                 if best.get(q, (1e9,))[0] < cost + 2.5:

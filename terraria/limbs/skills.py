@@ -54,21 +54,35 @@ def walk(b, goal):
             if abs(s.x - x) < .6 and s.ground:
                 return "blocked: wrong height"
             side = 1 if x > s.x else -1
-            if s.t - last[1] > 1.6:
-                for r in (1, 2, 3):                                  # I push and nothing moves: there is earth, whatever my eyes say
-                    if b.atlas.at(s.x + side * 1.0, round(s.y) - r) != SOLID and r == 2:
-                        b.atlas.put(s.x + side * 1.0, round(s.y) - r, SOLID, False)
-                return "blocked: wall"
-            s = yield Intent(side=side, up=.75 < s.t - last[1] < 1.0); continue
+            if s.t - last[1] < 1.25:
+                s = yield Intent(side=side, up=.75 < s.t - last[1] < 1.0); continue
+            if not (yield from hack(b, side)):                       # I push, I hopped, and nothing moves: there is earth, whatever my eyes say. Dig it and go on
+                b.atlas.put(s.x + side * 1.0, round(s.y) - 2, SOLID, False); return "blocked: wall"
+            s = b.s; last = s.x, s.t; continue
         s = yield Intent(side=steer(s, x))
+
+
+def hack(b, side, rows=(1, 2, 3)):
+    """Digs what stands right before me, seen or not, until I move. True when I got along."""
+    s = b.s; x0, y0 = s.x, round(s.y); free = b.free; b.free = False; col = int(np.floor(s.x + side * 1.1)); s = yield from hold_slot(b, PICK, (side * 1.5, -1.5))
+    for r in rows:
+        for _ in range(15):
+            s = yield Intent(slot=PICK, aim=(col + .5 - s.x, y0 - r + .5 - s.y), use=True, side=side)
+            if abs(s.x - x0) > .6 or abs(s.y - y0) > 1.6:
+                b.free = free; return True
+    b.free = free; return False
 
 
 def drop(b, at, side, deep):
     """Off the edge and down to a floor I know. My middle must pass the edge, then I steer back over the landing place."""
-    s = b.s; x = at[0] + side; y = at[1] + deep; end = s.t + 2.5 + deep / 15; b.free = False
+    s = b.s; x = at[0] + side; y = at[1] + deep; end = s.t + 2.5 + deep / 15; b.free = False; dug = False
     while s.t < end:
         if s.ground and s.y > at[1] + .7:
             return "done" if abs(s.y - y) < 1.6 else "blocked: landed elsewhere"
+        if s.ground and s.t > end - 1.5 - deep / 15 and not dug:                              # a second on the edge and I do not fall: something holds me that I do not see
+            dug = True
+            if (yield from hack(b, side, (1, 2, 3, 0))): end = b.s.t + 1.5 + deep / 15
+            s = b.s; continue
         s = yield Intent(side=steer(s, x + side * (.15 if s.ground else 0), .1), deep=True)
     return "blocked: did not fall"
 
@@ -81,6 +95,8 @@ def jump(b, at, over, high, early):
         if high > 6 and more is None and s.t - start > .4 and s.vy > -4:
             more = s.t
         if left and s.ground and s.t > start + .35:
+            if side and (s.x - x) * side > .8 and s.y > y + .7:
+                return "replan: over it"                                # a thin pillar: I flew over it and stand behind it. That is no mistake, that is the way
             return "done" if -2.6 < s.y - y < .7 and s.y < at[1] - .6 else "blocked: fell back"
         left = left or s.y < at[1] - .5; above = s.y < y + .3 + max(0, -s.vy) * LATE
         s = yield Intent(up=s.t - start < (hold if high < 5 else .32) or more is not None and s.t - more < .36, side=steer(s, x, .15) if side and (above or high < 3 and left) else side if early and s.t > start + .06 else 0)      # close to the wall I push from the start
@@ -233,14 +249,23 @@ def hold_slot(b, slot, aim=(0, -2)):
     return s
 
 
+HOP = 4                                                                     # tiles between two platforms
+
+
 def rise(b, at, over, high):
     """Up a wall on platforms: one four tiles above my feet, jump through it, the next one (the player's way)."""
     side = 1 if over > 0 else -1; base = at[1]; yield from stand(b, at[0], .2, 1.5); fails = 0
-    s = yield from hold_slot(b, PLANK)
-    while base - (at[1] - high) > 6:
-        b.free = False; row = base - 4; near, far = (at[0], at[0] - 1) if side > 0 else (at[0] - 1, at[0])
-        for c in (near, far, near):                                             # first the one beside the wall, it has something to hold on to
-            s = yield from wait(.24, Intent(slot=PLANK, aim=(c + .5 - b.s.x, row + .5 - b.s.y), use=True))
+    while True:
+        over_me = lambda: [(c, base - m) for m in (4, 5, 6) for c in (at[0] - 1, at[0]) if b.atlas.at(c, base - m) == SOLID]; lip = over_me(); b.free = False
+        if lip:                                                                 # the lip over my head: away with it
+            s = yield from hold_slot(b, PICK)
+            for c, r in lip:
+                s = yield from wait(.56, Intent(slot=PICK, aim=(c + .5 - b.s.x, r + .5 - b.s.y), use=True)); b.atlas.put(c, r, EMPTY, False)
+        if base - (at[1] - high) <= 6 and not any(b.atlas.at(c, base - m) == SOLID for m in range(7, base - at[1] + high + 4) for c in (at[0] - 1, at[0])):
+            break
+        s = yield from hold_slot(b, PLANK); row = base - (3 if any(b.atlas.at(c, base - 7) == SOLID for c in (at[0] - 1, at[0])) else HOP); near, far = (at[0], at[0] - 1) if side > 0 else (at[0] - 1, at[0])
+        for c in (near, far, near) if fails else (near, far):                   # one tile against the wall is enough to stand on (the player's drawing), but with one I slipped off in 10 of 100 walls
+            s = yield from wait(.26, Intent(slot=PLANK, aim=(c + .5 - b.s.x, row + .5 - b.s.y), use=True))
         start = s.t
         while s.t < start + 1.6 and not (s.t > start + .45 and b.calm > 2):
             s = yield Intent(slot=PLANK, up=s.t - start < .25, side=steer(s, at[0], .15))
@@ -275,16 +300,14 @@ def carve(b, at, side, up, count):
     todo = [q for q in tiles if b.atlas.at(*q) == SOLID]; s = b.s; b.free = False; end = s.t + 3 + 1.8 * len(tiles)
     if todo:
         s = yield from hold_slot(b, PICK, (side * 1.5, -1.5))
+    begin = s.t; first = len(todo) * .55
     while s.t < end:
-        for q in todo:
-            s = yield from wait(.52, Intent(slot=PICK, aim=(q[0] + .5 - b.s.x, q[1] + .5 - b.s.y), use=True))
-        start = s.t
-        while s.t < start + .7:
-            if abs(s.x - c - side) < .45 and abs(s.y - z) < .5 and s.ground:
-                for q in tiles: b.atlas.put(*q, EMPTY, False)
-                return "done"
-            s = yield Intent(side=steer(s, c + side, .2) or side * (abs(s.x - c - side) > .4), up=up > 0 and .35 < s.t - start < .5)
-        todo = tiles
+        if abs(s.x - c - side) < .5 and abs(s.y - z) < .5 and abs(s.vy) < 3:
+            for q in tiles: b.atlas.put(*q, EMPTY, False)
+            return "done"
+        t = s.t - begin; some = todo if t < 2 * first and todo else tiles; q = some[int(t / .55) % len(some)]            # the first pass takes what I see, then everything my body needs; I push all the time
+        push = steer(s, c + side, .2) if abs(s.x - c - side) < .5 else side
+        s = yield Intent(slot=PICK, aim=(q[0] + .5 - s.x, q[1] + .5 - s.y), use=True, side=push if t > first * .6 else 0, up=up > 0 and t > first and (t - first) % .9 > .7)
     return "blocked: digging too slow"
 
 
