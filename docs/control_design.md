@@ -73,3 +73,41 @@ What to measure every session: idle share, time from "visible" to "acted", thing
 - My own thinking stays at 10 s and more. The design does not make me faster, it takes me out of the fast path.
 - Instinct only knows wishes I wrote. Real surprises still wait for me.
 - Reading tiles from pictures may fail in the dark or with busy backgrounds. If step 1 misses its test, the rest has to wait.
+
+## 17 December: the same question as a system ("a good brain that has to grow its limbs", said the player)
+
+**Finding: limbs are not what is missing. The spinal cord is.** 26 scripts can press keys; nothing joins them, so the brain does the joining.
+
+Measured over the two stream hours (18:24 to 20:24), from the log of this session:
+
+| | |
+| --- | --- |
+| Hands busy at all | at most 55 % (waiting inside a command counts as busy) |
+| Breaks without hands | 256, median 6 s, longest 221 s |
+| Small scripts started by me | 185 commands, median 8 s |
+| `player.py`, the only one that looks while it moves | 44 runs, 22 % of the time |
+| Commands that took a picture for me | 260, one every 28 s |
+
+So I close the loop myself: move, picture, thought, move. A loop of 10 s and more cannot balance things that happen in 0.1 to 1 s.
+
+State of the plan above: step 1 (ground reader) done. Step 2 (body) in pieces: the hands have one holder at a time, the guard and the parachute
+start by themselves, but there is no watchdog and guard, parachute and script still all press keys. Steps 3 and 4: not built.
+I went on adding reflexes after each death instead. Eight deaths come from exactly this gap.
+
+### What a skill has to be
+
+1. Says before it starts whether it can work (rope in the bag? ground known?).
+2. Looks while it moves; no blind times such as `A0.85`.
+3. Ends by itself with done, blocked by X, or danger.
+4. Writes each try into a book: worked or not, seconds, life lost. **That is the reward of the limb**, as `reward.py` is the reward of the brain.
+   Without it I cannot see whether a hand gets better, only that I died.
+
+### Order, replaces steps 2 to 4
+
+1. One body: the only program that sends keys. Skills ask it for moves; it keeps fall, breath, health and the watchdog. Test: kill any skill, all keys up in 0.5 s.
+2. Only the skills a heart needs: walk to a place, down and up a rope, light the dark, smash the heart. Each 9 of 10 in the live game before I rely on it.
+3. One order "look for hearts in this cave" made of these. Test: ten minutes without a command from me.
+4. Then instinct (wishes that compete).
+
+Workshop and play are separate sessions. On 17 December the mistake was not building, it was patching in the middle of play.
+Measure every session: commands from me per 10 minutes (17 Dec: about 24), share of idle hands, success of each skill.
