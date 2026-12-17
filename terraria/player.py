@@ -454,11 +454,30 @@ class Player:
         tap(0x20, .2); self.feel.deep = 0
 
     def climb(self, side):
-        """A wall too high to jump: hook to its upper edge, fly there, let go upwards and forwards."""
-        say("hook up the wall"); up = 150 if self.hop == 3 else 210
-        self.legs.set(A=False, D=False, jump=False); self.hand.release()
-        self.hand.aim(728 + side * 34, 409 - up); time.sleep(.04); tap(0x45, .06); time.sleep(.75)
-        self.legs.set(A=side < 0, D=side > 0, jump=True); time.sleep(.45); self.legs.set(jump=False); self.feel.old = None; self.feel.deep = 0
+        """A wall too high to jump: a ladder of platforms under my feet, then over the edge. Never solid blocks: the player saw on
+        17 Dec how those became my own obstacles later. Without platforms (slot 9) the hook has to do."""
+        self.legs.stop(); self.hand.release(); t.grab = real_grab
+        for line in open(os.path.join(HERE, "tricks.txt"), encoding="utf8"):      # places I have solved by hand once: side x y|words for little.py
+            where, _, words = line.strip().partition("|"); where = where.split()
+            if words and where[0] == ("D" if side > 0 else "A") and abs(float(where[1]) - self.feel.x / TILE) < 5 and abs(float(where[2]) - self.feel.y / TILE) < 8:
+                say("I know this place:", words)
+                subprocess.run([sys.executable, "little.py", "brave"] + words.split(), cwd=HERE, env=dict(os.environ, HANDS=str(os.getpid())), capture_output=True)
+                t.grab = self.s.crop; self.feel.old = None; self.feel.deep = 0; self.hop = 0; self.armed = False; return self.weapon()
+        try:
+            ready = self.take(9)
+        finally:
+            t.grab = self.s.crop
+        if ready:
+            say("platforms up the wall"); self.legs.set(A=side > 0, D=side < 0, jump=False); time.sleep(.3)       # out from under an overhang: it caught my head three times on 17 Dec
+            self.legs.stop(); time.sleep(.25); self.hand.aim(728, 437); self.hand.press()
+            for _ in range(4):
+                tap(0x20, .22); time.sleep(.45)
+            self.hand.release()
+        else:
+            say("hook up the wall"); up = 150 if self.hop == 3 else 210
+            self.hand.aim(728 + side * 34, 409 - up); time.sleep(.04); tap(0x45, .06); time.sleep(.75)
+        self.legs.set(A=side < 0, D=side > 0, jump=True); time.sleep(.5); self.legs.set(jump=False); self.feel.old = None; self.feel.deep = 0
+        self.armed = False; self.weapon()
 
     def take(self, n):
         """Change the slot. little_hands ends the program when that fails: on 17 Dec I was left standing in a blood moon (death 20)."""
@@ -555,7 +574,12 @@ class Player:
             if here * side >= float(kind[2]) - .5:
                 return self.next(True)
             if (right - f.x if side > 0 else f.x - left) < 45 and abs(f.vy) < 25:
-                say("a hole in the way at", round(here)); self.legs.stop(); return self.next(True)
+                self.legs.stop(); self.hand.release(); rest = float(kind[2]) - here * side; self.bridges = getattr(self, "bridges", 0) + 1
+                if self.bridges > 6:                           # out of planks, or the deck does not hold
+                    say("a hole in the way at", round(here)); self.bridges = 0; return self.next(True)
+                say("a hole: bridge of platforms"); lines = self.orders()
+                lines[:1] = [f"run deck.py {kind[1]} 12 9", f"go {kind[1]} {rest:.0f}"]
+                open(TODO, "w", encoding="utf8").write("".join(x + "\n" for x in lines)); self.order = None; return
         elif kind[0] == "cave":
             if not self.cave(now, foes, left, right):
                 return
@@ -579,9 +603,9 @@ class Player:
             self.dry = self.want; self.wet = 0
         elif breath < 9:                                       # under water: back to where the air was, and with half the air gone home (17 Dec: hooked around in a pond at night)
             if not self.wet:
-                self.wet = now; say("under water: back")
-            want = -self.dry
-            if breath < 6 and now > self.home and abs(f.x) > 25 * TILE:
+                self.wet = now; say("under water:", "on to the other shore" if kind[0] == "go" else "back")
+            want = self.want if kind[0] == "go" else -self.dry      # on a journey "back" meant to swim in circles in the lake (17 Dec, two times home by mirror)
+            if breath < (3 if kind[0] == "go" else 6) and now > self.home and abs(f.x) > 25 * TILE:
                 return self.mirror(health)
         if boss:
             self.lows = [(y, w) for y, w in self.lows if now - w < 1] + [(f.y, now)]; floor = max(y for y, _ in self.lows)      # the line: where I was lowest in the last second

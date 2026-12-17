@@ -14,6 +14,7 @@ import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
 from little_hands import Lungs, air, is_busy, job, red, slot, snatch
 
 UP = win32con.KEYEVENTF_KEYUP
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pid"), "w").write(str(os.getpid()))
 end = float("inf"); taxi = "taxi" in sys.argv
 view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999
 diary = []                                                # (time, health) of the last two seconds
