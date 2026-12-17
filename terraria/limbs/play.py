@@ -1,6 +1,7 @@
 """One order, carried out by the body. The brain gives it, then talks; the body says when it is done or needs the brain.
 
     play.py hearts [minutes=10] [want=1] [below=15]     look for hearts (below: deeper than so many tiles under my bed)
+    play.py packed FREE                                 I looked into the open bag: so many slots are free. Without it no hunt starts (pack.json)
     play.py goto X Y                                    to that place, if I know a way
     play.py drill [tries=10]                            walk, jump, climb about here: counts every skill, for the book
     play.py book                                        how often each skill worked in the real game, and how sure that number is
@@ -17,7 +18,7 @@ from body import Body, Book
 from world import DARK, EMPTY, Intent
 import skills
 
-ORDER, REPORT, BOOK = (os.path.join(HERE, f) for f in ("order.json", "report.txt", "book.jsonl")); DELAY = os.path.join(HERE, "delay.json")
+ORDER, REPORT, BOOK = (os.path.join(HERE, f) for f in ("order.json", "report.txt", "book.jsonl")); DELAY, PACK = (os.path.join(HERE, f) for f in ("delay.json", "packed.json"))
 CALL = dict(still=45, same=5, torches=8, ropes=15)            # call the brain: no new land for 45 s, the same failure at the same place 5 times, few torches, little rope
 
 
@@ -26,6 +27,22 @@ def order():
         return json.load(open(ORDER))
     except (OSError, ValueError):
         return {"n": 0, "goal": "stop"}
+
+
+def packed(goal, now=None):
+    """None, or why I may not leave yet. Twice the player told me my bag is full of junk; twice I only promised to empty it."""
+    need = json.load(open(os.path.join(HERE, "pack.json"), encoding="utf8")).get(goal)
+    if not need:
+        return
+    try:
+        p = json.load(open(PACK))
+    except (OSError, ValueError):
+        p = {"free": 0, "when": 0}
+    old = ((now or time.time()) - p["when"]) / 60
+    if old > 60:
+        return f"bag not checked in the last hour. Take only: {', '.join(need['take'])}. The rest: sell it, or into the chest if it is rare. Then: play.py packed FREE"
+    if p["free"] < need["free"]:
+        return f"only {p['free']} slots free, {need['free']} needed. What serves this goal? Leave at home: {', '.join(need['leave'])}"
 
 
 def give(goal, **limits):
@@ -153,10 +170,14 @@ if __name__ == "__main__":
     a = [q for q in sys.argv[1:] if q != "dry"]; dry = "dry" in sys.argv; kv = dict(q.split("=") for q in a if "=" in q); a = [q for q in a if "=" not in q]
     if a[:1] == ["book"]:
         rates(); raise SystemExit
+    if a[:1] == ["packed"] and len(a) == 2:
+        json.dump({"free": int(a[1]), "when": time.time()}, open(PACK, "w")); raise SystemExit(packed("hearts") or "packed: off you go")
     if not a or a[0] not in ("hearts", "goto", "drill", "delay", "stop"):
         raise SystemExit(__doc__)
     if a[0] == "stop":
         give("stop"); raise SystemExit("it stops at the next calm moment")
+    if not dry and packed(a[0]):
+        raise SystemExit("NOT PACKED: " + packed(a[0]))
     o = give(a[0], seconds=float(kv.get("minutes", 10)) * 60, want=int(kv.get("want", 1)), below=float(kv.get("below", 15)), tries=int(kv.get("tries", 10)), **({"x": int(a[1]), "y": int(a[2])} if a[0] == "goto" else {}))
     from game import Game
     import little_hands
