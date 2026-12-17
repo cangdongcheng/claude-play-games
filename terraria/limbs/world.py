@@ -240,14 +240,14 @@ class World:
         if not near:
             return
         touch = lambda c, r, also=(): self.wall[c, r] or any(self.k[a, b] in (SOLID, PLATFORM) + also for a, b in ((c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1)))
-        if self.slot == TORCH and self.k[c, r] == EMPTY and self.torches and (self.wall[c, r] or any(self.k[a, b] == SOLID for a, b in ((c - 1, r), (c + 1, r), (c, r + 1)))):
+        if self.slot == TORCH and self.k[c, r] == EMPTY and (c, r) not in self.lamps and self.torches and (self.wall[c, r] or any(self.k[a, b] == SOLID for a, b in ((c - 1, r), (c + 1, r), (c, r + 1)))):
             self.swing = 15; self.torches -= 1; self.lamps.append((c, r)); self.lit((c, r))
         elif self.slot == STRAND and self.ropes:
             while r < self.h - 1 and self.k[c, r] == ROPE:             # a rope on a rope grows at its lower end (wiki, measured)
                 r += 1
-            if self.k[c, r] == EMPTY and touch(c, r, (ROPE,)):
+            if self.k[c, r] == EMPTY and (c, r) not in self.lamps and touch(c, r, (ROPE,)):
                 self.swing = 7; self.ropes -= 1; self.k[c, r] = ROPE
-        elif self.slot == PLANK and self.planks and self.k[c, r] in (EMPTY, WATER) and touch(c, r):
+        elif self.slot == PLANK and self.planks and self.k[c, r] in (EMPTY, WATER) and (c, r) not in self.lamps and touch(c, r):
             self.swing = 12; self.planks -= 1; self.k[c, r] = PLATFORM                              # (guess: five a second)
         elif self.slot == PICK and self.k[c, r] in (SOLID, HEART, PLATFORM):
             self.swing = 15; what = self.k[c, r]; self.work[c, r] = self.work.get((c, r), 0) + 1

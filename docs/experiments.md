@@ -112,3 +112,10 @@ Not comparable with my exam: these caves are small, and the hearts lie open. My 
 - **Torches are life.** Cave 2: the last torch at 78.8 s, dead at 81.6 s and again at 103.8 s, both times going down the same dark hole.
 - The player: "too dark"; "for deep exploration like this i usually keep more torches and platforms". So: **do not go deep with 30 torches.** `pack.json` follows.
 - The game now gives 99 torches and 200 platforms and more light. How far a torch shines in Terraria: measure it on my own films, do not guess a third time.
+
+**Found by the player: torches and platforms could stand in the same block**, in the game and in my own practice world (`world.py`, ropes too). One block holds one thing. Fixed in both;
+all exam numbers before 3:30 AM on 18 December were measured with the mistake.
+
+**Gear for training** (the player's idea): `dark_cave_runs.html` has rope, climbing claws, double jump and fast boots to switch on. Checked by script: jump 6.2 blocks, double jump 10.8, boots twice
+as fast. Same cave with and without: what does each piece change in the way a person goes? My body practises with boots, double jumps and horseshoe (`gear.py`). **Claws are missing
+there**: next.
