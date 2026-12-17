@@ -6,7 +6,8 @@ sides: hook up and over. It wakes the planner (ends) only for: a heart in sight,
 Monsters that wound it are answered by turret.py; bubbles and bad wounds stay the job of guard.py.
 """
 import os, subprocess, sys, time
-import autoplay as a, down, finds, gems, little_hands as l, shot_small, terra_io as t
+import numpy as np
+import autoplay as a, down, finds, gems, ground as reader, little_hands as l, shot_small, terra_io as t
 from go import TILE, key
 
 seconds = float(sys.argv[1]); way = "A" if "A" in sys.argv else "D"; end = time.time() + seconds
@@ -16,6 +17,16 @@ HERE = os.path.dirname(os.path.abspath(__file__)); home = os.path.getsize("guard
 
 def click(x, y, hold=.15):
     hand.aim(x, y); time.sleep(.06); hand.press(); time.sleep(hold); hand.release()
+
+
+EYE = reader.Ground()
+
+
+def pond(way, reach=22):
+    """Open water on that side, from my knees to 9 tiles below? Death 23: piranhas live in ponds as deep as my knees."""
+    g, _ = EYE.read(reader.live(t.grab(a.h, (0, 0, 1456, 819)))); fx, fy = EYE.at; x, y = int(728 / TILE - fx), int(409 / TILE - fy)
+    side = g[y:y + 10, x:x + reach] if way == "D" else g[y:y + 10, x - reach:x + 1]
+    return int((side == reader.WATER).sum()) > 14
 
 
 def swing(way):
@@ -48,9 +59,13 @@ while time.time() < end:
     if depth < 5 and time.time() > end - seconds + 20 and "deep" not in sys.argv:
         why = "no way down here: still at the surface"; break
     health = l.red()
+    if pond(way) and way not in tried:
+        print("a pond on the side of", way, flush=True); tried.add(way); way = "A" if way == "D" else "D"; continue
     x, y, what = down.leg(way, 40); x, y = x / TILE, y / TILE; depth += y; side += x
     print(f"{way}: {what}, {x:.0f} sideways, {y:.0f} down, hearts {l.red()}", flush=True)
     if l.red() < health - 45:
+        if pond("D", 3) or pond("A", 3):                      # bitten in the water: out first, the way I came
+            back = "A" if way == "D" else "D"; key(ord(back), True); key(0x20, True); time.sleep(.5); key(0x20, False); time.sleep(1.2); key(ord(back), False)
         fights += 1; subprocess.run([sys.executable, "turret.py", "4"], cwd=HERE, capture_output=True); l.busy(); l.slot(8); hand.aim(718, 396)
         if l.red() < full * .4 or fights > 6:
             why = "too dangerous"; break

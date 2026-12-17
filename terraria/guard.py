@@ -56,7 +56,11 @@ def flee(health):
         snatch(); time.sleep(.05)
     before = t.grab(a.h, (300, 100, 1200, 800))[::20, ::20].astype(int)
     say(f"going home at {health}"); home = time.time() + 20
-    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); slot(7)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+    try:
+        slot(7)
+    except SystemExit as e:                               # death 23: this ended the whole guard. Try again at once
+        say(e); home = 0; return
     for _ in range(9):                                    # one click gets lost while the bow still swings (deaths 15 and 16)
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06)
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
