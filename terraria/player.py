@@ -10,7 +10,8 @@ loop. Now I only append lines to todo.txt; this program plays, about 20 looks a 
   shoot   at the same time, with lead and drop, at the creature that is worth most
   guard   potion, mirror, hook against a deep fall, up for air
 todo.txt, one order per line; an endless order ends when another line stands behind it:
-  patrol LEFT RIGHT      stay between these tiles, counted from where the order began (endless); "patrol LEFT RIGHT home": from my bed
+  patrol LEFT RIGHT      stay between these tiles, counted from where the order began (endless); "patrol LEFT RIGHT home": from my bed,
+                         wherever I was started, if place.py knows the place (the log says "place: ..."); if not, from where I was started
   boss LEFT RIGHT        the same, but the big thing is the target and the mirror stays in the pocket (endless)
   go A|D TILES           walk there, dodging and shooting on the way
   greet                  find the villager who walks about here, follow, right-click (shop, nurse)
@@ -23,7 +24,7 @@ import av
 import numpy as np
 import win32api, win32con, win32gui, win32ui
 from PIL import Image, ImageDraw
-import autoplay as a, bars, copilot, land, little_hands as l, probe_hunter as p, terra_io as t
+import autoplay as a, bars, copilot, land, little_hands as l, place, probe_hunter as p, terra_io as t
 
 DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
 HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
@@ -136,23 +137,23 @@ class Feel:
 
 
 class Map:
-    """The minimap is drawn with one point per tile and scrolls with me: no light, cloud or monster can deceive it. It tells my place
-    to the tile; the sliding land only fills the time between."""
+    """The minimap is drawn with 1.05 points per tile and scrolls with me: no light, cloud or monster can deceive it. It tells my place
+    to the tile; the sliding land only fills the time between. lost: from here on I only count steps, until place.py is asked."""
     BOX = (1242, 76, 1412, 244)
 
     def __init__(self):
-        self.key = None; self.x = self.y = 0
+        self.key = None; self.x = self.y = 0; self.lost = True
 
     def look(self, s, feel):
         g = s.crop(0, self.BOX).astype(np.int32).sum(2).astype(float); n, m = (v // 8 * 8 for v in g.shape); g = g[:n, :m]; k = 1 if self.key is None else self.unit
         g[n // 2 - 14:n // 2 + 14, m // 2 - 14:m // 2 + 14] = g.mean(); g = (g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m); new = np.fft.rfft2(g)
         if self.key is None:
-            self.key, self.kx, self.ky, self.unit = new, feel.x, feel.y, 1; return
+            self.key, self.kx, self.ky, self.unit = new, feel.x, feel.y, 1; self.lost = True; return
         f = self.key * np.conj(new); c = np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)); y, x = np.unravel_index(int(c.argmax()), c.shape); sure = c.max() / (c.std() + 1e-9)
         x = x - m if x > m // 2 else x; y = y - n if y > n // 2 else y; self.sure = sure
         if sure < 12:
-            self.key, self.kx, self.ky = new, feel.x, feel.y; return
-        px, py = self.kx + x * TILE, self.ky + y * TILE; ex, ey = px - feel.x, py - feel.y
+            self.key, self.kx, self.ky = new, feel.x, feel.y; self.lost = True; return
+        px, py = self.kx + x * TILE / place.SCALE, self.ky + y * TILE / place.SCALE; ex, ey = px - feel.x, py - feel.y
         if abs(ex) > TILE:
             feel.move(ex * .7, 0)
         if abs(ey) > TILE:
@@ -356,8 +357,32 @@ class Player:
     def __init__(self):
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
+        self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
+
+    # ---- where am I
+    def whereami(self, now):
+        """Asks my memory of the minimap (place.py, 0.1 s) at the start and whenever the minimap lost its track, until it answers.
+        Without an answer everything goes on as before: I count from where I was."""
+        if not self.map.lost or now < self.ask:
+            return
+        f = self.feel
+        try:
+            q = self.place.where(self.s.all)
+        except Exception as e:                              # the fight must go on without it
+            q = None; say("place:", repr(e))
+        if q is None:
+            self.ask = now + self.wait; self.wait = min(60, self.wait * 2)
+            return say(f"place: not sure where I am; I go on counting from x {f.x / TILE:.0f} y {f.y / TILE:.0f}")
+        dx, dy = q[0] * TILE - f.x, q[1] * TILE - f.y; self.map.lost = False; self.wait = 2
+        say(f"place: I am at x {q[0]} y {q[1]} from my bed (sure {q[2]:.1f}; 1 is enough); I had counted x {f.x / TILE:.0f} y {f.y / TILE:.0f}")
+        if max(abs(dx), abs(dy)) > 1.5 * TILE:              # less is only rounding
+            f.move(dx, dy); self.map.kx += dx; self.map.ky += dy; self.friend = None; self.lows = []          # tracks and holes follow by themselves; lows: main's boss order keeps heights there
+            self.eyes.loot = [(x + dx, w) for x, w in self.eyes.loot]; self.harmless = [[h[0] + dx, h[1] + dy] + h[2:] for h in self.harmless]
+            if not self.known and self.order and not self.order[0].endswith(" home"):          # this order counts from where it began, and that spot has a new name now
+                self.order = self.order[0], self.order[1], self.order[2] + dx
+        self.known = True
 
     # ---- orders
     def orders(self):
@@ -495,7 +520,7 @@ class Player:
         if not self.armed and self.stats[1] % 20 == 0 and not self.skill:
             self.weapon()
         if self.stats[1] % 5 == 0:
-            self.map.look(s, f)
+            self.map.look(s, f); self.whereami(now)
         self.land.offer(); self.guard(health); self.next()
         if self.skill:
             if self.skill.poll() is None:

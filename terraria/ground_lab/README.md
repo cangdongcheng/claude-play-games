@@ -10,6 +10,9 @@ would show caves I have not found, and that would be cheating.
 4. `grid_data.py`, `train_grid.py` train the second network, which finds the borders of the tiles; its weights go into `../ground.npz` as `g_...`.
 5. `exam.py` tests `../ground.py` with whole pictures; `show_errors.py`, `show.py` draw what it sees.
 
+6. `place_exam.py` stitches the memory of `../place.py` (where am I, counted from my bed) and tests it; `place_player_test.py` tests what `../player.py`
+   does with the answer, without the game. New full size pictures from `live.py` go into the memory with `place_exam.py build ../place.npz`.
+
 Training runs in the conda environment `general` (scikit-learn); everything else, and playing, needs only numpy and Pillow.
 Data lies in `E:/Claude Play Games/ground`. `data.py` and `grid_data.py` rebuild the deleted training files in under a minute each.
 
