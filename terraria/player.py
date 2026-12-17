@@ -465,6 +465,10 @@ class Player:
         now = time.time(); say(f"home by mirror at {health}"); self.pause()
         if self.skill:
             self.skill.kill(); self.skill = None
+        near = [q.at(now)[0] - self.feel.x for q in self.eyes.tracks if q.alive() and np.hypot(q.at(now)[0] - self.feel.x, q.at(now)[1] - self.feel.y) < 300]
+        if near:                                                             # the mirror needs 1.5 s of standing still: first out of reach (death 29: a rooted snatcher bit me with the mirror in my hand)
+            away = -1 if sum(near) > 0 else 1; say("a second away from it first"); self.legs.set(A=away < 0, D=away > 0, jump=False); time.sleep(.45)
+            self.legs.set(jump=True); time.sleep(.25); self.legs.set(jump=False); time.sleep(.3); self.legs.stop()
         t.grab = real_grab
         if not self.take(7):
             t.grab = self.s.crop; self.home = now + 1; return                # try again in a second, and keep fighting

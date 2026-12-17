@@ -2,3 +2,4 @@
 17.12. 13:20 | 18 min | deaths 0 | kills 0 | potions 0 | mirror 0 | falls 0 | looks/s 6 | moving 99 % | shooting 1 % | lowest health 1224
 17.12. 13:36 | 1 min | deaths 0 | kills 0 | potions 0 | mirror 0 | falls 0 | looks/s 4 | moving 100 % | shooting 0 % | lowest health 821
 17.12. 14:00 | 0 min | deaths 0 | kills 1 | potions 0 | mirror 0 | falls 0 | looks/s 0 | moving 0 % | shooting 0 % | lowest health 0
+17.12. 16:47 | 167 min | deaths 1 | kills 124 | potions 11 | mirror 12 | falls 4 | looks/s 13 | moving 85 % | shooting 20 % | lowest health 0

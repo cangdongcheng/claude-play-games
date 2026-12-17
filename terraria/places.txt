@@ -7,5 +7,6 @@
 -580 -60|mountain lake
 -780 -60|the big valley with my long bridge
 -905 -60|flower grotto with two statues: chest is looted; my tunnel leads on west
--1070 -60|jungle: waterfall cliff, vine corridor going west, something in it hits for nineteen
+-1070 -60|jungle: waterfall cliff, vine corridor going west, snatchers in it (death 29): shoot from outside, not without real armour
 -946 -51|flower grotto tunnel, at its left end the shaft up to the jungle meadow
+-1010 -60|jungle hill with a tree between two ponds: quiet place to heal; slimes and bats around, at night deadly
