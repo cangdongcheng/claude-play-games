@@ -178,3 +178,6 @@ Both saw only 11 and 12 of 192 hearts (corrected later: only about 1 in 4 can be
 ## 21. Climbing: platforms five apart
 100 walls: four apart 9.4 s, 76 % at the first try; five apart 8.7 s, 83 %; one tile instead of two 8.8 and 8.1 s, but 70 and 74 %. On 300 walls 76 % to 79 %, so only the time is sure.
 Beside a ledge five was far worse (69 % to 36 %): at height four the platform holds on to the ledge, at height five there is nothing. Now: five only with wall right beside it, else four (ledge back at 69 %).
+
+**In whole caves (144 each, four / five apart), 5:10 AM:** made-up 69 / 67 hearts, land per minute 904 / 901; the Fort's land 138 / 146 hearts, 943 / 1000. Died 7 / 6. No real difference; five stays because it is faster on
+a wall and nothing got worse. The fourth change of the night that does not find more hearts: the lesson of section 20 holds.
