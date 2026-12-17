@@ -80,3 +80,17 @@ decision: where runs are collected, what people are told and agree to, no names 
 the wall, left and right in turn, at the top of a jump's reach (rows 39, 33, 26, 19, 14), and every ledge of the cave used as a step. My `rise` puts two platforms every four blocks.
 **Bats and slimes** (21.9 s, one hit taken, no death): before the lava they stopped at the edge and fought there, and laid only four platforms into the gap, then jumped.
 My reading, to ask: fight on firm ground first, cross afterwards.
+
+## 14. The player in the dark caves (18 December, `terraria/player_runs/2026-12-18_dark_caves.json`)
+
+| Cave | Time | Hearts | Chests | Deaths | Torches | Platforms | Speed | Seconds nearly without moving |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| 1 | 56.9 s | 3 of 3 | 1 | 1 | 1 | 0 | 6.7 blocks/s | 9 of 55 |
+| 3 | 136.3 s | 3 of 3 | 2 | 1 | 11 | 29 | 6.0 blocks/s | 27 of 135 |
+
+- **Keep moving, also in the dark.** Two thirds to three quarters as fast as on lit ground with nothing to find (about 9 at best); no stop to look around.
+- **Light where it goes on, not everywhere:** in cave 3 five torches before and at the second heart (62 s), six after it, while coming back up and on along the new way.
+- **After a death, another way:** right in cave 3 ended at 21 s; then left and down, and the first heart was there.
+- **A chest is worth a detour:** about 25 s, nine blocks dug and ten platforms for the second chest, with only one heart missing.
+- One dead end (second heart), and straight back up the same way.
+Not comparable with my exam: these caves are small, and the hearts lie open. My body has not played them yet.
