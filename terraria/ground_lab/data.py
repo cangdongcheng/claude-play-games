@@ -15,17 +15,20 @@ def built(n,ii,jj):     # my arena, before it looked as in the world file
     t=int(n.split('_')[-1][:4]) if n.startswith('fast_02') else -1; x,y=np.meshgrid(ii,jj); here=(x>2058)&(x<2162)
     return here&(((y>=298)&(y<=299)&(t<440))|((y>=300)&(y<=302)&(t<655)))
 def block(ii,jj): x,y=np.meshgrid(ii//40,jj//40); return ((x*7919+y*104729)%97)%4==0
-def one(n,per=420,seed=0):
-    im=Image.open(D+'frames/'+n).convert('RGB'); X,Y=r[n][:2]; fx,fy=-X%1,-Y%1; t=G.cut(im,fx,fy); ny,nx=t.shape[:2]
+def other_light(im,g):  # the same picture in another light: a red blood moon, a dark night, another black level
+    k_=np.array([g.uniform(.6,1),g.uniform(.2,1),g.uniform(.15,1)]) if g.random()<.7 else np.ones(3); a=np.asarray(im).astype(np.float32)*k_*g.uniform(.4,1.05)+g.uniform(-4,5)
+    return Image.fromarray(np.clip(a,0,255).astype(np.uint8))
+def one(n,light=None):
+    im=Image.open(D+'frames/'+n).convert('RGB'); im=im if light is None else other_light(im,light); X,Y=r[n][:2]; fx,fy=-X%1,-Y%1; t=G.cut(im,fx,fy); ny,nx=t.shape[:2]
     ii=int(round(X+fx))+np.arange(nx); jj=int(round(Y+fy))+np.arange(ny); y=truth(ii,jj); li=G.light(t); ok=mask(ny,nx,fx,fy)&(li>G.DIM)&~built(n,ii,jj)
     return im,t,y,li,ok,block(ii,jj),(fx,fy),ii,jj
-def sample(n):
-    im,t,y,li,ok,te,_,ii,jj=one(n); g=np.random.default_rng(abs(hash(n))%2**32); R=[];C=[]
-    for c,m in ((0,150),(1,170),(2,40),(3,60)):
+def sample(job):
+    n,v=job; g=np.random.default_rng([v]+list(n.encode())); im,t,y,li,ok,te,_,ii,jj=one(n,g if v else None); R=[];C=[]
+    for c,m in ((0,150),(1,170),(2,60),(3,60)):
         a,b=np.nonzero(ok&(y==c)); p=g.permutation(len(a))[:m]; R.append(a[p]);C.append(b[p])
     R=np.concatenate(R);C=np.concatenate(C); return G.features(t,R,C).astype(np.float16),y[R,C],te[R,C],np.stack([ii[C],jj[R]],1)
 if __name__=='__main__':
     print('frames',len(good)); t=time.time()
-    with ThreadPoolExecutor(8) as e: z=list(e.map(sample,good))
+    with ThreadPoolExecutor(8) as e: z=list(e.map(sample,[(n,v) for v in (0,1) for n in good]))
     x=np.concatenate([a for a,_,_,_ in z]); y=np.concatenate([a for _,a,_,_ in z]); te=np.concatenate([a for _,_,a,_ in z]); f=np.concatenate([np.full(len(a[1]),i) for i,a in enumerate(z)])
-    np.savez(D+'data.npz',x=x,y=y,te=te,f=f,names=np.array(good),at=np.concatenate([a[3] for a in z])); print(x.shape,np.bincount(y),te.mean(),round(time.time()-t))
+    np.savez(D+'data.npz',x=x,y=y,te=te,f=f,names=np.array(good*2),at=np.concatenate([a[3] for a in z])); print(x.shape,np.bincount(y),te.mean(),round(time.time()-t))

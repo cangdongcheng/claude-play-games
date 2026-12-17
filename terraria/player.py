@@ -136,7 +136,7 @@ class Map:
 
 class Track:
     def __init__(self, x, y, size, now):
-        self.path = [(x, y, now)]; self.size = size; self.seen = now; self.born = now; self.bar = 0; self.vx = self.vy = 0
+        self.path = [(x, y, now)]; self.size = size; self.seen = now; self.born = now; self.bar = 0; self.vx = self.vy = 0; self.aimed = 0
         self.box = [x, x, y, y]; self.top = 0
 
     def add(self, x, y, size, now):
@@ -158,19 +158,28 @@ class Track:
 
 
 def health_bars(s):
-    """The health bar eye (bars.py) was exact but took 63 ms. Now a rough look first: 9 bar-coloured points in a row, on two
-    rows, at half size; the exact eye judges only these places."""
+    """The health bar eye (bars.py) was exact but took 63 ms. Now a rough look first, at half size: a row of 9 to 26 bar-coloured
+    points, on two rows, with nothing of that colour just above and below. The exact eye judges only these places.
+    (Until 17 Dec every red spot was a candidate and 13 were the limit: in a blood moon the earth used them all up.)"""
     g = s.crop(0, bars.BOX)[::2, ::2].astype(np.int16); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]; top = np.maximum(r, gr)
     m = (top > 38) & (b * 12 < top * 5) & ((gr * 25 > r * 18) | (gr * 20 < r * 11)); k = (bars.BOX[2] - bars.BOX[0]) / m.shape[1]
-    c = np.cumsum(np.pad(m, ((0, 0), (1, 0))), 1, dtype=np.int32); run = c[:, 9:] - c[:, :-9] == 9; run = run[:-1] & run[1:]
-    out = []
-    for y, x in zip(*np.nonzero(run)):
-        px, py = bars.BOX[0] + (x + 4) * k, bars.BOX[1] + y * k
-        if any(abs(px - u) < 40 and abs(py - v) < 14 for u, v, _ in out) or len(out) > 12:
+    c = np.cumsum(np.pad(m, ((0, 0), (1, 0))), 1, dtype=np.int32); h, w = m.shape
+    run = np.zeros((h, w), bool); run[:, :w - 8] = c[:, 9:] - c[:, :-9] == 9; run[:, 1:] &= ~m[:, :-1]; run[:-1] &= run[1:] | np.roll(run[1:], 1, 1) | np.roll(run[1:], -1, 1)
+    y, x = np.nonzero(run); ok = (y > 3) & (y < h - 8); y, x = y[ok], x[ok]; part = lambda q: c[q, x + 9] - c[q, x]
+    ok = (c[y, np.minimum(w, x + 27)] - c[y, x] < 27) & (part(y - 3) < 4) & (np.minimum(part(y + 5), part(y + 7)) < 4); out = []
+    for y, x in zip(y[ok], x[ok]):
+        px, py = bars.BOX[0] + (x + 6) * k, bars.BOX[1] + y * k
+        if any(abs(px - u) < 20 and abs(py - v) < 10 for u, v, _ in out):
             continue
+        if len(out) > 15:
+            break
         x0, y0 = int(max(0, px - 34)), int(max(0, py - 16)); piece = s.crop(0, (x0, y0, x0 + 68, y0 + 32))
         out.append((px, py, bars.bars(np.asarray(Image.fromarray(piece.copy()).resize((68, 32), Image.BOX)), x0, y0)))
-    return [q for _, _, found in out for q in found[:1]]
+    found = []
+    for q in (q for _, _, f in out for q in f[:1]):
+        if not any(abs(q[0] - u) < 12 and abs(q[1] - v) < 8 for u, v in found):
+            found.append(q)
+    return found
 
 
 class Tracker:
@@ -283,7 +292,7 @@ class Player:
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
-        self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0
+        self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999
 
     # ---- orders
     def orders(self):
@@ -317,11 +326,15 @@ class Player:
         now = time.time(); boss = self.order and self.order[1][0] == "boss"
         if 15 < health < max(470, self.full * .48) and now > self.drink:
             tap(0x48, .06); self.drink = now + 61; say(f"drank a potion at {health}")
-        elif not boss and 15 < health < self.full * .2 and now > self.home:
+        elif not boss and 15 < health < self.full * .2 and now > self.home and not (self.order and self.order[1][-1] == "home" and abs(self.feel.x) < 25 * TILE):
+            # (at home the mirror leads nowhere and costs two seconds of standing still: death 21)
             say(f"home by mirror at {health}"); self.pause()
             if self.skill:
                 self.skill.kill(); self.skill = None
-            self.home = now + 25; t.grab = real_grab; l.slot(7)
+            t.grab = real_grab
+            if not self.take(7):
+                t.grab = self.s.crop; self.home = now + 1; return                # try again in a second, and keep fighting
+            self.home = now + 25
             for _ in range(9):
                 win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
             time.sleep(1); t.grab = self.s.crop; open(TODO, "w").write("patrol -8 3 home\n"); self.order = None; self.weapon()
@@ -343,25 +356,49 @@ class Player:
         self.hand.aim(728 + side * 34, 409 - up); time.sleep(.04); tap(0x45, .06); time.sleep(.75)
         self.legs.set(A=side < 0, D=side > 0, jump=True); time.sleep(.45); self.legs.set(jump=False); self.feel.old = None; self.feel.deep = 0
 
+    def take(self, n):
+        """Change the slot. little_hands ends the program when that fails: on 17 Dec I was left standing in a blood moon (death 20)."""
+        try:
+            l.slot(n); return True
+        except SystemExit as e:
+            say(e); return False
+
     def weapon(self):
-        t.grab = real_grab
+        self.armed = True; t.grab = real_grab
         try:
             n = int(open("weapon.txt").read()); self.reach = REACH.get(n, 360)
             if l.lit() != n:
-                self.hand.release(); time.sleep(.1); l.slot(n)
+                self.hand.release(); time.sleep(.1); self.armed = self.take(n)
         finally:
             t.grab = self.s.crop
 
     # ---- one look
+    def innocent(self, q, now):
+        """Shoot, then look: a monster that is hit shows a bar. What I shot at for nothing is left alone for 20 s, and so is what
+        moves on from its place. Numbers and names of loot rise up over my head. (17 Dec: 1000 arrows, many at my own villagers.)"""
+        x, y = q.at(now); f = self.feel
+        if not q.bar and q.size < 60 and abs(x - f.x) < 90 and -170 < y - f.y < -20 and q.vy < -50 and abs(q.vx) < 60:
+            return True
+        for h in self.harmless:
+            if abs(h[0] - x) < 45 and abs(h[1] - y) < 45 and (h[3] or not q.bar):      # a fresh bar beside a villager is a real monster
+                h[:3] = [x, y, max(h[2], now + 8)]; return True
+        return False
+
     def shoot(self, foes, now, boss):
-        f = self.feel; best = None
+        f = self.feel; best = None; dt = min(.2, now - self.looked); self.looked = now
+        self.harmless = [h for h in self.harmless if h[2] > now] if now - self.hurt > 2 else []      # something bites: suspect everybody again
         for q in foes:
+            if not boss and self.innocent(q, now):
+                continue
             x, y = q.at(now); far = np.hypot(x - f.x, y - f.y); coming = -((x - f.x) * q.vx + (y - f.y) * q.vy) / max(far, 1)
             worth = (200 if q.bar else 0) + min(q.size, 400) * (3 if boss else .3) + coming * .4 - far + (60 if q is self.target else 0)
             if far < self.reach and (q.bar or q.size > 24 and now - q.born > .3 or y < f.y - 20 and now - q.born > .4 and len(q.path) > 4 and now - q.seen < .15) and (y - f.y < 60 or q.bar) and (best is None or worth > best[0]):
                 best = worth, q, x, y, far
         if best:
-            _, q, x, y, far = best; self.target = q; tx, ty = x + q.vx * .12, y + q.vy * .12; fly = far / ARROW if self.reach > 200 else .12
+            _, q, x, y, far = best; self.target = q; q.aimed += dt
+            if not boss and q.aimed > (5 if q.bar else 1.8):     # arrows do nothing to it: a villager, a number in the air, something behind a wall
+                self.harmless.append([x, y, now + 20, bool(q.bar)]); self.hand.release(); self.target = None; return
+            tx, ty = x + q.vx * .12, y + q.vy * .12; fly = far / ARROW if self.reach > 200 else .12
             for _ in range(2 if self.reach > 200 else 0):
                 fly = fly; tx, ty = x + q.vx * fly, y + q.vy * fly; fly = np.hypot(tx - f.x, ty - f.y) / ARROW
             drop = 136 * max(0, fly - .25) ** 2 if self.reach > 200 else 0; px, py = ME[0] + tx - f.x, ME[1] + ty - f.y - drop
@@ -374,7 +411,7 @@ class Player:
 
     def step(self):
         s, f = self.s, self.feel; s.look(); now = s.time; health = l.red(); self.full = max(self.full, health); f.look(s)
-        self.stats[1] += 1
+        self.stats[1] += 1; self.hurt = now if health < self.blood - 12 else self.hurt; self.blood = health
         if now - self.stats[0] > 30:
             n = now - self.stats[0]; say(f"{self.stats[1] / n:.0f} looks/s, moving {100 * self.stats[2] / self.stats[1]:.0f}%, shooting {100 * self.stats[3] / self.stats[1]:.0f}%, map {getattr(self.map, 'sure', 0):.0f}, x {f.x / TILE:.0f} y {f.y / TILE:.0f}, hearts {health}, creatures {len(self.eyes.tracks)}")
             self.stats = [now, 0, 0, 0]
@@ -384,7 +421,9 @@ class Player:
         if self.dead:
             if now - self.dead > 3:                          # I wake up in my bed: every old place is wrong now (death 19)
                 say(f"I died; back at home with {health}"); f.x = f.y = 0; self.map.key = None; self.order = None; self.eyes.tracks = []
-            self.dead = 0
+            self.dead = 0; self.armed = False
+        if not self.armed and self.stats[1] % 20 == 0 and not self.skill:
+            self.weapon()
         if self.stats[1] % 5 == 0:
             self.map.look(s, f)
         self.guard(health); self.next()
@@ -472,7 +511,10 @@ def main():
     try:
         while True:
             if not t.is_foreground(a.h):
-                q.pause(); time.sleep(.2); continue
+                q.pause(); time.sleep(.2)
+                if q.orders()[-1:] == ["stop"]:                # the game is in the background: "stop" counts here too
+                    break
+                continue
             if not q.skill and q.hand.user_moved():            # the player has the mouse: mine rests until theirs does
                 q.pause(); say("the player has the mouse"); last = win32api.GetCursorPos(); calm = time.time()
                 while time.time() - calm < 3:

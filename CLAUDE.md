@@ -72,6 +72,9 @@
 ## The new character "Claude" in "The Jittery Fort" (since 2026-12-16)
 
 - Deaths and what each one taught: `terraria/deaths.md`. Add a line after every death.
+- **No `player.py` running = the game is frozen** (`freeze.py`). Use `until.py`, never read or think while the world runs (deaths 3, 20).
+- The game belongs on the upper screen at 1920 x 1080; if it starts on the laptop screen (1920 x 1200), move it before playing.
+- Keep rare things (Bloody Tear): the user wants them kept for later, not sold.
 - The player's tips: explore wide before deep, quit and rejoin as a free way home, put coins in a chest before a risk,
   let reflex scripts do what must be fast, plan in parallel. Class: summoner.
 - The game goes on while I write code. Have `guard.py` running, and stand somewhere safe, or `windows.park()`.

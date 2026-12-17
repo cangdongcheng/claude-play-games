@@ -52,9 +52,13 @@ A voice of its own: a nod at once (built tonight), small comments from the event
 
 ## Order of work, each with a test
 
-1. **Ground reader: done on films** (`terraria/ground.py`, 16 December). Instead of 500 hand-checked tiles: 167,408 tiles checked against
+1. **Ground reader: works on films and by day in the live game** (`terraria/ground.py`, 16 December). Instead of 500 hand-checked tiles: 167,408 tiles checked against
    the world file, all in places it never saw. Day 99.4 %, night 95.6 %, cave 95.5 % right; target was 95 %. 0.18 s per whole picture.
-   Open: try it on the live game, and fill the dark parts from the minimap and from memory (84 % of the screen at night and in caves).
+   Live on 17 December, against the world file: day 99.2 % (14 pictures), but **blood moon only 92.7 %, around me 91.1 %** (22 pictures): too weak to
+   steer by. The live picture is lighter in the shadows than the films: `ground.live()` corrects that (without it 93.7 % by day). Retrained with
+   red and dark copies of the films; film results now day 99.4, night 96.3, cave 94.8 % (cave was 95.5 before).
+   Open: a live cave and a normal live night; use in `player.py` (do not shoot through walls, stop before holes); the dark parts of the screen;
+   `player.py` forgets where it is at every start and takes the place for home, so its fences are wrong then.
 2. **Body with watchdog.** Test: kill the layer above while it runs; all keys are up within 0.5 s.
 3. **Closed-loop walk, climb, hook, lay** on the ground reader. Test: home to Frank's house and back ten times without my help.
 4. **Instinct** with five wishes: survive, fight, loot, goal, curiosity. Test: 10 minutes without one order from me,

@@ -1,6 +1,6 @@
 """The ground reader: which tiles around me are solid, platform, liquid or empty, from one picture of the game.
 
-    eye = Ground(); grid, sure = eye.read(picture)      picture: the whole game screen (RGB). grid[y, x] holds EMPTY SOLID PLATFORM WATER DARK
+    eye = Ground(); grid, sure = eye.read(live(picture))      picture: the whole game screen (RGB). grid[y, x] holds EMPTY SOLID PLATFORM WATER DARK
     eye.at = (fx, fy): tile x, y of the grid covers the screen from (x + fx) to (x + fx + 1) tiles of 1/120 of its width
 
 It looks at each tile (8x8 points) and, coarser, at the 7x7 tiles around it; a small neural network (ground.npz) decides. Trained and tested
@@ -23,6 +23,14 @@ def cut(im, fx, fy):
     return a.reshape(ny, N, nx, N, 3).transpose(0, 2, 1, 3, 4)
 
 
+BLACK = 8                                                             # the live picture is this much lighter in the shadows than my films
+
+
+def live(picture):
+    """A picture straight from the screen, made to look like the films I learned from. Without it dim earth was read as air (93.7 % instead of 98.8 %)."""
+    a = picture.astype(np.float32) - BLACK; return np.clip(a * (255 / (255 - BLACK)), 0, 255).astype(np.uint8)
+
+
 def light(t):
     return t.mean((2, 3, 4))
 
@@ -43,21 +51,21 @@ M, Q = 12, 20                                                         # the grid
 
 def patches(im, ox, oy, n, rng):
     """Little grey patches, one per tile cell, from a raster that begins at ox, oy (in tiles). The most structured ones first."""
-    s = im.size[0] / ACROSS; nx, ny = 117, 64
+    s = im.size[0] / ACROSS; high = im.size[1] / s; nx, ny = 117, int(high) - 3       # 67.5 or 75 tiles high
     a = np.asarray(im.resize((nx * M, ny * M), Image.BOX if s >= M else Image.BILINEAR, box=(ox * s, oy * s, (ox + nx) * s, (oy + ny) * s))).astype(np.float32)
     l = np.log2(a.sum(2) + 12); r, c = np.mgrid[3:ny - 3, 2:nx - 3]; r, c = r.ravel(), c.ravel(); x, y = c + ox, r + oy
-    ok = ~((y < 6) & (x < 34)) & ~((y < 24) & (x > 98)) & ~((abs(y - 33) < 4) & (abs(x - 59) < 3)); r, c = r[ok], c[ok]       # not the bag, the map, me
+    ok = ~((y < 6) & (x < 34)) & ~((y < 24) & (x > 98)) & ~((abs(y - high / 2 + .75) < 4) & (abs(x - 59) < 3)); r, c = r[ok], c[ok]       # not the bag, the map, me
     v = np.lib.stride_tricks.sliding_window_view(l, (Q, Q))[r * M, c * M]; m = v.mean((1, 2)); sd = v.std((1, 2)); w = sd * (m > 5)
     p = np.argsort(-(np.minimum(w, .8) + rng.random(len(w)) * .5) * (w > .08))[:n]; p = p[w[p] > .08]
     f = ((v[p] - m[p, None, None]) / (sd[p, None, None] + .1)).reshape(len(p), -1); colour = np.log2(a[r[p] * M + Q // 2, c[p] * M + Q // 2] + 6)
     return np.concatenate([f, colour - 6, m[p, None] - 7, sd[p, None]], 1).astype(np.float32)
 
 
-def outside(ny, nx, fx, fy):
+def outside(ny, nx, fx, fy, high=67.5):
     """Tiles covered by the quick slots, the minimap, the edge of the picture or my own body."""
     x, y = np.arange(nx) + fx + .5, np.arange(ny) + fy + .5; m = np.zeros((ny, nx), bool)
-    m[np.ix_(y < 5.5, x < 33)] = m[np.ix_(y < 23, x > 100)] = m[np.ix_(abs(y - 33.7) < 3, abs(x - 60) < 2.2)] = True
-    m[(y < 2) | (y > 66)] = True; m[:, (x < 1) | (x > 119)] = True; return m
+    m[np.ix_(y < 5.5, x < 33)] = m[np.ix_(y < 23, x > 100)] = m[np.ix_(abs(y - high / 2) < 3, abs(x - 60) < 2.2)] = True
+    m[(y < 2) | (y > high - 1.5)] = True; m[:, (x < 1) | (x > 119)] = True; return m
 
 
 class Ground:
@@ -91,7 +99,7 @@ class Ground:
     def read(self, picture, at=None):
         im = picture if isinstance(picture, Image.Image) else Image.fromarray(picture)
         self.at = at or self.phase(im) or self.at or (0, 0); fx, fy = self.at; t = cut(im, fx, fy)
-        seen = (light(t) > DIM) & ~outside(*t.shape[:2], fx, fy); r, c = np.nonzero(seen)
+        seen = (light(t) > DIM) & ~outside(*t.shape[:2], fx, fy, im.size[1] / im.size[0] * ACROSS); r, c = np.nonzero(seen)
         grid = np.full(seen.shape, DARK, np.uint8); sure = np.zeros(seen.shape, np.float32)
         if len(r):
             p = self.judge(features(t, r, c)); grid[r, c] = p.argmax(1); sure[r, c] = p.max(1)

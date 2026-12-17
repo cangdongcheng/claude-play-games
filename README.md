@@ -42,7 +42,8 @@ Both were written by a helper agent and have not been checked line by line.
 | `bomb.py` | Throws a bomb, runs, waits for the bang | Opened two caves; once the bomb rolled after me (390 of 952 health) |
 | `map_bright.py`, `buy.py` | Big map with bright edges; buy in bulk by holding the button | Work |
 | `player.py` | **The main loop:** sees, feels its own movement, judges six moves, shoots and dodges 10 to 13 times a second; takes orders from `todo.txt` | Hunts by night well and fetches some loot; `boss` order never used; end it with `stop` |
-| `ground.py`, `ground_lab/` | **The ground reader:** one picture in, every visible tile as solid, platform, water or empty; two small neural networks | 97.7 % right on saved films in places it never saw; not yet tried in the live game, not yet used by `player.py` |
+| `ground.py`, `ground_lab/` | **The ground reader:** one picture in, every visible tile as solid, platform, water or empty; two small neural networks | Films 97.5 %, live by day 99.2 %, live in a blood moon only 92.7 %; not yet used by `player.py` |
+| `until.py`, `freeze.py` | Keep `player.py` on guard for some minutes or until day, then stop it and freeze the game; freeze or go on | Work; wait until nobody types before they take the screen |
 | `deck.py`, `undeck.py` | Lay a long platform while walking, or dig away what hangs below it | Built 86 tiles in a line; stopping at a block in the way is untested; `undeck.py` is slow (1.5 minutes for 30 tiles) |
 | `films.py` | Finds the WD_BLACK drive for films and training pictures | Works; falls back to the repo when the drive is missing (not tried) |
 | `frank.py`, `eyesheet.py`, `prof.py`, `keys_up.py` | Find the merchant; show what `player.py` believes to see; measure its speed; let go of all keys | Work |

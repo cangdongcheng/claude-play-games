@@ -24,7 +24,11 @@ def bring_to_front(hwnd):
 
 
 def park():
-    """Leave the desktop in front, so the game stays frozen after our own window is gone."""
+    """Leave the desktop in front, so the game stays frozen after our own window is gone. If the player works in another
+    window, the game is frozen already: leave that window alone."""
+    now = win32gui.GetForegroundWindow()
+    if now and "Terraria" not in win32gui.GetWindowText(now):
+        return True
     return bring_to_front(win32gui.FindWindow("Progman", None))
 
 
@@ -56,3 +60,10 @@ class PauseWindow(threading.Thread):
         ok = bring_to_front(self.game)
         win32gui.ShowWindow(self.hwnd, win32con.SW_HIDE)
         return ok
+
+
+def polite(quiet=5, most=90):
+    """Wait until nobody has typed or moved the mouse for a while: never pull the game over somebody's sentence."""
+    end = time.time() + most
+    while time.time() < end and (win32api.GetTickCount() - win32api.GetLastInputInfo()) / 1000 < quiet:
+        time.sleep(.3)
