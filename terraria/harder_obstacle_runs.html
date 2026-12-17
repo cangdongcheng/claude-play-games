@@ -1,0 +1,60 @@
+<h2 class="sr-only">Three harder playable obstacle runs: a lava crossing, a tall chimney, and a cave with bats and slimes. Reach the green flag; the key presses in the game are collected as text.</h2>
+<div id="l" role="group" aria-label="Level" style="display:flex;gap:8px;flex-wrap:wrap;padding:1rem 0 8px"></div>
+<canvas id="c" width="680" height="384" tabindex="0" aria-label="Game. A and D to move, space to jump, S to drop through platforms, left mouse digs or hits, right mouse puts a platform" style="width:100%;display:block;outline:none;border:0.5px solid var(--border-strong);cursor:crosshair"></canvas>
+<div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0 12px;font-size:13px;color:var(--text-secondary)"><span>A D move, space jump, S down, left mouse dig or hit (hold it), right mouse platform</span><span id="t" style="font-weight:500;color:var(--text-primary);white-space:nowrap"></span></div>
+<button id="r"><i class="ti ti-refresh" aria-hidden="true"></i> Start again</button> <button id="s">Send my runs to Claude ↗</button>
+<div id="e" role="status" style="font-size:13px;color:var(--text-secondary);margin-top:8px"></div>
+<script>
+const L=[
+{n:"Lava crossing",W:92,H:24,s:[6,16],g:[86,16],pl:25,r:[[2,6,88,10,"."],[14,16,7,4,"."],[14,18,7,2,"~"],[28,16,16,5,"."],[28,18,16,3,"~"],[35,16,2,5,"#"],[50,6,20,6,"#"],[52,16,16,5,"."],[52,18,16,3,"~"],[72,16,6,5,"."],[72,18,6,3,"~"],[78,9,3,7,"#"]],m:[]},
+{n:"The chimney",W:44,H:60,s:[5,56],g:[38,12],pl:25,r:[[2,50,40,6,"."],[18,8,7,42,"."],[18,44,3,1,"#"],[22,38,3,1,"#"],[18,31,5,2,"#"],[20,24,5,2,"#"],[18,4,24,8,"."]],m:[["b",21,20]]},
+{n:"Bats and slimes",W:100,H:24,s:[6,17],g:[94,17],pl:25,r:[[2,8,96,9,"."],[20,13,2,4,"#"],[34,11,3,6,"#"],[46,17,9,4,"."],[46,19,9,2,"~"],[62,8,16,6,"#"],[84,12,2,5,"#"]],m:[["s",15,17],["s",28,17],["b",40,11],["b",57,10],["s",68,17],["s",75,17],["b",89,10]]}];
+const $=i=>document.getElementById(i),cv=$("c"),q=cv.getContext("2d"),T=16,VW=680,VH=384;
+let lv=0,m,W,H,p,K={},M={x:0,y:0,l:false,r:false},E=[],log,pos,tick,last,run=false,done=false,cool,work,pl,dead,hurt,arc;const runs={};
+const ev=(k,a)=>{if(!run||done)return;log.push((tick-last)+k+(a||""));last=tick};
+function spawn(){const l=L[lv];p={x:l.s[0]*T,y:l.s[1]*T,vx:0,vy:0,hold:0,let:true,feet:true,hp:5,safe:60};E=l.m.map(a=>({k:a[0],x:a[1]*T,y:a[2]*T,vx:0,vy:0,hp:3,wait:30}))}
+function load(i){lv=i;const l=L[i];W=l.W;H=l.H;m=Array.from({length:H},()=>Array(W).fill("#"));l.r.forEach(([x,y,w,h,c])=>{for(let r=y;r<y+h;r++)for(let k=x;k<x+w;k++)m[r][k]=c});pl=l.pl;dead=0;log=[];pos=[];tick=0;last=0;run=false;done=false;cool=0;arc=0;work={};K={};M.l=M.r=false;spawn();$("e").textContent="Click the picture, then reach the green flag. You have 25 platforms.";[...$("l").children].forEach((b,j)=>{b.setAttribute("aria-pressed",j==i);b.style.borderColor=j==i?"var(--border-accent)":""})}
+const at=(c,r)=>r<0||c<0||r>=H||c>=W?"#":m[r][c];
+const free=(x,y,w=10,h=42)=>{for(let c=Math.floor((x-w)/T);c<=Math.floor((x+w-.01)/T);c++)for(let r=Math.floor((y-h)/T);r<=Math.floor((y-.01)/T);r++)if(at(c,r)=="#")return false;return true};
+const stand=(x,y,w,s)=>{const r=Math.round(y/T);for(let c=Math.floor((x-w)/T);c<=Math.floor((x+w-.01)/T);c++){const k=at(c,r);if(k=="#"||k=="="&&!s)return true}return false};
+const cam=()=>[Math.max(0,Math.min(W*T-VW,p.x-300)),Math.max(0,Math.min(H*T-VH,p.y-220))];
+function die(){dead++;ev("!");spawn()}
+function hands(){if(arc)arc--;if(cool){cool--;return}if(!(M.l||M.r))return;const[a,b]=cam(),wx=M.x+a,wy=M.y+b,c=Math.floor(wx/T),r=Math.floor(wy/T),s=wx<p.x?-1:1;
+ if(M.l){const v=E.filter(o=>Math.abs(o.y-8-(p.y-21))<56&&(o.x-p.x)*s>-12&&(o.x-p.x)*s<64);if(v.length){cool=20;arc=8*s;arc=Math.abs(arc);p.face=s;ev("h");v.forEach(o=>{o.hp--;o.vx=4.5*s;o.vy=-3;o.wait=40});E=E.filter(o=>o.hp>0);return}}
+ if(Math.abs(c+.5-p.x/T)>5.3||Math.abs(r+.5-(p.y-21)/T)>4.3||r<1||r>=H-1||c<1||c>=W-1)return;const k=m[r][c];
+ if(M.l&&(k=="#"||k=="=")){cool=15;const n=c+","+r;work[n]=(work[n]||0)+1;if(work[n]>1){m[r][c]=".";delete work[n];ev("x",n)}}
+ else if(M.r&&pl>0&&k=="."&&[[1,0],[-1,0],[0,1],[0,-1]].some(d=>"#=".includes(at(c+d[0],r+d[1])))){cool=12;pl--;m[r][c]="=";ev("p",c+","+r)}}
+function beasts(){for(const o of E){const dx=p.x-o.x,dy=p.y-21-(o.y-8);if(Math.abs(dx)>24*T||Math.abs(dy)>16*T)continue;
+ if(o.k=="b"){if(o.wait>0)o.wait--;else{o.vx+=Math.sign(dx)*.06;o.vy+=Math.sign(dy)*.05+Math.sin(tick/9)*.05;o.vx=Math.max(-2.1,Math.min(2.1,o.vx));o.vy=Math.max(-1.6,Math.min(1.6,o.vy))}
+  if(free(o.x+o.vx,o.y,10,16))o.x+=o.vx;else o.vx*=-.8;if(free(o.x,o.y+o.vy,10,16))o.y+=o.vy;else o.vy*=-.8}
+ else{o.vy=Math.min(9,o.vy+.35);if(free(o.x+o.vx,o.y,14,20))o.x+=o.vx;else o.vx=0;const n=o.y+o.vy;if(o.vy>0){const r=Math.ceil(o.y/T-1e-6);if(r<=Math.floor(n/T)&&stand(o.x,r*T,14,false)){o.y=r*T;o.vy=0;o.vx=0;if(--o.wait<0){o.wait=45;o.vy=-6;o.vx=Math.sign(dx)*2}}else o.y=n}else if(free(o.x,n,14,20))o.y=n;else o.vy=0}
+ if(!p.safe&&Math.abs(p.x-o.x)<(o.k=="b"?18:22)&&o.y>p.y-42&&o.y-16<p.y){p.hp--;p.safe=45;p.hold=0;p.vy=-4;p.vx=dx<0?-4:4;p.feet=false;ev("o");if(p.hp<1){die();return}}}
+ E=E.filter(o=>o.y<H*T&&at(Math.floor(o.x/T),Math.floor((o.y-4)/T))!="~")}
+function step(){tick++;if(p.safe)p.safe--;hands();const s=(K.D?1:0)-(K.A?1:0);
+ if(s){if(p.vx*s<0)p.vx+=.2*s;if(p.vx*s<3)p.vx=Math.min(3,p.vx*s+.08)*s}else{const f=p.feet?.2:.1;p.vx=Math.max(0,Math.abs(p.vx)-f)*Math.sign(p.vx)}
+ if(K.J){if(p.feet&&p.let){p.hold=15;p.let=false}if(p.hold){p.vy=-5.01;p.hold--}}else{p.let=true;p.hold=0}
+ if(!p.hold)p.vy=Math.min(10,p.vy+.4);
+ const nx=p.x+p.vx;if(free(nx,p.y))p.x=nx;else if(p.feet&&free(nx,p.y-T)&&free(p.x,p.y-T)){p.x=nx;p.y-=T}else p.vx=0;
+ const ny=p.y+p.vy;if(p.vy>0){let on=false;for(let r=Math.ceil(p.y/T-1e-6);r<=Math.floor(ny/T);r++)if(stand(p.x,r*T,10,K.S)){p.y=r*T;p.vy=0;p.feet=true;on=true;break}if(!on){p.y=ny;p.feet=false}}else{if(free(p.x,ny))p.y=ny;else{p.vy=0;p.hold=0}p.feet=false}
+ if(at(Math.floor(p.x/T),Math.floor((p.y-4)/T))=="~"){die();return}
+ beasts();if(tick%60==0)pos.push((p.x/T).toFixed(1)+","+(p.y/T).toFixed(1));
+ const g=L[lv].g;if(Math.abs(p.x/T-g[0])<1.6&&Math.abs(p.y/T-g[1])<3){done=true;const t=tick/60,o=runs[lv];if(!o||t<o.t)runs[lv]={t,dead,hp:p.hp,used:L[lv].pl-pl,log:log.join(" "),pos:pos.join(" ")};$("e").textContent="Through in "+t.toFixed(1)+" s. That is the time I have to beat. Next level, or send it."}}
+function draw(){const[a,b]=cam();q.fillStyle="#E6F1FB";q.fillRect(0,0,VW,VH);for(let r=Math.floor(b/T);r<=(b+VH)/T;r++)for(let c=Math.floor(a/T);c<=(a+VW)/T;c++){const k=at(c,r),x=c*T-a,y=r*T-b;if(k=="#"){q.fillStyle=work[c+","+r]?"#F0997B":"#5E5E5E";q.fillRect(x,y,T,T);q.strokeStyle="#878787";q.lineWidth=.5;q.strokeRect(x,y,T,T)}else if(k=="="){q.fillStyle="#854F0B";q.fillRect(x,y,T,5)}else if(k=="~"){q.fillStyle="#D85A30";q.fillRect(x,y,T+.5,T+.5)}}
+ const g=L[lv].g;q.fillStyle="#3B6D11";q.fillRect(g[0]*T-a-2,g[1]*T-b-48,3,48);q.fillRect(g[0]*T-a,g[1]*T-b-48,18,12);
+ E.forEach(o=>{q.fillStyle=o.k=="b"?"#534AB7":"#1D9E75";const w=o.k=="b"?10:14,h=o.k=="b"?16:20;q.fillRect(o.x-w-a,o.y-h-b,w*2,h)});
+ q.fillStyle=p.safe%10>5?"#F09595":"#E24B4A";q.fillRect(p.x-10-a,p.y-42-b,20,42);
+ if(arc){q.strokeStyle="#185FA5";q.lineWidth=4;q.beginPath();p.face>0?q.arc(p.x-a,p.y-21-b,44,-1.1,1.1):q.arc(p.x-a,p.y-21-b,44,Math.PI-1.1,Math.PI+1.1);q.stroke()}
+ const c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);q.strokeStyle="#185FA5";q.lineWidth=1.5;q.strokeRect(c*T-a,r*T-b,T,T);if(!run){q.fillStyle="#ffffff";q.font="500 16px sans-serif";q.textAlign="center";q.fillText("Click here, then go for the green flag",340,36)}
+ $("t").textContent=(tick/60).toFixed(1)+" s, hearts "+p.hp+", platforms "+pl+", deaths "+dead}
+let old=0,acc=0;function loop(n){acc=Math.min(.1,acc+(n-old)/1000);old=n;while(acc>=1/60){acc-=1/60;if(run&&!done)step()}draw();requestAnimationFrame(loop)}
+const key=e=>({KeyA:"A",ArrowLeft:"A",KeyD:"D",ArrowRight:"D",Space:"J",KeyS:"S",ArrowDown:"S"})[e.code];
+cv.addEventListener("keydown",e=>{const k=key(e);if(!k)return;e.preventDefault();if(!K[k]){if(!done)run=true;K[k]=true;ev(k)}});
+cv.addEventListener("keyup",e=>{const k=key(e);if(!k)return;e.preventDefault();K[k]=false;ev(k.toLowerCase())});
+cv.addEventListener("blur",()=>{for(const k in K)if(K[k]){K[k]=false;ev(k.toLowerCase())}M.l=M.r=false});
+const mv=e=>{const r=cv.getBoundingClientRect();M.x=(e.clientX-r.left)/r.width*VW;M.y=(e.clientY-r.top)/r.height*VH};
+cv.addEventListener("pointermove",e=>{mv(e);M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0});cv.addEventListener("pointerdown",e=>{mv(e);cv.focus();M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0;cv.setPointerCapture(e.pointerId)});cv.addEventListener("pointerup",e=>{M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0});cv.addEventListener("contextmenu",e=>e.preventDefault());
+L.forEach((x,i)=>{const b=document.createElement("button");b.textContent=(i+4)+". "+x.n;b.style.fontSize="13px";b.onclick=()=>{load(i);cv.focus()};$("l").appendChild(b)});
+$("r").onclick=()=>{load(lv);cv.focus()};
+$("s").onclick=()=>{const k=Object.keys(runs);if(!k.length){$("e").textContent="Reach the green flag once first.";return}sendPrompt("My harder runs (ticks since the last event + key; capital down, small up; x dug, p platform at column,row; h hit, o got hurt, ! died):\n"+k.map(i=>{const o=runs[i];return `${L[i].n}: ${o.t.toFixed(1)} s, deaths ${o.dead}, hearts left ${o.hp}, platforms ${o.used}\nkeys ${o.log}\nplace each second ${o.pos}`}).join("\n\n"))};
+load(0);requestAnimationFrame(n=>{old=n;loop(n)});
+</script>

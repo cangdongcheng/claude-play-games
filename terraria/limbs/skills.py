@@ -42,8 +42,10 @@ def note(b, skill, begin, life, end, **more):
 # ---- single moves; each gets where it starts and where it should end
 def walk(b, goal):
     """Along known ground, over single steps."""
-    x, y = goal; s = b.s; last = s.x, s.t; top = s.y
+    x, y = goal; s = b.s; last = s.x, s.t; top = s.y; best = abs(s.x - x), s.t
     while True:
+        if abs(s.x - x) < best[0] - .5: best = abs(s.x - x), s.t
+        elif s.t - best[1] > 3.5: return "blocked: no nearer"                  # moving is not the same as getting there (the player's runs showed it: I hopped 24 s in one place)
         if abs(s.x - x) < .45 and abs(s.y - y) < 1.7 and s.ground:            # a step higher or lower than my map says is still there
             return "done"
         if s.y > max(top, y) + 1.6 and s.vy > 8:
@@ -298,7 +300,7 @@ def carve(b, at, side, up, count):
     """One step sideways where a few tiles are in the way: dig just what my body needs, and go on (the player's way round a corner)."""
     c, r = at[0], at[1]; new = c + 1 if side > 0 else c - 2; col = c if side > 0 else c - 1; z = r - up
     tiles = ([(c, r - 4), (c - 1, r - 4)] if up > 0 else []) + [(new, z - j) for j in (3, 2, 1)] + ([(col, r)] if up < 0 else [])
-    todo = [q for q in tiles if b.atlas.at(*q) == SOLID]; s = b.s; b.free = False; end = s.t + 3 + 1.8 * len(tiles)
+    todo = [q for q in tiles if b.atlas.at(*q) == SOLID]; s = b.s; b.free = False; end = s.t + 2 + 1.2 * len(tiles)
     if todo:
         s = yield from hold_slot(b, PICK, (side * 1.5, -1.5))
     begin = s.t; first = len(todo) * .55

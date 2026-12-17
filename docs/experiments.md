@@ -50,3 +50,21 @@ These caves are made up. A run on the shapes of real caves was lost (memory full
 
 **10, rough ground.** The player: "getting stuck over some tiles, its clumsy". My walking test said 100 %, because its floor only had single steps. *Lesson: when
 the player sees a fault that my test does not see, the test is wrong.* First version of this test was unfair too (some floors had no way through); repaired before the numbers above.
+
+## 13. The player against my body, on the same floors (18 December, 3 AM)
+
+Three of my clumsiest practice floors as a small game (`terraria/beat_claude_obstacle_run.html`). Runs: `terraria/player_runs/2026-12-18_obstacles.json`.
+
+| Floor | Player | Me | Of that, in one single spot |
+| --- | --- | --- | --- |
+| 31 | 18.1 s | 42.5 s | 12.0 s (carve) |
+| 6 | 15.7 s | 47.5 s | 24.6 s (walk) |
+| 36 | 14.4 s | 66.6 s | 30.4 s (walk) + 10.2 s (carve) |
+
+Fair only in part: the player sees the whole picture without noise or delay, and the game is my practice world, not Terraria.
+
+What the player does and I do not: two to five blocks dug on a whole floor, only the corner, then on. They never stay at a place that does not work.
+My `walk` had no limit: hopping counted as moving. **Moving is not getting nearer.**
+
+**Idea of the player (18 December): offer these games to the Terraria community, so that more people's runs teach me.** Open before anything is published, all of it the player's
+decision: where runs are collected, what people are told and agree to, no names or accounts, plain blocks only (no Terraria pictures or logo), the rules of the place where it is posted.

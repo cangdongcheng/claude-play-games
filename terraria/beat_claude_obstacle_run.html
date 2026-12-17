@@ -1,0 +1,44 @@
+<h2 class="sr-only">A small playable obstacle run with Terraria-like movement. Run right to the green flag and beat Claude's time; the key presses are collected as text.</h2>
+<div id="l" role="group" aria-label="Level" style="display:flex;gap:8px;flex-wrap:wrap;padding:1rem 0 8px"></div>
+<canvas id="c" width="680" height="352" tabindex="0" aria-label="Game. A and D to move, space to jump, S to drop through platforms, left mouse digs, right mouse puts a platform" style="width:100%;display:block;outline:none;border:0.5px solid var(--border-strong);cursor:crosshair"></canvas>
+<div style="display:flex;justify-content:space-between;gap:12px;margin:8px 0 12px;font-size:13px;color:var(--text-secondary)"><span>A D move, space jump, S down through a platform, left mouse dig, right mouse platform</span><span id="t" style="font-weight:500;color:var(--text-primary);white-space:nowrap">0.0 s</span></div>
+<button id="r"><i class="ti ti-refresh" aria-hidden="true"></i> Start again</button> <button id="s">Send my runs to Claude ↗</button>
+<div id="e" role="status" style="font-size:13px;color:var(--text-secondary);margin-top:8px"></div>
+<script>
+const L=[
+{n:"Level 1",id:31,me:42.5,s:[8,18],g:[99,14],d:"102#/102#/102#/84#12.6#/84#12.6#/70#3.11#12.6#/2#10.58#3.11#18./2#10.9#5.34#7.3#3.11#18./2#10.9#5.25#16.3#32./2#10.9#5.13#3.9#16.3#32./2#10.9#5.13#3.9#16.3#32./2#10.3#4.2#5.13#3.9#51./2#17.2#8.10#3.5#55./2#27.7#6.5#5.1#49./2#10.3=14.7#35.2#8.9#1.11#/2#27.7#12.2#21.2#8.9#1.11#/2#46.2#21.2#1.1#2.13#1.11#/2#46.2#17.23#1.11#/15#24.22#3.38#/26#13.22#3.38#/26#13.22#3.38#/26#13.63#/30#1.71#/30#1.71#/102#/102#/102#"},
+{n:"Level 2",id:6,me:47.5,s:[8,15],g:[97,20],d:"102#/102#/102#/2#10.18#4.12#5.51#/2#10.18#4.12#5.51#/2#10.13#3.2#4.12#5.51#/2#10.4#12.2#4.12#5.4#6.41#/2#26.2#9.7#5.4#6.41#/2#26.2#9.2#12.2#6.41#/2#26.2#1.1#7.2#12.2#10.37#/2#26.2#9.2#29.32#/2#19.2#3.1#43.5#5.9#5.8#/2#19.2#3.1#15.2#36.9#13./2#19.2#3.1#15.2#3.1#4.1#3.1#23.5#17./2#11.1#2.42#22.5#17./58#22.5#17./58#44./61#41./65#37./65#37./65#5.20#3.9#/102#/102#/102#"},
+{n:"Level 3",id:36,me:66.6,s:[8,15],g:[97,24],d:"102#/102#/102#/2#10.8#4.78#/2#10.8#4.78#/2#10.8#4.78#/2#10.8#4.78#/2#22.4#4.7#2.11#3.47#/2#22.4#16.8#3.47#/2#22.4#27.47#/2#13.5=4.4#27.47#/2#22.4#27.3#2.14#5.23#/2#58.14#5.23#/2#58.3#5.6#5.23#/2#19.1#38.3#5.6#5.23#/32#28.3#9.2#7.5#3.13#/32#2.7#31.2#15.5#8./32#2.7#4.1#17.5=21.5#8./41#4.1#4.1#1.6#31.5#8./58#3.1#27.5#8./58#3.1#27.5#8./58#3.1#40./68#5.1#1.1#26./79#8.1#14./79#2.21#/102#/102#/102#"}];
+const $=i=>document.getElementById(i),cv=$("c"),q=cv.getContext("2d"),T=16;let lv=0,m,W,H,p,K={},M={x:0,y:0,l:false,r:false},log,tick,last,run=false,done=false,cool,work,pos;const runs={};
+const ev=(k,a)=>{if(!run||done)return;log.push((tick-last)+k+(a||""));last=tick};
+function load(i){lv=i;m=L[i].d.split("/").map(r=>r.replace(/(\d+)(.)/g,(_,n,c)=>c.repeat(+n)).split(""));H=m.length;W=m[0].length;p={x:L[i].s[0]*T,y:L[i].s[1]*T,vx:0,vy:0,hold:0,let:true,feet:true};log=[];pos=[];tick=0;last=0;run=false;done=false;cool=0;work={};K={};M.l=M.r=false;$("t").textContent="0.0 s";$("e").textContent="Click the picture, then run to the green flag. Claude needed "+L[i].me+" s.";[...$("l").children].forEach((b,j)=>{b.setAttribute("aria-pressed",j==i);b.style.borderColor=j==i?"var(--border-accent)":""})}
+const at=(c,r)=>r<0||c<0||r>=H||c>=W?"#":m[r][c];
+const free=(x,y)=>{for(let c=Math.floor((x-10)/T);c<=Math.floor((x+9.99)/T);c++)for(let r=Math.floor((y-42)/T);r<=Math.floor((y-.01)/T);r++)if(at(c,r)=="#")return false;return true};
+const floor=(y,s)=>{const r=Math.round(y/T);for(let c=Math.floor((p.x-10)/T);c<=Math.floor((p.x+9.99)/T);c++){const k=at(c,r);if(k=="#"||k=="="&&!s)return true}return false};
+const cam=()=>[Math.max(0,Math.min(W*T-680,p.x-300)),Math.max(0,Math.min(H*T-352,p.y-200))];
+function hands(){if(cool)cool--;if(cool||!(M.l||M.r))return;const[a,b]=cam(),c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);if(Math.abs(c+.5-p.x/T)>5.3||Math.abs(r+.5-(p.y-21)/T)>4.3||r<1||r>=H-1||c<1||c>=W-1)return;
+ if(M.l&&m[r][c]!="."){cool=15;const k=c+","+r;work[k]=(work[k]||0)+1;if(work[k]>1){m[r][c]=".";delete work[k];ev("x",k)}}
+ else if(M.r&&m[r][c]=="."&&[[1,0],[-1,0],[0,1],[0,-1]].some(d=>at(c+d[0],r+d[1])!=".")){cool=12;m[r][c]="=";ev("p",c+","+r)}}
+function step(){tick++;hands();const s=(K.D?1:0)-(K.A?1:0);
+ if(s){if(p.vx*s<0)p.vx+=.2*s;if(p.vx*s<3)p.vx=Math.min(3,p.vx*s+.08)*s}else{const f=p.feet?.2:.1;p.vx=Math.max(0,Math.abs(p.vx)-f)*Math.sign(p.vx)}
+ if(K.J){if(p.feet&&p.let){p.hold=15;p.let=false}if(p.hold){p.vy=-5.01;p.hold--}}else{p.let=true;p.hold=0}
+ if(!p.hold)p.vy=Math.min(10,p.vy+.4);
+ const nx=p.x+p.vx;if(free(nx,p.y))p.x=nx;else if(p.feet&&free(nx,p.y-T)&&free(p.x,p.y-T)){p.x=nx;p.y-=T}else p.vx=0;
+ const ny=p.y+p.vy;if(p.vy>0){let on=false;for(let r=Math.ceil(p.y/T-1e-6);r<=Math.floor(ny/T);r++)if(floor(r*T,K.S)){p.y=r*T;p.vy=0;p.feet=true;on=true;break}if(!on){p.y=ny;p.feet=false}}else{if(free(p.x,ny))p.y=ny;else{p.vy=0;p.hold=0}p.feet=false}
+ if(tick%60==0)pos.push((p.x/T).toFixed(1)+","+(p.y/T).toFixed(1));
+ const g=L[lv].g;if(Math.abs(p.x/T-g[0])<1.6&&Math.abs(p.y/T-g[1])<3){done=true;const t=tick/60;runs[lv]={t,log:log.join(""),pos:pos.join(" ")};$("e").textContent=(t<L[lv].me?"You beat me by "+(L[lv].me-t).toFixed(1)+" s.":"I was "+(t-L[lv].me).toFixed(1)+" s faster this time.")+" Try the next level, or send it."}}
+function draw(){const[a,b]=cam();q.fillStyle="#E6F1FB";q.fillRect(0,0,680,352);for(let r=Math.floor(b/T);r<=(b+352)/T;r++)for(let c=Math.floor(a/T);c<=(a+680)/T;c++){const k=at(c,r),x=c*T-a,y=r*T-b;if(k=="#"){q.fillStyle=work[c+","+r]?"#F0997B":"#5E5E5E";q.fillRect(x,y,T,T);q.strokeStyle="#878787";q.lineWidth=.5;q.strokeRect(x,y,T,T)}else if(k=="="){q.fillStyle="#854F0B";q.fillRect(x,y,T,5)}}
+ const g=L[lv].g;q.fillStyle="#3B6D11";q.fillRect(g[0]*T-a-2,g[1]*T-b-48,3,48);q.fillRect(g[0]*T-a,g[1]*T-b-48,18,12);q.fillStyle="#E24B4A";q.fillRect(p.x-10-a,p.y-42-b,20,42);
+ const c=Math.floor((M.x+a)/T),r=Math.floor((M.y+b)/T);q.strokeStyle="#185FA5";q.lineWidth=1.5;q.strokeRect(c*T-a,r*T-b,T,T);if(!run){q.fillStyle="#042C53";q.font="500 16px sans-serif";q.textAlign="center";q.fillText("Click here, then run right",340,40)}}
+let old=0,acc=0;function loop(n){acc=Math.min(.1,acc+(n-old)/1000);old=n;while(acc>=1/60){acc-=1/60;if(run&&!done)step()}if(run)$("t").textContent=(tick/60).toFixed(1)+" s";draw();requestAnimationFrame(loop)}
+const key=e=>({KeyA:"A",ArrowLeft:"A",KeyD:"D",ArrowRight:"D",Space:"J",KeyS:"S",ArrowDown:"S"})[e.code];
+cv.addEventListener("keydown",e=>{const k=key(e);if(!k)return;e.preventDefault();if(!K[k]){if(!done)run=true;K[k]=true;ev(k)}});
+cv.addEventListener("keyup",e=>{const k=key(e);if(!k)return;e.preventDefault();K[k]=false;ev(k.toLowerCase())});
+const up=()=>{for(const k in K)if(K[k]){K[k]=false;ev(k.toLowerCase())}M.l=M.r=false};cv.addEventListener("blur",up);
+const mv=e=>{const r=cv.getBoundingClientRect();M.x=(e.clientX-r.left)/r.width*680;M.y=(e.clientY-r.top)/r.height*352};
+cv.addEventListener("pointermove",mv);cv.addEventListener("pointerdown",e=>{mv(e);cv.focus();if(e.button==0)M.l=true;if(e.button==2)M.r=true;if(!done&&tick)run=true;cv.setPointerCapture(e.pointerId)});cv.addEventListener("pointerup",e=>{M.l=(e.buttons&1)>0;M.r=(e.buttons&2)>0});cv.addEventListener("contextmenu",e=>e.preventDefault());
+L.forEach((x,i)=>{const b=document.createElement("button");b.textContent=`${x.n} (Claude ${x.me} s)`;b.style.fontSize="13px";b.onclick=()=>{load(i);cv.focus()};$("l").appendChild(b)});
+$("r").onclick=()=>{load(lv);cv.focus()};
+$("s").onclick=()=>{const k=Object.keys(runs);if(!k.length){$("e").textContent="Reach the green flag once first.";return}sendPrompt("My runs (ticks since the last event + key; capital down, small up; x dug, p platform at column,row):\n"+k.map(i=>`${L[i].n} floor ${L[i].id}: ${runs[i].t.toFixed(1)} s\nkeys ${runs[i].log}\nplace each second ${runs[i].pos}`).join("\n\n"))};
+load(0);requestAnimationFrame(n=>{old=n;loop(n)});
+</script>
