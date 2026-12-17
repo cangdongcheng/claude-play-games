@@ -39,23 +39,27 @@ BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
 DIARY = os.path.join(os.path.dirname(BUSY), "hands.log")
 
 
-GUARD = os.path.join(os.path.dirname(BUSY), "guard.pid")
+REFLEXES = (("guard.py", "taxi"), ("parachute.py",))
 
 
 def bodyguard(wanted):
-    """My reflexes on duty (guard.py taxi) whenever a script has the hands; off when player.py plays, which has its own.
-    Death 27: I had sent the guard away for the fighter and forgot it; a skeleton needed 15 s in the dark."""
+    """My reflexes on duty whenever a script has the hands; off when player.py plays, which has its own.
+    Death 27: I had sent the guard away for the fighter and forgot it; a skeleton needed 15 s in the dark.
+    Death 28: I fell past my own rope; the parachute was written, but nobody started it."""
     import signal, subprocess
-    try:
-        pid = int(open(GUARD).read()); h = win32api.OpenProcess(0x1000, False, pid); alive = win32process.GetExitCodeProcess(h) == 259; win32api.CloseHandle(h)
-    except (OSError, ValueError, pywintypes.error):
-        alive = False
-    if alive and not wanted:
-        os.kill(pid, signal.SIGTERM)
-    elif wanted and not alive:
-        here = os.path.dirname(BUSY); env = {k: v for k, v in os.environ.items() if k != "HANDS"}
-        subprocess.Popen([sys.executable, "-u", "guard.py", "taxi"], cwd=here, env=env, stdout=open(os.path.join(here, "guard.log"), "a"), stderr=subprocess.STDOUT,
-                         stdin=subprocess.DEVNULL, creationflags=0x08000200)
+    here = os.path.dirname(BUSY)
+    for words in REFLEXES:
+        name = words[0][:-3]; note = os.path.join(here, name + ".pid")
+        try:
+            pid = int(open(note).read()); h = win32api.OpenProcess(0x1000, False, pid); alive = win32process.GetExitCodeProcess(h) == 259; win32api.CloseHandle(h)
+        except (OSError, ValueError, pywintypes.error):
+            alive = False
+        if alive and not wanted:
+            os.kill(pid, signal.SIGTERM)
+        elif wanted and not alive:
+            env = {k: v for k, v in os.environ.items() if k != "HANDS"}
+            subprocess.Popen([sys.executable, "-u", *words], cwd=here, env=env, stdout=open(os.path.join(here, name + ".log"), "a"), stderr=subprocess.STDOUT,
+                             stdin=subprocess.DEVNULL, creationflags=0x08000200)
 
 
 def busy():

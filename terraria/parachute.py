@@ -6,13 +6,14 @@ two looks (20 a second) is my speed. After TILES of real falling: hook to the ri
 If a script has the hands I let go again (the fall counts from zero), else I hang there and can think in peace.
 "dry" only writes down what it would do.
 """
-import sys, time
+import os, sys, time
 import numpy as np
 import win32api, win32con
 import autoplay as a, probe_hunter as p, terra_io as t
 from little_hands import is_busy
 
 DRY = "dry" in sys.argv
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "parachute.pid"), "w").write(str(os.getpid()))
 TILES = 13
 BOX = (600, 250, 856, 570)                                # around me; my own columns are cut out
 UP = win32con.KEYEVENTF_KEYUP

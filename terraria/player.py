@@ -459,7 +459,7 @@ class Player:
         self.legs.stop(); self.hand.release(); t.grab = real_grab
         for line in open(os.path.join(HERE, "tricks.txt"), encoding="utf8"):      # places I have solved by hand once: side x y|words for little.py
             where, _, words = line.strip().partition("|"); where = where.split()
-            if words and where[0] == ("D" if side > 0 else "A") and abs(float(where[1]) - self.feel.x / TILE) < 5 and abs(float(where[2]) - self.feel.y / TILE) < 8:
+            if words and where[0] == ("D" if side > 0 else "A") and abs(float(where[1]) - self.feel.x / TILE) < 11 and abs(float(where[2]) - self.feel.y / TILE) < 8:
                 say("I know this place:", words)
                 subprocess.run([sys.executable, "little.py", "brave"] + words.split(), cwd=HERE, env=dict(os.environ, HANDS=str(os.getpid())), capture_output=True)
                 t.grab = self.s.crop; self.feel.old = None; self.feel.deep = 0; self.hop = 0; self.armed = False; return self.weapon()
