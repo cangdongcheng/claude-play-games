@@ -31,3 +31,8 @@ Like ImageNet it needs three things: a task everybody understands (find three he
 To prepare: one page that works alone (obstacles and dark caves), with a fairer cave 2; a button that gives the run as text to copy, so no server is needed at first; plain words about what is
 recorded and what for, agreed to before playing; a short text for the post; a script here that checks runs by playing the keys again, so that broken or invented runs fall out.
 To ask them in the morning: where to post, and how runs come back to us.
+
+## The page (18 December, 3:45 AM)
+`terraria/community/three_hearts_in_the_dark.html`, one file, works without internet: three obstacle courses, six dark caves, gear to switch on, what is recorded and what for before the first click,
+"Watch my last run", "Save my runs as a file". A run is a tape of inputs; `check()` plays it again: 36 of 36 random test runs came out the same, two made-up results were found out.
+The player thinks of sending it to **one friend who plays Terraria** first. What to learn from that: are the rules clear, does anything feel wrong, is it fun, does the file come back whole.

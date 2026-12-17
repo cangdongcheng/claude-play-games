@@ -8,7 +8,7 @@ It cannot press a key, so two skills can never fight over one (8 of my 30 deaths
 The eyes and the keys belong to io: limbs/world.py (practice) or limbs/game.py (the real game). Same State, same Intent.
 Every try of every skill is written into the book: that is how a limb learns whether it gets better.
 """
-import json, math, time
+import json, math, os, time
 from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, Intent
 from atlas import Atlas
@@ -39,7 +39,7 @@ class Book:
 class Body:
     def __init__(self, io, book=None, say=None):
         self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
-        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.keep = TORCH; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.lit = None; self.next = 0; self.keep = TORCH; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
 
     # ---- one decision
     def tick(self, skill):
@@ -59,6 +59,7 @@ class Body:
             i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
             if not hands:
                 self.shoot(s, i); i.slot = i.slot or self.keep            # idle hands hold the light, or already the tool for the next obstacle
+                if not os.environ.get("NOLAMP"): self.lamp(s, i)
         self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.io.act(i); return True
 
     def look(self, s):
@@ -167,6 +168,26 @@ class Body:
         best = min((f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < SIGHT and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)), key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y), default=None)
         if best is not None:
             x, y, vx, vy = best; d = math.hypot(x - s.x, y - s.y); lead = .12 + d / 36; i.slot = BOW; i.use = s.slot == BOW; i.aim = x + vx * lead - s.x, y - .7 + vy * lead - s.y - .18 * max(0, d / 36 - .25) ** 2 * 100
+
+    def lamp(self, s, i):
+        """A torch on the floor I walk over, without stopping (the player: one every 5 to 7 tiles, feet never still). Earth below always holds it."""
+        if self.lit is None:
+            if i.use or i.slot != TORCH or s.slot != TORCH or i.climb or self.rope or s.torches < 1 or s.t < self.next:
+                return
+            y = round(s.y); x = int(math.floor(s.px)); side = i.side or 1
+            if any(abs(q[0] - s.px) + abs(q[1] - s.y) < 8 for q in self.atlas.torches):
+                return
+            for c in (x + side, x, x + 2 * side, x - side):
+                if all(self.atlas.at(c + e, y - 1) == EMPTY and self.atlas.at(c + e, y) == SOLID for e in (-1, 0, 1)):          # level ground on both sides: if my hand is a tile late, it holds there too
+                    self.lit = c, y, s.t + .2; break
+            else:
+                return
+        c, y, end = self.lit
+        if s.t > end or i.slot != TORCH:
+            self.lit = None; self.next = s.t + .5
+            if s.t > end: self.atlas.torches.append((c + .5, y))
+            return
+        i.use = True; i.aim = (c + .5 - s.px, y - .5 - s.y)
 
     def flee(self, s):
         """The mirror needs 1.5 s of standing still: first out of reach."""
