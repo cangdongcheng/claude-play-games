@@ -62,15 +62,17 @@ cv.addEventListener("keydown",e=>{if(e.ctrlKey||e.metaKey||e.altKey||!(CODE[e.co
 cv.addEventListener("keyup",e=>{if(CODE[e.code])hw.bits&=~CODE[e.code]});cv.addEventListener("blur",()=>{hw.bits=0});
 const mouse=e=>{const r=cv.getBoundingClientRect();hw.x=Math.round((e.clientX-r.left)/r.width*VW);hw.y=Math.round((e.clientY-r.top)/r.height*VH);hw.bits=hw.bits&~384|(e.buttons&1?128:0)|(e.buttons&2?256:0);if(!tape){M.x=hw.x;M.y=hw.y}};
 ["pointermove","pointerup"].forEach(t=>cv.addEventListener(t,mouse));cv.addEventListener("pointerdown",e=>{mouse(e);cv.focus();cv.setPointerCapture(e.pointerId);if(run)hw.tap|=hw.bits&384;else hw.bits&=~384});cv.addEventListener("contextmenu",e=>e.preventDefault());
-const start=i=>{load(i);$("e").textContent="";cv.focus()};
+// An attempt that is broken off counts too: keep it before anything else is loaded or saved. Less than a second is nothing.
+const keep=()=>{if(run&&!done&&!tape&&tick>60)over(false)};
+const start=i=>{keep();load(i);$("e").textContent="";cv.focus()};
 LEVELS.forEach((l,i)=>{const b=document.createElement("button");b.textContent=l.n;b.onclick=()=>start(i);$("l").appendChild(b)});
-Object.keys(G).forEach(k=>{const b=document.createElement("button");b.dataset.k=k;b.onclick=()=>{G[k]=!G[k];start(lv)};$("g").appendChild(b)});
+Object.keys(G).forEach(k=>{const b=document.createElement("button");b.dataset.k=k;b.onclick=()=>{keep();G[k]=!G[k];start(lv)};$("g").appendChild(b)});
 $("ok").onclick=()=>{$("ask").hidden=true;$("game").hidden=false;start(0)};$("r").onclick=()=>start(lv);$("x").onclick=()=>{if(run&&!done&&!tape)over(false)};
-$("w").onclick=()=>{const o=runs[runs.length-1];for(const k in G)G[k]=o.gear.includes(k);const t=o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number));t.end=o.steps;load(LEVELS.findIndex(l=>l.n==o.level),t);run=true;$("e").textContent="Your last run, played again from the recorded keys."};
+$("w").onclick=()=>{keep();const o=runs[runs.length-1];for(const k in G)G[k]=o.gear.includes(k);const t=o.tape.split(";").filter(Boolean).map(a=>a.split(",").map(Number));t.end=o.steps;load(LEVELS.findIndex(l=>l.n==o.level),t);run=true;$("e").textContent="Your last run, played again from the recorded keys."};
 $("f").addEventListener("input",buttons);
 const pack=()=>JSON.stringify({game:"three hearts in the dark",version:VERSION,feedback:$("f").value.trim(),runs});
-$("d").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pack()],{type:"application/json"}));a.download="my_cave_runs.json";a.click();kept=runs.length;setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
-$("y").onclick=async()=>{try{await navigator.clipboard.writeText(pack());kept=runs.length;$("e").textContent="Copied."}catch{$("e").textContent="Copying is not allowed here. Use the file instead."}};
-addEventListener("beforeunload",e=>{if(runs.length>kept)e.preventDefault()});
+$("d").onclick=()=>{keep();const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([pack()],{type:"application/json"}));a.download="my_cave_runs.json";a.click();kept=runs.length;setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
+$("y").onclick=async()=>{keep();try{await navigator.clipboard.writeText(pack());kept=runs.length;$("e").textContent="Copied."}catch{$("e").textContent="Copying is not allowed here. Use the file instead."}};
+addEventListener("beforeunload",e=>{keep();if(runs.length>kept)e.preventDefault()});
 load(0);requestAnimationFrame(n=>{old=n;loop(n)});
 </script></body></html>

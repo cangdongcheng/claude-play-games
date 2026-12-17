@@ -528,8 +528,8 @@ def hearts(b, seconds=600, want=1):
             dry += 1; b.atlas.dull[:] = False if dry == 1 else b.atlas.dull
             if dry == 1:
                 tired.clear(); yield from torch(b); continue
-            if dry > (1 if shafts else 3):                                 # closed: dig down and look again; three holes that led to nothing are enough
-                if shafts > 5 or failed > 2 or os.environ.get("NOSHAFT"):
+            if dry > (1 if shafts else 3):                                 # closed. Digging down (SHAFT=1) is off: fewer hearts per minute than leaving, experiments.md 18
+                if shafts > 5 or failed > 2 or not os.environ.get("SHAFT"):
                     return "blocked: nothing new in reach"
                 shafts += 1; ok = yield from shaft(b); failed = failed + 1 if ok != "done" else 0; dry = 0; tired.clear(); chosen.clear(); yield from torch(b)
             continue
