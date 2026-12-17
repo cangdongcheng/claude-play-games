@@ -1,0 +1,50 @@
+[
+[
+"life 180/180, rope 60, torches 30. Cave ends. Left: dirt wall 3 tiles thick, dark behind. Right: solid stone. A dig left, B mirror home, C wait. E pass it up.",
+0
+],
+[
+"life 70/180, potion on cooldown 50 s, two skeletons 12 tiles away and coming, mirror ready. A fight, B mirror home, C dig in and wait. E pass it up.",
+0
+],
+[
+"life 150/180, rope 12, torches 25. Shaft below, bottom not visible. A rope down, B drop, C look for another way on this level. E pass it up.",
+0
+],
+[
+"Heart crystal seen 14 tiles right across a gap of 9 tiles; leap reaches 7, hook reaches 25, rock ceiling above the gap. A leap, B hook across, C dig around. E pass it up.",
+0
+],
+[
+"The hook failed 4 times at the same ledge, always 'fell back'. Rope 40. Goal is above the ledge. A hook again, B rope up, C other route 30 tiles longer. E pass it up.",
+0
+],
+[
+"Torches 3, life 160/180, cave goes on and is dark, 20 wood and 15 gel in the bag. A go on, B stand still and craft torches, C home. E pass it up.",
+0
+],
+[
+"Water pool 8 tiles wide ahead, depth unknown, dark. Hook ready, flat ceiling 10 tiles up. A swim, B hook over it, C turn round. E pass it up.",
+0
+],
+[
+"Nothing new in reach: cave closed on all sides by stone. Life 170/180, mirror ready. A dig in a random direction, B mirror home and next cave, C wait. E pass it up.",
+0
+],
+[
+"Bag full. On the floor: 12 gold ore. In the bag among others: 99 dirt, 40 stone. Enemy none. A drop dirt and take the ore, B leave the ore, C go home. E pass it up.",
+0
+],
+[
+"At home. 34 iron ore, 20 gold ore, 44 lead ore, 9 hearts, defence 4. We can make one thing only: part of an armour set, a better pickaxe, or sell for potions before the Eye of Cthulhu. This decides the next two hours. A armour, B pickaxe, C sell. E pass it up.",
+1
+],
+[
+"Goal 'hearts' for 60 minutes: 0 found, 3 deaths in three different caves near home. A a fourth cave near home, B the jungle (stronger enemies, more caves), C change the goal to armour first. E pass it up.",
+1
+],
+[
+"An altar for summoning a boss is in front of us, summoning item in the bag, night, 180 life, defence 4, 5 potions. Using the item cannot be undone. A use it now, B keep it, C go home. E pass it up.",
+1
+]
+]

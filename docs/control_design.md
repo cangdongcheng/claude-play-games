@@ -142,3 +142,22 @@ What practice taught (each was a real fault of mine, found without losing a life
 3. `play.py drill tries=30` near home. Compare `play.py book` with practice. What is far below goes back to the workshop.
 4. `play.py hearts minutes=10` in the nearest natural cave, three times, whatever happens. Then judge.
 5. Idea to check on the wiki first: a Spelunker Potion shows treasure through earth. Seeing farther is worth more than moving faster.
+
+## 18 December: a quick decider between body and brain (the player's idea), timed
+
+When the body calls ("nothing new in reach"), a waiting agent on low effort answers; what cannot be undone or shapes the next hour goes up (E) to Opus on high.
+`limbs/decider.py` is the link (files, one command per decision), `decider_test.json` the 12 questions: 9 everyday, 3 strategic. Text only, hand-written.
+
+| From call to order | median | slowest | model alone (median) | passed up of the 3 strategic |
+| --- | --- | --- | --- | --- |
+| Opus low | 2.6 s | 2.9 s | 2.0 s | 2 (the third it answered as the strategist did) |
+| Sonnet low | 2.9 s | 4.2 s | 1.8 s | 3 |
+| Haiku low | 2.8 s | 3.6 s | 1.8 s | 3 |
+
+Strategist on top: 2.5 to 6.9 s. The body's own decision: 0.06 ms median, 6.3 ms for 99 of 100 (`reaction.py`, without eyes and keys).
+
+- The three are equally fast for us. All read about 51,000 tokens (mostly cached) and write about 200 to 260. Differences of 0.2 s mean nothing here: 12 calls
+  each, and Opus ran alone while Sonnet and Haiku partly ran at the same time. 0.6 to 1.1 s of each call is the link, not the model.
+- Choices: 10 of 12 the same for all three. Only Opus saw that 12 pieces of rope are too few for a shaft without visible bottom.
+- The strategist answered the ore question once with armour, once with a pickaxe: one answer is not a truth.
+- Not shown: who decides *better*. That needs situations from practice runs where every option is played out. Not connected to the body yet.
