@@ -8,3 +8,4 @@
 -780 -60|the big valley with my long bridge
 -905 -60|flower grotto with two statues: chest is looted; my tunnel leads on west
 -1070 -60|jungle: waterfall cliff, vine corridor going west, something in it hits for nineteen
+-946 -51|flower grotto tunnel, at its left end the shaft up to the jungle meadow

@@ -6,6 +6,7 @@
     little.py @800,420:1.5      aim there and hold the left button 1.5 s   (@800,420 only aims)
     little.py !800,420          right-click there
     little.py .5                wait half a second
+    little.py N-1.3             walk exactly 1.3 tiles to the left (measured, nudge.py)
     little.py F4                fence 4 s: swing to the side where something moves, else to both sides in turns
 
 Stops at once when a heart is lost, unless the first word is "brave".
@@ -52,7 +53,9 @@ def spend(seconds):
 busy(); a.front(); time.sleep(.15); start = red()
 try:
     for w in words[brave:]:
-        if m := re.fullmatch(r"([ADSWHB_]+)([\d.]+)(x?)", w):
+        if w[0] == "N":
+            hold(""); from nudge import nudge; nudge(float(w[1:]), hand)
+        elif m := re.fullmatch(r"([ADSWHB_]+)([\d.]+)(x?)", w):
             if m[3]:
                 hand.press()
             hold(m[1]); spend(float(m[2])); hand.release()

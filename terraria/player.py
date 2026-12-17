@@ -19,6 +19,8 @@ todo.txt, one order per line; an endless order ends when another line stands beh
   cave A|D SECONDS [known]   explore a cave downwards: fight while walking, torches, ponds are walls, both ends closed: done;
                          ends when it sees a heart ("known": the red thing here was judged already)
   stop                   let go of everything and end (never kill the program: keys stay pressed)
+  player.py 60           stops by itself after 60 s. Never stop it with "timeout": Windows kills it hard, the left key stays down and I walk on
+                         for 55 tiles (17 Dec, at night in the jungle)
   run SCRIPT ARGS        an older skill gets the hands (digging, home by mirror ...); the guard watches
 """
 import gc, os, subprocess, sys, threading, time
@@ -743,9 +745,9 @@ def main():
     q = Player(); view = None; say("on duty" + (" (dry)" if DRY else "")); l.busy() if not DRY else None
     if not DRY:
         q.weapon()
-    checked = 0
+    checked = 0; end = time.time() + next((float(x) for x in sys.argv[1:] if x.isdigit()), 1e9)
     try:
-        while True:
+        while time.time() < end or q.skill:
             if not t.is_foreground(a.h):
                 q.pause(); time.sleep(.2)
                 if q.orders()[-1:] == ["stop"]:                # the game is in the background: "stop" counts here too
