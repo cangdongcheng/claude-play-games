@@ -358,7 +358,7 @@ class Player:
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
-        self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
+        self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
 
     # ---- where am I
@@ -383,6 +383,15 @@ class Player:
             if not self.known and self.order and not self.order[0].endswith(" home"):          # this order counts from where it began, and that spot has a new name now
                 self.order = self.order[0], self.order[1], self.order[2] + dx
         self.known = True
+
+    def remember(self, full=None):
+        """Full health survives a restart: in the boss fight the new fighter believed 469 was full and drank far too late."""
+        try:
+            if full:
+                open(os.path.join(HERE, "full.txt"), "w").write(str(int(full)))
+            return full or int(open(os.path.join(HERE, "full.txt")).read())
+        except (OSError, ValueError):
+            return full or 0
 
     # ---- orders
     def orders(self):
@@ -505,7 +514,7 @@ class Player:
             self.hand.release(); self.target = None
 
     def step(self):
-        s, f = self.s, self.feel; s.look(); now = s.time; health = l.red(); self.full = max(self.full, health); f.look(s)
+        s, f = self.s, self.feel; s.look(); now = s.time; health = l.red(); self.full = self.full if health <= self.full else self.remember(health); f.look(s)
         self.stats[1] += 1; self.hurt = now if health < self.blood - 12 else self.hurt; self.blood = health
         if now - self.stats[0] > 30:
             n = now - self.stats[0]; say(f"{self.stats[1] / n:.0f} looks/s, moving {100 * self.stats[2] / self.stats[1]:.0f}%, shooting {100 * self.stats[3] / self.stats[1]:.0f}%, map {getattr(self.map, 'sure', 0):.0f}, x {f.x / TILE:.0f} y {f.y / TILE:.0f}, hearts {health}, creatures {len(self.eyes.tracks)}")
@@ -560,6 +569,14 @@ class Player:
         near = [x for x, _ in self.eyes.loot if low < x < high]
         want = self.want if not near else np.sign(min(near, key=lambda x: abs(x - f.x)) - f.x)
         self.breath = l.air() if self.stats[1] % 4 == 0 else self.breath; breath = self.breath; grounded = abs(f.vy) < 25
+        if breath is None:
+            self.dry = self.want; self.wet = 0
+        elif breath < 9:                                       # under water: back to where the air was, and with half the air gone home (17 Dec: hooked around in a pond at night)
+            if not self.wet:
+                self.wet = now; say("under water: back")
+            want = -self.dry
+            if breath < 6 and now > self.home and abs(f.x) > 25 * TILE:
+                return self.mirror(health)
         if boss:
             self.lows = [(y, w) for y, w in self.lows if now - w < 1] + [(f.y, now)]; floor = max(y for y, _ in self.lows)      # the line: where I was lowest in the last second
             cost, side, jump = dodge(f, foes, self.want, low, high, floor, grounded, now < self.jumping, now, left, right)
@@ -569,7 +586,7 @@ class Player:
             self.still = self.still or now
             if now - self.still > .3 and now > self.jumping + .25:
                 self.hop += 1; self.jumping = now + min(.5, .15 + .1 * self.hop)
-                if self.hop in (3, 5):
+                if self.hop in (3, 5) and not self.wet:
                     self.climb(side)
                 if self.hop > 5:
                     self.want = -self.want; self.hop = 0
@@ -581,7 +598,7 @@ class Player:
             self.still = 0
         if jump and grounded and now > self.jumping + .1:
             self.jumping = now + .28
-        up = now < self.jumping or breath is not None and breath < 6
+        up = now < self.jumping or bool(self.wet) and now % .6 < .4          # a new jump needs a new press
         self.legs.set(A=side < 0, D=side > 0, jump=up)
         self.stats[2] += bool(side or up); self.stats[3] += self.hand.down
         if foes and now > self.drawn + 1.5:
