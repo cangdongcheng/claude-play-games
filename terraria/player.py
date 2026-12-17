@@ -186,7 +186,7 @@ def health_bars(s):
 class Tracker:
     """Creatures: what differs from the last picture after my own movement is taken out, joined to tracks on the land."""
     def __init__(self):
-        self.old = None; self.tracks = []; self.n = 0; self.loot = []; self.mice = []
+        self.old = None; self.tracks = []; self.n = 0; self.loot = []; self.mice = []; self.boss = False
 
     def look(self, s, feel):
         raw = s.crop(0, BOX)[::3, ::3].astype(np.int16); k = (BOX[2] - BOX[0]) / raw.shape[1]
@@ -218,7 +218,7 @@ class Tracker:
             q = min((q for q in self.tracks if q.alive() and q.top < 290), key=lambda q: np.hypot(q.at(now)[0] - x, q.at(now)[1] - y), default=None)
             if q is not None and np.hypot(q.at(now)[0] - x, q.at(now)[1] - y) < 32:
                 q.bar = now
-        return [q for q in self.tracks if q.alive() and not self.mine(q, feel)]
+        return [q for q in self.tracks if q.alive() and (self.boss and q.size > 110 or not self.mine(q, feel))]      # a charging boss is as fast as my arrows, but big
 
     @staticmethod
     def blobs(move, k):
@@ -292,12 +292,42 @@ def judge(feel, foes, want, low, high, grounded, rising, now, left=-1e9, right=1
     return best
 
 
+def dodge(f, foes, want, low, high, floor, grounded, rising, now, left=-1e9, right=1e9, late=.15):
+    """The judge for the Eye of Cthulhu, found in boss_lab: never stand still, keep away sideways, jump only over what would hit me.
+    It knows the true size of the biting box and looks from the moment my keys arrive (my pictures are old by then) 1 s ahead."""
+    best = None; free = grounded or f.y + f.vy * late + FALL / 2 * late ** 2 >= floor; x0 = f.x + f.vx * late; boxes = []
+    y0, vy0 = (f.y if grounded else floor, 0) if free else (f.y + f.vy * late + FALL / 2 * late ** 2, f.vy + FALL * late)
+    floor = y0 if grounded else floor; big = max((q for q in foes if q.size > 99), key=lambda q: q.size, default=None); away = None if big is None else big.at(now)[0]
+    for q in foes:
+        (x, y), large = q.at(now), q.size > 99; boxes.append((x, y, q.vx, q.vy, 65 if large else 22, 70 if large else 31, 1 if large else .6))
+    for side, jump in ((s, j) for j in (0, 1) if not j or free or rising for s in (want, -want)):
+        v, x, y, vy, hold, cost = f.vx, x0, y0, vy0, HOLD * jump, 0
+        for i in range(10):
+            v = max(-RUN, min(RUN, v + side * PUSH * .1)); x += v * .1; up = min(.1, hold); hold = max(0, hold - .1)
+            if up:
+                vy = -JUMP; y -= JUMP * .1; vy += FALL * (.1 - up)
+            elif y < floor or vy < 0:
+                y += vy * .1 + FALL * .005; vy += FALL * .1
+                if y >= floor:
+                    y, vy = floor, 0
+            for qx, qy, qvx, qvy, w, h, bite in boxes:
+                t = late + .1 * (i + 1); d = max(abs(qx + qvx * t - x) / w, abs(qy + qvy * t - y) / h)
+                cost += bite * np.exp(-d ** 2) * (1.3 - .08 * i) if d < 1.8 else 0
+        cost += .03 * max(0, low - x) + .03 * max(0, x - high) - .015 * want * (x - x0) - (.01 * min(200, abs(x - away)) if big else 0)
+        halt = x0 + f.vx * .3 + side * 20
+        if halt < left + 10 and side < 0 or halt > right - 10 and side > 0:  # over the edge of a deep hole, as in judge()
+            cost += 12
+        if best is None or cost < best[0] - 1e-6:
+            best = cost, side, jump
+    return best
+
+
 class Player:
     def __init__(self):
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = 0
-        self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999
+        self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
 
     # ---- orders
     def orders(self):
@@ -329,7 +359,7 @@ class Player:
     # ---- guard
     def guard(self, health):
         now = time.time(); boss = self.order and self.order[1][0] == "boss"
-        if 15 < health < max(470, self.full * .48) and now > self.drink:
+        if 15 < health < max(470, self.full * (.7 if boss else .48)) and now > self.drink:
             tap(0x48, .06); self.drink = now + 61; say(f"drank a potion at {health}")
         elif not boss and 15 < health < self.full * .2 and now > self.home and not (self.order and self.order[1][-1] == "home" and abs(self.feel.x) < 25 * TILE):
             # (at home the mirror leads nowhere and costs two seconds of standing still: death 21)
@@ -400,7 +430,9 @@ class Player:
                 continue
             x, y = q.at(now); far = np.hypot(x - f.x, y - f.y); coming = -((x - f.x) * q.vx + (y - f.y) * q.vy) / max(far, 1)
             worth = (200 if q.bar else 0) + min(q.size, 400) * (3 if boss else .3) + coming * .4 - far + (60 if q is self.target else 0)
-            if far < self.reach and not self.land.blocked(x - f.x, y - f.y) and (q.bar or q.size > 24 and now - q.born > .3 or y < f.y - 20 and now - q.born > .4 and len(q.path) > 4 and now - q.seen < .15) and (y - f.y < 60 or q.bar) and (best is None or worth > best[0]):
+            if boss and q.size < 100 and far < 260 and coming > 0:       # its small servants bite more often than the Eye, and one arrow is enough
+                worth = 2000 - far
+            if far < self.reach and not self.land.blocked(x - f.x, y - f.y) and (q.bar or q.size > 24 and now - q.born > .3 or y < f.y - 20 and now - q.born > .4 and len(q.path) > 4 and now - q.seen < .15) and (y - f.y < 60 or q.bar or boss and q.size > 110) and (best is None or worth > best[0]):
                 best = worth, q, x, y, far
         if best:
             _, q, x, y, far = best; self.target = q; q.aimed += dt
@@ -441,7 +473,7 @@ class Player:
             self.skill = None; self.next(True); self.weapon(); f.deep = 0; return
         if f.deep > 13 * TILE:
             self.brake()
-        kind = self.order[1]; foes = self.eyes.look(s, f)
+        kind = self.order[1]; self.eyes.boss = kind[0] == "boss"; foes = self.eyes.look(s, f)
         if kind[0] == "greet":
             return self.greet(foes, now)
         if kind[0] == "home":
@@ -463,6 +495,8 @@ class Player:
             room = 97 if min(high, right) - max(low, left) > 400 else 30              # a slime pushed me in from three tiles away
             low, high = max(low, left + room), min(high, right - room)
             edge = min(RUN * .95, .3 * max(0, high - low))         # turn before the fence: the judge brakes there
+            if boss:                                               # the Eye needs every tile of the line
+                low, high = (self.order[2] + float(kind[n]) * TILE for n in (1, 2)); low, high = max(low + 40, left + 97), min(high - 40, right - 97); edge = 80
             if f.x > high - edge:
                 self.want = -1
             elif f.x < low + edge:
@@ -471,7 +505,11 @@ class Player:
         near = [x for x, _ in self.eyes.loot if low < x < high]
         want = self.want if not near else np.sign(min(near, key=lambda x: abs(x - f.x)) - f.x)
         self.breath = l.air() if self.stats[1] % 4 == 0 else self.breath; breath = self.breath; grounded = abs(f.vy) < 25
-        cost, side, jump = judge(f, foes, want, low, high, grounded, now < self.jumping, now, left, right)
+        if boss:
+            self.lows = [(y, w) for y, w in self.lows if now - w < 1] + [(f.y, now)]; floor = max(y for y, _ in self.lows)      # the line: where I was lowest in the last second
+            cost, side, jump = dodge(f, foes, self.want, low, high, floor, grounded, now < self.jumping, now, left, right)
+        else:
+            cost, side, jump = judge(f, foes, want, low, high, grounded, now < self.jumping, now, left, right)
         if side and abs(f.vx) < 22 and grounded:               # I push, but the land stands still: hop over it, higher each time
             self.still = self.still or now
             if now - self.still > .3 and now > self.jumping + .25:
