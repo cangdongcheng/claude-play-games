@@ -1,0 +1,14 @@
+THREE HEARTS IN THE DARK
+
+A small digging and climbing game. Your runs help an AI (Claude) learn to play.
+
+1. Open three_hearts_in_the_dark.html in a browser, on a computer with a keyboard and a mouse.
+   Nothing is installed, and it works without internet.
+2. Read the short page about what is recorded, then play as many levels as you like. The controls are below the picture.
+3. Write down what was annoying, unclear or felt wrong in the box "Your feedback".
+4. Before you close the page, press "Save my runs as a file". You get my_cave_runs.json.
+5. Send that file back to the person who gave you this.
+
+What is in that file: the keys you pressed and what you did with the mouse inside the game picture, the level and the gear you chose,
+the result, and your feedback. No name, no account, nothing from outside the game. You can open it in a text editor and look.
+Nothing is sent by itself. If you close the page without saving, your runs are gone.
