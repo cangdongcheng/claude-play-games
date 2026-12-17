@@ -1,0 +1,422 @@
+"""The limbs. Each skill: can it work? - do a little, look, do a little - and say how it ended.
+
+Written as generators:  s = yield Intent(...)  gives one wish and gets the next State. Skills are made of skills: yield from walk(...).
+They never press a key and never read the screen, so they run the same in practice (world.py) and in the game (game.py).
+"""
+import math
+import numpy as np
+from atlas import ways, route, MID
+from world import DARK, EMPTY, HEART, PICK, PLATFORM, SOLID, STRAND, TORCH, WATER, Intent
+
+LATE = .16                                                 # my eyes and my keys together
+
+
+def steer(s, x, near=.18):
+    """-1, 0, 1: the push that brings me to rest at x. I slide on for v*v/90 tiles after letting go (half as well in the air)."""
+    off = x - (s.px + np.sign(s.pv) * s.pv ** 2 / (90 if s.ground else 45))
+    return 0 if abs(off) < near else 1 if off > 0 else -1
+
+
+def wait(seconds, i=None):
+    s = yield i or Intent(); end = s.t + seconds
+    while s.t < end:
+        s = yield i or Intent()
+    return s
+
+
+def stand(b, x, near=.22, seconds=2.5):
+    """Stand still at x."""
+    s = b.s; end = s.t + seconds; calm = 0
+    while s.t < end:
+        side = steer(s, x, near); calm = calm + 1 if abs(s.px - x) < near + .1 and abs(s.pv) < 1.5 else 0
+        if calm > 3:
+            return True
+        s = yield Intent(side=side)
+    return abs(s.x - x) < .6
+
+
+def note(b, skill, begin, life, end, **more):
+    b.book.note(skill, end, b.s.t - begin, max(0, life - b.s.life), t=round(b.s.t, 1), at=(round(b.s.x), round(b.s.y)), **more); return end
+
+
+# ---- single moves; each gets where it starts and where it should end
+def walk(b, goal):
+    """Along known ground, over single steps."""
+    x, y = goal; s = b.s; last = s.x, s.t; top = s.y
+    while True:
+        if abs(s.x - x) < .45 and abs(s.y - y) < 1.7 and s.ground:            # a step higher or lower than my map says is still there
+            return "done"
+        if s.y > max(top, y) + 1.6 and s.vy > 8:
+            return "blocked: no floor"
+        if abs(s.x - last[0]) > .25:
+            last = s.x, s.t
+        elif s.t - last[1] > .7:
+            if abs(s.x - x) < .6 and s.ground:
+                return "blocked: wrong height"
+            side = 1 if x > s.x else -1
+            if s.t - last[1] > 1.6:
+                for r in (1, 2, 3):                                  # I push and nothing moves: there is earth, whatever my eyes say
+                    if b.atlas.at(s.x + side * 1.0, round(s.y) - r) != SOLID and r == 2:
+                        b.atlas.put(s.x + side * 1.0, round(s.y) - r, SOLID, False)
+                return "blocked: wall"
+            s = yield Intent(side=side, up=.75 < s.t - last[1] < 1.0); continue
+        s = yield Intent(side=steer(s, x))
+
+
+def drop(b, at, side, deep):
+    """Off the edge and down to a floor I know. My middle must pass the edge, then I steer back over the landing place."""
+    s = b.s; x = at[0] + side; y = at[1] + deep; end = s.t + 2.5 + deep / 15; b.free = False
+    while s.t < end:
+        if s.ground and s.y > at[1] + .7:
+            return "done" if abs(s.y - y) < 1.6 else "blocked: landed elsewhere"
+        s = yield Intent(side=steer(s, x + side * (.15 if s.ground else 0), .1), deep=True)
+    return "blocked: did not fall"
+
+
+def jump(b, at, over, high, early):
+    """Up to a ledge (over tiles to the side, high tiles up)."""
+    side = int(np.sign(over)); yield from stand(b, at[0] - side * .05, .15); s = b.s; x, y = at[0] + over, at[1] - high; end = s.t + 2.0; b.free = False; left = False; hold = max(.09, min(.25, (high + .7 - 2.0) / 18.8))
+    start = s.t
+    while s.t < end:
+        if left and s.ground and s.t > start + .35:
+            return "done" if -2.6 < s.y - y < .7 and s.y < at[1] - .6 else "blocked: fell back"
+        left = left or s.y < at[1] - .5; above = s.y < y + .3 + max(0, -s.vy) * LATE
+        s = yield Intent(up=s.t - start < (hold if high < 5 else .32), side=steer(s, x, .15) if side and (above or high < 3 and left) else side if early and s.t > start + .06 else 0)      # close to the wall I push from the start
+    return "blocked: no jump"
+
+
+def leap(b, at, side, far, high):
+    """Over a gap, with a run-up of two tiles where there is floor for it."""
+    back = next((d for d in (3, 2, 1, 0) if all(b.atlas.at(at[0] - side * i - (side < 0) * 0 - .5, at[1]) in (SOLID, PLATFORM) for i in range(d + 1))), 0)
+    yield from stand(b, at[0] - side * back, .2); s = b.s; x = at[0] + side * far; end = s.t + 3; b.free = False; up = None; v = min(11.25, math.sqrt(36 * (back + .7))); hold = .3
+    for h in (.1, .14, .18, .22, .26):                                  # no higher than needed: there may be a ceiling
+        t = h + .21 + math.sqrt(max(.1, 2 * (18.8 * h + 2 - high) / 90)); way = v * t + 9 * t * t if v + 18 * t < 11.25 else 11.25 * t - (11.25 - v) ** 2 / 36
+        if 18.8 * h + 2 > high + .8 and way > far - .2:
+            hold = h; break
+    while s.t < end:
+        if up is None and (x - side * far - s.px) * side < 1.0:
+            up = s.t
+        if up and s.t > up + .4 and s.ground:
+            return "done" if (s.x - x) * side > -1.4 and abs(s.y - (at[1] - high)) < 2.6 else "blocked: too short"
+        s = yield Intent(side=side if up is None or s.ground else steer(s, x, .2), up=up is not None and s.t - up < hold, deep=True)
+    return "blocked: no leap"
+
+
+def grab(b, tile, seconds=2.5):
+    """Onto a rope I know, W held: never a long push (death 28)."""
+    s = b.s; x = tile + .5; end = s.t + seconds; b.free = False; held = 0; y = s.y; b.line = tile
+    while s.t < end:
+        close = abs(s.x - x) < .55; held = held + 1 if close and s.vy < 2 and (s.vy < -3 and s.y < y - .3 or not s.ground and abs(s.vy) < 2 and abs(s.y - round(s.y)) > .1) else 0      # I rise and did not jump: that is a rope
+        if held > 1:
+            return "done"
+        s = yield Intent(side=0 if close else steer(s, x, .3), climb=-1 if close or abs(s.x - x) < 1.2 else 0, up=False)
+    return "blocked: no rope"
+
+
+def climb(b, tile, y, seconds=None):
+    """Up or down the rope until my feet are at y. Standing on something on the way down ends it too."""
+    s = b.s; end = s.t + (seconds or 2.5 + abs(s.y - y) / 8); b.free = False; last = s.y, s.t
+    while s.t < end:
+        off = y - s.y
+        if abs(off) < .5:
+            yield Intent(); return "done"
+        if abs(s.y - last[0]) > .3:
+            last = s.y, s.t
+        elif s.t - last[1] > 1.0:
+            b.rope = False; b.line = None                               # my map was wrong about this rope: correct it, or I try for ever
+            b.atlas.hang(tile, y - 3, s.y - 2.6, False) if off < 0 else b.atlas.hang(tile, s.y - .5, y + 1, False)
+            return "blocked: rope ends"
+        if s.vy > 14 and off < 0 or abs(s.x - tile - .5) > 2:
+            return "blocked: lost the rope"
+        s = yield Intent(climb=(1 if off > 0 else -1) if abs(off) > .9 or b.ticks % 3 == 0 else 0)
+    return "blocked: climbing too slow"
+
+
+def off(b, side_x, y):
+    """From the rope to a floor beside it: to its height, then hop off sideways (a hop carries me 2 to 4 tiles up, so the last tiles of rope do not matter)."""
+    s = b.s; end = s.t + 4; b.free = False; tile = np.floor(s.x) if b.line is None else b.line; best = s.y, s.t; hop = None
+    while s.t < end and s.y > y - .3 and s.t - best[1] < .45:
+        best = (s.y, s.t) if s.y < best[0] - .2 else best; s = yield Intent(climb=-1)
+    below = s.y > y - 1.0
+    while s.t < end:
+        hop = hop or s.t; side = 1 if side_x > tile + .5 else -1; away = abs(s.x - tile - .5) > .75; b.rope = b.rope and not away and s.t - hop < .5
+        if b.calm > 3 and s.t - hop > .3 and abs(s.x - side_x) < .9 and abs(s.y - y) < .6 and any(b.atlas.at(s.x + d, round(s.y)) in (SOLID, PLATFORM) for d in (-.5, .5)):
+            return "done"
+        if s.y > y + 1.8 + max(0, s.y - best[0]) * 0 and s.vy > 5:
+            return "blocked: fell off the rope"
+        if b.calm > 8 and s.t - hop > .9:
+            if abs(s.y - y) < .6:
+                s = yield Intent(side=steer(s, side_x, .25)); hop = hop if s.t - hop < 2 else None; continue
+            return "blocked: landed elsewhere" if s.y > y else "blocked: hang on the rope"
+        s = yield Intent(up=s.t - hop < (.14 if below else .07), side=side if s.t - hop < .25 else steer(s, side_x, .2))
+    return "blocked: hang on the rope"
+
+
+def ropedown(b, at, tile, deep):
+    """Lets a rope down the edge, then climbs down it. deep: how far I know the shaft is open."""
+    side = 1 if tile >= at[0] else -1; ok = yield from stand(b, at[0] - side * .1, .25)
+    if not ok:
+        return "blocked: no stand"
+    s = b.s; b.free = False; aim = lambda s: (tile + .5 - s.x, at[1] + .5 - s.y); end = s.t + 1.5
+    while s.slot != STRAND and s.t < end:
+        s = yield Intent(slot=STRAND, aim=aim(s))
+    end = s.t + min(deep, 40) / 8 + .4
+    while s.t < end:
+        s = yield Intent(slot=STRAND, aim=aim(s), use=True)
+    b.atlas.hang(tile, at[1], at[1] + deep - 1); got = yield from grab_edge(b, tile, side, at[1])
+    if got != "done":
+        b.atlas.hang(tile, at[1], at[1] + deep - 1, b.rope); return got
+    return "done"
+
+
+def grab_edge(b, tile, side, y):
+    """The rope begins at my feet beside me: step off and hold on at once."""
+    s = b.s; x = tile + .5; end = s.t + 3; b.free = False; held = 0; b.line = tile
+    while s.t < end:
+        close = abs(s.x - x) < .6; held = held + 1 if close and s.y > y + .2 and abs(s.vy) < 6 else 0
+        if held > 4:
+            return "done"
+        if s.y > y + 9 and s.vy > 15:
+            return "blocked: rope does not hold"
+        s = yield Intent(side=0 if close and s.y > y + .1 else side, climb=1 if s.y < y + .1 and close else -1 if s.y > y + .1 else 0)
+    return "blocked: no rope"
+
+
+def ropeup(b, at, tile, high, over):
+    """Builds the rope upwards from the floor while I climb it; then off to the ledge. (wiki: a rope may grow skyward)
+    I cannot see a rope. So I lay pieces from my knees to over my head, again and again, and only my rising tells that they hold."""
+    yield from stand(b, tile + .5 + (.15 if tile >= at[0] else -.15), .3); s = b.s; b.free = False; end = s.t + 1.5
+    while s.slot != STRAND and s.t < end:
+        s = yield Intent(slot=STRAND, aim=(tile + .5 - s.x, -1.5))
+    b.line = tile; start = s.t; end = s.t + 5 + high * .6; stuck = s.t, s.y; n = 0
+    while s.t < end:
+        row = round(s.y) - 1 - n // 4 % 5; n += 1
+        if s.y <= at[1] - high - .4:
+            b.atlas.hang(tile, round(s.y) - 1, at[1] - 1); return (yield from off(b, at[0] + over, at[1] - high))
+        if s.y < stuck[1] - .3:
+            stuck = s.t, s.y
+        elif s.t - stuck[0] > 2.5:
+            return "blocked: rope does not grow"
+        s = yield Intent(slot=STRAND, aim=(tile + .5 - s.x, row + .5 - s.y), use=True, climb=-1 if s.t - start > .9 else 0)
+    return "blocked: rope up too slow"
+
+
+def hookup(b, at, c, r, side):
+    """The hook into the corner tile of a ledge; it pulls me to the wall below the edge; then one jump over the edge."""
+    yield from stand(b, at[0], .3, 1.5); s = b.s; b.free = False; goal = c + (1 if side > 0 else 0); start = s.t; y0, x0 = s.y, s.x; b.clung = True
+    while s.t < start + .16:
+        s = yield Intent(aim=(c + .5 - s.x, r + .5 - s.y), hook=True)
+    late = start + .55 + math.hypot(c + .5 - x0, r - y0) / 40
+    while s.t < start + 2.4 and not (b.calm > 2 and (math.hypot(s.x - x0, s.y - y0) > 1.5 or s.t > late)):
+        s = yield Intent()
+    if math.hypot(s.x - x0, s.y - y0) < 1.5:
+        yield from wait(.1, Intent(up=True)); b.clung = False; return "blocked: the hook does not hold"
+    high = s.y; start = s.t; left = False
+    while s.t < start + 2.5:
+        b.clung = s.t < start + .25
+        if s.t > start + .3 and s.ground:
+            return "done" if -2.6 < s.y - r < .7 and abs(s.x - goal) < 2 else "blocked: fell back"
+        s = yield Intent(up=s.t - start < (.3 if high > r + 1 else .12), side=(side if s.y > r - .3 or (goal - s.px) * side > .6 else steer(s, goal, .2)) if s.t > start + .05 else 0)
+    b.clung = False; return "blocked: no jump"
+
+
+def dig(b, at, side, n):
+    """Through a thin wall, three tiles high. Only where the way ends; never for fun."""
+    s = b.s; end = s.t + 3 + 3 * n; b.free = False; k = 0; x = at[0] + side * n
+    while s.t < end:
+        if abs(s.x - x) < .6 and s.ground:
+            return "done"
+        k += 1; col = np.floor(s.x + side * 1.15) + .5; row = round(s.y) - (.5, 1.5, 2.5)[k // 14 % 3]
+        s = yield Intent(slot=PICK, aim=(col - s.x, row - s.y), use=s.slot == PICK, side=side if k % 10 < 5 else 0)
+    return "blocked: digging too slow"
+
+
+# ---- going somewhere
+def go(b, goal, seconds=60, far=60, dig_=False, until=None):
+    """To a place, whatever the way needs. goal: a set of places, or a function of the found places that picks one.
+    A step that fails is not tried again from the same place; then I think anew."""
+    begin, life = b.s.t, b.s.life; banned = []; b.tried = {}; bad = 0
+    while b.s.t - begin < seconds:
+        b.free = True; s = b.s
+        if until and until():
+            return note(b, "go", begin, life, "done")
+        if not s.ground:
+            yield Intent(); continue
+        found, here = yield from ways(b.atlas, s.x, s.y, far, banned, dig_, tried=b.tried, ropes=s.ropes, big=far > 70, hanging=b.line if b.rope else None)
+        if not found:
+            bad += 1
+            if bad > 25:
+                return note(b, "go", begin, life, "blocked: no ground here")
+            if bad % 8 == 0:                                            # I hang or lie somewhere I do not understand: hop off and look again
+                yield from wait(.12, Intent(up=True)); yield from wait(.5, Intent(side=1 if bad % 16 else -1)); b.line = None
+            yield from wait(.1); continue
+        target = goal(found) if callable(goal) else min((q for q in goal if q in found), key=lambda q: found[q][0], default=None)
+        if target is None:
+            bad += 4                                                      # perhaps my eyes need another look
+            if bad > 12 or callable(goal):
+                return note(b, "go", begin, life, "blocked: no way")
+            yield from wait(.5); continue
+        steps = route(found, target)
+        if not steps:
+            return note(b, "go", begin, life, "done")
+        ok = yield from follow(b, steps, banned)
+        if ok == "done" or ok.startswith("replan"):
+            continue
+        bad += 1; b.fails += 1
+        if bad > 12:
+            return note(b, "go", begin, life, ok)
+    return note(b, "go", begin, life, "blocked: time")
+
+
+def follow(b, steps, banned):
+    """Walks the steps. Steps of one kind are joined, so that I run and do not stutter."""
+    n = 0; started = b.s.t
+    while n < len(steps):
+        how, a, z = steps[n]; m = n; b.free = True; before, life = b.s.t, b.s.life
+        if abs(b.s.x - a[0] - (.5 if a[2] else 0)) > 1.6 or abs(b.s.y - a[1]) > (12 if a[2] else 2.2):
+            return "replan: pushed away"
+        if how[0] in ("walk", "climb"):
+            while m + 1 < len(steps) and steps[m + 1][0] == how and (how[0] == "climb" or m - n < 12):
+                m += 1
+            z = steps[m][2]
+        if how[0] == "walk":
+            end = yield from walk(b, z[:2])
+        elif how[0] == "drop":
+            yield from stand(b, a[0], .5, 1.0); end = yield from drop(b, a, how[1], how[2])
+        elif how[0] == "jump":
+            end = yield from jump(b, a, *how[1:])
+        elif how[0] == "leap":
+            end = yield from leap(b, a, how[1], how[2], how[3])
+        elif how[0] == "grab":
+            end = yield from (grab(b, how[1]) if z[1] == a[1] else grab_edge(b, how[1], 1 if how[1] >= a[0] else -1, a[1]))
+        elif how[0] == "climb":
+            end = yield from climb(b, z[0], z[1])
+        elif how[0] == "off":
+            end = yield from off(b, z[0], z[1])
+        elif how[0] == "ropedown":
+            end = yield from ropedown(b, a, how[1], how[2])
+        elif how[0] == "ropeup":
+            end = yield from ropeup(b, a, *how[1:])
+        elif how[0] == "hookup":
+            end = yield from hookup(b, a, *how[1:])
+        elif how[0] == "dig":
+            end = yield from dig(b, a, how[1], how[2])
+        note(b, how[0], before, life, end, how=how[1:]); b.free = True
+        if end != "done":
+            b.tried[(a, how)] = b.tried.get((a, how), 0) + 1; banned.append((a, how)) if b.tried[(a, how)] >= 2 else None; return end
+        for q in steps[n:m + 1]:                                         # a step I take again and again leads in a circle: it gets dearer each time
+            b.tried[q[1], q[0]] = b.tried.get((q[1], q[0]), 0) + .5
+        n = m + 1
+        if how[0] == "ropedown" or b.s.t - started > 6:                  # the land may look different by now
+            return "done"
+    return "done"
+
+
+# ---- light, hearts, caves
+def readable(b, wide=14):
+    """How many tiles around me I could read in the last seconds."""
+    c, r = int(b.s.x) + MID[0], int(b.s.y) + MID[1]; return int((b.atlas.lit[c - wide:c + wide + 1, r - wide:r + wide] > b.s.t - 1.5).sum())
+
+
+def corners(b, s):
+    """Where a torch holds: air with earth below or beside it, in reach of my arm. Beside me first, then what I do not know yet, then the walls (43 % of the caves have one)."""
+    out = []; x, y = int(np.floor(s.x)), round(s.y)
+    for c in range(x - 5, x + 6):
+        for r in range(y - 5, y + 3):
+            if abs(c + .5 - s.x) > 4.9 or not -3.9 < r + .5 - s.y < 3.5 or b.atlas.at(c, r) != EMPTY or b.atlas.roped(c, r):
+                continue
+            if b.atlas.at(c, r + 1) == SOLID or SOLID in (b.atlas.at(c - 1, r), b.atlas.at(c + 1, r)):
+                out.append((abs(abs(c + .5 - s.x) - 1.5) + .5 * abs(r + 1 - s.y), c, r))
+    out = [q[1:] for q in sorted(out)]; picked = []
+    for q in out:
+        if all(abs(q[0] - p[0]) + abs(q[1] - p[1]) > 2 for p in picked):
+            picked.append(q)
+    return picked[:4] + [(x + 1, y - 1), (x - 2, y - 1), (x, y - 3)] + picked[4:6]
+
+
+def torch(b):
+    """Hangs up a light and looks whether it got lighter. First on the floor beside me: that always holds."""
+    s = b.s; begin, life = s.t, s.life; before = readable(b); b.free = False; x, y = round(s.x), round(s.y); end = s.t + 2
+    while s.slot != TORCH and s.t < end:
+        s = yield Intent(slot=TORCH, aim=(0, -2))
+    for c, r in corners(b, s):
+        dx, dy = c + .5 - s.x, r + .5 - s.y
+        s = yield from wait(.25, Intent(slot=TORCH, aim=(dx, dy), use=True)); s = yield from wait(.8); now = readable(b)
+        if now > before + 25 or now > 420:
+            b.atlas.torches.append((s.x, s.y)); b.free = True; return note(b, "torch", begin, life, "done")
+    b.free = True; return note(b, "torch", begin, life, "blocked: no place for a torch")
+
+
+def smash(b, heart):
+    """heart: the middle of its foot. Go beside it, hit it until it is gone, walk over what falls out."""
+    hx, hy = heart[:2]; begin, life = b.s.t, b.s.life; near = lambda found: min((q for q in found if abs(q[0] - hx) <= 4 and -2.5 <= q[1] - hy <= 4 and not q[2]), key=lambda q: found[q][0], default=None)
+    for how in (False, True):                                             # first without digging
+        ok = yield from go(b, near, 60, dig_=how)
+        if ok == "done":
+            break
+    else:
+        return note(b, "smash", begin, life, "blocked: cannot reach it")
+    s = b.s; end = s.t + 8; gone = 0; b.free = True; hit = 0
+    while s.t < end and gone < 4:
+        if s.grid is not None:
+            gone = 0 if any(abs(h[0] - hx) < 2.5 and abs(h[1] - hy) < 2.5 for h in s.hearts) else gone + (hit > 12)
+        hit += s.slot == PICK; s = yield Intent(slot=PICK, aim=(hx - s.x + (-.5 if b.ticks // 25 % 2 else .5), hy - 1 - s.y), use=s.slot == PICK)
+    if gone < 4:
+        return note(b, "smash", begin, life, "blocked: it does not break")
+    yield from go(b, lambda found: min((q for q in found if abs(q[0] - hx) <= 1.5 and -1 <= q[1] - hy <= 8 and not q[2]), key=lambda q: found[q][0], default=None), 12)
+    yield from wait(.4); return note(b, "smash", begin, life, "done")
+
+
+def hearts(b, seconds=600, want=1):
+    """The one big order: look for hearts in this cave. Light the dark, go where something new can be seen, rather down than up; no step of mine is needed."""
+    end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = 0
+    fresh = lambda: [h for h in b.hearts if h[2] > 2 and not any(abs(h[0] - q[0]) + abs(h[1] - q[1]) < 5 for q in given_up)]
+    yield from torch(b)
+    while b.s.t < end:
+        seen = fresh()
+        if seen:
+            h = min(seen, key=lambda h: abs(h[0] - b.s.x) + abs(h[1] - b.s.y)); b.say(f"a heart at {h[0]:.0f}, {h[1]:.0f}"); ok = yield from smash(b, h)
+            if ok == "done":
+                got += 1; b.say(f"heart number {got}")
+                if got >= want:
+                    return "done"
+            given_up.append(tuple(h[:2])); continue
+        c0, r0, f, gain = b.atlas.frontier(b.s.x, b.s.y, big=dry > 0); ox, oy = c0 - MID[0], r0 - MID[1]; mine = b.s.y
+
+        def best(found):
+            top = None
+            for q, (cost, _, how) in found.items():
+                i, j = q[0] - ox, q[1] - oy - 1
+                if not (0 <= i < gain.shape[0] and 0 <= j < gain.shape[1]) or q[2] and not (how and how[0] == "ropedown"):
+                    continue
+                g = min(int(gain[i, j]), 20) + (14 if how and how[0] == "ropedown" else 0)
+                if g < 3 or tired.get((q[0] // 4, q[1] // 4), 0) > 1:
+                    continue
+                worth = g / (cost + 5) * (1 + .02 * np.clip(q[1] - mine, -20, 30))
+                if top is None or worth > top[0]:
+                    top = worth, q
+            return top and top[1]
+
+        chosen = []; b.fails = 0
+        def once(found):                                                   # choose one place and keep it while I walk there
+            if chosen and b.fails:                                         # it went wrong: from where I am now another place may be better
+                key = chosen[0][0] // 4, chosen[0][1] // 4; tired[key] = tired.get(key, 0) + .7; chosen.clear(); b.fails = 0
+            if not chosen or chosen[0] not in found:
+                chosen[:] = [best(found)]
+            return chosen[0]
+        ok = yield from go(b, once, 25 + 30 * dry, far=(45, 120, 250, 250, 250)[dry], dig_=dry > 1, until=fresh); spot = chosen[0] if chosen else None
+        if spot is None:
+            dry += 1; b.atlas.dull[:] = False if dry == 1 else b.atlas.dull
+            if dry == 1:
+                tired.clear(); yield from torch(b); continue
+            if dry > 3:
+                return "blocked: nothing new in reach"
+            continue
+        key = spot[0] // 4, spot[1] // 4; tired[key] = tired.get(key, 0) + 1
+        if ok == "done":
+            dry = 0; i, j = spot[0] - ox, spot[1] - oy; before = int(gain[i, j - 1])
+            if b.s.ground and not any(abs(q[0] - b.s.x) + abs(q[1] - b.s.y) < 9 for q in b.atlas.torches):
+                yield from torch(b)
+            yield from wait(.7); c, r = int(b.s.x) + MID[0], int(b.s.y) + MID[1]; k = b.atlas.kind[c - 6:c + 7, r - 8:r + 6]
+            b.atlas.dull[c - 6:c + 7, r - 8:r + 6] |= k == DARK            # I stood here with a light and still could not see it: no use to come again
+    return "done" if got else "blocked: time"

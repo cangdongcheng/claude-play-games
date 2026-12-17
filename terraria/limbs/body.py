@@ -1,0 +1,166 @@
+"""The spinal cord: the only program that moves me.
+
+A skill is a generator: it is given a State and yields an Intent, 25 times a second, and ends with "done", "blocked: ..." or "danger: ...".
+It cannot press a key, so two skills can never fight over one (8 of my 30 deaths). What is urgent is decided here, every time anew:
+
+    fall  >  breath  >  life  >  fight  >  the skill
+
+The eyes and the keys belong to io: limbs/world.py (practice) or limbs/game.py (the real game). Same State, same Intent.
+Every try of every skill is written into the book: that is how a limb learns whether it gets better.
+"""
+import json, math, time
+from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, Intent
+from atlas import Atlas
+
+TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
+
+
+class Book:
+    """skill, how it ended, seconds, life lost. A skill may be trusted in the live game at 9 of 10."""
+    def __init__(self, file=None, where="practice"):
+        self.rows = []; self.file = file; self.where = where
+
+    def note(self, skill, end, seconds, lost, **more):
+        row = dict(where=self.where, skill=skill, end=end, s=round(seconds, 1), lost=round(lost), **more); self.rows.append(row)
+        if self.file:
+            with open(self.file, "a", encoding="utf8") as f:
+                f.write(json.dumps(dict(when=round(time.time()), **row)) + "\n")
+
+    def table(self):
+        out = {}
+        for q in self.rows:
+            a = out.setdefault(q["skill"], [0, 0, 0.0, 0, {}]); a[0] += 1; a[1] += q["end"] == "done"; a[2] += q["s"]; a[3] += q["lost"]
+            if q["end"] != "done":
+                a[4][q["end"]] = a[4].get(q["end"], 0) + 1
+        return out
+
+
+class Body:
+    def __init__(self, io, book=None, say=None):
+        self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
+        self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+
+    # ---- one decision
+    def tick(self, skill):
+        """False when the skill has ended; its answer is in self.end"""
+        s = self.s = self.io.sense(); self.ticks += 1; self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None); i = self.reflex(s)
+        s.px, s.pv = self.ahead(s)
+        if i is None:
+            try:
+                i = skill.send(s) if self.begun else next(skill); self.begun = True
+            except StopIteration as e:
+                self.end = e.value or "done"; self.io.act(Intent()); return False
+            i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
+            if not hands:
+                self.shoot(s, i); i.slot = i.slot or TORCH                # idle hands hold the light
+        self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.io.act(i); return True
+
+    def look(self, s):
+        """Remembers every heart my eyes found: [x, y, how often]. Once is a guess, three times is a heart."""
+        for h in s.hearts:
+            old = next((q for q in self.hearts if abs(q[0] - h[0]) + abs(q[1] - h[1]) < 4), None)
+            if old:
+                old[2] += 1; old[0] += .3 * (h[0] - old[0]); old[1] += .3 * (h[1] - old[1])
+            else:
+                self.hearts.append([h[0], h[1], 1])
+
+    def ahead(self, s):
+        """My eyes are late, and so are my keys. But I know what I pressed since: so I can tell where I shall be when the next key arrives. (game's own numbers)"""
+        if self.rope:
+            return s.x, 0.0
+        view, keys = self.io.late; x, v, t = s.x, s.vx, s.t - view; brake = 45 if s.ground else 22
+        while t < s.t + keys:
+            side = next((q[1] for q in reversed(self.sent) if q[0] + keys <= t), 0)
+            if side:
+                v += (18 if v * side >= 0 else 63) * side / 60; v = max(-11.25, min(11.25, v))
+            else:
+                v = max(0, abs(v) - brake / 60) * (1 if v > 0 else -1)
+            x += v / 60; t += 1 / 60
+        return x, v
+
+    def run(self, skill, seconds=1e9):
+        """Runs until the skill ends, I am dead or at home, or the time is over."""
+        self.begun = False; self.end = None; end = self.s.t + seconds
+        while self.tick(skill):
+            if self.s.t > end:
+                self.end = "blocked: time"; break
+            if self.s.moved or self.s.life <= 0:
+                self.end = "danger: home" if self.s.life > 0 else "danger: dead"; break
+            self.io.wait(TICK)
+        skill.close(); self.io.act(Intent()); return self.end
+
+    def under(self, s):
+        """Do I know a floor right at my feet?"""
+        return abs(s.y - round(s.y)) < .25 and any(self.atlas.at(s.x + d, round(s.y)) in (SOLID, 2) for d in (-.5, .5))
+
+    def hangs(self, s):
+        """Do I hang on a rope? I know which rope I reached for (line). I held W or S there, I do not fall, and no floor is under me."""
+        near = self.line is not None and abs(s.x - self.line - .5) < .8; floor = self.under(s); climbing = self.want.climb != 0
+        self.falls = self.falls + 1 if s.vy > 8 and not climbing else 0                                # my eyes are late: after letting S go I still seem to sink for a moment
+        if near and not self.hooked and not floor and (climbing and self.calm > 4 or self.calm > 12):
+            self.rope = True
+        elif not near or self.falls > 9 or floor and not climbing:
+            self.rope = False
+        return self.rope
+
+    # ---- what does not ask
+    def reflex(self, s):
+        self.top = min(self.top, s.y) if s.vy > 2 else s.y; fall = s.y - self.top
+        if fall > (21 if self.want.deep else 12) and s.vy > 15:                                  # the hook, beside me and a little down; it needs a wall
+            if not self.hooked:
+                self.brakes += 1; self.hooked = s.t; self.hold = self.wall(s)
+            if s.t - self.hooked > .8:
+                self.hooked = s.t; self.hold = self.wall(s)                                      # it did not hold: another wall
+            return Intent(aim=self.hold, hook=s.t - self.hooked < .2)
+        if self.hooked and s.t - self.hooked > .25:                                              # caught. Let go: the fall counts from zero now, and nobody else would do it
+            if self.calm < 8 and s.t - self.hooked < 2:
+                return Intent()
+            self.letgo = getattr(self, "letgo", 0) + 1
+            if self.letgo > 5:
+                free = self.calm < 5 or self.under(s) and self.letgo > 14
+                if free or self.letgo > 60:
+                    self.hooked = self.letgo = 0; self.top = s.y
+            return Intent(up=self.letgo % 16 < 4)
+        if self.fleeing is not None:
+            return self.flee(s)
+        if s.life < s.full * .5 and s.t > self.potion:
+            self.potion = s.t + 61 if self.io.potion() else s.t + 5
+        if s.life < s.full * .33 and s.t < self.potion - 1 or s.air < 2.5:
+            self.say(f"home: life {s.life:.0f}, air {s.air:.0f}"); self.fleeing = s.t; return self.flee(s)
+        if s.air < 8 and self.hush < s.t:                                                        # up for air; the skill plans anew afterwards
+            return Intent(up=self.ticks % 12 < 9, side=self.want.side)
+        near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7 and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)]
+        if near and self.free and s.ground and self.fought < 200:                                # something bites: the skill waits, at most 8 s
+            self.fought += 1; f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); i = Intent(); self.shoot(s, i); dx = f[0] - s.x; away = -1 if dx > 0 else 1
+            if abs(dx) < 4 and self.floor(s, away):
+                i.side = away
+            elif abs(dx) < 3 and s.ground and self.ticks % 8 < 5:
+                i.up = True
+            return i
+        self.fought = max(0, self.fought - 1) if not near else self.fought
+
+    def floor(self, s, side):
+        """May I step back blindly? Only where I know the floor."""
+        return all(any(self.atlas.at(s.x + side * d, round(s.y) + j) in (SOLID, 2) for j in (-1, 0, 1)) for d in (1, 2, 3))
+
+    def wall(self, s):
+        for d in range(1, 20):
+            for side in (1, -1):
+                for j in (0, 2, 4):
+                    if self.atlas.at(s.x + side * d, s.y - 1 + j) == SOLID:
+                        return side * (d + .5), -.5 + j
+        return (6 if self.ticks % 16 < 8 else -6), 2.0
+
+    def shoot(self, s, i):
+        best = min((f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < SIGHT and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)), key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y), default=None)
+        if best is not None:
+            x, y, vx, vy = best; d = math.hypot(x - s.x, y - s.y); lead = .12 + d / 36; i.slot = BOW; i.use = s.slot == BOW; i.aim = x + vx * lead - s.x, y - .7 + vy * lead - s.y - .18 * max(0, d / 36 - .25) ** 2 * 100
+
+    def flee(self, s):
+        """The mirror needs 1.5 s of standing still: first out of reach."""
+        near = [f[0] - s.x for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 6]
+        if near and s.t - self.fleeing < 1.2:
+            away = -1 if sum(near) > 0 else 1
+            if self.floor(s, away):
+                return Intent(side=away, up=self.ticks % 14 < 6)
+        return Intent(slot=MIRROR, use=s.slot == MIRROR, aim=(0, -6))
