@@ -97,3 +97,18 @@ My reading, to ask: fight on firm ground first, cross afterwards.
 about torches and about speed in the dark does not count. Ways, detours and what they did after a death do. The game is corrected (own light 2 blocks); play it again for the light.
 
 Not comparable with my exam: these caves are small, and the hearts lie open. My body has not played them yet.
+
+## 15. The player in really dark caves (18 December, 3:20 AM, `terraria/player_runs/2026-12-18_really_dark.json`)
+
+30 torches and 60 platforms at the start, own light 2 blocks, a torch about 8.
+
+| Cave | Time | Hearts | Chests | Deaths | Torches set | Platforms |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | 52.8 s | 3 of 3 | 1 | 1 | 13 | 3 |
+| 2 | 106.3 s, then given up | 0 of 3 | 0 | 2 | 30 (all) | 35 |
+| 3 | 176.2 s | 3 of 3 | 3 | 0 | 47 | 37 |
+
+- **A torch every 5 to 7 blocks**, about 2 blocks above the feet, every 2 to 4 seconds, nearly without standing still for it. This counts: here it was dark.
+- **Torches are life.** Cave 2: the last torch at 78.8 s, dead at 81.6 s and again at 103.8 s, both times going down the same dark hole.
+- The player: "too dark"; "for deep exploration like this i usually keep more torches and platforms". So: **do not go deep with 30 torches.** `pack.json` follows.
+- The game now gives 99 torches and 200 platforms and more light. How far a torch shines in Terraria: measure it on my own films, do not guess a third time.
