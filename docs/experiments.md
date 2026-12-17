@@ -161,3 +161,20 @@ Both saw only 11 and 12 of 192 hearts (corrected later: only about 1 in 4 can be
 
 ## 19. Next platform while in the air (4:18 AM): thrown away
 100 walls: 9.4 to 9.0 s, but reached at the first try 76 % to 39 % (with a lip over the head 75 % to 63 %). The player places one per jump from a standstill on the platform. Next idea: copy exactly that.
+
+## 20. Platforms while walking (the player's way over a gap), 4:02 to 4:48 AM: kept
+
+| 144 caves each, old / new | hearts | per 10 min | land per min | died | bridges that held |
+| --- | --- | --- | --- | --- | --- |
+| made-up, rare hearts | 36 / 30 | 0.36 / 0.29 | 833 / 839 | 3 / 1 | 71 % / 87 % |
+| made-up, 4 hearts | 65 / 69 | 0.71 / 0.72 | 846 / 866 | 3 / 1 | 70 % / 87 % |
+| the Fort's land, 4 hearts | 137 / 134 | 4.47 / 4.59 | 960 / 984 | 4 / 5 | 57 % / 85 % |
+
+- On clean gaps 17.6 to 8.0 s, at the first try 38 % to 84 %. In whole caves the bridges hold far more often, **but I find no more hearts (238 / 233).** Kept because nothing got worse beyond chance, not because it finds hearts.
+- The first version was no better in caves at all (96 caves: hearts 97 / 94, and fewer bridges held). Causes found by looking at the failed ones: in the dark my eyes "unsaw" platforms I had just laid and I laid the same one for ever;
+  a rope hanging in the row blocks a platform; the first platform needs longer. Both versions in the table plan around ropes; that repair is not part of the comparison.
+- **Lesson: torches, digging and bridges were each made faster or surer tonight, and none of it found more hearts. Hands are not the limit any more. Where I go is.**
+
+## 21. Climbing: platforms five apart
+100 walls: four apart 9.4 s, 76 % at the first try; five apart 8.7 s, 83 %; one tile instead of two 8.8 and 8.1 s, but 70 and 74 %. On 300 walls 76 % to 79 %, so only the time is sure.
+Beside a ledge five was far worse (69 % to 36 %): at height four the platform holds on to the ledge, at height five there is nothing. Now: five only with wall right beside it, else four (ledge back at 69 %).

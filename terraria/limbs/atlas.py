@@ -169,7 +169,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 far_away = min(16, (w - c if s > 0 else c) - 2)
                 while i < far_away and F[c + s * i][r] and not S[c + s * i][r]:
                     i += 1
-                if i < far_away and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r]:
+                if i < far_away and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r] and not any(L[c + s * j - (s < 0)][r] for j in range(i)):      # a rope in the row is in the way of a platform
                     offer(a, (c + s * i, r, 0), 1.0 + .33 * i, ("bridge", s, i))
                 for far_ in range(3, min(NOW.gap + 1, far_away)):                                      # over a gap
                     q2 = c + s * far_

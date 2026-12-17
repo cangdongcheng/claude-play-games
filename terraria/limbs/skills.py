@@ -252,7 +252,7 @@ def hold_slot(b, slot, aim=(0, -2)):
     return s
 
 
-HOP = 4                                                                     # tiles between two platforms
+HOP = 4                                                                     # tiles between two platforms; five where nothing hangs over me and there is wall to hold it (my jump is 6.2)
 
 
 def rise(b, at, over, high):
@@ -266,7 +266,7 @@ def rise(b, at, over, high):
                 s = yield from wait(.56, Intent(slot=PICK, aim=(c + .5 - b.s.x, r + .5 - b.s.y), use=True)); b.atlas.put(c, r, EMPTY, False)
         if base - (at[1] - high) <= 6 and not any(b.atlas.at(c, base - m) == SOLID for m in range(7, base - at[1] + high + 4) for c in (at[0] - 1, at[0])):
             break
-        s = yield from hold_slot(b, PLANK); row = base - (3 if any(b.atlas.at(c, base - 7) == SOLID for c in (at[0] - 1, at[0])) else HOP); near, far = (at[0], at[0] - 1) if side > 0 else (at[0] - 1, at[0])
+        s = yield from hold_slot(b, PLANK); row = base - (3 if any(b.atlas.at(c, base - 7) == SOLID for c in (at[0] - 1, at[0])) else HOP if lip or os.environ.get("HOP4") or b.atlas.at(at[0] + (1 if side > 0 else -2), base - HOP - 1) != SOLID or any(b.atlas.at(c, base - m) == SOLID for m in range(4, 10) for c in (at[0] - 1, at[0])) else HOP + 1); near, far = (at[0], at[0] - 1) if side > 0 else (at[0] - 1, at[0])
         for c in (near, far, near) if fails else (near, far):                   # one tile against the wall is enough to stand on (the player's drawing), but with one I slipped off in 10 of 100 walls
             s = yield from wait(.26, Intent(slot=PLANK, aim=(c + .5 - b.s.x, row + .5 - b.s.y), use=True))
         start = s.t
@@ -283,6 +283,8 @@ def rise(b, at, over, high):
 
 def bridge(b, at, side, n):
     """Platforms over a gap, up to four at a time, then on."""
+    if not os.environ.get("STOPBRIDGE"):
+        return (yield from stride(b, at, side, n))
     x, y = at[0], at[1]; goal = x + side * n; yield from stand(b, x, .25, 1.5); s = yield from hold_slot(b, PLANK, (side * 2, .5)); b.free = False; front = x if side > 0 else x - 1
     while (goal - s.x) * side > .6:
         todo = [c for c in range(front, front + side * 5, side) if b.atlas.at(c, y) not in (SOLID, PLATFORM) and (goal - c) * side > (-1 if side > 0 else 0)][:4]
@@ -295,6 +297,26 @@ def bridge(b, at, side, n):
         if s.y > y + 1:
             return "blocked: the bridge does not hold"
     return "done"
+
+
+def stride(b, at, side, n):
+    """The player's way over a gap: keep walking, the next platform goes down before my feet get there (18 December: 16 of them in 4.3 s)."""
+    x, y = at[0], at[1]; goal = x + side * n; yield from stand(b, x, .3, 1.5); s = yield from hold_slot(b, PLANK, (side * 2, .5)); b.free = False
+    first = x if side > 0 else x - 1; cols = [first + side * i for i in range(n + 1)]; since = s.t; now = None; best = s.x, s.t; tries = {}
+    while True:
+        if s.y > y + 1.2: return "blocked: the bridge does not hold"
+        if abs(s.x - goal) < .5 and s.ground: return "done"
+        if (s.x - best[0]) * side > .3: best = s.x, s.t
+        elif s.t - best[1] > 4: return "blocked: bridge, no nearer"
+        c = next((c for c in cols if b.atlas.at(c, y) not in (SOLID, PLATFORM) and tries.get(c, 0) < 3), None)       # the first hole my map knows of, also one behind; after three tries I believe my hands, not my eyes
+        if c != now: now, since = c, s.t
+        if c is None:
+            s = yield Intent(slot=PLANK, side=steer(s, goal)); continue
+        edge = c if side > 0 else c + 1; stop = edge - side * .5                             # my middle stays on what is laid
+        near = abs(c + .5 - s.px) < 4.6
+        if not near: since = s.t
+        elif s.t - since > (.5 if c == first and not tries.get(c) else .24): b.atlas.put(c, y, PLATFORM, False); tries[c] = tries.get(c, 0) + 1; now = None; s = yield Intent(slot=PLANK, aim=(c + .5 - s.px, y + .5 - s.y), use=True, side=steer(s, stop)); continue      # everything hangs on the first one
+        s = yield Intent(slot=PLANK, aim=(c + .5 - s.px, y + .5 - s.y), use=near, side=steer(s, stop))
 
 
 def carve(b, at, side, up, count):
