@@ -11,10 +11,12 @@ Built in the night of 17 to 18 December 2026, without the game. **Nothing here h
 | `play.py` | one order with limits: `hearts`, `goto X Y`, `drill`, `delay`, `stop`, `book`. Ends with done, or with "call: why" for the brain |
 | `body.py` | decides every 0.04 s: fall > breath > life > fight > skill. Guesses where I am now from late pictures and the keys already sent |
 | `atlas.py` | the map I build while looking, and the planner: which chain of moves leads where, what each costs and how often it fails |
-| `skills.py` | walk, drop, jump, leap, grab, climb, off, ropedown, ropeup, hookup, dig, torch, smash; `go` (chains them), `hearts` (the big order) |
+| `skills.py` | walk, drop, jump, leap, grab, climb, off, ropedown, ropeup, hookup, rise (platforms up a wall), bridge, carve (dig only the corner), dig, torch, smash; `go` (chains them), `hearts` (the big order) |
 | `game.py` | screen -> State, Intent -> keys. The only file that reads the screen and presses keys. Plays old films too |
 | `keeper.py` | the watchdog, a program of its own. `keeper.py test` proves it on paper |
 | `world.py` | the practice world: the game's movement, late and wrong eyes, late keys, light, ropes, hook, creatures |
+| `rough.py` | a floor full of small obstacles: am I clumsy? The test that matters most to the player |
+| `gear.py` | what my legs can do now: boots, second jump, horseshoe |
 | `moves.py`, `exam.py`, `why.py`, `trace.py` | each limb alone; whole caves; which kind of step fails; one cave seen from outside |
 | `films_test.py`, `play_test.py`, `live_look.py` | eyes on old films; the whole chain on films and in practice; the real camera without keys |
 

@@ -1,8 +1,8 @@
 {
  "hearts": {
   "free": 25,
-  "take": ["whip", "pickaxe", "gold bow", "arrows (2 stacks)", "rope", "torches (99)", "magic mirror", "hook", "healing potions", "platforms (99)", "bombs", "spelunker and gravitation potions"],
-  "pick_up": ["life crystal", "movement items", "ore for the armour set", "potions", "rope, torches, arrows", "money"],
+  "take": ["whip", "pickaxe", "gold bow", "arrows (2 stacks)", "rope", "torches (99)", "magic mirror", "hook", "healing potions", "platforms (at least 99, slot 9)", "bombs", "spelunker and gravitation potions"],
+  "pick_up": ["life crystal", "movement items", "armour and accessories from chests", "potions", "rope, torches, arrows", "money"],
   "leave": ["stone", "dirt", "mud", "sand", "seeds", "candy cane and christmas blocks", "furniture", "gems", "cobwebs"]
  }
 }
