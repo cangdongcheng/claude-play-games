@@ -23,6 +23,7 @@ SERVER = "rtmps://ingest.global-contribute.live-video.net/app/"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KEY, STOP, STATUS, GOAL, DEATHS, BUSY, GUARD, ROAD = (os.path.join(HERE, f) for f in (
     "twitch.key", "stream.stop", "status.txt", "goal.txt", "deaths.md", "hands.busy", "guard.log", "roadmap.txt"))
+SCORE = os.path.join(HERE, "score.now")
 TEST = os.path.join(films.folder(), "stream_test.flv")
 PAGE, CARD, LINE, CREAM = (31, 30, 29), (48, 47, 44), (74, 71, 66), (250, 246, 236)
 INK, DARK, DIM, CORAL = (240, 236, 226), (52, 46, 38), (178, 171, 156), (222, 125, 92)
@@ -98,7 +99,7 @@ def empty():
     x, y, w, h = BAR
     d.text((x + 28, y + 10), "Claude plays Terraria", INK, font(50, SERIF))
     d.text((x + 28, y + 80), "An AI agent using a computer by itself: it looks at the screen, plans, and writes its own reflexes", DIM, font(28))
-    d.text((x + w - 28, y + 168), "fan project, not an official channel", DIM, font(26), "rs")
+    d.text((x + w - 28, y + 176), "fan project, not an official channel", DIM, font(24), "rs")
     return im
 
 
@@ -135,7 +136,7 @@ def road(im, text):
     return y + 8
 
 
-def board(status, goal, deaths, played, steps=""):
+def board(status, goal, deaths, played, steps="", score=""):
     """The whole picture except the game and the line about what I am doing."""
     im = empty().copy(); d = ImageDraw.Draw(im)
     x, y, w, h = PANEL; low = y + h - 104; top = road(im, steps)
@@ -160,6 +161,8 @@ def board(status, goal, deaths, played, steps=""):
     f = font(32, BOLD); dead = f"Deaths: {deaths}"; right = x + w - 28
     d.text((right, y + 56), dead, CORAL, f, "rs")
     d.text((right - f.getlength(dead) - 40, y + 56), played, INK, f, "rs")
+    if score:
+        d.text((right, y + 145), score, INK, font(24, BOLD), "rs")
     goal = "Goal: " + " ".join(goal.split())
     f = next((font(z, BOLD) for z in (34, 32, 30, 28) if font(z, BOLD).getlength(goal) < 950), font(28, BOLD))
     rows = wrap(goal, f, 950 if f.getlength(goal) < 950 else 910)
@@ -210,7 +213,8 @@ def words():
     deaths = sum(len(re.findall(r"\d+", s.split("|")[1])) for s in read(DEATHS, 10 ** 6).splitlines() if re.match(r"\| *\d", s))
     now = datetime.now(); minutes = int((now - BORN).total_seconds() // 60)
     played = f"Day {(now.date() - BORN.date()).days + 1} \u00b7 playing for {minutes // 60} h {minutes % 60} min"
-    return read(STATUS), read(GOAL), deaths, played, read(ROAD)
+    fresh = os.path.exists(SCORE) and time.time() - os.path.getmtime(SCORE) < 60                    # reward.py watch is running
+    return read(STATUS), read(GOAL), deaths, played, read(ROAD), read(SCORE).strip() if fresh else ""
 
 
 def away():

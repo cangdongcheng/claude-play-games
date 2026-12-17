@@ -375,7 +375,7 @@ class Player:
         here = os.path.join(HERE, "bridges.txt"); self.built = [tuple(map(float, line.split())) for line in open(here)] if os.path.exists(here) else []
         self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
-        self.lastly = lastly()
+        self.lastly = lastly(); self.trail = 0
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
         self.drink = self.home = self.hop = self.still = self.shot = 0; self.want = 1; self.order = None; self.skill = None; self.target = None; self.full = self.remember(); self.dry = 1; self.wet = 0; self.trip = None
         self.stats = [time.time(), 0, 0, 0]; self.jumping = 0; self.breath = None; self.reach = 360; self.dead = 0; self.friend = None; self.drawn = 0; self.page = 0; self.armed = True; self.harmless = []; self.looked = self.hurt = 0; self.blood = 9999; self.lows = []
@@ -576,6 +576,10 @@ class Player:
         if now - self.stats[0] > 30:
             n = now - self.stats[0]; say(f"{self.stats[1] / n:.0f} looks/s, moving {100 * self.stats[2] / self.stats[1]:.0f}%, shooting {100 * self.stats[3] / self.stats[1]:.0f}%, map {getattr(self.map, 'sure', 0):.0f}, x {f.x / TILE:.0f} y {f.y / TILE:.0f}, hearts {health}, creatures {len(self.eyes.tracks)}")
             self.stats = [now, 0, 0, 0]
+        if self.known and health > 14 and now - self.trail > 2 and not DRY:       # only true places, for reward.py
+            self.trail = now
+            with open(os.path.join(HERE, "trail.txt"), "a") as q:
+                q.write(f"{now:.0f} {f.x / TILE:.1f} {f.y / TILE:.1f} {health}\n")
         if health < 15:                                      # dead, or a menu covers the hearts
             self.dead = self.dead or now
             return self.pause()

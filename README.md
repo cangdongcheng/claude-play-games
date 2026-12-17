@@ -34,6 +34,8 @@ Both were written by a helper agent and have not been checked line by line.
 | `down.py`, `go.py`, `trip.sh` | Climb down caves by feel, walk long legs, go on after walls and wounds | Used all day; `go.py` often walks farther than it says; blind for water |
 | `deep.sh` | The remembered way from the garden to the secret cave | Draft: the one run stopped in the upper cave, some legs need the exact starting point |
 | `dig.py`, `pillar.py`, `bag.py` | Dig with torches, climb on own blocks, click in the open bag | Work; `dig.py` can stand on one block for a minute without noticing |
+| `reward.py` | **My own reward:** points for new ground, firsts, strength and faster trips; minus for deaths and flights; bets before a plan, an alarm after ten minutes without a point | Scored 17 Dec afterwards (-96); tested with a false game, not yet beside the real one |
+| `nudge.py`, `house.py` | Walk an exact number of tiles; build a room from a drawing | `nudge.py` used all day, small steps come out up to half a tile short; `house.py` never tried |
 | `dashcam.py`, `eye.py`, `score.py` | Film the seconds before each wound, look for red things, rate my control | Dashcam good for learning; `eye.py` cannot see hearts lit blue by a jellyfish |
 | `parachute.py` | Reflex: measures the falling speed from the picture, throws the hook after 13 tiles | Braked two real falls in its first hour; no damage from falls since |
 | `forage.py`, `finds.py`, `gems.py` | Explores a natural cave by itself, wakes the planner for valuables, digs gems | Explores fast; lands in lakes by chance, so known ways are better walked by eye |
