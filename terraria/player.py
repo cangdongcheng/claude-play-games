@@ -316,7 +316,7 @@ class Player:
         dx, dy = q[0] * TILE - f.x, q[1] * TILE - f.y; self.map.lost = False; self.wait = 2
         say(f"place: I am at x {q[0]} y {q[1]} from my bed (sure {q[2]:.1f}; 1 is enough); I had counted x {f.x / TILE:.0f} y {f.y / TILE:.0f}")
         if max(abs(dx), abs(dy)) > 1.5 * TILE:              # less is only rounding
-            f.move(dx, dy); self.map.kx += dx; self.map.ky += dy; self.friend = None          # tracks and holes follow by themselves
+            f.move(dx, dy); self.map.kx += dx; self.map.ky += dy; self.friend = None; self.lows = []          # tracks and holes follow by themselves; lows: main's boss order keeps heights there
             self.eyes.loot = [(x + dx, w) for x, w in self.eyes.loot]; self.harmless = [[h[0] + dx, h[1] + dy] + h[2:] for h in self.harmless]
             if not self.known and self.order and not self.order[0].endswith(" home"):          # this order counts from where it began, and that spot has a new name now
                 self.order = self.order[0], self.order[1], self.order[2] + dx
