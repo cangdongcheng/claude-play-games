@@ -65,7 +65,7 @@ def true_land(seed):
         x, y = int(g.integers(60, k.shape[0] - 300)), int(g.integers(0, k.shape[1] - 200)); a, b = k[x:x + 240, y:y + 200].copy(), wall[x:x + 240, y:y + 200].copy()
         if g.random() < .5: a, b = a[::-1].copy(), b[::-1].copy()
         a[:4] = a[-4:] = SOLID; a[:, :4] = a[:, -4:] = SOLID
-        if (a == EMPTY).mean() > .18: return a, b
+        if (a == EMPTY).mean() > .18 and (a == WATER).mean() < .08: return a, b
 
 
 def rooms(k):
@@ -83,10 +83,11 @@ def rooms(k):
 
 
 def world(seed, kind="made", foes=2.0, noise=None, many=4):
-    k, wall = (true_land if kind == "true" else cave)(seed); g = np.random.default_rng(seed + 9); stand, part, sizes = rooms(k); big = int(sizes.argmax()); x, y = np.nonzero(stand & (part == big)); i = g.integers(len(x)); top = np.argsort(y)[:max(1, len(y) // 3)]; i = int(g.choice(top)); start = int(x[i]), int(y[i]); put = 0
+    thin = kind.endswith(" thin"); kind = kind.split()[0]; many = 2 if thin else many             # thin: about as many hearts as the game makes (1 per 35 000 tiles), anywhere, also behind walls
+    k, wall = (true_land if kind == "true" else cave)(seed); g = np.random.default_rng(seed + 9); stand, part, sizes = rooms(k); big = int(sizes.argmax()); x, y = np.nonzero(stand & (part == big)); top = np.argsort(y)[:max(1, len(y) // 3)]; i = int(g.choice(top)); start = int(x[i]), int(y[i]); put = 0; x, y = np.nonzero(stand)
     for j in g.permutation(len(x)):
         a, b = int(x[j]), int(y[j])
-        if put < many and abs(a - start[0]) + abs(b - start[1]) > 25 and (k[a - 1:a + 1, b] == SOLID).all() and (k[a - 1:a + 1, b - 2:b] == EMPTY).all():
+        if put < many and (thin or part[a, b] == big) and abs(a - start[0]) + abs(b - start[1]) > 25 and (k[a - 1:a + 1, b] == SOLID).all() and (k[a - 1:a + 1, b - 2:b] == EMPTY).all():
             k[a - 1:a + 1, b - 2:b] = HEART; put += 1
     return World(k, wall, start, seed, foes, noise), put
 
@@ -117,4 +118,4 @@ def land(n, first=0, kind="made", foes=2.0, noise=None, seconds=600, quiet=False
 
 
 if __name__ == "__main__":
-    a = sys.argv[1:]; land(int(a[1]), int(a[2]) if len(a) > 2 and a[2].isdigit() else 0, "true" if "true" in a else "made", 0 if "calm" in a else 2.0)
+    a = sys.argv[1:]; land(int(a[1]), int(a[2]) if len(a) > 2 and a[2].isdigit() else 0, ("true" if "true" in a else "made") + " thin" * ("thin" in a), 0 if "calm" in a else 2.0)

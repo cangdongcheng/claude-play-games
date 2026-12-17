@@ -123,9 +123,9 @@ class Body:
             return Intent(up=self.letgo % 16 < 4)
         if self.fleeing is not None:
             return self.flee(s)
-        if s.life < s.full * .5 and s.t > self.potion:
+        if s.life < s.full * .6 and s.t > self.potion:
             self.potion = s.t + 61 if self.io.potion() else s.t + 5
-        if s.life < s.full * .33 and s.t < self.potion - 1 or s.air < 2.5:
+        if s.life < s.full * .4 and s.t < self.potion - 1 or s.air < 2.5:
             self.say(f"home: life {s.life:.0f}, air {s.air:.0f}"); self.fleeing = s.t; return self.flee(s)
         if s.air < 8 and self.hush < s.t:                                                        # up for air; the skill plans anew afterwards
             return Intent(up=self.ticks % 12 < 9, side=self.want.side)

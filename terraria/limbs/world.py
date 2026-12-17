@@ -46,7 +46,9 @@ class World:
         self.hook = None; self.swing = 0; self.work = {}; self.ropes = 160; self.torches = 100; self.got = 0; self.drops = []; self.dead = None; self.home = False; self.mirror = 0
         self.sky = sky; self.sun = np.zeros(kind.shape, np.float32); self.lamps = []; self.light = np.zeros(kind.shape, np.float32); self.lit()
         # a tile that looks like something else looks so every time (texture), the rest of the mistakes comes and goes
-        self.odd = self.rnd.random(kind.shape) < self.n["fixed"]; self.like = self.rnd.choice([EMPTY, SOLID, SOLID, PLATFORM], kind.shape).astype(np.int8)
+        self.odd = self.rnd.random(kind.shape) < self.n["fixed"] * .4; self.like = self.rnd.choice([EMPTY, SOLID, SOLID, PLATFORM], kind.shape).astype(np.int8)
+        for _ in range(int(kind.size * self.n["fixed"] * .6 / 7)):                                    # most mistakes come in patches (7 tiles on average)
+            c, r = int(self.rnd.integers(2, self.w - 6)), int(self.rnd.integers(2, self.h - 6)); a, b = self.rnd.integers(1, 5, 2); self.odd[c:c + a, r:r + b] = True; self.like[c:c + a, r:r + b] = self.rnd.choice([EMPTY, SOLID])
         self.off = np.zeros(2); self.past = []; self.queue = []; self.last_read = -9; self.pending = None; self.foes = []; self.want_foes = foes; self.kills = 0; self.hurt = []; self.keys = Intent(); self.drink = 0; self.potions = 5
 
     # ---- the land

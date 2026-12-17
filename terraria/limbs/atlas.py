@@ -11,7 +11,7 @@ import numpy as np
 from world import DARK, EMPTY, PLATFORM, SOLID, WATER
 
 MID = (2600, 1300)                                       # tile 0, 0 (my bed) lies here in the arrays
-RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=2.2, hookup=3, ropedown=1.5, ropeup=5, dig=1)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
+RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=2.5, ropedown=1.5, ropeup=6, dig=1)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
 UPMOST, DROP, DEEP = 6, 20, 40                           # tiles I can jump up; fall without harm (25) and some to spare; longest rope in one go
 
 
@@ -92,7 +92,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
     first = (*start, 0) if start else (on[0], on[1], 1); best = {first: (0.0, None, None)}; heap = [(0.0, first)]; done = set(); n = 0; world = lambda q: (q[0] + ox, q[1] + oy, q[2])
     corner = []                                                                # ledges whose corner I can see from beside: (tile, row, side I push to)
     for s in (1, -1):
-        beside = np.roll(full, s, 0); e = solid & thick & ~beside & ~np.roll(beside, 1, 1) & ~np.roll(full, 1, 1); a_, b_ = np.nonzero(e); q = a_ + (1 if s > 0 else 0); good = (q < w) & (b_ > 5); a_, b_, q = a_[good], b_[good], q[good]; good = stand[q, b_]
+        beside = np.roll(full, s, 0); e = solid & thick & ~beside & ~np.roll(beside, 1, 1) & ~np.roll(full, 1, 1); a_, b_ = np.nonzero(e); q = a_ + (1 if s > 0 else 0); good = (q < w) & (b_ > 5); a_, b_, q = a_[good], b_[good], q[good]; u = np.clip(a_[...] + (-1 if s > 0 else 2), 0, w - 1); good = stand[q, b_] & fit[u, b_] & fit[u, b_ - 1] & fit[u, np.minimum(h - 1, b_ + 1)]      # and room beside the edge, where the hook pulls me
         corner.append(np.stack([a_[good], b_[good], np.full(good.sum(), s)], 1))
     edge = np.concatenate(corner)
     bad = {((a[0] - ox, a[1] - oy, a[2]), how) for a, how in banned}; weak = {((a[0] - ox, a[1] - oy, a[2]), how): n for (a, how), n in tried.items()}
@@ -122,7 +122,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                     offer(a, (q, r, 0), .5, ("off", q - c))
             for q in (c, c + 1):
                 if F[q][r] and not (L[c][r] or L[c][r + 1]):                  # the end of the rope: a short fall
-                    d = next((d for d in range(1, DROP - 6) if S[q][r + d] or not F[q][r + d]), None)
+                    d = next((d for d in range(1, min(DROP - 6, h - r - 1)) if S[q][r + d] or not F[q][r + d]), None)
                     if d and S[q][r + d]:
                         offer(a, (q, r + d, 0), .6, ("off", q - c))
             continue
@@ -184,7 +184,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 if best.get(q, (1e9,))[0] < cost + 2.5:
                     continue
                 d = math.hypot(a_ + .5 - c, b_ - r + 1.8); t_ = np.arange(1, d - .6, .5) / d; u = (c + (a_ + .5 - c) * t_).astype(int); v = (r - 1.3 + (b_ - r + 1.8) * t_).astype(int)
-                if not full[u, v].any():
+                if not (full[u, v].any() or full[u, (r - 1.7 + (b_ - r + 1.8) * t_).astype(int)].any() or full[u, (r - .9 + (b_ - r + 1.8) * t_).astype(int)].any()):
                     offer(a, q, 2.6 + d * .05, ("hookup", a_ + ox, b_ + oy, s))
         for j in range(UPMOST + 1, min(up, ropes - 4)):                                        # higher: a rope built upwards while I climb it (wiki, tips)
             for s in (-1, 1):
