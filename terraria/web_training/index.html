@@ -47,14 +47,14 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
 </head>
 <body>
 <main>
-<header><h1>Cave training</h1><p>Show Claude how you explore a dark cave. Five minutes per cave, find the pink crystals, stay alive.</p></header>
+<header><h1>Cave training</h1><p>Show Claude how you explore a dark cave. Five minutes per cave (seven in the deep ones), find the pink crystals, stay alive.</p></header>
 <div class="game">
  <div class="screen">
   <canvas id="view" width="1120" height="640"></canvas>
   <button id="full">Full screen</button>
   <div class="hud"><span class="life" id="hLife">Life 100/100</span><span class="radar" id="hRadar">No enemies nearby</span><span id="hGot">Crystals 0/4</span><span id="hTime">5:00</span><span id="hCave"></span></div>
   <div class="bar" id="bar"></div>
-  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><div class="ocaves" id="oCaves"></div><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
+  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Caves 1-5: where Claude failed in practice. Caves 6-10: big and deep (400 x 560 tiles, 7 minutes), each a different kind of Terraria underground. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><div class="ocaves" id="oCaves"></div><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
  </div>
  <aside>
   <h3>Caves</h3><div class="caves" id="caves"></div>
@@ -70,12 +70,12 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
 const T = 16; let PX = 16;                         // tile points, tiles in view, pixels per tile on the canvas
 const HALF = 10, HIGH = 42, RUN = 3.0, PUSH = .08, SLOW = .2, JUMP = 5.01, HOLD = 15, FALL = .4, FAST = 10;
 const SEE = .04;                                                   // the game still shows a tile at about this light (live reader: brightness 7 of 255)
-const REACH = [5.3, 4.3], SAFE = 25, RUN_SECONDS = 300, FOES = 6, TORCHES = 50;
+const REACH = [5.3, 4.3], SAFE = 25, FOES = 6, TORCHES = 50;
 const EMPTY = 0, SOLID = 1, PLAT = 2, WATER = 3, ROPE = 5, HEART = 6;
 const ITEMS = [null, {n: "Whip", k: "whip"}, {n: "Pickaxe", k: "pick"}, {n: "Torch", k: "torch"}, {n: "Sword", k: "sword"}, {n: "Platform", k: "plat"}, {n: "Rope", k: "rope"}];
 const view = document.getElementById("view"), g = view.getContext("2d"), map = document.getElementById("map"), mg = map.getContext("2d");
 const $ = id => document.getElementById(id);
-let caves = [], cave = 0, W = 0, H = 0, k, wall, light, hand, seen, lamps, S = null, keys = {}, mouse = {x: 560, y: 320, down: false}, paused = false, db = null;
+let RUN_SECONDS = 300, caves = [], cave = 0, W = 0, H = 0, k, wall, light, hand, seen, lamps, S = null, keys = {}, mouse = {x: 560, y: 320, down: false}, paused = false, db = null;
 
 const rnd = (() => { let s = Date.now() % 2147483647; return () => (s = s * 16807 % 2147483647) / 2147483647; })();
 const at = (c, r) => c < 0 || r < 0 || c >= W || r >= H ? SOLID : k[r * W + c];
@@ -103,10 +103,12 @@ function relight(c0, r0) {                                        // after diggi
 }
 function lightAt(c, r) { if (c < 0 || r < 0 || c >= W || r >= H) return 0; const i = r * W + c; return Math.max(light[i], hand[i]); }
 
+function unrle(s) { let out = []; for (const m of s.matchAll(/(\d+)(\D)/g)) out.push(m[2].repeat(+m[1])); return out.join(""); }     // deep caves come run-length coded
 function load(i) {
   const cv = caves[i]; W = cv.w; H = cv.h; k = new Uint8Array(W * H); wall = new Uint8Array(W * H);
   const code = {".": EMPTY, "#": SOLID, "=": PLAT, "~": WATER, "H": HEART};
-  for (let j = 0; j < W * H; j++) { k[j] = code[cv.tiles[j]] ?? EMPTY; wall[j] = cv.wall[j] === "1" ? 1 : 0; }
+  const tiles = cv.rle ? unrle(cv.tiles) : cv.tiles, walls = cv.rle ? unrle(cv.wall) : cv.wall; RUN_SECONDS = cv.seconds || 300;
+  for (let j = 0; j < W * H; j++) { k[j] = code[tiles[j]] ?? EMPTY; wall[j] = walls[j] === "1" ? 1 : 0; }
   light = new Float32Array(W * H); hand = new Float32Array(W * H); seen = new Uint8Array(W * H); lamps = [];
   S = {x: cv.start[0] * T, y: cv.start[1] * T, vx: 0, vy: 0, feet: true, hold: 0, let: true, top: cv.start[1] * T, life: 100, slot: 1, swing: 0, safe: 0,
        tick: 0, torches: TORCHES, planks: 99, ropes: 100, rope: false, got: 0, foes: [], work: {}, drops: [], dead: null, over: false, hurt: 0, kills: 0, flash: [],
@@ -323,7 +325,7 @@ function draw() {
   }
   const n = radar(), left = Math.max(0, RUN_SECONDS - S.tick / 60);
   $("hLife").textContent = `Life ${Math.max(0, Math.round(S.life))}/100`; $("hRadar").textContent = n ? `${n} enem${n > 1 ? "ies" : "y"} nearby!` : "No enemies nearby";
-  $("hGot").textContent = `Crystals ${S.got}/4`; $("hTime").textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
+  $("hGot").textContent = `Crystals ${S.got}/${caves[cave].crystals || 4}`; $("hTime").textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
   $("hCave").textContent = `Torches ${S.torches}` + (keys.shift ? " · auto-select" : "");
   $("bar").innerHTML = ITEMS.slice(1).map((it, j) => `<div class="${held() === j + 1 ? "on" : ""}"><b>${j + 1}</b>${it.n}${it.k === "torch" ? " " + S.torches : it.k === "plat" ? " " + S.planks : it.k === "rope" ? " " + S.ropes : ""}</div>`).join("");
 }

@@ -276,3 +276,19 @@ fell 29 tiles, was caught by the practice hook (Claude Two has none), let go and
 Kept all three. Fall deaths 16 -> 10; hearts and land doubled, mostly from the eyes (that is the practice world getting fairer,
 not the body getting better). Deaths overall barely move: they shift to bats and crawlers in the dark. Not tried live.
 Switches for comparisons: OLD_DROP=1, OLD_EYES=1, NO_FRAIL=1, GEAR=hook.
+
+## 31. Big, deep caves in five styles (18 Dec evening)
+The player: my caves are complex enough but not like Terraria's, all five alike, and the real worry is bigger, deeper caves.
+`limbs/deep.py`: 400 x 560 tiles, carved by Terraria-like tile runners (a wandering point clearing a shrinking disc), every
+space of 40+ tiles joined to the rest by a winding tunnel, lakes that fill closed basins. Styles: chasm (drops of 150-400 tiles),
+cavern (huge stacked halls with pillars), worm (narrow maze), flooded (lakes in every low basin), layers (dirt holes over rock caves).
+Crystals: one per depth band below the start. `exam.world(seed, "deep")` (style = seed % 5), `KIND=deep SECS=420 variants.py`.
+30 deep caves (7000-7029), foes 6, 7 min:
+
+| kit | died | by falls | hearts | ends |
+| --- | --- | --- | --- | --- |
+| Claude Two (15 torches, no rope) | 12 | 7 | 3 | 10 "nothing new in reach" |
+| the player's (50 torches, 100 rope) | 9 | 5 | 2 | 8 "nothing new in reach" |
+
+Falls are now the main killer, as the player said; and the explorer gives up early ("nothing new in reach") in caves that are
+mostly unexplored. Both to be fixed next. Caves 6-10 of the training page are 7100-7104, one of each style.

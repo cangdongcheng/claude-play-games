@@ -84,6 +84,9 @@ def rooms(k):
 
 
 def world(seed, kind="made", foes=2.0, noise=None, many=4):
+    if kind.startswith("deep"):                                   # deep:STYLE (deep.py): 400 x 560, Terraria-like, five styles; "deep" alone picks by seed
+        import deep as dp; style = kind.split(":")[1] if ":" in kind else dp.STYLES[seed % 5]; k, wall = dp.deep(seed, style); start, put = dp.place(k, seed)
+        return World(k, wall, start, seed, foes, noise), put
     thin = kind.endswith(" thin"); kind = kind.split()[0]; many = 2 if thin else many             # thin: about as many hearts as the game makes (1 per 35 000 tiles), anywhere, also behind walls
     k, wall = (true_land if kind == "true" else cave)(seed); g = np.random.default_rng(seed + 9); stand, part, sizes = rooms(k); big = int(sizes.argmax()); x, y = np.nonzero(stand & (part == big)); top = np.argsort(y)[:max(1, len(y) // 3)]; i = int(g.choice(top)); start = int(x[i]), int(y[i]); put = 0; x, y = np.nonzero(stand)
     for j in g.permutation(len(x)):

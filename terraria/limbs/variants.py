@@ -4,12 +4,12 @@ import os, sys, collections, subprocess, json, time
 from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__))
 CODE = r'''
-import json, sys, exam, body, skills
-seed = int(sys.argv[1]); w, put = exam.world(seed, "made", 6); w.life = w.full = 100; w.torches, w.ropes = 15, 0
+import json, os, sys, exam, body, skills
+seed = int(sys.argv[1]); w, put = exam.world(seed, os.environ.get("KIND", "made"), 6); w.life = w.full = 100; w.torches, w.ropes = (50, 100) if os.environ.get("KIT") == "player" else (15, 0)      # KIT=player: what the player has on the training page
 b = body.Body(exam.Practice(w), exam.Book())
-try: end = str(b.run(skills.hearts(b, 300, want=min(2, put)), 330))
+try: end = str(b.run(skills.hearts(b, int(os.environ.get("SECS", 300)), want=min(2, put)), int(os.environ.get("SECS", 300)) + 30))
 except Exception as e: end = "CRASH " + repr(e)[:80]
-print(json.dumps(dict(end=end, dead=w.dead, got=w.got, falls=sum(1 for h in w.hurt if h[1] == "fall"), fall_harm=round(sum(h[2] for h in w.hurt if h[1] == "fall")), land=int((b.atlas.lit > 0).sum()))))
+print(json.dumps(dict(end=end, dead=w.dead, got=w.got, deepest=round(max(h for h in [w.y / 16] + [w.top / 16]) ),  falls=sum(1 for h in w.hurt if h[1] == "fall"), fall_harm=round(sum(h[2] for h in w.hurt if h[1] == "fall")), land=int((b.atlas.lit > 0).sum()))))
 '''
 def one(job):
     seed, env = job; e = dict(os.environ, LIMBS="practice", **env)
