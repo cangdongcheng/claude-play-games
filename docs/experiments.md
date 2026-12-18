@@ -341,3 +341,32 @@ The player's own film (player_motion.py, phase correlation of each picture with 
 keys to movement lag about 0.2 s but poorly fixed (the correlation is flat from 0 to 0.5 s); along the held key 181 px/s at the 90th
 percentile, 305 at the 99th: about 17 and 29 tiles/s at 10.7 px a tile, so their character has speed gear: their legs are not Claude Two's.
 The vertical track did not show jumps clearly (median 9 px/s after a press): not trusted yet.
+
+## 34. The deep caves as a benchmark: is it the benchmark, the tuning or the design? (18 Dec night)
+`limbs/bench.py run NAME N FIRST ENV` stores one row per cave (end, cause, falls, hearts, land, the forward model's errors and learned numbers,
+brakes) in `limbs/bench/NAME.json`; `bench.py compare A B` lines the caves up. 90 deep caves 7200-7289, player's kit:
+
+| arm | died | by falls | caves whose outcome flipped against base |
+| --- | --- | --- | --- |
+| base | 37 | 13 | |
+| A/A (gravity +0.01 %, nothing that matters) | 38 | 14 | 9 (4 one way, 5 the other) |
+| EDGE=1 | 42 | 18 | 33 (14 saved, 19 lost) |
+
+Benchmark problems:
+- chance alone flips 9 of 90 outcomes; 14 saved against 19 lost is no proof of anything. A death count over 90 caves
+  cannot see an effect smaller than about 8 deaths;
+- deaths mix in how much was tried: in 5 of the 19 "losses" the base body had given up early ("nothing new", at 19-46 s)
+  and so could not die. The score needs exposure: deaths per minute or per 1000 tiles, with crystals and land beside it;
+- the best "save" (7230) ended with 1 life after 7 hits from crawlers in the dark: luck, not the guard;
+- the worst prediction cave (7264, 2.7 tiles at 0.5 s) died after 4 s: 12 replays, a small-sample artefact.
+Tuning problems:
+- over-braking: caves with 200+ brakes died 1 time in base, 5 with the guard. "Unknown below = deadly" stops it at every dark edge;
+- learning drifts in identical physics: gravity learned from 0.5 to 1.3 (7222: 0.63) when the map is poor. The prior and forgetting are too loose.
+Design problems:
+- the guard trusts the same map as the planner. 7254: a planned drop onto a floor the map got wrong, 64 tiles down. The landing's
+  "last seen" time is computed by forward.look() but not used;
+- the guard waits for the body's "on the ground" flag, which lags: 7258 and 7279 left the ground while the body already thought it was in the air,
+  so the guard never looked. The model's own contact state should be used;
+- blows from foes in the dark and falls from ropes are outside the model. Those need light and a rope model, not a better guard.
+Median prediction error at 0.5 s: 0.34 tiles (best caves 0.07-0.1: open "layers" caves; worst: narrow worm and flooded caves, where the
+map is worst). Films: replays/bench_7230_base.mp4, bench_7230_edge.mp4, bench_7254_edge.mp4.
