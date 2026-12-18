@@ -10,7 +10,7 @@ My place: x, y in tiles from my bed if place.py knows it, else from where I star
 import json, os, sys, threading, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path[:0] = [HERE, UP]
-from world import DARK, State, Intent
+from world import DARK, State, Intent, WHIP, PICK, TORCH, BOW, STRAND, MIRROR, PLANK
 
 ME, FEET = 60.0, 35.06                                    # I stand in the middle of the picture; from its top down to my feet (tiles; measured on films: 33.75 + 1.31)
 ARM = 380                                                 # the pointer stays this near to me (screen points), away from bar and minimap
@@ -73,6 +73,8 @@ class Game:
         self.offer = self.seen = None; self.lock = threading.Lock(); self.fails = 0
         from wheel import Wheel
         self.turner = Wheel()
+        import hotbar
+        self.bar = hotbar.Bar(say=lambda *a: print(time.strftime('%H:%M:%S'), *a, flush=True)); self.roles = {}; self.real = 0
         if not self.film:
             threading.Thread(target=self.reader, daemon=True).start()
         self.keeper = None
@@ -165,10 +167,14 @@ class Game:
         if self.seen:
             q, self.seen = self.seen, None; grid, at, hearts = self.settle(q)
         self.whereami(); x, y = self.spot(); self.life = min(1.0, n / self.full) * self.most
-        self.slot = self.hands.lit() or self.slot
+        self.real = self.hands.lit() or self.real                      # the slot that is lit; the skills get its role (hotbar.py)
+        if not self.film and (self.n % 25 == 1 or not self.roles):
+            ids = dict(WHIP=WHIP, PICK=PICK, TORCH=TORCH, BOW=BOW, STRAND=STRAND, MIRROR=MIRROR, PLANK=PLANK)
+            self.roles = {ids[r]: n for r, n in self.bar.look(self.s.crop, self.real).items()}
+        self.slot = next((r for r, n in self.roles.items() if n == self.real), 100 + self.real) if not self.film else self.real
         breath = self.hands.air() if self.n % 4 == 0 else None; self.air = self.lungs.left(breath, s.time) if self.n % 4 == 0 else getattr(self, "air", 10)
         st = State(now, x, y, self.feel.vx / self.pl.TILE, self.feel.vy / self.pl.TILE, False, self.life if n > 14 else 0, self.most, self.air, self.slot, self.foes(s.time) if self.cx is not None else [], hearts, grid, at or (0, 0))
-        st.moved = self.home or n <= 14; st.ropes, st.torches = self.ropes, self.torches; return st
+        st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0   # what is not on my bar, I do not have; return st
 
     def mine(self):
         """May I play now? Not while the game lies behind another window, the bag is open, or the player has the mouse. The clock of the skills stands still then."""
@@ -201,10 +207,10 @@ class Game:
         ready = not i.slot or self.slot == i.slot
         if i.aim is not None:
             dx, dy = i.aim[0] * self.pl.TILE, i.aim[1] * self.pl.TILE; k = min(1, ARM / max(1, np.hypot(dx, dy))); self.point(728 + dx * k, FEET * 1456 / 120 + dy * k)
-        d = self.turner.turn(self.slot, i.slot, now)                              # counted notches, not look and turn again (wheel.py)
+        d = self.turner.turn(self.real, self.roles.get(i.slot, 0) if not self.film else i.slot, now) if not i.slot or i.slot in self.roles or self.film else 0                              # counted notches, not look and turn again (wheel.py)
         if d: self.wheel(120 * d)
         if i.use and ready and i.aim is not None: want.add("mouse")
-        if i.use and ready and self.slot == 7:                                     # the mirror: 1.5 s, then I am in my bed
+        if i.use and ready and self.slot == MIRROR:                                # the role, wherever it lies on the bar                                     # the mirror: 1.5 s, then I am in my bed
             self.mirror = self.mirror or now
             if now - self.mirror > 2.2: self.home = True
         elif self.mirror and now - self.mirror > .6: self.mirror = 0

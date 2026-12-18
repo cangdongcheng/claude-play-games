@@ -359,7 +359,7 @@ def go(b, goal, seconds=60, far=60, dig_=False, until=None):
             return note(b, "go", begin, life, "done")
         if not s.ground:
             yield Intent(); continue
-        found, here = yield from ways(b.atlas, s.x, s.y, far, banned, dig_, tried=b.tried, ropes=s.ropes, big=far > 70, hanging=b.line if b.rope else None)
+        found, here = yield from ways(b.atlas, s.x, s.y, far, banned, dig_, tried=b.tried, ropes=s.ropes, planks=getattr(s, 'planks', 1) > 0, big=far > 70, hanging=b.line if b.rope else None)
         if not found:
             bad += 1
             if bad > 25:

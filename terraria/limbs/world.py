@@ -29,7 +29,7 @@ class State:
     """Everything a skill may know."""
     t: float = 0; x: float = 0; y: float = 0; vx: float = 0; vy: float = 0; ground: bool = True; life: float = 180; full: float = 180
     air: float = 10; slot: int = 4; foes: list = field(default_factory=list); hearts: list = field(default_factory=list)
-    grid: object = None; at: tuple = (0, 0); moved: bool = False; ropes: int = 160; torches: int = 100               # grid[row, col] is tile (at[0] + col, at[1] + row); None: no new reading
+    grid: object = None; at: tuple = (0, 0); moved: bool = False; ropes: int = 160; torches: int = 100; planks: int = 99               # grid[row, col] is tile (at[0] + col, at[1] + row); None: no new reading
 
 
 @dataclass
@@ -331,7 +331,7 @@ class World:
         elif now > self.eye[0]:                                          # speed is only guessed from two places, and smoothed (as in player.py)
             dt = now - self.eye[0]; self.eye = now, x, y, .5 * self.eye[3] + .5 * (x - self.eye[1]) / dt, .5 * self.eye[4] + .5 * (y - self.eye[2]) / dt
         s = State(now, x, y, self.eye[3], self.eye[4], False, max(0, self.life), self.full, max(0, self.air / 60), self.slot, foes)
-        s.ropes, s.torches = self.ropes, self.torches; s.moved = self.home                                             # ground stays False here: nobody tells me. The body feels it: not falling, not rising
+        s.ropes, s.torches, s.planks = self.ropes, self.torches, self.planks; s.moved = self.home                                             # ground stays False here: nobody tells me. The body feels it: not falling, not rising
         if self.pending and now >= self.pending[0]:
             _, s.grid, s.at, s.hearts = self.pending; self.pending = None
         if self.pending is None and now - self.last_read >= n["read"]:

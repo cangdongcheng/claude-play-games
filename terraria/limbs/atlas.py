@@ -77,7 +77,7 @@ class Atlas:
         s = np.pad(f, ((reach + 1, reach), (reach + 1, reach))).cumsum(0).cumsum(1); a = 2 * reach + 1; return c, r, f, (s[a:, a:] - s[:-a, a:] - s[a:, :-a] + s[:-a, :-a])
 
 
-def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, tried={}, ropes=160, big=False, hook=True):
+def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, tried={}, ropes=160, big=False, hook=True, planks=True):
     """Dijkstra from here. Returns {place: (cost, from, how)}; how = (name, *numbers). Every how is one skill."""
     C, R, k, rope = atlas.window(x, y, *((170, 150) if big else (75, 65))); limit = limit * (5 if big else 1); ox, oy = C - MID[0], R - MID[1]; solid = k == SOLID; full = solid | (k == DARK)
     thick = sum(np.roll(full, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))) > 1
@@ -169,7 +169,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 far_away = min(16, (w - c if s > 0 else c) - 2)
                 while i < far_away and F[c + s * i][r] and not S[c + s * i][r]:
                     i += 1
-                if i < far_away and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r] and not any(L[c + s * j - (s < 0)][r] for j in range(i)):      # a rope in the row is in the way of a platform
+                if planks and i < far_away and S[c + s * i][r] and H[c - 1 if s > 0 else c][r] | H[c if s > 0 else c - 1][r] and not any(L[c + s * j - (s < 0)][r] for j in range(i)):      # a rope in the row is in the way of a platform
                     offer(a, (c + s * i, r, 0), 1.0 + .33 * i, ("bridge", s, i))
                 for far_ in range(3, min(NOW.gap + 1, far_away)):                                      # over a gap
                     q2 = c + s * far_
@@ -201,7 +201,7 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
         lump = []; top = 4                                                      # platforms as steps up a wall, four tiles apart; a lip over my head (at most 6 tiles) is dug away first (the player's drawing, 18 December)
         while top < 26 and r - top > 4 and len(lump) <= 6 and K[c][r - top] not in (DARK, WATER) and K[c - 1][r - top] not in (DARK, WATER):
             lump += [top] * (D[c][r - top] + D[c - 1][r - top]); top += 1
-        for j in range(4 if lump else UPMOST + 1, top - 3):
+        for j in range(4 if lump else UPMOST + 1, top - 3) if planks else ():                 # without platforms on my bar: no steps up
             for s in (-1, 1):
                 for i in (1, 2):
                     if not F[c + s * i][r - j]:

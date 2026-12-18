@@ -203,3 +203,9 @@ a wall and nothing got worse. The fourth change of the night that does not find 
   2. The bar is not the one my body knows: 1 whip, 2 pickaxe, 3 Daybloom Staff, 4 ? (324), 5 rope (158), 6 bottle, 7 Magic Mirror, 8 torch (120), 9 Sapphire Hook, 0 stone block (1007). My body wants torches on 3, the bow on 4, planks on 9. So "torch" swung a staff and "plank" fired the hook. Step 1 of the live plan (the bar) had been skipped.
 - Also: jumps of 6 up onto the platforms left of the house fell back 17 times in the first drill.
 - The drill at once gave up 15 times in 2 s (no land in the map yet): it now looks 2.5 s first.
+
+## 25. My bar is read, not assumed (18 December, 11:15 to 11:22)
+- The player's point: the bar is for quick access, they move things around (they keep weapons on 1 and 3, the pickaxe on 2, torches on 4); fixed slot numbers and not knowing were the problem.
+- `limbs/hotbar.py`: slots are found by their colour (blue, the lit one yellow and bigger), each item is cut to its own outline, and compared with icons I learned once by their tooltip names (`items/NAME.npy`). A slot keeps what I saw in it unlit; seen lit, its lit look is learned under the same name (9 learned this way at once). An unknown icon is saved as `items/unknown_N.png` and gets no role.
+- The skills still ask for roles (torch, rope, mirror, pickaxe, bow, whip, platform); `game.py` reads the bar every 25 looks and turns a role into the real slot. A role missing from the bar is not used: no rope = no ropes, no torches = no lamps, no platforms = the planner offers no bridges and no steps up.
+- Read live with slots 1, 2, 3, 4 and 6 lit: all ten items known, roles the same. Practice move course unchanged (ropeup weak as before).
