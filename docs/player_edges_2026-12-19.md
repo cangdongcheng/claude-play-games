@@ -12,6 +12,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **Wait a moment before jumping** into a half-dark space, so what lives there shows itself.
 - **Dig diagonally** to open a bigger way (a stair that can be walked back up).
 - **A cave that is not open or deep is not worth time**: leave it and look for a bigger one.
+- **A cave close to one already explored is likely the same system or a dead end** (00:19): skip it, go further for new ground.
 
 ## Fights
 - **Pull one at a time**: crossing the desert, aggroed only the first of two vultures, "to avoid fighting two together".
