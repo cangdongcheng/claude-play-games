@@ -453,7 +453,9 @@ def corners(b, s):
     for q in out:
         if all(abs(q[0] - p[0]) + abs(q[1] - p[1]) > 2 for p in picked):
             picked.append(q)
-    return picked[:4] + [(x + 1, y - 1), (x - 2, y - 1), (x, y - 3)] + picked[4:6]
+    if os.environ.get("MANYTORCHES"):
+        return picked[:4] + [(x + 1, y - 1), (x - 2, y - 1), (x, y - 3)] + picked[4:6]
+    return picked[:2]                                                       # only where a block holds it; no clicks into the air (the player, 18 Dec)
 
 
 def torch(b):
@@ -509,6 +511,8 @@ def smash(b, heart):
 
 def dark(b, share=.35):
     """Is it really dark round me? Much of what is near is still unknown to my eyes. The player (18 Dec): far too many torches where there was light enough."""
+    if not os.environ.get("MANYTORCHES") and getattr(b.io, "sky", None) and b.io.sky():          # the surface: never, day or night (the player, 18 Dec)
+        return False
     c, r = int(b.s.x) + MID[0], int(b.s.y) + MID[1]; k = b.atlas.kind[c - 9:c + 10, r - 9:r + 5]
     return os.environ.get("MANYTORCHES") or k.size and (k == DARK).mean() > share
 

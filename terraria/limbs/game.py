@@ -147,6 +147,13 @@ class Game:
             out.append((x / T + self.cx, y / T + self.cy + .7, q.vx / T, q.vy / T))
         return out
 
+    def sky(self):
+        """Am I on the surface? The minimap is centred on me; on the surface it shows light-blue sky just above me, day or night
+        (the screen itself is as dark as a cave at night). Measured 18 Dec: 0.88 at night on the surface."""
+        if self.film or self.dry: return False
+        b = self.s.crop(None, (1312, 125, 1338, 152)).astype(int)
+        return b.size > 0 and ((b[..., 2] > 200) & (b[..., 0] < 190) & (b[..., 1] > 130)).mean() > .4
+
     def red(self):
         n = self.hands.red(); return n
 

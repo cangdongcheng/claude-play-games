@@ -10,7 +10,7 @@ Every try of every skill is written into the book: that is how a limb learns whe
 """
 import json, math, os, time
 from gear import NOW
-from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, Intent
+from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, WHIP, Intent
 from atlas import Atlas
 
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
@@ -144,13 +144,23 @@ class Body:
             return Intent(up=self.ticks % 12 < 9, side=self.want.side)
         near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7 and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)]
         if near and self.free and s.ground and self.fought < 200:                                # something bites: the skill waits, at most 8 s
-            self.fought += 1; f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); i = Intent(); self.shoot(s, i); dx = f[0] - s.x; away = -1 if dx > 0 else 1
+            self.fought += 1; f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y))
+            if not self.has(BOW):                                                                 # Claude Two (18 Dec): a shortsword, no bow. Face it and stab; never back off
+                dx, dy = f[0] - s.x, f[1] - .7 - s.y; i = Intent(slot=WHIP, use=s.slot == WHIP and abs(dx) < 3.2 and abs(dy) < 3, aim=(dx, dy))
+                if abs(dx) < 1.2 and self.ticks % 10 < 4: i.up = True                            # hop over a slime that sits on me
+                return i
+            i = Intent(); self.shoot(s, i); dx = f[0] - s.x; away = -1 if dx > 0 else 1
             if abs(dx) < 4 and self.floor(s, away):
                 i.side = away
             elif abs(dx) < 3 and s.ground and self.ticks % 8 < 5:
                 i.up = True
             return i
         self.fought = max(0, self.fought - 1) if not near else self.fought
+
+    def has(self, role):
+        """Is this role on the bar? In practice (no bar reader) everything is."""
+        roles = getattr(self.io, "roles", None)
+        return roles is None or getattr(self.io, "film", False) or role in roles
 
     def floor(self, s, side):
         """May I step back blindly? Only where I know the floor."""
@@ -196,4 +206,10 @@ class Body:
             away = -1 if sum(near) > 0 else 1
             if self.floor(s, away):
                 return Intent(side=away, up=self.ticks % 14 < 6)
+        if not self.has(MIRROR):                                                                  # no mirror (Claude Two): fight what is near, else stand and heal
+            near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 4]
+            if near:
+                f = min(near, key=lambda f: abs(f[0] - s.x)); dx, dy = f[0] - s.x, f[1] - .7 - s.y
+                return Intent(slot=WHIP, use=s.slot == WHIP, aim=(dx, dy), up=self.ticks % 14 < 5)
+            return Intent()
         return Intent(slot=MIRROR, use=s.slot == MIRROR, aim=(0, -6))
