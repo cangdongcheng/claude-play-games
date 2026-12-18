@@ -215,3 +215,19 @@ a wall and nothing got worse. The fourth change of the night that does not find 
 - The first live hunt crashed at once: an end-of-line comment swallowed `return st` in `game.py` (the third time this mistake). The second ran 79 s and stopped: the bar reader lost slots during play.
 - Bar reader, third version: the slots are see-through (a sunset sky turns them purple), so slots are placed by their measured layout (42 apart, the lit one pushes the rest 14) and an item is chosen by the gap to the second best, not by a fixed limit. 200 readings with every slot lit in turn: 2 unknown, 0 wrong.
 - **The brain failed:** the Traveling Merchant was in town all day; I walked past him twice while reading logs, then took the wrong head on the map (Frank, the Merchant) and he left at dusk. Rule now in CLAUDE.md: a full look at the world between every two steps; rare visitors and events come first; name an NPC only after reading it.
+
+## 27. The live hour, and the player's demo (18 December, 11:43 to 12:44)
+**My hour: no hearts, one death (31).** What broke live, in order:
+- The bar reader lost slots at night (sky through the slots): it now keeps a slot's item while it is still the best match, and remembers the bar between runs (`items/bar.json`).
+- A bright day sky looked like the open bag to `copilot.bag_shows`: the body paused for minutes ("the player has the game"). Slots must now be a deep blue (red < 130).
+- **The ground reader blanks out the player, wider than the body: a ring of unknown round me, so every way was "no way".** Practice has no blank, so it never showed. `atlas.feel` now opens the ring. Practice `moves.py 8` unchanged after it.
+- A wrong learned "lit" icon read the pickaxe slot as the mirror; the body used the mirror by mistake (not fixed yet: lit icons learned at dusk must go).
+- The body only plans through what it has seen on screen, and starts each order with an empty map: travel was done by me, slowly.
+- My 30 tombstones made a graveyard round the house: zombies, ravens and ghosts. Death 31 came from sending the body out there at night, hurt.
+- The player: "such a pain to watch", "getting nowhere", and far too many torches where there was light enough.
+
+**The player's demo** (`player_01.mkv` and `.jsonl` on WD_BLACK, 13.6 min, three hearts):
+- 0:00 to 1:40 the bag is sorted; 2:00 to 7:40 a long run over the surface at night, through corruption, crimson, desert and forest, past enemies, never stopping; 7:40 into a big natural cave at the jungle edge; 8:00 to 13:20 down that cave system, following the open caves, not tunnels.
+- Keys: use 33% of the time (mostly with Smart Cursor, Shift, held 26%), left and right 43%, jump short taps (16 a minute), hook 12 times, ropes never, heal once. No key at all only 20% of the time: always moving.
+- Torches: few, about one a screen, only where it was black.
+- The lesson: go far and fast to where nobody has been, then follow natural caves down; dig only to pass; light only the dark; never stand and think.
