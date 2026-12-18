@@ -20,6 +20,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **Skip fights that gain nothing** (a slime off the path is "a waste of time").
 - **A fight that cannot be avoided: start it yourself**, and wait to adjust the angle before striking.
 - Auto swing: hold the button. A better weapon early matters; the copper sword makes easy fights long.
+- **Cheap early gear (00:21):** cactus in the desert makes early armour and a big-swing cactus sword; a pyramid, if there is one, has good loot.
 
 ## Other
 - Chests: normally always loot them in early game (skipped today only because this was edge data).
