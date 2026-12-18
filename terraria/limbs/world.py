@@ -7,10 +7,11 @@ What is made WORSE on purpose, as in life (NOISE): pictures come late, the groun
 dark tiles are unknown, keys arrive late, my counted place drifts. Numbers: (game) known rule, (wiki), (measured) by me live, (guess).
 Units outside: tiles and seconds, x right, y down; my place is the middle of my feet. Inside: 16 points per tile, 60 steps a second.
 """
-import math
+import math, os
 from dataclasses import dataclass, field
 import numpy as np
 from gear import NOW
+MAGIC = bool(os.environ.get("MAGICWHEEL"))
 
 EMPTY, SOLID, PLATFORM, WATER, DARK = range(5); ROPE, HEART = 5, 6            # the first five are those of ground.py
 HALF, HIGH = 10, 42                                                           # my box (game)
@@ -50,6 +51,8 @@ class World:
         self.odd = self.rnd.random(kind.shape) < self.n["fixed"] * .4; self.like = self.rnd.choice([EMPTY, SOLID, SOLID, PLATFORM], kind.shape).astype(np.int8)
         for _ in range(int(kind.size * self.n["fixed"] * .6 / 7)):                                    # most mistakes come in patches (7 tiles on average)
             c, r = int(self.rnd.integers(2, self.w - 6)), int(self.rnd.integers(2, self.h - 6)); a, b = self.rnd.integers(1, 5, 2); self.odd[c:c + a, r:r + b] = True; self.like[c:c + a, r:r + b] = self.rnd.choice([EMPTY, SOLID])
+        from wheel import Wheel
+        self.turner = Wheel(); self.notches = []
         self.off = np.zeros(2); self.past = []; self.queue = []; self.last_read = -9; self.pending = None; self.foes = []; self.want_foes = foes; self.kills = 0; self.hurt = []; self.keys = Intent(); self.drink = 0; self.potions = 5
 
     # ---- the land
@@ -215,10 +218,13 @@ class World:
     def arm(self, i):
         if i.slot:
             self.want_slot = i.slot
-        if self.slot != self.want_slot and not self.swing:
+        if MAGIC and self.slot != self.want_slot and not self.swing:          # the old practice: the slot turned by itself (compare.py MAGICWHEEL)
             self.wheel += 1
             if self.wheel >= self.n["notch"] * 60:
                 self.wheel = 0; self.slot = (self.slot - 1 + (1 if (self.want_slot - self.slot) % 10 <= 5 else -1)) % 10 + 1
+        while not MAGIC and self.notches and self.notches[0][0] <= self.tick:              # notches come as late as keys; one sent while I swing is lost, as in the game
+            d = self.notches.pop(0)[1]
+            if not self.swing: self.slot = (self.slot - 1 - d) % 10 + 1
         x, y = self.x, self.y - 21
         if i.hook and not getattr(self, "pressed", False) and i.aim:
             tx, ty = self.x + i.aim[0] * 16, self.y + i.aim[1] * 16; d = math.hypot(tx - x, ty - y) or 1; self.hook = ["fly", x, y, (tx - x) / d * HOOK_FLY, (ty - y) / d * HOOK_FLY]; self.rope = False
@@ -305,6 +311,9 @@ class World:
 
     # ---- what the skills get and give, like limbs/game.py
     def act(self, intent):
+        now = self.tick / 60; seen = next((q for q in reversed(self.past) if now - q.t >= self.n["late"]), self.past[0]).slot if self.past else self.slot
+        d = self.turner.turn(seen, intent.slot, now)                         # the wheel as in limbs/game.py: I see my slot only in the late picture
+        if d: self.notches.append((self.tick + int(self.n["keys"] * 60 * self.rnd.uniform(.5, 1.6)), d)); self.notches.sort(key=lambda q: q[0])
         self.queue.append((self.tick + int(self.n["keys"] * 60 * self.rnd.uniform(.5, 1.6)), intent)); self.queue.sort(key=lambda q: q[0])
 
     def potion(self):

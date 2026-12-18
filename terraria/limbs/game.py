@@ -71,6 +71,8 @@ class Game:
         self.full = int(open(os.path.join(UP, "full.txt")).read()); self.most = life; self.full = self.hands.red() if self.film else self.full; self.ropes, self.torches = ropes, torches; self.n = 0; self.slot = 0; self.notch = 0; self.off = 0.0; self.home = False; self.mirror = 0; self.dead = 0; self.drunk = 0; self.sip = 0; self.harmless = []; self.aimed = None; self.heart = 0; self.was = None
         f = os.path.join(HERE, "delay.json"); self.late = tuple(json.load(open(f))) if os.path.exists(f) else (.14, .045)
         self.offer = self.seen = None; self.lock = threading.Lock(); self.fails = 0
+        from wheel import Wheel
+        self.turner = Wheel()
         if not self.film:
             threading.Thread(target=self.reader, daemon=True).start()
         self.keeper = None
@@ -199,8 +201,8 @@ class Game:
         ready = not i.slot or self.slot == i.slot
         if i.aim is not None:
             dx, dy = i.aim[0] * self.pl.TILE, i.aim[1] * self.pl.TILE; k = min(1, ARM / max(1, np.hypot(dx, dy))); self.point(728 + dx * k, FEET * 1456 / 120 + dy * k)
-        if i.slot and not ready and now > self.notch + .11:
-            self.notch = now; back = not self.slot or (self.slot - i.slot) % 10 <= 5; self.wheel(120 if back else -120)
+        d = self.turner.turn(self.slot, i.slot, now)                              # counted notches, not look and turn again (wheel.py)
+        if d: self.wheel(120 * d)
         if i.use and ready and i.aim is not None: want.add("mouse")
         if i.use and ready and self.slot == 7:                                     # the mirror: 1.5 s, then I am in my bed
             self.mirror = self.mirror or now

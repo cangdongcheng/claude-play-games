@@ -105,6 +105,7 @@ def drill(b, tries):
     """Places I can reach, one after the other, each by another kind of move if there is one."""
     import random
     done = 0; count = {}
+    yield from skills.wait(2.5)                                       # first some land in my map: at once it knew none and gave up 15 times in 2 s
     for _ in range(tries):
         def pick(found):
             q = [(count.get(how[0], 0) + random.random(), p) for p, (cost, _, how) in found.items() if how and not p[2] and 2 < cost < 12 and abs(p[0] - b.s.x) < 30]

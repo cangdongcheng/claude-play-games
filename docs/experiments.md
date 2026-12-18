@@ -196,3 +196,10 @@ a wall and nothing got worse. The fourth change of the night that does not find 
 - Delay test now passes: 150 ms from key to picture, single pushes as they should be; `delay.json` 0.105 + 0.045 s (the body assumed 0.14 + 0.045).
 - The practice world already drifts my place up to 0.12 tiles: the same as live now, so it stays.
 - Lesson: practice gave my place with honest noise but never ran my real eyes on it. Tools for that now: `feel_film.py`, `feel_live.py`, `place_live.py`.
+
+## 24. The drill live, and the "seizure" (18 December, 10:53 to 11:10)
+- The player saw the body switch slots on and on and do little. Two causes, found on the films:
+  1. The wheel: one notch every 0.11 s, but a notch shows in the picture only after about 0.15 s, so I went past and came back (1 2 3 4 3, 8 7 8 7). The practice world turned the slot by itself, so it never showed this. Now `wheel.py`, used by the game and by practice: count the notches, trust the count for 0.4 s. On the films: there-and-straight-back 26 a minute before, 3 after; slot changes halved. Practice, 48 caves a kind: as good or better (true: 46 hearts against 41, no deaths).
+  2. The bar is not the one my body knows: 1 whip, 2 pickaxe, 3 Daybloom Staff, 4 ? (324), 5 rope (158), 6 bottle, 7 Magic Mirror, 8 torch (120), 9 Sapphire Hook, 0 stone block (1007). My body wants torches on 3, the bow on 4, planks on 9. So "torch" swung a staff and "plank" fired the hook. Step 1 of the live plan (the bar) had been skipped.
+- Also: jumps of 6 up onto the platforms left of the house fell back 17 times in the first drill.
+- The drill at once gave up 15 times in 2 s (no land in the map yet): it now looks 2.5 s first.
