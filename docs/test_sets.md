@@ -15,3 +15,7 @@ earlier caves, and the middle one of 96 "new" caves lay wholly in land already u
 
 ## Uses of the final set
 None yet.
+
+- 2026-12-18 10:39, body of 18 December 2026 (platforms while walking, five apart beside a wall, torches while walking): rare hearts: 96 caves, a heart in 22, hearts 22, per 10 min 0.51, land per min 675, went home 42, died 2, crashed 0; 4 hearts: 96 caves, a heart in 55, hearts 92, per 10 min 3.64, land per min 894, went home 22, died 2, crashed 0
+  Beside the Fort's land the same night (practice): 4 hearts 4.3 to 4.6 per 10 min, rare hearts 0.4 to 0.55. So in a world it never saw, the body finds about a fifth fewer hearts where there are many,
+  and about as many where they are rare (22 caves of 96 are too few to tell). Either I tuned a little to the Fort, or the new world is harder. One world cannot say which.
