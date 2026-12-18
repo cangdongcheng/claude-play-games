@@ -34,3 +34,4 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 The graphics chip ran at 74 % with Terraria alone (53 %), the recorder (15 %) and the desktop (14 %); it hit 97-99 % exactly when
 the player spoke, because the speech model's processor load takes power from the shared graphics. Timings in films with talk are
 unreliable; heights and top speeds are fine.
+- **Digging (00:17, spoken):** with smart cursor (Shift) the pickaxe digs where the mouse points: point in the direction to go and hold use. No aiming at single tiles.
