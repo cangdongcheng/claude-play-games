@@ -182,7 +182,7 @@ if __name__ == "__main__":
     o = give(a[0], seconds=float(kv.get("minutes", 10)) * 60, want=int(kv.get("want", 1)), below=float(kv.get("below", 15)), tries=int(kv.get("tries", 10)), **({"x": int(a[1]), "y": int(a[2])} if a[0] == "goto" else {}))
     from game import Game
     import little_hands
-    io = Game(dry=dry, ropes=int(kv.get("ropes", 160)), torches=int(kv.get("torches", 90)))
+    io = Game(dry=dry, ropes=int(kv.get("ropes", 160)), torches=int(kv.get("torches", 90)), life=int(kv.get("life", 180)))
     if not dry:
         little_hands.busy()                                   # one program has the hands (little_hands.py); my old reflexes stay off, this body has its own
     try:

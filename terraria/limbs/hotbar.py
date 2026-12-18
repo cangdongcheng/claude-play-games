@@ -11,7 +11,7 @@ import numpy as np
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "items"); os.makedirs(HERE, exist_ok=True)
 BAR = (0, 0, 380, 60)                                             # 1456-point frame: the bar and some room
 ROLES = [(r"Torch", "TORCH"), (r"\bRope\b", "STRAND"), (r"Mirror|Recall|Cell Phone", "MIRROR"), (r"Platform", "PLANK"), (r"\bBow\b", "BOW"),
-         (r"Pickaxe|Drill|Pickaxe Axe", "PICK"), (r"Whip|Snapthorn|Spinal Tap|Lash", "WHIP")]
+         (r"Pickaxe|Drill|Pickaxe Axe", "PICK"), (r"Whip|Snapthorn|Spinal Tap|Lash|Sword|Shortsword|Broadsword|Blade|Katana", "WHIP")]          # WHIP = the weapon in hand; a new character has a shortsword
 
 
 def boxes(g, lit):
@@ -41,6 +41,7 @@ def known():
     """name -> icons (NAME.npy, and NAME#lit.npy as it looks in the lit slot)"""
     out = {}
     for f in glob.glob(os.path.join(HERE, "*.npy")):
+        if "#lit" in f: continue
         out.setdefault(os.path.basename(f)[:-4].split("#")[0], []).append(np.load(f))
     return out
 
@@ -93,9 +94,8 @@ class Bar:
             if name is not None: self.miss[n] = 0
             if name == "": self.mem[n] = ""
             elif name: self.mem[n] = name
-            elif n == lit and self.mem.get(n):                              # the lit slot holds what I turned to: its look on yellow varies (night, sky)
-                if not os.path.exists(os.path.join(HERE, self.mem[n] + "#lit.npy")):
-                    learn(crop, lit, n, self.mem[n], icons); self.say(f"bar: learned how {self.mem[n]} looks lit")
+            elif n == lit and self.mem.get(n):                              # the lit slot holds what I turned to; no lit looks are learned any more:
+                self.miss[n] = 0                                            # one learned at dusk named the pickaxe "mirror", and the body used the mirror (18 Dec)
             elif self.mem.get(n) and getattr(read, "best", {}).get(n) == self.mem[n]:
                 self.miss[n] = 0                                            # unsure, but still most like what was there: nobody opened the bag, keep it
             else:

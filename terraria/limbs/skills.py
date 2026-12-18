@@ -507,12 +507,18 @@ def smash(b, heart):
     yield from wait(.4); return note(b, "smash", begin, life, "done")
 
 
+def dark(b, share=.35):
+    """Is it really dark round me? Much of what is near is still unknown to my eyes. The player (18 Dec): far too many torches where there was light enough."""
+    c, r = int(b.s.x) + MID[0], int(b.s.y) + MID[1]; k = b.atlas.kind[c - 9:c + 10, r - 9:r + 5]
+    return os.environ.get("MANYTORCHES") or k.size and (k == DARK).mean() > share
+
+
 def hearts(b, seconds=600, want=1):
     """The one big order: look for hearts in this cave. Light the dark, go where something new can be seen, rather down than up; no step of mine is needed."""
     end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = shafts = failed = 0
     floor = lambda h: all(b.atlas.at(h[0] + d, round(h[1])) != EMPTY for d in (-.5, .5)) and (b.deepest is None or h[1] > b.deepest)      # candy walls and cactus flowers look like hearts too; they hang in the air or lie on the surface (films)
     fresh = lambda: [h for h in b.hearts if h[2] > 2 and floor(h) and not any(abs(h[0] - q[0]) + abs(h[1] - q[1]) < 5 for q in given_up)]
-    yield from torch(b)
+    if dark(b): yield from torch(b)
     while b.s.t < end:
         seen = fresh()
         if seen:
@@ -549,7 +555,9 @@ def hearts(b, seconds=600, want=1):
         if spot is None:
             dry += 1; b.atlas.dull[:] = False if dry == 1 else b.atlas.dull
             if dry == 1:
-                tired.clear(); yield from torch(b); continue
+                tired.clear()
+                if dark(b): yield from torch(b)
+                continue
             if dry > (1 if shafts else 3):                                 # closed. Digging down (SHAFT=1) is off: fewer hearts per minute than leaving, experiments.md 18
                 if shafts > 5 or failed > 2 or not os.environ.get("SHAFT"):
                     return "blocked: nothing new in reach"
@@ -558,7 +566,7 @@ def hearts(b, seconds=600, want=1):
         key = spot[0] // 4, spot[1] // 4; tired[key] = tired.get(key, 0) + 1
         if ok == "done":
             dry = 0; i, j = spot[0] - ox, spot[1] - oy; before = int(gain[i, j - 1])
-            if b.s.ground and not any(abs(q[0] - b.s.x) + abs(q[1] - b.s.y) < 9 for q in b.atlas.torches):
+            if b.s.ground and dark(b) and not any(abs(q[0] - b.s.x) + abs(q[1] - b.s.y) < 14 for q in b.atlas.torches):
                 yield from torch(b)
             yield from wait(.7); c, r = int(b.s.x) + MID[0], int(b.s.y) + MID[1]; k = b.atlas.kind[c - 6:c + 7, r - 8:r + 6]
             b.atlas.dull[c - 6:c + 7, r - 8:r + 6] |= k == DARK            # I stood here with a light and still could not see it: no use to come again

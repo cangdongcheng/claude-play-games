@@ -21,4 +21,4 @@ else:
             key(0x20, .25); time.sleep(.15)
     finally:
         win32api.keybd_event(k, 0, 2, 0)
-print("life", round(h.red() / full * 110), "frozen", w.park())
+print("life", round(h.red() / full * 110), "frozen", w.park() if "-run" not in sys.argv else "no")

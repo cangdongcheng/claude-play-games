@@ -231,3 +231,11 @@ a wall and nothing got worse. The fourth change of the night that does not find 
 - Keys: use 33% of the time (mostly with Smart Cursor, Shift, held 26%), left and right 43%, jump short taps (16 a minute), hook 12 times, ropes never, heal once. No key at all only 20% of the time: always moving.
 - Torches: few, about one a screen, only where it was black.
 - The lesson: go far and fast to where nobody has been, then follow natural caves down; dig only to pass; light only the dark; never stand and think.
+
+## 28. Fresh start: Claude Two (18 December, 12:50 to 13:15)
+- New character "Claude Two" (100 life, copper tools). The first new world ("The Mortuary of Mouths") was all black, every pixel 0; the player deleted it. The second, "Selfish Trench of Marble" (small), is fine.
+- Live on Twitch and filmed (`fresh_start_2026-12-18_01.mkv`).
+- Needed for a new character: `full.txt` measured again (5 hearts = 680 red points; the old one is `full_claude.txt`), `life=100` for play.py, the old item icons set aside (`items/old/claude/`), the sword counts as the weapon.
+- Death C2-1: a green slime; I left the game running between hunts while hurt, and the body held wood.
+- The body walks and drops well in the daylight forest, but without torches it stops at every dark cave ("nothing new"), and it takes vines for ropes. Body coordinates start fresh with each order here (no bed), so "goto" with numbers from an earlier order fails.
+- The blocker: crafting torches needs the bag, the bag opens only with Escape (my emergency stop), and the Guide's Crafting button was across a chasm. I added I as a second bag key in `input profiles.json` (backup in `backups/`); it works only after Terraria restarts, which I did not do.
