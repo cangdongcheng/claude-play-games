@@ -9,7 +9,7 @@ earlier caves, and the middle one of 96 "new" caves lay wholly in land already u
 | Check | made-up caves with numbers never used before | for "keep or throw away"; afterwards they count as practice |
 | **Final** | the land of a **new Terraria world that nobody has played** | only totals come out, no picture, no single cave, no repair because of one cave; at most once per finished body; every use is written down here |
 
-- The final set needs a new small world, made by the player in the game (about a minute), and their yes to copy that one file. I open no other world of theirs.
+- The final world: "Claude Exam", small, Classic, random seed, made by me on 18 December 2026 at 10:34 at the player's word ("you can create the small world yourself"). Never entered. The copy is in `E:/Claude Play Games/final/`; `limbs/final_land.py` made `final_land.npz` from it (size only was shown), `limbs/final.py` runs the test and writes it down here. I open no other world of the player's.
 - The final set is not the real game either: fights, darkness and keys are still my own imitation. The live game decides.
 - If I change something because of the final set, it is used up and I need a new world.
 

@@ -5,6 +5,7 @@ they come from: I must not learn from this where the real hearts are.
 """
 import sys, os, time
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]; os.environ["LIMBS"] = "practice"
+import os
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 from world import *
@@ -60,7 +61,7 @@ def cave(seed, w=240, h=200):
 
 
 def true_land(seed):
-    z = np.load("E:/Claude Play Games/ground/practice_land.npz"); g = np.random.default_rng(seed); k, wall = z["k"], z["wall"]
+    z = np.load("E:/Claude Play Games/final/final_land.npz" if os.environ.get("FINAL") else "E:/Claude Play Games/ground/practice_land.npz");      # FINAL: the locked test, docs/test_sets.md g = np.random.default_rng(seed); k, wall = z["k"], z["wall"]
     while True:
         x, y = int(g.integers(60, k.shape[0] - 300)), int(g.integers(0, k.shape[1] - 200)); a, b = k[x:x + 240, y:y + 200].copy(), wall[x:x + 240, y:y + 200].copy()
         if g.random() < .5: a, b = a[::-1].copy(), b[::-1].copy()
