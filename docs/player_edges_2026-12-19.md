@@ -10,7 +10,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **Water is a barrier, not only a soft landing.** Turned back rather than cross water; dug a few rounds sideways instead,
   because "very likely we will have other caves". Ice water below a dark drop was judged safe to land in.
 - **Wait a moment before jumping** into a half-dark space, so what lives there shows itself.
-- **Three-tile-high spots catch you** (00:20, shown): the body is about three tiles tall, so a step or ceiling at that height snags a jump; dig it wider instead of jumping at it.
+- **Three-tile-high spots catch you** (00:20, shown): the body is about three tiles tall, so a step or ceiling at that height snags a jump; dig it wider, or better, place a platform before reaching it so the snag never happens.
 - **Dig diagonally** to open a bigger way (a stair that can be walked back up).
 - **A cave that is not open or deep is not worth time**: leave it and look for a bigger one.
 - **A cave close to one already explored is likely the same system or a dead end** (00:19): skip it, go further for new ground.
