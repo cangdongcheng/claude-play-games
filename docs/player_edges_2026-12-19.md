@@ -23,6 +23,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **A fight that cannot be avoided: start it yourself**, and wait to adjust the angle before striking.
 - **Let them walk into the blade (00:28):** stand still in a good spot with auto swing on and let enemies come onto the sword, instead of chasing them. Works on simple enemies (slimes, zombies); small position adjustments matter a lot (00:35).
 - Auto swing: hold the button. A better weapon early matters; the copper sword makes easy fights long.
+- **Out of torches (00:36):** craft platforms back into wood (no loss) and make torches with gel; carry far more torches than seems needed.
 - **Cheap early gear (00:21):** cactus in the desert makes early armour and a big-swing cactus sword; a pyramid, if there is one, has good loot.
 
 ## Other
