@@ -9,7 +9,7 @@ if args and args[0] in ("a", "d"):
 for _ in range(14):
     s = h.lit()
     if s == want: break
-    win32api.mouse_event(0x0800, 0, 0, -120 if (want - s) % 10 <= 5 else 120); time.sleep(.22)
+    win32api.mouse_event(0x0800, 0, 0, -120 if (want - (s or 1)) % 10 <= 5 else 120); time.sleep(.22)
 print("lit", h.lit())
 if h.lit() == want:
     for a in args:

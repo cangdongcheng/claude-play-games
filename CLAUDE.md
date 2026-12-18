@@ -152,3 +152,6 @@ Run `freeze_now.py` when that happens.
   Turn them off for Claude Two until they read the new bar. They also explain the "seizure-like" slot switching the player saw.
 - The body's foe detector saw "foes 0" with a zombie beside me at night: no fighting, no fleeing. 5 deaths in the first in-game day.
 - Doing the moves by hand is too slow (10-30 s a step). The player's verdict: a whole day for 19 wood and 15 torches.
+- **Dig in to survive (18 Dec, the player: "the best thing I have ever seen from you play").** At night or when outnumbered:
+  move away from spawn, `limbs/dig_down.py N 5` (digs, roofs the shaft with wood after 4 rows), then `hold.py` in the pocket
+  until dawn. Deaths 48-53 were all on the open surface at night before this. Stone needs `DIGHOLD=1.9`.

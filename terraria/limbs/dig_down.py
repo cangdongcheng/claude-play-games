@@ -9,13 +9,14 @@ import autoplay as au, little_hands as h, windows as w, probe_hunter as p
 UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FULL = int(open(os.path.join(UP, "full.txt")).read())
 CX, FEET = 728, 427
+HOLD = float(os.environ.get("DIGHOLD", "1.0"))   # stone needs about 1.8 s with the copper pickaxe
 c = p.Controls(au.h, False)
 
 def pick(slot):
     for _ in range(14):
         s = h.lit()
         if s == slot: return True
-        win32api.mouse_event(0x0800, 0, 0, -120 if (slot - s) % 10 <= 5 else 120); time.sleep(.22)
+        win32api.mouse_event(0x0800, 0, 0, -120 if (slot - (s or 1)) % 10 <= 5 else 120); time.sleep(.22)
     return h.lit() == slot
 
 def hold(x, y, sec):
@@ -25,10 +26,17 @@ def hold(x, y, sec):
 def fight():
     pick(1)
     for _ in range(3):
-        hold(CX - 40, 408, .5); hold(CX + 40, 408, .5)
+        hold(CX - 40, 408, .4); hold(CX + 40, 408, .4); hold(CX, 370, .4)   # sides and above (death 49: zombies dropped into the shaft)
     pick(2)
 
-def main(tiles):
+def seal(slot):
+    """Roof over the head with blocks from SLOT, so nothing follows me down (18 Dec, deaths 48-50 at night)."""
+    if not pick(slot): print("no block slot", slot); return pick(2)
+    for y in (378, 366):
+        for x in (CX - 6, CX + 6): hold(x, y, .25)
+    pick(2); print("sealed above", flush=True)
+
+def main(tiles, roof=5, at=3):
     w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
     for n in range(tiles):
         for x in (CX - 6, CX + 6):
@@ -38,8 +46,9 @@ def main(tiles):
             if r < last:
                 print(n, "hit: fighting", r); fight()
             last = r
-            hold(x, FEET + 7, 1.2)
+            hold(x, FEET + 7, HOLD)
         print(n, "life", round(100 * h.red() / FULL), "%", flush=True)
+        if n == at and roof: time.sleep(.4); seal(roof)
 
 if __name__ == "__main__":
-    main(int(sys.argv[1]) if len(sys.argv) > 1 else 10)
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 10, int(sys.argv[2]) if len(sys.argv) > 2 else 5)

@@ -1,5 +1,4 @@
-x new character Claude Two, new world
-x old reflexes cleared, melee fight
-> night: fight at spawn, then dig down
-- open a chest each game day
-- first Life Crystal
+x new world, wood
+> find a cave opening, go down
+- Life Crystals and chests underground
+- stay underground at night

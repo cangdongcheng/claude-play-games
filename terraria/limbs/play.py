@@ -145,6 +145,12 @@ def run(o, io, where="live", say=report):
         b.deepest = o.get("below"); skill = skills.hearts(b, o["seconds"], o.get("want", 1))
     elif goal == "goto":
         skill = skills.go(b, {(o["x"] + i, o["y"] + j, 0) for i in (-1, 0, 1) for j in (-1, 0, 1)}, o["seconds"], far=200)
+    elif goal == "dive":                                                   # straight down from here, then hunt below (18 Dec: the surface walk never chose to go down)
+        def dive():
+            for _ in range(int(o.get("tries", 3))):
+                yield from skills.shaft(b, 40)
+            return (yield from skills.hearts(b, o["seconds"], o.get("want", 1)))
+        b.deepest = o.get("below"); skill = dive()
     elif goal == "drill":
         skill = drill(b, o.get("tries", 10))
     else:
@@ -173,7 +179,7 @@ if __name__ == "__main__":
         rates(); raise SystemExit
     if a[:1] == ["packed"] and len(a) == 2:
         json.dump({"free": int(a[1]), "when": time.time()}, open(PACK, "w")); raise SystemExit(packed("hearts") or "packed: off you go")
-    if not a or a[0] not in ("hearts", "goto", "drill", "delay", "stop"):
+    if not a or a[0] not in ("hearts", "dive", "goto", "drill", "delay", "stop"):
         raise SystemExit(__doc__)
     if a[0] == "stop":
         give("stop"); raise SystemExit("it stops at the next calm moment")
