@@ -10,8 +10,9 @@ Every try of every skill is written into the book: that is how a limb learns whe
 """
 import json, math, os, time
 from gear import NOW
-from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, WHIP, Intent
+from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, TORCH, WHIP, Intent
 from atlas import Atlas
+OLD_EDGE = not os.environ.get("EDGE")                  # EDGE=1: look before a fall, steer back after a blow, keep edges off my back (forward.py). OFF: 90 deep caves, deaths 37 -> 42, by falls 13 -> 18 (experiments.md 33)
 OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
 
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
@@ -41,16 +42,21 @@ class Body:
     def __init__(self, io, book=None, say=None):
         self.io = io; self.book = book or Book(); self.atlas = Atlas(); self.say = say or (lambda *q: None); self.s = io.sense(); self.want = Intent(); self.free = True      # free: the skill can be interrupted now
         self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.lit = None; self.next = 0; self.keep = TORCH; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
+        from forward import Forward
+        self.fwd = Forward(getattr(io, 'late', (.14, .045))); self.hurt_t = -9
 
     # ---- one decision
     def tick(self, skill):
         """False when the skill has ended; its answer is in self.end"""
         s = self.s = self.io.sense(); self.ticks += 1
         if getattr(self.io, "jumped", False):                                                   # my place was corrected: everything I know lies elsewhere
-            self.io.jumped = False; self.atlas = Atlas(); self.hearts = []; self.rope = False; self.line = None; self.say("I know now where I am: a new map")
+            self.io.jumped = False; self.fwd.m = None; self.atlas = Atlas(); self.hearts = []; self.rope = False; self.line = None; self.say("I know now where I am: a new map")
         if not hasattr(self.io, "w"):                            # the game does not tell: I count what I used
             s.ropes = self.io.ropes - self.atlas.hung; s.torches = self.io.torches - len(self.atlas.torches)
-        self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None); i = self.reflex(s)
+        self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None)
+        if s.life < getattr(self, 'life_was', s.life) - .5: self.hurt_t = s.t
+        self.life_was = s.life; self.fwd.see(s.t, s.x, s.y, self.atlas, free=not (self.rope or self.hooked or self.want.climb or self.want.hook or s.t - self.hurt_t < .8))
+        i = self.reflex(s)
         s.px, s.pv = self.ahead(s)
         if i is None:
             try:
@@ -61,7 +67,54 @@ class Body:
             if not hands:
                 self.shoot(s, i); i.slot = i.slot or self.keep            # idle hands hold the light, or already the tool for the next obstacle
                 if not os.environ.get("NOLAMP"): self.lamp(s, i)
-        self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.io.act(i); return True
+        i = self.edge(s, i)
+        self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.fwd.send(s.t, i.side, bool(i.up), i.climb > 0); self.io.act(i); return True
+
+    def edge(self, s, i):
+        """Look before I fall (the player, 18 Dec: "your jump without knowing what is below is too bold, as you never know it will cost your life";
+        "if you are at a good place, try not to die"). My model of my legs runs these keys ahead. If I am about to leave the ground (within .45 s)
+        and the fall ends nowhere I know, or costs more life than I can spare, I brake now: the last moment braking still keeps me on the ground.
+        The skill sees self.veto and gives up the step; the planner then chooses another way."""
+        if OLD_EDGE or self.hooked or i.hook:
+            return i
+        if s.t - self.hurt_t < .7 and not s.ground and not self.rope:                    # thrown by a blow: steer back if that lands me better (the player does it without thinking)
+            if not hasattr(self, "thrown") or self.thrown[0] != self.hurt_t:
+                m = self.fwd.now(s.t, self.atlas); away = (1 if m[1] > 0 else -1) if m else 0
+                if away:
+                    let, back = self.fwd.look(s.t, self.atlas, 0, False, False), self.fwd.look(s.t, self.atlas, -away, False, False)
+                    self.thrown = (self.hurt_t, -away if self.cost(back, s) < self.cost(let, s) else 0)
+                else: self.thrown = (self.hurt_t, 0)
+            if self.thrown[1]:
+                self.recovers = getattr(self, "recovers", 0) + 1; i.side = self.thrown[1]; i.up = False; return i
+        near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 5] if s.ground and not self.rope else []
+        if near:                                                                        # a foe near: would its blow throw me over an edge?
+            f = min(near, key=lambda f: abs(f[0] - s.x)); fs = 1 if f[0] > s.x else -1
+            if self.cost(self.fwd.look(s.t, self.atlas, fs, False, False, knock=-fs), s) > 0 and abs(f[0] - s.x) > 1.0:
+                self.braced = getattr(self, "braced", 0) + 1; i.side = fs; i.climb = 0; i.deep = False; return i      # the edge must not be at my back: step toward it
+        if not s.ground or self.rope or i.up or i.climb < 0 or not (i.side or i.climb > 0):
+            return i
+        out = self.fwd.look(s.t, self.atlas, i.side, False, i.climb > 0)
+        if out is None or out["off"] is None or out["off"] > .45:
+            return i
+        harm = 0 if NOW.soft else 1e9 if out["land"] is None else max(0, out["fall"] - SAFE) * 10
+        if harm < s.life - 15 and not (harm > 0 and s.life < .5 * s.full):
+            return i
+        for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
+            if side and not i.side: continue
+            if self.fwd.look(s.t, self.atlas, side, False, False, .6)["off"] is None:
+                self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1
+                if s.t - getattr(self, "said_edge", -9) > 3: self.said_edge = s.t; self.say(f"I stop at the edge: {'nothing I know below' if out['land'] is None else 'a fall of %d tiles' % out['fall']}")
+                i.side = side; i.climb = 0; i.deep = False; return i
+        return i                                                                        # too late to stop: the fall reflexes take over
+
+    def cost(self, out, s):
+        """What a fall the model foresees costs: 0 is harmless; a landing on no floor I know counts as deadly."""
+        if out is None or out["off"] is None: return 0
+        harm = 0 if NOW.soft else 1e9 if out["land"] is None else max(0, out["fall"] - SAFE) * 10
+        return harm if harm >= s.life - 15 or harm > 0 and s.life < .5 * s.full else harm * .01
+
+    def vetoed(self, s):
+        return s.t - getattr(self, "veto", -9) < .3
 
     def look(self, s):
         """Remembers every heart my eyes found: [x, y, how often]. Once is a guess, three times is a heart."""

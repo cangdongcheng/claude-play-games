@@ -46,6 +46,7 @@ def walk(b, goal):
     """Along known ground, over single steps."""
     x, y = goal; s = b.s; last = s.x, s.t; top = s.y; best = abs(s.x - x), s.t
     while True:
+        if b.vetoed(s): return "blocked: unknown below"
         if abs(s.x - x) < best[0] - .5: best = abs(s.x - x), s.t
         elif s.t - best[1] > 3.5: return "blocked: no nearer"                  # moving is not the same as getting there (the player's runs showed it: I hopped 24 s in one place)
         if abs(s.x - x) < .45 and abs(s.y - y) < 1.7 and s.ground:            # a step higher or lower than my map says is still there
@@ -81,6 +82,7 @@ def drop(b, at, side, deep):
     """Off the edge and down to a floor I know. My middle must pass the edge, then I steer back over the landing place."""
     s = b.s; x = at[0] + side; y = at[1] + deep; end = s.t + 2.5 + deep / 15; b.free = False; dug = False
     while s.t < end:
+        if b.vetoed(s) and s.ground: return "blocked: unknown below"
         if s.ground and s.y > at[1] + .7:
             return "done" if abs(s.y - y) < 1.6 else "blocked: landed elsewhere"
         if s.ground and s.t > end - 1.5 - deep / 15 and not dug:                              # a second on the edge and I do not fall: something holds me that I do not see
@@ -428,6 +430,7 @@ def follow(b, steps, banned):
         elif how[0] == "dig":
             end = yield from dig(b, a, how[1], how[2])
         note(b, how[0], before, life, end, how=how[1:]); b.free = True
+        if end == "blocked: unknown below": banned.append((a, how))                     # the edge guard stopped me: not this way again
         if end != "done":
             b.tried[(a, how)] = b.tried.get((a, how), 0) + 1; banned.append((a, how)) if b.tried[(a, how)] >= 2 else None; return end
         for q in steps[n:m + 1]:                                         # a step I take again and again leads in a circle: it gets dearer each time

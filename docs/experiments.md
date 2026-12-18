@@ -301,3 +301,43 @@ Fix for the first: `skills.ropedown` counts the ropes in the bag; fewer than min
 (the body cannot see a rope, live or in practice). OLD_ROPE=1 turns it off.
 90 unseen deep caves (7200-7289), the player's kit, 7 min: died 38 -> 37, by falls 18 -> 13, fall harm 5274 -> 4338, hearts 6 -> 6.
 Still open: walking off a ledge onto a misread floor; knockback near edges; few crystals (6 in 90 caves); early "nothing new".
+
+## 33. A sense of my own movement: forward model, filter, learning (18 Dec night)
+The player: humans predict their own movement without thinking, adapt to it, and the feedback must be quick; "let's add some signal processing".
+`limbs/forward.py`, run by the body on every tick (an observer: it changes nothing unless EDGE=1):
+- efference copy: every key sent is kept; a copy of the game's leg rules (world.legs without rope and hook) moves a model of me with them;
+- a Kalman filter per axis joins the model with each late, shaky picture; 4-sigma gate; six misses in a row = start again from the eyes;
+  rope, hook and blows are not modelled (the filter follows the eyes then); "standing on a floor" is taken from the map, not the eyes;
+- learning: every 0.25 s the last 0.25 s and 0.5 s are replayed with the keys really sent and compared with the eyes; recursive least squares
+  on 7 leg numbers and the eye lag (finite-difference Jacobians, errors capped at 0.3 tiles, forgetting 0.998, no wind-up); a CUSUM on the
+  filter's surprise makes it unsure of its numbers again (new boots, water);
+- look(): where I am in 0.5 s and 1 s with the keys I hold, where I land, from how high, and whether that floor was ever seen.
+`forward_test.py` (10 deep caves, 4 min each; PHYS=... gives the practice world other legs than the body believes):
+
+| world | error at 0.5 s (tiles) | learned (true) |
+| --- | --- | --- |
+| same legs | 0.3-0.4 | gravity 1.02 (1), push 0.96 (1) |
+| same legs, perfect map and eyes | 0.15-0.2 | gravity 1.01 |
+| heavier (gravity 1.25, jump 0.9), perfect map | | gravity 1.24, jump 0.95 |
+| heavier, usual map | | gravity 1.13, jump 0.96 |
+| faster legs (push and run 1.5) | | push 1.49, run 1.15 |
+
+Most of the error is my map's (misread floors and walls), not my legs. Mistakes made on the way: throwing away the pictures that disagreed
+also threw away exactly what teaches gravity; small learning steps never moved. Still wrong: "braking" drifts ~15 % high (walls the map lacks).
+EDGE=1 adds (body.edge): brake at the last moment I can still stop before a fall into the unknown or a fall that costs too much life;
+steer back against a blow; with a foe near, step toward it if its blow would throw me over an edge. 90 deep caves (7200-7289), player's kit:
+
+| | died | by falls | fall harm | hearts | land/cave |
+| --- | --- | --- | --- | --- | --- |
+| off | 37 | 13 | 4338 | 6 | 2943 |
+| EDGE=1 | 42 | 18 | 5297 | 6 | 2763 |
+
+Worse, so it is off. Why the deadly falls happen (40 caves): 4 of 7 were blows from foes I never saw (dark). Cave 7214: a bat in the dark hits,
+my eyes notice the blow 0.17 s later, by then it has carried me 2.5 tiles, over the hole: no reflex wins that race. The answer is light and
+where I stand, not reflexes. 2 of 7 came while carving, 1 on a planned drop with jump held. The guard did save 7213's walk into the black,
+but it brakes hundreds of times in some caves (edges into the dark are everywhere), keeping me at edges longer.
+
+The player's own film (player_motion.py, phase correlation of each picture with the one before; 81 % of 24 288 pictures tracked):
+keys to movement lag about 0.2 s but poorly fixed (the correlation is flat from 0 to 0.5 s); along the held key 181 px/s at the 90th
+percentile, 305 at the 99th: about 17 and 29 tiles/s at 10.7 px a tile, so their character has speed gear: their legs are not Claude Two's.
+The vertical track did not show jumps clearly (median 9 px/s after a press): not trusted yet.

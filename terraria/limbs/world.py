@@ -16,6 +16,8 @@ MAGIC = bool(os.environ.get("MAGICWHEEL"))
 EMPTY, SOLID, PLATFORM, WATER, DARK = range(5); ROPE, HEART = 5, 6            # the first five are those of ground.py
 HALF, HIGH = 10, 42                                                           # my box (game)
 RUN, PUSH, SLOW, JUMP, HOLD, FALL, FAST = 3.0, .08, .2, 5.01, 15, .4, 10.0    # (game)
+_phys = dict(x.split("=") for x in os.environ.get("PHYS", "").split(",") if x)          # PHYS=g=1.2,run=.8: a world whose legs differ from what the body believes (forward.py's test)
+RUN, PUSH, SLOW, JUMP, FALL, FAST = (v * float(_phys.get(k, 1)) for v, k in zip((RUN, PUSH, SLOW, JUMP, FALL, FAST), ("run", "push", "slow", "jump", "g", "fast"))); HOLD = int(round(HOLD * float(_phys.get("hold", 1))))
 ROPE_UP, ROPE_DOWN = 3.5, 4.5                                                 # points per step: 13 and 17 tiles a second (down measured, up guess; the wiki says faster)
 HOOK_FLY, HOOK_PULL, HOOK_FAR = 11.5, 11.0, 25 * 16                           # Candy Cane Hook (wiki)
 REACH = 5.3, 4.3                                                              # how far my arm gets, in tiles (game, roughly)
