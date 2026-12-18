@@ -129,9 +129,20 @@ def tap(vk, s=.05):
 
 
 class Feel:
-    """Own movement from the sliding land (phase correlation, log of the light, so that torches do not rule the night)."""
+    """Own movement from the sliding land (phase correlation, log of the light, so that torches do not rule the night).
+    Each look is laid on one key picture, not on the look before, and the peak is read to parts of a point: live I look 32 times
+    a second, a step is then 1 to 3 points, and whole points from look to look lost most of them (18 Dec, first live test).
+    A new key when the land slid 40 points from it or the match is unsure."""
     def __init__(self):
-        self.old = None; self.x = self.y = 0.0; self.vx = self.vy = 0.0; self.when = 0; self.deep = 0; self.fix = (0, 0); self.shift = [0, 0]
+        self.old = None; self.x = self.y = 0.0; self.vx = self.vy = 0.0; self.when = 0; self.deep = 0; self.fix = (0, 0); self.shift = [0, 0]; self.off = (0.0, 0.0)
+
+    @staticmethod
+    def peak(c):
+        n, m = c.shape; y, x = np.unravel_index(int(c.argmax()), c.shape); out = []
+        for i, (p, size) in enumerate(((y, n), (x, m))):
+            a, mid, b = (c[(p - 1) % n, x], c[p, x], c[(p + 1) % n, x]) if i == 0 else (c[y, (p - 1) % m], c[y, p], c[y, (p + 1) % m])
+            d = a - 2 * mid + b; q = p + (.5 * (a - b) / d if d < 0 else 0); out.append(q - size if q > size / 2 else q)
+        return out[1], out[0], c.max() / (c.std() + 1e-9)
 
     def look(self, s):
         g = s.crop(0, (472, 250, 984, 634))[::3, ::3].astype(np.int32).sum(2); k = 512 / g.shape[1]
@@ -140,11 +151,17 @@ class Feel:
         g = (g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m); new = np.fft.rfft2(g)
         dt = max(.02, s.time - self.when); self.when = s.time; dx = dy = 0
         if self.old is not None and self.old.shape == new.shape and dt < .5:
-            f = self.old * np.conj(new); c = np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)); y, x = np.unravel_index(int(c.argmax()), c.shape)
-            x = x - m if x > m // 2 else x; y = y - n if y > n // 2 else y
-            if abs(x * k) < 420 * dt + 6 and abs(y * k) < 560 * dt + 6:
-                dx, dy = x * k, y * k
-        self.old = new; self.dx, self.dy = dx, dy; self.x += dx; self.y += dy
+            f = self.old * np.conj(new); x, y, sure = self.peak(np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)))
+            ex, ey = (x - self.off[0]) * k, (y - self.off[1]) * k
+            if sure > 8 and abs(ex) < 420 * dt + 6 and abs(ey) < 560 * dt + 6:
+                dx, dy = ex, ey; self.off = (x, y)
+                if max(abs(x), abs(y)) * k > 40 or sure < 14:
+                    self.old, self.off = new, (0.0, 0.0)
+            else:
+                self.old, self.off = new, (0.0, 0.0)
+        else:
+            self.old, self.off = new, (0.0, 0.0)
+        self.dx, self.dy = dx, dy; self.x += dx; self.y += dy
         self.vx = .5 * self.vx + .5 * dx / dt; self.vy = .5 * self.vy + .5 * dy / dt
         self.deep = self.deep + dy if self.vy > 110 else 0
 

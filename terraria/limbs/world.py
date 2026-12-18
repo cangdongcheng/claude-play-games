@@ -20,7 +20,7 @@ HOOK_FLY, HOOK_PULL, HOOK_FAR = 11.5, 11.0, 25 * 16                           # 
 REACH = 5.3, 4.3                                                              # how far my arm gets, in tiles (game, roughly)
 SAFE = 25                                                                     # tiles I may fall; 10 life for each more (wiki)
 WHIP, PICK, TORCH, BOW, STRAND, MIRROR, PLANK = 1, 2, 3, 4, 5, 7, 9          # slots of my bar; the torch beside the bow: one notch of the wheel
-NOISE = dict(late=.12, read=.40, age=.25, keys=.04, fixed=.03, fresh=.02, drift=.12, notch=.11, shake=.04)
+NOISE = dict(late=.12, read=.40, age=.25, keys=.04, fixed=.03, fresh=.02, drift=.12, notch=.11, shake=.04)   # drift: live 18 Dec after the repair of my sense of movement, worst 0.12 tiles, median 0.09 (place_live.py)
 
 
 @dataclass

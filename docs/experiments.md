@@ -188,3 +188,11 @@ a wall and nothing got worse. The fourth change of the night that does not find 
 - **My sense of movement does not follow me.** Walking right felt like 2.3 blocks, walking the same back felt like 0.6. In the delay test only 2 of 12 pushes were clean, twice; once the body believed it was 11 blocks to the right while it stood in the house. Night and dawn, in the house.
 - So the practice world is wrong where it matters most: it gives my place with small noise, the game does not. Stopped as the plan says; nothing else was tried live. Film: `E:/Claude Play Games/videos/live_test_2026-12-18_01.mkv`.
 - To repair, from the film and live without keys: is it the dark (phase correlation of a black screen), the house (the camera stops at nothing, the player moves in front of a still picture), or the joining of feel and minimap? Then build the same fault into practice.
+
+## 23. My sense of movement, repaired (18 December, 10:48 to 10:53)
+- Cause: each look was laid on the look before, at a third of the size, and only whole points counted. Live I look about 32 times a second, so a step is 1 to 3 points; much of it rounded away, and the small errors piled up. In the house the walls and the still background made it worse.
+- Repair (`player.py`, class Feel): each look is laid on one key picture and the peak is read to parts of a point; a new key after 40 points or an unsure match. `feel.old = None` still starts afresh.
+- Against the truth (every picture laid at full size on the first), walking 0.6 s right and back: on the film worst error new 1.5 points, old 6.5. Live new 1.4, old 6.8. Live with minimap and ground readings together (`place_live.py`): worst 0.12 tiles, median 0.09.
+- Delay test now passes: 150 ms from key to picture, single pushes as they should be; `delay.json` 0.105 + 0.045 s (the body assumed 0.14 + 0.045).
+- The practice world already drifts my place up to 0.12 tiles: the same as live now, so it stays.
+- Lesson: practice gave my place with honest noise but never ran my real eyes on it. Tools for that now: `feel_film.py`, `feel_live.py`, `place_live.py`.
