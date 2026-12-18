@@ -254,3 +254,25 @@ Success: fewer deaths, hearts not fewer. Practice, made like Claude Two's evenin
 1.2 s after each unseen hit it stabs instead of drinking or leaving; and it guesses the side from a lagging speed estimate.
 Off by default (`NEW_REFLEX=1` to study it). Kept: the radar count in the body's state (live from `radar_line.py`, in practice all
 foes within 50 tiles, a guessed range). Not to be tried again unchanged.
+
+## 30. Unseen drops, the hook nobody has, and eyes as weak as the old practice (18 Dec evening, no play): kept
+The player: "your jump without knowing what is below is too bold"; on the Cave training page they fell 28, 32 and 38 tiles.
+Trace of cave 9445: the body dropped on purpose onto a "floor" 12 tiles down that was one misread tile at the edge of the light,
+fell 29 tiles, was caught by the practice hook (Claude Two has none), let go and fell 29 more. Changes:
+1. `gear.py`: "hook" is gear like any other; without it in gear.txt (Claude Two) no hook brake (body.py) and no hookup ways.
+2. `atlas.ways`: a drop of more than 4 tiles needs a floor wider than one tile; deeper drops cost more. A solid tile with nothing
+   solid under, left or right is not ground to stand on (most falls began on such a misread "floor", after 1-tile steps).
+3. `world.read`: practice eyes need light .06 on rock, .11 on air, .09 on a heart (were .12, .25, .18): the live reader reads
+   brightness 7 of 255 at 95 %, so the old practice saw less than the game shows (found with the player's page).
+96 unseen caves (9600-9695), Claude Two's kit (100 life, 15 torches, no rope, no hook), foes 6, 5 min (`variants.py`):
+
+| | died | by falls | falls | fall harm | hearts | land/cave |
+| --- | --- | --- | --- | --- | --- | --- |
+| before | 29 | 16 | 45 | 4091 | 13 | 2561 |
+| eyes | 27 | 15 | 42 | 4387 | 30 | 5107 |
+| eyes + drop rule | 28 | 13 | 34 | 3445 | 31 | 4867 |
+| all three | 27 | 10 | 31 | 2997 | 30 | 5460 |
+
+Kept all three. Fall deaths 16 -> 10; hearts and land doubled, mostly from the eyes (that is the practice world getting fairer,
+not the body getting better). Deaths overall barely move: they shift to bats and crawlers in the dark. Not tried live.
+Switches for comparisons: OLD_DROP=1, OLD_EYES=1, NO_FRAIL=1, GEAR=hook.

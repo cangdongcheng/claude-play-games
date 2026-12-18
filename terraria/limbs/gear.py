@@ -14,6 +14,7 @@ KNOWN = {
     "cloud": "Cloud in a Bottle: a second jump, about 5 tiles more (wiki); it also ends a fall",
     "blizzard": "Blizzard in a Bottle: a second jump, about 8 tiles more (wiki)",
     "horseshoe": "Lucky Horseshoe: no harm from falling (wiki)",
+    "hook": "a grappling hook: brakes falls and pulls up to ledges. Claude Two has none; practice gave one to every body until 18 Dec evening",
 }
 
 
@@ -32,6 +33,8 @@ class Legs:
     def drop(self): return 40 if self.soft or self.again else 20               # tiles I drop on purpose
     @property
     def gap(self): return 11 if self.again else 6                              # tiles I leap over
+    @property
+    def hook(self): return "hook" in self.names
 
 
 def legs(words):

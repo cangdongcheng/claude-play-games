@@ -19,6 +19,8 @@ RUN, PUSH, SLOW, JUMP, HOLD, FALL, FAST = 3.0, .08, .2, 5.01, 15, .4, 10.0    # 
 ROPE_UP, ROPE_DOWN = 3.5, 4.5                                                 # points per step: 13 and 17 tiles a second (down measured, up guess; the wiki says faster)
 HOOK_FLY, HOOK_PULL, HOOK_FAR = 11.5, 11.0, 25 * 16                           # Candy Cane Hook (wiki)
 REACH = 5.3, 4.3                                                              # how far my arm gets, in tiles (game, roughly)
+EYES = (.12, .25, .18) if os.environ.get("OLD_EYES") else (.06, .11, .09)      # light my eyes need on rock, air, a heart. The live reader reads brightness 7 of 255 at 95 %:
+                                                                              # about .06 on rock and .11 on air with a wall behind (18 Dec; the old numbers hid what the game shows)
 SAFE = 25                                                                     # tiles I may fall; 10 life for each more (wiki)
 WHIP, PICK, TORCH, BOW, STRAND, MIRROR, PLANK = 1, 2, 3, 4, 5, 7, 9          # slots of my bar; the torch beside the bow: one notch of the wheel
 NOISE = dict(late=.12, read=.40, age=.25, keys=.04, fixed=.03, fresh=.02, drift=.12, notch=.11, shake=.04)   # drift: live 18 Dec after the repair of my sense of movement, worst 0.12 tiles, median 0.09 (place_live.py)
@@ -348,8 +350,8 @@ class World:
         g = np.where(self.odd[x0:x1, y0:y1], self.like[x0:x1, y0:y1], g); r = self.rnd.random(g.shape) < self.n["fresh"]; g = np.where(r, self.rnd.choice([EMPTY, SOLID], g.shape), g)
         if self.slot == TORCH:                                          # a torch in my hand lights the way too
             a = np.zeros(k.shape, np.float32); a[min(a.shape[0] - 1, max(0, int(self.x // 16) - x0)), min(a.shape[1] - 1, max(0, int(self.y // 16) - 2 - y0))] = 1; l = np.maximum(l, self.spread(a, k))
-        g = np.where(l > np.where(k == SOLID, .12, .25), g, DARK); hearts = []
-        for c, j in zip(*np.nonzero((k == HEART) & (l > .18))):
+        g = np.where(l > np.where(k == SOLID, *EYES[:2]), g, DARK); hearts = []
+        for c, j in zip(*np.nonzero((k == HEART) & (l > EYES[2]))):
             c, j = c + x0, j + y0
             if self.k[c - 1, j] != HEART and self.k[c, j - 1] != HEART and abs(c - cx) < 55 and self.rnd.random() < .85:
                 hearts.append((c + 1.0 + ox, j + 2.0 + oy))                    # the middle of its foot

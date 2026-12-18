@@ -120,7 +120,7 @@ class Body:
             if s.t >= self.hop:
                 self.hop = s.t + .2; self.top = s.y
             return Intent(up=self.hop - s.t < .16, side=self.want.side, deep=self.want.deep)                              # (first let go: the key may still be down)
-        if fall > (21 if self.want.deep else 12) and s.vy > 15:                                  # the hook, beside me and a little down; it needs a wall
+        if NOW.hook and fall > (21 if self.want.deep else 12) and s.vy > 15:                     # the hook, beside me and a little down; it needs a wall
             if not self.hooked:
                 self.brakes += 1; self.hooked = s.t; self.hold = self.wall(s)
             if s.t - self.hooked > .8:

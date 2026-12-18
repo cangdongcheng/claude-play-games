@@ -13,6 +13,7 @@ from world import DARK, EMPTY, PLATFORM, SOLID, WATER
 
 MID = (700, 600) if os.environ.get("LIMBS") == "practice" else (2600, 1300)      # tile 0, 0 (my bed) lies here in the arrays; practice worlds are small (15 bodies with the big one filled the memory)
 RISK = dict(walk=.02, drop=.3, climb=.02, grab=.3, off=1, jump=1.6, leap=5, hookup=6, ropedown=1.5, ropeup=6, dig=1, rise=1.0, bridge=.5, carve=.5)      # seconds a step costs on average because it may fail: (1 - p) / p * 3; from the book
+OLD_DROP = bool(os.environ.get("OLD_DROP"))              # 1: drops as before 18 Dec evening, for comparisons
 UPMOST, DROP, DEEP = NOW.upmost, NOW.drop, 42            # tiles I can jump up; fall without harm and some to spare (gear.py); longest rope in one go
 
 
@@ -87,6 +88,9 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
     thick = sum(np.roll(full, d, (0, 1)) for d in ((1, 0), (-1, 0), (0, 1), (0, -1))) > 1
     block = solid & thick | (k == DARK) | (k == WATER)                          # a lump with at most one neighbour is mostly a mistake of my eyes: try it; if it is real, the step fails and is banned
     hold = (solid | (k == PLATFORM)); w, h = k.shape
+    if not OLD_DROP and not os.environ.get("NO_FRAIL"):                       # a solid tile with nothing solid under it, left or right is most often a misread:
+        under = np.zeros_like(solid); under[:, :-1] = solid[:, 1:]                 # in practice 9400-9447 most falls began on such a 'floor' (18 Dec). Not ground to stand on
+        frail = solid & ~under & ~np.roll(solid, 1, 0) & ~np.roll(solid, -1, 0); hold = hold & ~frail
     two = block.copy(); two[1:] |= block[:-1]; fit = np.zeros((w, h + 1), bool); fit[1:, 3:] = ~(two[1:, 2:] | two[1:, 1:-1] | two[1:, :-2]); fit = fit[:, :h]
     base = hold.copy(); base[1:] |= hold[:-1]; stand = fit & base; wet = k == WATER; F, S, H, K = fit.tolist(), stand.tolist(), hold.tolist(), k.tolist(); L = rope.tolist(); D = solid.tolist()
     c0, r0 = int(round(x)) - ox, int(round(y)) - oy; start = next(((c0 + i, r0 + j) for i, j in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (1, 1), (-1, 1), (1, -1), (-1, -1)) if S[c0 + i][r0 + j]), None)
@@ -161,8 +165,9 @@ def ways(atlas, x, y, far=60.0, banned=(), dig=False, limit=6000, hanging=None, 
                 while F[q][min(h - 1, r + d)] and not S[q][r + d] and d < DEEP and r + d < h - 2:
                     d += 1
                 lands = r + d < h - 2 and S[q][r + d]
-                if lands and d <= DROP:
-                    offer(a, (q, r + d, 0), .25 + d / 25 + (d > 10) * 1.0, ("drop", s, d))
+                wide = OLD_DROP or d <= 4 or H[q - 1][r + d] or H[q + 1][r + d]          # from high up only onto a floor wider than one tile: in cave 9445 one misread tile
+                if lands and wide and d <= DROP:                                       # at the edge of the light was my "floor", and I fell 29 tiles, then 29 more (18 Dec)
+                    offer(a, (q, r + d, 0), .25 + d / 25 + (d > 10) * 1.0 + (0 if OLD_DROP else max(0, d - 6) * .15), ("drop", s, d))
                 if d > 7:                                                     # a rope down the edge; the first piece hangs on the floor I stand on
                     t = c if s > 0 else c - 1; e = 1
                     while e < DEEP and r + e < h - 3 and K[t][r + e] in (EMPTY, PLATFORM):

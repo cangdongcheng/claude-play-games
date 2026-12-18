@@ -7,6 +7,7 @@ import math
 import os
 import numpy as np
 from atlas import ways, route, MID
+from gear import NOW
 from world import DARK, EMPTY, HEART, PICK, PLANK, PLATFORM, SOLID, STRAND, TORCH, WATER, Intent
 
 LATE = .16                                                 # my eyes and my keys together
@@ -359,7 +360,7 @@ def go(b, goal, seconds=60, far=60, dig_=False, until=None):
             return note(b, "go", begin, life, "done")
         if not s.ground:
             yield Intent(); continue
-        found, here = yield from ways(b.atlas, s.x, s.y, far, banned, dig_, tried=b.tried, ropes=s.ropes, planks=getattr(s, 'planks', 1) > 0, big=far > 70, hanging=b.line if b.rope else None)
+        found, here = yield from ways(b.atlas, s.x, s.y, far, banned, dig_, tried=b.tried, ropes=s.ropes, hook=NOW.hook, planks=getattr(s, 'planks', 1) > 0, big=far > 70, hanging=b.line if b.rope else None)
         if not found:
             bad += 1
             if bad > 25:
