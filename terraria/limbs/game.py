@@ -174,7 +174,8 @@ class Game:
         self.slot = next((r for r, n in self.roles.items() if n == self.real), 100 + self.real) if not self.film else self.real
         breath = self.hands.air() if self.n % 4 == 0 else None; self.air = self.lungs.left(breath, s.time) if self.n % 4 == 0 else getattr(self, "air", 10)
         st = State(now, x, y, self.feel.vx / self.pl.TILE, self.feel.vy / self.pl.TILE, False, self.life if n > 14 else 0, self.most, self.air, self.slot, self.foes(s.time) if self.cx is not None else [], hearts, grid, at or (0, 0))
-        st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0   # what is not on my bar, I do not have; return st
+        st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0
+        return st                                                         # (what is not on my bar, I do not have); return st
 
     def mine(self):
         """May I play now? Not while the game lies behind another window, the bag is open, or the player has the mouse. The clock of the skills stands still then."""

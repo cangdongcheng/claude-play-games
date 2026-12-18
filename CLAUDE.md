@@ -100,6 +100,16 @@
   on the left shore of a lake with jellyfish. Not fetched yet. A present lies in the blue cave on the left.
 - The player's tip: several chests at home, and quick-stack everything into them. No sorting.
 
+### The brain looks at the world (18 Dec, the Traveling Merchant missed)
+- Between every two steps, take a full screenshot and look at it as a player: who is in town, what the chat at the bottom left says,
+  the time of day, events. A rare visitor or event outranks any plan or fix in progress. I walked past the Traveling Merchant twice
+  while reading logs and fixing the bar, and he left at dusk while I was in the wrong shop.
+- Name an NPC only after reading it (hover, the name over its head, or its shop list), never from a map icon guessed at.
+  Frank with the feather hat is the Merchant; the Traveling Merchant (Rawleigh) is someone else.
+- The bag closes without Escape: talk to a townsperson, or open and close the full map (M, held 0.12 s). Chests: right-click
+  (held 0.2 s), Quick Stack, Deposit All (the hotbar, coins and ammo stay), shift-click to take back, right-click to close.
+- The bar is the player's: they move things. Read it (`limbs/hotbar.py`), never assume slot numbers.
+
 ### Control (since 2026-12-16)
 - **Before playing: `reward.py`.** It shows the goal (`plan.json`) and the mistakes without a cure (`lessons.json`). Play only for that goal; stuck = change the way.
   After every death: `deaths.md`, then `reward.py why NUMBER TAG`. Every evening: read all deaths of a family together, not one by one.

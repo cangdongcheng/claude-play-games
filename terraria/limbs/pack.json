@@ -1,8 +1,39 @@
 {
  "hearts": {
-  "free": 25,
-  "take": ["whip", "pickaxe", "gold bow", "arrows (2 stacks)", "rope", "torches (200)", "magic mirror", "hook", "healing potions", "platforms (200, slot 9)", "bombs", "spelunker and gravitation potions"],
-  "pick_up": ["life crystal", "movement items", "armour and accessories from chests", "potions", "rope, torches, arrows", "money"],
-  "leave": ["stone", "dirt", "mud", "sand", "seeds", "candy cane and christmas blocks", "furniture", "gems", "cobwebs"]
+  "free": 15,
+  "take": [
+   "whip",
+   "pickaxe",
+   "gold bow",
+   "arrows (2 stacks)",
+   "rope",
+   "torches (200)",
+   "magic mirror",
+   "hook",
+   "healing potions",
+   "platforms (200, slot 9)",
+   "bombs",
+   "spelunker and gravitation potions"
+  ],
+  "pick_up": [
+   "life crystal",
+   "movement items",
+   "armour and accessories from chests",
+   "potions",
+   "rope, torches, arrows",
+   "money"
+  ],
+  "leave": [
+   "stone",
+   "dirt",
+   "mud",
+   "sand",
+   "seeds",
+   "candy cane and christmas blocks",
+   "furniture",
+   "gems",
+   "cobwebs"
+  ],
+  "why_15": "18 Dec: after clearing into the full house chest 19 were free; a 10-minute heart hunt picks up far fewer kinds than that"
  }
 }

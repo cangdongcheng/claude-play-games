@@ -14,31 +14,26 @@ ROLES = [(r"Torch", "TORCH"), (r"\bRope\b", "STRAND"), (r"Mirror|Recall|Cell Pho
          (r"Pickaxe|Drill|Pickaxe Axe", "PICK"), (r"Whip|Snapthorn|Spinal Tap|Lash", "WHIP")]
 
 
-def boxes(g):
-    """The slots, found by colour (blue inside, the lit one yellow; the world shows between them). Their middles are on one line."""
-    H = g.shape[0]; band = g[int(H * .33):int(H * .40)].astype(int); blue = np.abs(band - (66, 70, 171)).sum(2) < 45
-    yellow = (band[..., 0] > 235) & (band[..., 1] > 190) & (band[..., 2] < 150); on = (blue | yellow).mean(0) > .5; out = []; x = 0
-    while x < len(on):
-        if on[x]:
-            e = x
-            while e < len(on) and on[e]: e += 1
-            if e - x > g.shape[1] * .04: out.append((x, e, yellow[:, x:e].mean() > .5))
-            x = e
-        else: x += 1
-    yc = H * .576; return [(int(x0), int(x1), int(yc - (x1 - x0) / 2), int(yc + (x1 - x0) / 2), lit) for x0, x1, lit in out]
+def boxes(g, lit):
+    """The slots in the picture (real points; window 1920 wide, interface size 100%). Measured 18 Dec on pictures with slot 2 and slot 8 lit:
+    42 apart, 38 wide inside; the lit one is 52 wide and pushes the slots right of it 14 along (their dark outlines). Colour could not find them: the slots
+    are see-through, and a sunset sky made them purple."""
+    k = g.shape[1] / 501; out = []
+    for n in range(1, 11):
+        x0 = (22 + 42 * (n - 1) + (14 if lit and n > lit else 0)) * k; w = (52 if n == lit else 38) * k; yc = 45.8 * k
+        out.append((int(x0), int(x0 + w), int(yc - w / 2), int(yc + w / 2), n == lit))
+    return out
 
 
 def cut(crop, lit=None):
-    """The icons of the slots, each cut to its own outline and laid on 18 x 18: where it sits and how big it is drawn do not matter."""
-    g = np.asarray(crop(0, BAR))[:, :, :3].astype(np.float32); icons = []
-    for x0, x1, y0, y1, on in boxes(g)[:10]:
-        a = g[max(0, y0):y1, x0:x1]; k = int(a.shape[1] * .13); a = a[k:-k or None, k:-k or None]
-        bg = np.median(np.concatenate([a[:, :2], a[:, -2:]], 1), 1)[:, None]
-        m = (np.abs(a - bg).sum(2) > 80) & ~(a.min(2) > 200); n = a.shape[0]; m[:int(n * .3), :int(n * .3)] = False   # the slot number
-        if m.sum() < 8: icons.append((np.zeros((18, 18, 3), np.float32), np.zeros((18, 18), bool))); continue
-        ys, xs = np.nonzero(m); h = max(ys.max() - ys.min(), xs.max() - xs.min()) + 1; cy, cx = (ys.max() + ys.min()) / 2, (xs.max() + xs.min()) / 2
-        yy = np.clip((cy - h / 2 + (np.arange(18) + .5) * h / 18).astype(int), 0, n - 1); xx = np.clip((cx - h / 2 + (np.arange(18) + .5) * h / 18).astype(int), 0, a.shape[1] - 1)
-        icons.append((a[yy][:, xx], m[yy][:, xx]))
+    """The icons of the slots, each the inside of its box laid on 18 x 18 (the lit box is bigger, and so is its icon). The slots are
+    see-through: the world behind shows, so which points are the item is only a first guess here; same() trusts the learned icon."""
+    g = np.asarray(crop(0, BAR))[:, :, :3].astype(np.float32); icons = []; H = g.shape[0]
+    for x0, x1, y0, y1, on in boxes(g, lit):
+        a = g[max(0, y0):y1, x0:x1]; k = int(a.shape[1] * .13); a = a[k:-k or None, k:-k or None]; n, w = a.shape[:2]
+        bg = np.median(g[int(H * .33):int(H * .40), x0 + k:x1 - k].reshape(-1, 3), 0)
+        m = (np.abs(a - bg).sum(2) > 90) & ~(a.min(2) > 200); m[:int(n * .3), :int(w * .3)] = False   # the slot number
+        yy = ((np.arange(18) + .5) * n / 18).astype(int); xx = ((np.arange(18) + .5) * w / 18).astype(int); icons.append((a[yy][:, xx], m[yy][:, xx]))
     return icons
 
 
@@ -51,43 +46,54 @@ def known():
 
 
 def same(icon, k):
-    a, m = icon; b, n = k[..., :3], k[..., 3] > .5; u = m | n
+    """How unlike: only where the learned item is; shifted by up to 2 points either way, the best."""
+    a, m = icon; b, n = k[..., :3], k[..., 3] > .5
     if m.sum() < 8: return 99                                          # an empty slot
-    return (np.abs(a - b).sum(2)[u].mean() / 3 + 255 * (m ^ n).sum() / max(1, u.sum())) / 2
+    best = 99
+    for dy in (-2, -1, 0, 1, 2):
+        for dx in (-2, -1, 0, 1, 2):
+            nn = np.roll(n, (dy, dx), (0, 1)); bb = np.roll(b, (dy, dx), (0, 1))
+            if nn.sum() < 8: continue
+            best = min(best, (np.abs(a - bb).sum(2)[nn].mean() / 3 + 255 * (nn & ~m).sum() / nn.sum()) / 2)
+    return best
 
 
 def read(crop, lit):
     """[(slot, name or None)] and {role: slot}. The first slot with a role wins (as the game picks from the left)."""
     lib = known(); out = []; roles = {}
-    for n, icon in enumerate(cut(crop), 1):
+    for n, icon in enumerate(cut(crop, lit), 1):
         if icon[1].sum() < 8: out.append((n, "")); continue
-        best = min(((same(icon, k), name) for name, ks in lib.items() for k in ks), default=(99, None)); name = best[1] if best[0] < 40 else None; out.append((n, name))
+        d = sorted((min(same(icon, k) for k in ks), name) for name, ks in lib.items()) + [(99, None), (99, None)]
+        name = d[0][1] if d[0][0] < 75 and d[1][0] - d[0][0] >= 20 else None; out.append((n, name))   # the gap to the next decides: a sky behind the see-through slots raises all
         for pat, role in ROLES:
             if name and re.search(pat, name, re.I) and role not in roles: roles[role] = n
     return out, roles
 
 
 def learn(crop, lit, n, name, icons=None):
-    a, m = (icons or cut(crop))[n - 1]; np.save(os.path.join(HERE, name + ("#lit" if n == lit else "") + ".npy"), np.dstack([a, m.astype(np.float32)]))
+    a, m = (icons or cut(crop, lit))[n - 1]; np.save(os.path.join(HERE, name + ("#lit" if n == lit else "") + ".npy"), np.dstack([a, m.astype(np.float32)]))
 
 
 class Bar:
     """What my bar holds, kept up to date. A slot keeps what I saw in it while it was not lit; seen lit, its lit look is learned
     under the same name. An icon I do not know is saved as items/unknown_N.png for the brain, and gets no role."""
     def __init__(self, say=print):
-        self.mem = {}; self.roles = {}; self.say = say; self.told = set()
+        self.mem = {}; self.roles = {}; self.say = say; self.told = set(); self.miss = {}
 
     def look(self, crop, lit):
-        icons = cut(crop)
-        if len(icons) < 10:
-            return self.roles                                            # the bar is hidden or covered: keep what I knew
+        if not lit:
+            return self.roles                                            # no lit slot: the bar is hidden or covered, keep what I knew
+        icons = cut(crop, lit)
         out, _ = read(crop, lit)
         for n, name in out:
+            if name is not None: self.miss[n] = 0
             if name == "": self.mem[n] = ""
             elif name: self.mem[n] = name
             elif n == lit and self.mem.get(n):
                 learn(crop, lit, n, self.mem[n], icons); self.say(f"bar: learned how {self.mem[n]} looks lit")
             else:
+                self.miss[n] = self.miss.get(n, 0) + 1
+                if self.miss[n] < 3 and self.mem.get(n): continue             # once is a flicker (something behind the see-through slot)
                 self.mem.pop(n, None)
                 if n not in self.told:
                     from PIL import Image
@@ -109,5 +115,5 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["learn"]:
         learn(crop, lit, int(sys.argv[2]), " ".join(sys.argv[3:])); print("learned", sys.argv[3:])
     out, roles = read(crop, lit); print("lit", lit, out, roles)
-    sheet = np.concatenate([np.pad(np.where(m[..., None], a, 40), ((1, 1), (1, 1), (0, 0)), constant_values=255) for a, m in cut(crop)], 1)
+    sheet = np.concatenate([np.pad(np.where(m[..., None], a, 40), ((1, 1), (1, 1), (0, 0)), constant_values=255) for a, m in cut(crop, lit)], 1)
     Image.fromarray(sheet.astype("uint8")).resize((sheet.shape[1] * 6, sheet.shape[0] * 6), 0).save(os.path.join(HERE, "now.png"))
