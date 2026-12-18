@@ -1,4 +1,4 @@
-"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 10]    watch_player.py test
+"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 60]    watch_player.py test
 
 Agreed with the player (18 December 2026): they start it themselves. Only while Terraria is in front. Only the game's own keys in the list below and the mouse:
 no other key is ever asked for, so nothing typed elsewhere can get in; while the chat line is open nothing is written either. No microphone, no sound.
@@ -95,4 +95,4 @@ def test():
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["test"]: test()
-    else: watch(min(10, float(a[0]) if a else 5))
+    else: watch(min(60, float(a[0]) if a else 5))

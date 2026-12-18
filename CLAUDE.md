@@ -109,6 +109,9 @@
 - The bag closes without Escape: talk to a townsperson, or open and close the full map (M, held 0.12 s). Chests: right-click
   (held 0.2 s), Quick Stack, Deposit All (the hotbar, coins and ammo stay), shift-click to take back, right-click to close.
 - The bar is the player's: they move things. Read it (`limbs/hotbar.py`), never assume slot numbers.
+- The player (18 Dec): far too many torches. Place one only where it is really dark, not where there is enough light already.
+- The player's verdict on the live hour (18 Dec): "such a pain to watch", "getting nowhere". Their hunt (player_01 on WD_BLACK) is the demo to learn from.
+- My tombstones (30 deaths) made a graveyard round the house: zombies, ravens and ghosts even by day. Never send the body out there at night or hurt.
 
 ### Control (since 2026-12-16)
 - **Before playing: `reward.py`.** It shows the goal (`plan.json`) and the mistakes without a cure (`lessons.json`). Play only for that goal; stuck = change the way.
