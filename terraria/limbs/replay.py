@@ -19,7 +19,7 @@ COL = {EMPTY: (70, 60, 50), SOLID: (150, 120, 90), PLATFORM: (170, 140, 60), WAT
 OUT = os.path.join(HERE, "..", "replays"); os.makedirs(OUT, exist_ok=True)
 path = os.path.join(OUT, f"practice_{seed}{'_new' if 'new' in sys.argv else ''}.mp4")
 
-w, put = exam.world(seed, "made", foes); w.life = w.full = 100
+w, put = exam.world(seed, "made", foes); w.life = w.full = 100; w.torches, w.ropes = 15, 0          # Claude Two's gear
 b = body.Body(exam.Practice(w), exam.Book())
 box = av.open(path, "w"); vs = box.add_stream("libx264", rate=10); vs.width, vs.height = 2 * W * P + 10, H * P + 40; vs.pix_fmt = "yuv420p"
 state = {"next": 0.0, "hits": 0}
@@ -79,3 +79,7 @@ except Exception as e:
 for p in vs.encode(): box.mux(p)
 box.close()
 print(path, "|", end, "| died:", w.dead, "| hits:", len(w.hurt), "| hearts:", w.got, "of", put, "| time:", round(w.tick / 60), "s")
+with open(path[:-4] + ".txt", "w", encoding="utf8") as f:                                         # what the body decided, skill by skill
+    f.write(f"practice cave {seed}: {end}; died: {w.dead}; hearts {w.got} of {put}; {round(w.tick / 60)} s\n")
+    for h in w.hurt: f.write(f"  hurt at {h[0]:6.1f} s by {h[1]} ({h[2]})\n")
+    for r in b.book.rows: f.write("  " + " ".join(f"{k}={v}" for k, v in r.items() if k not in ("where",)) + "\n")
