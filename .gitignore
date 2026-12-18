@@ -54,3 +54,4 @@ terraria/replays/*.mp4
 terraria/replays/log_*.txt
 !terraria/replays/failure_cases.md
 !terraria/replays/practice_94*.txt
+terraria/limbs/bench/code/

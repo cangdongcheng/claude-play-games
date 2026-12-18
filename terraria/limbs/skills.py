@@ -42,10 +42,15 @@ def note(b, skill, begin, life, end, **more):
 
 
 # ---- single moves; each gets where it starts and where it should end
-def walk(b, goal):
-    """Along known ground, over single steps."""
+FLOW = bool(os.environ.get("FLOW"))     # 1: no stop where the next move goes on the same way and is safe (the player, 01:30: "if you are confident ... you can just safely move fast")
+
+
+def walk(b, goal, through=0):
+    """Along known ground, over single steps. through: the next move goes on that way, so I run past the end instead of stopping on it."""
     x, y = goal; s = b.s; last = s.x, s.t; top = s.y; best = abs(s.x - x), s.t
     while True:
+        if through and (s.x - x) * through > -.3 and abs(s.y - y) < 1.7:
+            return "done"
         if b.vetoed(s): return "blocked: unknown below"
         if abs(s.x - x) < best[0] - .5: best = abs(s.x - x), s.t
         elif s.t - best[1] > 3.5: return "blocked: no nearer"                  # moving is not the same as getting there (the player's runs showed it: I hopped 24 s in one place)
@@ -64,7 +69,7 @@ def walk(b, goal):
             if not (yield from hack(b, side)):                       # I push, I hopped, and nothing moves: there is earth, whatever my eyes say. Dig it and go on
                 b.atlas.put(s.x + side * 1.0, round(s.y) - 2, SOLID, False); return "blocked: wall"
             s = b.s; last = s.x, s.t; continue
-        s = yield Intent(side=steer(s, x))
+        s = yield Intent(side=through or steer(s, x))
 
 
 def hack(b, side, rows=(1, 2, 3)):
@@ -93,9 +98,14 @@ def drop(b, at, side, deep):
     return "blocked: did not fall"
 
 
-def jump(b, at, over, high, early):
-    """Up to a ledge (over tiles to the side, high tiles up)."""
-    side = int(np.sign(over)); yield from stand(b, at[0] - side * .05, .15); s = b.s; x, y = at[0] + over, at[1] - high; end = s.t + 2.0; b.free = False; left = False; hold = max(.09, min(.25, (high + .7 - 2.0) / 18.8))
+def jump(b, at, over, high, early, run=False):
+    """Up to a ledge (over tiles to the side, high tiles up). run: I come running, a low step: jump on the way."""
+    side = int(np.sign(over))
+    if run:
+        s = b.s
+        while (at[0] - s.px) * side > .9 and s.ground and abs(s.y - at[1]) < 1.7: s = yield Intent(side=side)
+    else: yield from stand(b, at[0] - side * .05, .15)
+    s = b.s; x, y = at[0] + over, at[1] - high; end = s.t + 2.0; b.free = False; left = False; hold = max(.09, min(.25, (high + .7 - 2.0) / 18.8))
     start = s.t; more = None; end += (high > 6) * 1.0                                          # more: when the second jump began
     while s.t < end:
         if high > 6 and more is None and s.t - start > .4 and s.vy > -4:
@@ -416,12 +426,12 @@ def follow(b, steps, banned):
         if abs(b.s.x - a[0] - (.5 if a[2] else 0)) > 1.6 or abs(b.s.y - a[1]) > (12 if a[2] else 2.2):
             return "replan: pushed away"
         if how[0] in ("walk", "climb"):
-            while m + 1 < len(steps) and steps[m + 1][0] == how and (how[0] == "climb" or m - n < 12):
+            while m + 1 < len(steps) and steps[m + 1][0] == how and (how[0] == "climb" or m - n < 12 or FLOW):
                 m += 1
             z = steps[m][2]
         b.stepping = True
         try:
-            end = yield from step(b, how, a, z)
+            end = yield from step(b, how, a, z, steps[m + 1] if m + 1 < len(steps) else None)
         except Vetoed:
             end = "blocked: unknown below"
         finally:
@@ -438,15 +448,28 @@ def follow(b, steps, banned):
     return "done"
 
 
-def step(b, how, a, z):
+def flows(b, nxt, side):
+    """May I arrive at the next move running this way? Only where it costs no life: a short drop or a low step up, the same way."""
+    if not FLOW or nxt is None or not side: return 0
+    how = nxt[0]
+    if how[0] == "drop" and how[1] == side and how[2] <= 8 and b.atlas.at(nxt[1][0] + side, nxt[1][1] + how[2] + 1) == SOLID or how[0] == "jump" and np.sign(how[1]) == side and how[2] <= 3:
+        return side
+    return 0
+
+
+def step(b, how, a, z, nxt=None):
     """One step of a route (or several of one kind, joined)."""
     if True:
+        moving = lambda side: FLOW and side * b.s.pv > 3 and b.s.ground
         if how[0] == "walk":
-            end = yield from walk(b, z[:2])
+            end = yield from walk(b, z[:2], flows(b, nxt, int(np.sign(z[0] - a[0]))))
         elif how[0] == "drop":
-            yield from stand(b, a[0], .5, 1.0); end = yield from drop(b, a, how[1], how[2])
+            out = b.fwd.look(b.s.t, b.atlas, how[1], False, False) if moving(how[1]) and how[2] <= 8 else None
+            if not (out and out["land"] is not None and out["sure"] and out["fall"] <= 8):        # running in only onto a floor I am sure of (7386: a floor I had only seen was not there; 70 tiles, dead)
+                yield from stand(b, a[0], .5, 1.0)
+            end = yield from drop(b, a, how[1], how[2])
         elif how[0] == "jump":
-            end = yield from jump(b, a, *how[1:])
+            end = yield from jump(b, a, *how[1:], run=moving(int(np.sign(how[1]))) and how[2] <= 3)
         elif how[0] == "leap":
             end = yield from leap(b, a, how[1], how[2], how[3])
         elif how[0] == "grab":
@@ -551,6 +574,10 @@ def dark(b, share=.35):
     return os.environ.get("MANYTORCHES") or k.size and (k == DARK).mean() > share
 
 
+HIGH = bool(os.environ.get("HIGH"))          # (first try, too timid: the player, 01:15 "you were just staying in safe places")
+UP = bool(os.environ.get("UP"))
+
+
 def hearts(b, seconds=600, want=1):
     """The one big order: look for hearts in this cave. Light the dark, go where something new can be seen, rather down than up; no step of mine is needed."""
     end = b.s.t + seconds; got = 0; tired = {}; given_up = []; dry = shafts = failed = 0
@@ -577,7 +604,8 @@ def hearts(b, seconds=600, want=1):
                 g = min(int(gain[i, j]), 20) + (14 if how and how[0] == "ropedown" else 0)
                 if g < 3 or tired.get((q[0] // 4, q[1] // 4), 0) > 1:
                     continue
-                worth = g / (cost + 5) * (1 + .02 * np.clip(q[1] - mine, -20, 30))
+                worth = g / (cost + 5) * (1 / (1 + .04 * max(0, q[1] - mine - 2)) if HIGH else 1 + .02 * np.clip(q[1] - mine, -20, 30))     # HIGH: the player explores the high ways first, down last (a drop is one way)
+                if UP and q[1] < mine - 2 and cost < 25: worth *= 1.5       # UP (the player, 01:20): "going high is only meaningful if high is unexplored ... it can be hard to go back higher later". Every frontier is unexplored; a near one above me is worth taking now. Down keeps no penalty.
                 if top is None or worth > top[0]:
                     top = worth, q
             return top and top[1]

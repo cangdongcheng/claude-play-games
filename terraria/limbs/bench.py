@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); BENCH = os.path.join(HERE, "bench"); os.makedirs(BENCH, exist_ok=True)
 CODE = r'''
 import json, os, sys, exam, body, skills
-seed = int(sys.argv[1]); w, put = exam.world(seed, "deep", 6); w.life = w.full = 100; w.torches, w.ropes = 50, 100
+seed = int(sys.argv[1]); w, put = exam.world(seed, "deep", 6); w.life = w.full = 100; w.torches, w.ropes = (15, 0) if os.environ.get("KIT") == "fresh" else (50, 100)
 b = body.Body(exam.Practice(w), exam.Book()); first_fall = [None]
 try: end = str(b.run(skills.hearts(b, 420, want=min(2, put)), 450))
 except Exception as e: end = "CRASH " + repr(e)[:120]
@@ -27,9 +27,17 @@ print(json.dumps(dict(seed=seed, end=end, dead=w.dead, t=round(w.tick / 60), got
 '''
 
 
+def freeze(name):
+    """The code as it is when the arm starts: every cave of an arm runs the same body, whatever I edit meanwhile (19 Dec: edits leaked into arm m_up)."""
+    import shutil, glob
+    d = os.path.join(BENCH, "code", name); shutil.rmtree(d, ignore_errors=True); os.makedirs(d)
+    for f in glob.glob(os.path.join(HERE, "*.py")) + glob.glob(os.path.join(HERE, "*.txt")) + glob.glob(os.path.join(HERE, "*.json")): shutil.copy2(f, d)
+    return d
+
+
 def one(job):
-    seed, env = job; e = dict(os.environ, LIMBS="practice", **env)
-    r = subprocess.run([sys.executable, "-X", "utf8", "-c", CODE, str(seed)], cwd=HERE, env=e, capture_output=True, text=True, timeout=1500)
+    seed, env, code = job if len(job) == 3 else (*job, HERE); e = dict(os.environ, LIMBS="practice", **env)
+    r = subprocess.run([sys.executable, "-X", "utf8", "-c", CODE, str(seed)], cwd=code, env=e, capture_output=True, text=True, timeout=1500)
     try: return json.loads(r.stdout.strip().splitlines()[-1])
     except Exception: return dict(seed=seed, end="CRASH " + r.stderr[-300:], dead=None)
 
@@ -70,10 +78,12 @@ if __name__ == "__main__":
         name, n, first = sys.argv[2], int(sys.argv[3]), int(sys.argv[4]); env = {}
         for part in (sys.argv[5] if len(sys.argv) > 5 else "").split(";"):
             if part: k, _, v = part.partition("="); env[k] = v
-        t = time.time()
-        with ProcessPoolExecutor(10) as ex: rs = list(ex.map(one, [(s, env) for s in range(first, first + n)]))
+        t = time.time(); code = os.path.join(BENCH, "code", sys.argv[6]) if len(sys.argv) > 6 else freeze(name)      # a sixth word: the snapshot every arm of a set shares
+        with ProcessPoolExecutor(10) as ex: rs = list(ex.map(one, [(s, env, code) for s in range(first, first + n)]))
         json.dump(dict(env=env, runs=rs) if False else rs, open(os.path.join(BENCH, name + ".json"), "w"), indent=0)
         print(name, env, summary(rs), f"({round(time.time() - t)} s)")
+    elif cmd == "freeze":
+        print(freeze(sys.argv[2]))
     elif cmd == "compare":
         a, b = load(sys.argv[2]), load(sys.argv[3]); both = sorted(set(a) & set(b))
         print(sys.argv[2], summary(a[s] for s in both)); print(sys.argv[3], summary(b[s] for s in both))

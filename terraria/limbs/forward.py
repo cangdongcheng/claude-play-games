@@ -51,11 +51,17 @@ class Land:
     """The atlas seen as the model needs it. dark_floor: may an unknown tile hold me? (the filter: yes, I stand on something; looking ahead: no)"""
     def __init__(self, atlas, dark_floor, skip=()):
         self.k = atlas.kind; self.dark = dark_floor; self.skip = set(skip)          # skip: tiles taken away ("what if this floor is not there?")
+        self.seen = {}; self.W, self.H = self.k.shape; self.item = self.k.item       # a rollout asks the same few tiles thousands of times (72 % of a practice run, 19 Dec): remember them
 
     def tile(self, c, r):
-        if (c, r) in self.skip: return 0
-        c, r = c + MID[0], r + MID[1]
-        return int(self.k[c, r]) if 0 <= c < self.k.shape[0] and 0 <= r < self.k.shape[1] else SOLID
+        q = (c, r); v = self.seen.get(q)
+        if v is None:
+            if q in self.skip: v = 0
+            else:
+                c, r = c + MID[0], r + MID[1]
+                v = self.item(c, r) if 0 <= c < self.W and 0 <= r < self.H else SOLID
+            self.seen[q] = v
+        return v
 
     def free(self, x, y):
         for c in range(int((x - HALF) // 16), int((x + HALF - .01) // 16) + 1):

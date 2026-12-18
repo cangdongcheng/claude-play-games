@@ -13,6 +13,8 @@ from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, TORCH, WHIP, Intent
 from atlas import Atlas, MID
 OLD_LAMP = bool(os.environ.get("OLD_LAMP"))              # 1: torches only on flat floor 3 wide, 8 apart (before 19 Dec: 0-13 torches a run in deep caves)
+BELOW = bool(os.environ.get("BELOW"))                    # 1: the guard also weighs what waits where I would land (the player: "too dangerous for us: 100 health and only a copper sword")
+OLD_FIGHT = bool(os.environ.get("OLD_FIGHT"))            # 1: the sword as on 18 Dec (stab within 3.2 tiles, hop over what sits on me)
 OLD_TUNE = bool(os.environ.get("OLD_TUNE"))              # 1: the guard as on 18 Dec night (moves ran on after a brake, no soft wall, no torch in hand)
 OLD_EDGE = bool(os.environ.get("OLD_EDGE"))              # 1: no look before a fall (forward.py). ON since 19 Dec: 180 caves, fall deaths per hour 6.3 -> 4.4 (experiments.md 35); EDGE=1 still accepted
 OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
@@ -73,7 +75,9 @@ class Body:
             i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
             if not hands:
                 self.shoot(s, i); i.slot = i.slot or self.keep            # idle hands hold the light, or already the tool for the next obstacle
-                if not os.environ.get("NOLAMP"): self.lamp(s, i)
+                if not self.has(BOW) and not OLD_FIGHT and any(math.hypot(f[0] - s.x, f[1] - s.y) < 10 for f in s.foes):
+                    i.slot = WHIP                                        # something comes: the sword in hand before it arrives (19 Dec: hit 11 times holding the bow slot or the torch)
+                elif not os.environ.get("NOLAMP"): self.lamp(s, i)
         i = self.edge(s, i)
         self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.fwd.send(s.t, i.side, bool(i.up), i.climb > 0); self.io.act(i); return True
 
@@ -109,6 +113,10 @@ class Body:
             why = "nothing I know below" if out["land"] is None else "a fall of %d tiles" % out["fall"]
         elif out["land"] is not None and not out["sure"] and out["fall"] > 2 and self.cost(out.get("backup"), s) >= 1:
             why = "a floor I never stood on, over a deep fall"                              # if my eyes misread it, the fall behind it kills (7254)
+        elif BELOW and out["land"] is not None and out["fall"] > 2:
+            lx, ly = out["land"][:2]; there = sum(1 for f in s.foes if abs(f[0] - lx) < 6 and abs(f[1] - ly) < 4)
+            if there >= 2 or there and s.life < .7 * s.full:
+                why = "enemies where I would land"                                             # down is one way: I would fight them from below, maybe more than one at once
         if why is None:
             return i
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
@@ -216,8 +224,11 @@ class Body:
         if s.air < 8 and self.hush < s.t:                                                        # up for air; the skill plans anew afterwards
             return Intent(up=self.ticks % 12 < 9, side=self.want.side)
         near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7 and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)]
-        if near and self.free and s.ground and self.fought < 200:                                # something bites: the skill waits, at most 8 s
+        close = not OLD_FIGHT and not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 3 for f in near)
+        if near and (self.free or close) and s.ground and (self.fought < 200 or close):             # close: no time limit (19 Dec: after 8 s of a shortsword fight I stopped swinging and was eaten)                   # close: a move I am in the middle of waits (19 Dec: zombies ate me while I carved and built, 7261, 7297)                                # something bites: the skill waits, at most 8 s
             self.fought += 1; f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y))
+            if not self.has(BOW) and not OLD_FIGHT:
+                return self.hold(s, near)
             if not self.has(BOW):                                                                 # Claude Two (18 Dec): a shortsword, no bow. Face it and stab; never back off
                 dx, dy = f[0] - s.x, f[1] - .7 - s.y; i = Intent(slot=WHIP, use=s.slot == WHIP and abs(dx) < 3.2 and abs(dy) < 3, aim=(dx, dy))
                 if abs(dx) < 1.2 and self.ticks % 10 < 4: i.up = True                            # hop over a slime that sits on me
@@ -229,6 +240,17 @@ class Body:
                 i.up = True
             return i
         self.fought = max(0, self.fought - 1) if not near else self.fought
+
+    def hold(self, s, near):
+        """The player's sword (19 Dec, film player_06/07): "I'm just auto swinging and waiting for them to bump into my attack".
+        Stand, face the nearest, keep the blade going (auto swing) from before it arrives, let the knockback hold it off. No hops (a hop is
+        a hit: it lifts me into what I fight). Small steps only to bring something above or below into the arc ("a very small difference
+        in position can make a big difference"), and only where I know the floor."""
+        f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); dx, dy = f[0] - s.x, f[1] - .7 - s.y; face = 1 if dx >= 0 else -1
+        i = Intent(slot=WHIP, use=s.slot == WHIP and abs(dx) < 4.5, aim=(face * max(abs(dx), 1.0), max(-2.0, min(2.0, dy))))
+        if abs(dy) > 2.2 and abs(dx) < 1.6 and self.floor(s, -face):
+            i.side = -face                                                                        # it is over or under me: one step back puts it in front
+        return i
 
     def blind(self, s):
         """Danger I cannot see (18 Dec: deaths 55, 59-61 in the dark; my foe list comes from sight only).
@@ -266,6 +288,7 @@ class Body:
         return (6 if self.ticks % 16 < 8 else -6), 2.0
 
     def shoot(self, s, i):
+        if not self.has(BOW): return                                                             # no bow on the bar, no arrow (19 Dec: the practice world let me shoot one I do not have)
         best = min((f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < SIGHT and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)), key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y), default=None)
         if best is not None:
             x, y, vx, vy = best; d = math.hypot(x - s.x, y - s.y); lead = .12 + d / 36; i.slot = BOW; i.use = s.slot == BOW; i.aim = x + vx * lead - s.x, y - .7 + vy * lead - s.y - .18 * max(0, d / 36 - .25) ** 2 * 100

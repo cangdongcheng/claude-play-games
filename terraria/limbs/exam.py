@@ -19,6 +19,7 @@ class Practice:
 
     def __init__(self, world, film=None):
         self.w = world; self.film = film
+        if MELEE: self.roles = {WHIP, PICK, TORCH, PLANK} if os.environ.get("KIT") == "fresh" else {WHIP, PICK, TORCH, STRAND, PLANK}            # Claude 3, a fresh character: a sword, no bow, no mirror (19 Dec: the mirror made me stand still while bitten)
 
     def sense(self): return self.w.sense()
     def act(self, i): self.w.act(i)

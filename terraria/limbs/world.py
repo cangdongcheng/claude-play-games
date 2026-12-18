@@ -12,6 +12,9 @@ from dataclasses import dataclass, field
 import numpy as np
 from gear import NOW
 MAGIC = bool(os.environ.get("MAGICWHEEL"))
+MELEE = bool(os.environ.get("MELEE"))          # 1: a fresh character as the player plays it (19 Dec): a sword (copper, auto swing), no bow; zombies that walk at me besides crawlers and bats
+SWORD = dict(time=18, dmg=10, reach=2.3, high=2.4, knock=4.0)
+if os.environ.get("SWORD") == "short": SWORD = dict(time=12, dmg=7, reach=1.7, high=1.0, knock=3.0)      # a copper shortsword (guess): a short stab straight ahead, not an arc                  # ticks a swing, damage (crawler 45, bat 20, zombie 50: 4-5 hits, as the player's copper fights), tiles in front, tiles up and down, push
 
 EMPTY, SOLID, PLATFORM, WATER, DARK = range(5); ROPE, HEART = 5, 6            # the first five are those of ground.py
 HALF, HIGH = 10, 42                                                           # my box (game)
@@ -240,7 +243,9 @@ class World:
                 self.hook = None
             elif self.k[c, r] in (SOLID, PLATFORM):
                 self.hook = ["pull", c * 16 + 8.0, r * 16 + 8.0]; self.rope = False
-        self.swing = max(0, self.swing - 1); self.mirror = self.mirror + 1 if i.use and self.slot == MIRROR else 0
+        self.swing = max(0, self.swing - 1)
+        if MELEE and getattr(self, "blade", None) and self.swing > 0: self.slash(*self.blade)      # the blade hurts all through its swing, not only as it starts
+        self.mirror = self.mirror + 1 if i.use and self.slot == MIRROR else 0
         if self.mirror > 80:
             self.home = True
         if not i.use or self.swing or i.aim is None or self.slot != self.want_slot:
@@ -248,6 +253,8 @@ class World:
         tx, ty = self.x / 16 + i.aim[0], self.y / 16 + i.aim[1]; c, r = int(tx // 1), int(ty // 1); near = abs(tx - x / 16) < REACH[0] and abs(ty - y / 16) < REACH[1] and 0 < c < self.w - 1 and 0 < r < self.h - 1
         if self.slot == BOW:
             self.swing = 26; self.shoot(tx, ty); return
+        if self.slot == WHIP and MELEE:
+            self.swing = SWORD["time"]; self.blade = (1 if i.aim[0] >= 0 else -1, set()); self.slash(*self.blade); return
         if not near:
             return
         touch = lambda c, r, also=(): self.wall[c, r] or any(self.k[a, b] in (SOLID, PLATFORM) + also for a, b in ((c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1)))
@@ -278,11 +285,17 @@ class World:
             for _ in range(20):
                 c, r = int(self.x / 16 + self.rnd.choice((-1, 1)) * self.rnd.integers(20, 34)), int(self.y / 16 + self.rnd.integers(-12, 12))
                 if 2 < c < self.w - 2 and 3 < r < self.h - 2 and all(self.k[c, r - j] == EMPTY for j in range(2)):
-                    bat = self.rnd.random() < .35; self.foes.append(dict(x=c * 16 + 8.0, y=r * 16.0, vx=0.0, vy=0.0, bat=bat, life=20 if bat else 45, rest=0)); break
+                    bat = self.rnd.random() < .35; walk = MELEE and not bat and self.rnd.random() < .5
+                    self.foes.append(dict(x=c * 16 + 8.0, y=r * 16.0, vx=0.0, vy=0.0, bat=bat, walk=walk, life=20 if bat else 50 if walk else 45, rest=0, stun=0)); break
         for f in self.foes[:]:
             dx, dy = self.x - f["x"], self.y - 20 - f["y"]; s = 1 if dx > 0 else -1
             if f["bat"]:
                 d = math.hypot(dx, dy) or 1; f["vx"] += .06 * dx / d + self.rnd.normal(0, .12); f["vy"] += .06 * dy / d + self.rnd.normal(0, .12); v = math.hypot(f["vx"], f["vy"]); k = min(1, 2.6 / max(v, .01)); f["vx"] *= k; f["vy"] *= k
+            elif f.get("walk"):                                                     # a zombie: walks at me, steps up a tile, slowed while knocked back
+                f["vy"] = min(10, f["vy"] + .3); f["stun"] = f.get("stun", 0) - 1; ground = self.hard(int(f["x"] // 16), int((f["y"] + 2) // 16))
+                if f["stun"] < 0 and ground:
+                    f["vx"] = .85 * s
+                    if self.hard(int((f["x"] + 10 * s) // 16), int((f["y"] - 8) // 16)): f["vy"] = -4.6
             else:
                 f["vy"] = min(10, f["vy"] + .3); f["rest"] -= 1
                 if f["rest"] < 0 and self.hard(int(f["x"] // 16), int((f["y"] + 2) // 16)):
@@ -298,9 +311,20 @@ class World:
                 else:
                     f[ax] = new[ax]
             if abs(dx) < 20 and abs(self.y - f["y"]) < 44 and self.tick > self.safe:
-                self.safe = self.tick + 40; self.bite(self.rnd.uniform(13, 22), "bat" if f["bat"] else "crawler"); self.vx = 4.5 * s; self.vy = -3.5; self.feet = False; self.rope = False
+                self.safe = self.tick + 40; self.bite(self.rnd.uniform(13, 22), "bat" if f["bat"] else "zombie" if f.get("walk") else "crawler"); self.vx = 4.5 * s; self.vy = -3.5; self.feet = False; self.rope = False
             if math.hypot(dx, dy) > 60 * 16:
                 self.foes.remove(f)
+
+    def slash(self, face, hit):
+        """A swing in front of me: every foe in its arc loses life and is pushed back (knockback is what keeps a held spot safe: the player, 00:28)."""
+        x0, y0 = self.x / 16, self.y / 16 - 1.3
+        for f in self.foes[:]:
+            fx, fy = (f["x"] / 16 - x0) * face, f["y"] / 16 - .6 - y0
+            if id(f) not in hit and -.6 < fx < SWORD["reach"] + .6 and abs(fy) < SWORD["high"]:
+                hit.add(id(f))
+                f["life"] -= SWORD["dmg"]; f["vx"] = face * SWORD["knock"]; f["vy"] = -2.5; f["rest"] = max(f.get("rest", 0), 30); f["stun"] = 20
+                if f["life"] <= 0:
+                    self.foes.remove(f); self.kills += 1
 
     def shoot(self, tx, ty):
         """An arrow hits what stands on its way, seven times out of ten (guess), if no earth lies between."""
