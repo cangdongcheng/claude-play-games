@@ -181,3 +181,10 @@ Beside a ledge five was far worse (69 % to 36 %): at height four the platform ho
 
 **In whole caves (144 each, four / five apart), 5:10 AM:** made-up 69 / 67 hearts, land per minute 904 / 901; the Fort's land 138 / 146 hearts, 943 / 1000. Died 7 / 6. No real difference; five stays because it is faster on
 a wall and nothing got worse. The fourth change of the night that does not find more hearts: the lesson of section 20 holds.
+
+## 22. First live test of the new body (18 December, 10:40 to 10:47): stopped at step 2
+- Eyes without keys: 32 looks a second, a ground reading twice a second (practice assumed 2.5). Fine.
+- Keys arrive: A and D as bound; 0.8 s by hand moved me about five blocks.
+- **My sense of movement does not follow me.** Walking right felt like 2.3 blocks, walking the same back felt like 0.6. In the delay test only 2 of 12 pushes were clean, twice; once the body believed it was 11 blocks to the right while it stood in the house. Night and dawn, in the house.
+- So the practice world is wrong where it matters most: it gives my place with small noise, the game does not. Stopped as the plan says; nothing else was tried live. Film: `E:/Claude Play Games/videos/live_test_2026-12-18_01.mkv`.
+- To repair, from the film and live without keys: is it the dark (phase correlation of a black screen), the house (the camera stops at nothing, the player moves in front of a still picture), or the joining of feel and minimap? Then build the same fault into practice.
