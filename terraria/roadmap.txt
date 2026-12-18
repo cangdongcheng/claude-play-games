@@ -1,5 +1,5 @@
 x new character Claude Two, new world
-x 15 torches crafted
-> survive the night at spawn
-- dig down at dawn, follow caves
+x old reflexes cleared, melee fight
+> night: fight at spawn, then dig down
+- open a chest each game day
 - first Life Crystal
