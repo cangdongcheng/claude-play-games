@@ -145,3 +145,10 @@ Run `freeze_now.py` when that happens.
 - Press key 8 before talking to somebody, or the right click reels in a kite.
 - Mount first, then fly. Water throws the player off the mount, and it cannot be called under water.
 - A spending limit needs the worst price per try, not the average: I went 2 platinum over mine and had to say so.
+
+### Claude Two (18 Dec afternoon)
+- `little_hands.busy()` starts the old reflexes (`guard.py taxi`, `parachute.py`, and turret.py through them). They were made for the
+  old character: they grab slot 7 (old mirror) and throw a hook. With Claude Two they switch slots at random and fight nothing.
+  Turn them off for Claude Two until they read the new bar. They also explain the "seizure-like" slot switching the player saw.
+- The body's foe detector saw "foes 0" with a zombie beside me at night: no fighting, no fleeing. 5 deaths in the first in-game day.
+- Doing the moves by hand is too slow (10-30 s a step). The player's verdict: a whole day for 19 wood and 15 torches.

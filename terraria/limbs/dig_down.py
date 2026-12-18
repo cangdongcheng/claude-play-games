@@ -1,0 +1,45 @@
+"""dig_down.py TILES   dig a 2-wide shaft straight down under the player, with a reflex.
+Before every tile: if life fell since the last look, swing the sword (slot 1) left and right before digging on.
+Below 30% of full life it freezes the game and ends. The player is at the screen centre (728, 408 in frame points),
+feet at about 427; a tile is about 12 frame points. Each tile is held until it breaks (damage resets on another tile)."""
+import os, sys, time, win32api, win32con
+sys.path.insert(0, ".."); sys.path.insert(0, ".")
+import autoplay as au, little_hands as h, windows as w, probe_hunter as p
+
+UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FULL = int(open(os.path.join(UP, "full.txt")).read())
+CX, FEET = 728, 427
+c = p.Controls(au.h, False)
+
+def pick(slot):
+    for _ in range(14):
+        s = h.lit()
+        if s == slot: return True
+        win32api.mouse_event(0x0800, 0, 0, -120 if (slot - s) % 10 <= 5 else 120); time.sleep(.22)
+    return h.lit() == slot
+
+def hold(x, y, sec):
+    c.aim(x, y); time.sleep(.05)
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(sec); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+
+def fight():
+    pick(1)
+    for _ in range(3):
+        hold(CX - 40, 408, .5); hold(CX + 40, 408, .5)
+    pick(2)
+
+def main(tiles):
+    w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
+    for n in range(tiles):
+        for x in (CX - 6, CX + 6):
+            r = h.red()
+            if r < .3 * FULL:
+                os.system(f'"{sys.executable}" -X utf8 {os.path.join(UP, "freeze.py")}'); print(n, "low life, frozen", r); return
+            if r < last:
+                print(n, "hit: fighting", r); fight()
+            last = r
+            hold(x, FEET + 7, 1.2)
+        print(n, "life", round(100 * h.red() / FULL), "%", flush=True)
+
+if __name__ == "__main__":
+    main(int(sys.argv[1]) if len(sys.argv) > 1 else 10)
