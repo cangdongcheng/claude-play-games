@@ -40,6 +40,9 @@ def main(tiles, roof=5, at=3):
     w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
     for n in range(tiles):
         for x in (CX - 6, CX + 6):
+            if h.air() is not None:                      # death 54: dug into a flooded pocket and drowned. Swim up and stop.
+                win32api.keybd_event(0x20, 0, 0, 0); time.sleep(3.5); win32api.keybd_event(0x20, 0, 2, 0)
+                print(n, "water: swam up, stopped", flush=True); return
             r = h.red()
             if r < .3 * FULL:
                 os.system(f'"{sys.executable}" -X utf8 {os.path.join(UP, "freeze.py")}'); print(n, "low life, frozen", r); return

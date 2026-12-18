@@ -311,8 +311,8 @@ class Camera(threading.Thread):
         x, y, w, h = self.place; o = 0
         while (o := win32gui.FindWindowEx(0, o, None, None)) and o != self.h:
             l, u, r, b = win32gui.GetWindowRect(o)
-            if not win32gui.IsWindowVisible(o) or min(r, x + w) <= max(l, x) or min(b, y + h) <= max(u, y):
-                continue
+            if not win32gui.IsWindowVisible(o) or min(r, x + w) - max(l, x) < 16 or min(b, y + h) - max(u, y) < 16:
+                continue                    # a maximized window's invisible 9 px border on the other screen is not a cover
             cloaked = ctypes.c_int()
             ctypes.windll.dwmapi.DwmGetWindowAttribute(o, 14, ctypes.byref(cloaked), 4)
             if not cloaked.value and not ((l, u, r, b) == (x, y, x + w, y + h) and self.program(o) == "claude.exe"):
