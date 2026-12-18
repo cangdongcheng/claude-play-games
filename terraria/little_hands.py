@@ -39,7 +39,7 @@ BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
 DIARY = os.path.join(os.path.dirname(BUSY), "hands.log")
 
 
-REFLEXES = (("guard.py", "taxi"), ("parachute.py",))
+REFLEXES = ()   # off for Claude Two (18 Dec): the old ("guard.py", "taxi") and ("parachute.py",) were made for the first character; they grabbed slot 7 and switched slots at random. The body (limbs) has its own reflexes.
 
 
 def bodyguard(wanted):
