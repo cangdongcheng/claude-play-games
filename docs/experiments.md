@@ -239,3 +239,18 @@ a wall and nothing got worse. The fourth change of the night that does not find 
 - Death C2-1: a green slime; I left the game running between hunts while hurt, and the body held wood.
 - The body walks and drops well in the daylight forest, but without torches it stops at every dark cave ("nothing new"), and it takes vines for ropes. Body coordinates start fresh with each order here (no bed), so "goto" with numbers from an earlier order fails.
 - The blocker: crafting torches needs the bag, the bag opens only with Escape (my emergency stop), and the Guide's Crafting button was across a chasm. I added I as a second bag key in `input profiles.json` (backup in `backups/`); it works only after Terraria restarts, which I did not do.
+
+## 29. Reflexes for what the body cannot see (18 December, evening, no play): thrown away
+Question: after 30 live deaths, mostly in the dark, do two reflexes help? (1) hit while no foe is in sight: stab the side the
+knockback came from, 1.2 s, and hop; (2) the radar count rose with nothing new in sight: torch now, closer than usual.
+Success: fewer deaths, hearts not fewer. Practice, made like Claude Two's evening: 100 life, dense foes, 5 min per cave (`danger_test.py`).
+
+| caves | body | died | hits | kills | hearts |
+| --- | --- | --- | --- | --- | --- |
+| 24 (9100-9123), foes 6 | old / new | 2 / 4 | 96 / 96 | 28 / 31 | 21 / 20 |
+| 96 (9200-9295), foes 10 | old / new | **13 / 25** | 454 / 467 | 164 / 128 | 54 / 47 |
+
+**Worse: deaths nearly doubled.** Likely causes, not yet proven: the blind reflex runs before the potion and the flight home, so for
+1.2 s after each unseen hit it stabs instead of drinking or leaving; and it guesses the side from a lagging speed estimate.
+Off by default (`NEW_REFLEX=1` to study it). Kept: the radar count in the body's state (live from `radar_line.py`, in practice all
+foes within 50 tiles, a guessed range). Not to be tried again unchanged.

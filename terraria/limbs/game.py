@@ -182,6 +182,12 @@ class Game:
         breath = self.hands.air() if self.n % 4 == 0 else None; self.air = self.lungs.left(breath, s.time) if self.n % 4 == 0 else getattr(self, "air", 10)
         st = State(now, x, y, self.feel.vx / self.pl.TILE, self.feel.vy / self.pl.TILE, False, self.life if n > 14 else 0, self.most, self.air, self.slot, self.foes(s.time) if self.cx is not None else [], hearts, grid, at or (0, 0))
         st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0
+        if not self.film and self.n % 4 == 0:                             # the radar line: enemies lit or not (18 Dec reflection); a small grab
+            try:
+                import radar_line; self.radar = radar_line.count(self.pl.a.h)
+            except Exception:
+                self.radar = -1
+        st.radar = getattr(self, "radar", -1)
         return st                                                         # (what is not on my bar, I do not have); return st
 
     def mine(self):

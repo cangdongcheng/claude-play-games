@@ -25,7 +25,8 @@ Deaths by cause:
 ## Why (root causes, not symptoms)
 
 1. **I did not know my own numbers.** Claude Two has 100 life (5 hearts). I reasoned with "680", the reader's own scale,
-   and told the player a 40-tile fall would cost "at most 150". Two or three zombie hits kill; a 30-tile fall costs half.
+   and told the player a 40-tile fall would cost "at most 150". A hit costs 13-15, so about 7 kill, and 3-6 enemies chain them with
+   knockback in seconds (I first wrote "two or three hits": wrong, corrected from the damage numbers in my pictures).
 2. **I had the warning and never read it.** The radar line under the minimap ("4 enemies nearby!") showed 1 to 6 enemies
    in every death picture from 47 to 61. No program of mine read it. I watched it go from "No enemies" to "1 enemy" and waited
    for the hit.
@@ -63,8 +64,9 @@ How I play (habits, in this order, every time):
    guard running.
 5. **Test a tool by day in a safe place, and watch it work, before it has to save my life.** A tool reports what it achieved
    (dug, placed, reached), not that it ran.
-6. **Look for information on purpose.** Torch at each new dark spot (not where it is already light), look round, open the
-   map every few minutes and before choosing a route.
+6. **Look for information on purpose.** Move through the dark with the torch in hand, drop torches beside me as I go (Shift held),
+   none where it is lit; open the map every few minutes and before choosing a route. (Corrected after measuring the demo:
+   the player does not light up the view, see `analysis_2026-12-18.md`.)
 7. **One goal: Life Crystals and chests in the big cave under the living tree.** Nothing else until 2 crystals are found.
 
 ## A belief model: reward for clearing uncertainty (the player's idea)

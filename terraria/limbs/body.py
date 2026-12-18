@@ -12,6 +12,7 @@ import json, math, os, time
 from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SOLID, TORCH, WHIP, Intent
 from atlas import Atlas
+OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
 
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
 
@@ -136,6 +137,9 @@ class Body:
             return Intent(up=self.letgo % 16 < 4)
         if self.fleeing is not None:
             return self.flee(s)
+        if not OLD_REFLEX:
+            i = self.blind(s)
+            if i is not None: return i
         if s.life < s.full * .6 and s.t > self.potion:
             self.potion = s.t + 61 if self.io.potion() else s.t + 5
         if s.life < s.full * .4 and s.t < self.potion - 1 or s.air < 2.5:
@@ -156,6 +160,24 @@ class Body:
                 i.up = True
             return i
         self.fought = max(0, self.fought - 1) if not near else self.fought
+
+    def blind(self, s):
+        """Danger I cannot see (18 Dec: deaths 55, 59-61 in the dark; my foe list comes from sight only).
+        Hit with no foe in sight: the attacker is on the side the knockback came from; stab that way for 1.2 s and hop.
+        The radar count rose and nothing new is in sight: light my spot now, closer than the usual torch spacing."""
+        seen = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7]
+        if s.life < self.lost - 4 and not seen:
+            side = -1 if s.vx > 0 else 1                                                          # pushed right: it stands on my left
+            self.blindhit = (s.t, side); self.say(f"hit by something I cannot see, on my {'left' if side < 0 else 'right'}")
+        self.lost = s.life
+        bh = getattr(self, "blindhit", None)
+        if bh and s.t - bh[0] < 1.2 and not seen:
+            return Intent(slot=WHIP, use=s.slot == WHIP, aim=(bh[1] * 1.5, -.4), up=self.ticks % 14 < 4)
+        if s.radar > getattr(self, "radar", 0) and len(seen) < s.radar and s.torches > 0:
+            self.next = min(self.next, s.t)                                                         # the next torch may come now
+            self.close_torch = s.t + 3
+        self.radar = max(s.radar, 0)
+        return None
 
     def has(self, role):
         """Is this role on the bar? In practice (no bar reader) everything is."""
@@ -185,7 +207,7 @@ class Body:
             if i.use or i.slot != TORCH or s.slot != TORCH or i.climb or self.rope or s.torches < 1 or s.t < self.next:
                 return
             y = round(s.y); x = int(math.floor(s.px)); side = i.side or 1
-            if any(abs(q[0] - s.px) + abs(q[1] - s.y) < 8 for q in self.atlas.torches):
+            if any(abs(q[0] - s.px) + abs(q[1] - s.y) < (3 if s.t < getattr(self, 'close_torch', 0) else 8) for q in self.atlas.torches):
                 return
             for c in (x + side, x, x + 2 * side, x - side):
                 if all(self.atlas.at(c + e, y - 1) == EMPTY and self.atlas.at(c + e, y) == SOLID for e in (-1, 0, 1)):          # level ground on both sides: if my hand is a tile late, it holds there too

@@ -158,13 +158,16 @@ Run `freeze_now.py` when that happens.
   It only works when finished BEFORE the first enemy arrives: a hit knocks me off the tiles I aim at (the player; deaths 59-61).
 
 ### How Claude Two plays (18 Dec evening, after 30 deaths; full reasoning in `docs/reflection_2026-12-18.md`)
-- **Claude Two has 100 life**, 5 hearts. `little_hands.red()` reads 680 for full: never reason in its scale. 2-3 zombie hits kill.
+- **Claude Two has 100 life**, 5 hearts. `little_hands.red()` reads 680 for full: never reason in its scale. A hit costs 13-15 (damage numbers in my pictures), so about 7 hits kill, but 3-6 enemies at night
+  chain them with knockback in seconds.
 - **Sense before every act:** `limbs/guard_radar.py now` = life in points, enemies on the radar line (works in the dark),
   slot, and how much of the view is dark. Run `guard_radar.py MINUTES` beside play: it freezes the game when danger rises.
   Touch `night.flag` while on the surface at night, delete it underground.
 - **Value information:** each move is scored as information cleared + chance of finding the goal - risk. Dark tiles are unknown;
-  radar count above the enemies I can see = unlocated enemies = light and look first. A torch is worth the dark it lights:
-  place it in dark spots, never in lit ones. Open the map before choosing a route.
+  radar count above the enemies I can see = unlocated enemies = light and look first. Open the map before choosing a route.
+- **Light like the player (demo measured, `docs/analysis_2026-12-18.md`):** accept a dark screen (87 % black in their caves too),
+  carry the torch in hand while moving in the dark, drop torches beside me in bursts with Shift held (smart cursor), none where
+  it is already lit. Information comes from moving through the dark with light, not from standing still to light up the view.
 - **Night: no surface.** Be sealed underground at dusk. Respawn at the graveyard at night: Save & Exit, rejoin, straight down a
   known shaft. No tests, notes or code there.
 - **The world never runs unwatched:** freeze or be sealed before writing anything (deaths 55, 56: stream repair and notes).
