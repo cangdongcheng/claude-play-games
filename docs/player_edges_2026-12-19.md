@@ -9,7 +9,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **How dangerous an edge is depends on what I carry.** "Too dangerous for us at this moment: 100 health and only a copper sword."
 - **Water is a barrier, not only a soft landing.** Turned back rather than cross water; dug a few rounds sideways instead,
   because "very likely we will have other caves". Ice water below a dark drop was judged safe to land in.
-- **Glowing things in the dark are hints** (00:29): jellyfish glow shows water and a bigger cave beyond, even unlit; read it from afar, then decide (here: not worth it with this gear).
+- **Glowing things in the dark are hints** (00:29): jellyfish glow shows water and often (not always) a bigger cave beyond, even unlit: an indicator, not a promise; read it from afar, then decide (here: not worth it with this gear).
 - **Wait a moment before jumping** into a half-dark space, so what lives there shows itself.
 - **Three-tile-high spots catch you** (00:20, shown): the body is about three tiles tall, so a step or ceiling at that height snags a jump; dig it wider, or better, place a platform before reaching it so the snag never happens.
 - **Dig diagonally** to open a bigger way (a stair that can be walked back up).
