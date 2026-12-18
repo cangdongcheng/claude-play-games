@@ -19,6 +19,8 @@ header p{margin:0;color:var(--dim)}
 @media(max-width:900px){.game{grid-template-columns:minmax(0,1fr)}}
 .screen{position:relative;background:#000;border:1px solid #262c34;border-radius:6px;overflow:hidden}
 canvas#view{display:block;width:100%;height:auto;cursor:crosshair}
+.screen:fullscreen{display:grid;place-items:center;border:0;border-radius:0}.screen:fullscreen canvas#view{width:100vw;height:100vh}
+#full{position:absolute;right:8px;top:6px;min-height:34px;padding:4px 10px;font-size:13px;background:#11151bcc;z-index:2}
 .hud{position:absolute;left:0;right:0;top:0;display:flex;flex-wrap:wrap;gap:6px 18px;padding:8px 12px;font:600 14px "Chakra Petch",sans-serif;background:linear-gradient(#000c,#0000);pointer-events:none}
 .hud .life{color:#ff6b6b}.hud .radar{color:var(--gold)}
 .bar{position:absolute;left:50%;bottom:10px;transform:translateX(-50%);display:flex;gap:6px;pointer-events:none}
@@ -48,6 +50,7 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
 <div class="game">
  <div class="screen">
   <canvas id="view" width="1120" height="640"></canvas>
+  <button id="full">Full screen</button>
   <div class="hud"><span class="life" id="hLife">Life 100/100</span><span class="radar" id="hRadar">No enemies nearby</span><span id="hGot">Crystals 0/4</span><span id="hTime">5:00</span><span id="hCave"></span></div>
   <div class="bar" id="bar"></div>
   <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
@@ -63,8 +66,9 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
 </main>
 <script>
 {
-const T = 16, VW = 70, VH = 40, PX = 16;                         // tile points, tiles in view, pixels per tile on the canvas
+const T = 16; let PX = 16;                         // tile points, tiles in view, pixels per tile on the canvas
 const HALF = 10, HIGH = 42, RUN = 3.0, PUSH = .08, SLOW = .2, JUMP = 5.01, HOLD = 15, FALL = .4, FAST = 10;
+const SEE = .04;                                                   // the game still shows a tile at about this light (live reader: brightness 7 of 255)
 const REACH = [5.3, 4.3], SAFE = 25, RUN_SECONDS = 300, FOES = 6, TORCHES = 50;
 const EMPTY = 0, SOLID = 1, PLAT = 2, WATER = 3, ROPE = 5, HEART = 6;
 const ITEMS = [null, {n: "Whip", k: "whip"}, {n: "Pickaxe", k: "pick"}, {n: "Torch", k: "torch"}, {n: "Sword", k: "sword"}, {n: "Platform", k: "plat"}, {n: "Rope", k: "rope"}];
@@ -258,7 +262,7 @@ function beasts(t) {
         if (ax === "y") { if (!f.bat) { f.vx *= .5; f.y = Math.round(f.y / T) * T; } }
       } else f[ax] = ax === "x" ? nx : ny;
     }
-    f.vis = lightAt(Math.floor(f.x / T), Math.floor(f.y / T) - 1) > .1;
+    f.vis = lightAt(Math.floor(f.x / T), Math.floor(f.y / T) - 1) > SEE;
     if (Math.abs(dx) < 20 && Math.abs(S.y - f.y) < 44 && S.tick > S.safe && !S.over) { S.safe = S.tick + 40; bite(13 + rnd() * 9, f.bat ? "bat" : "crawler", f); S.vx = 4.5 * s; S.vy = -3.5; S.feet = false; }
     if (Math.hypot(dx, dy) > 60 * T) S.foes.splice(S.foes.indexOf(f), 1);
   }
@@ -281,11 +285,16 @@ function draw() {
   for (let r = r0; r < r0 + H2 / PX + 3; r++) for (let c = c0; c < c0 + W2 / PX + 3; c++) {
     if (c < 0 || r < 0 || c >= W || r >= H) continue;
     const i = r * W + c, L = Math.max(light[i], hand[i]), kind = k[i];
-    if (L < (kind === SOLID ? .12 : .25)) continue;
-    seen[i] = 1; const b = Math.min(1, L * 1.25), x = ox + (c - c0) * PX, y = oy + (r - r0) * PX;
+    if (L < SEE) continue;
+    seen[i] = 1; const b = Math.min(1, Math.pow(L, .8) * 1.15), x = ox + (c - c0) * PX, y = oy + (r - r0) * PX;
     const col = COL[kind] || (wall[i] ? [58, 46, 38] : [30, 26, 24]);
     g.fillStyle = `rgb(${col[0] * b | 0},${col[1] * b | 0},${col[2] * b | 0})`; g.fillRect(x, y, PX, PX);
-    if (kind === ROPE) { g.fillStyle = `rgb(${210 * b | 0},${180 * b | 0},${110 * b | 0})`; g.fillRect(x + 7, y, 3, PX); }
+    if (kind === ROPE) { g.fillStyle = `rgb(${210 * b | 0},${180 * b | 0},${110 * b | 0})`; g.fillRect(x + PX / 2 - 1, y, 3, PX); }
+    if (kind === SOLID) {                                          // block edges, as the game frames a block against air
+      g.fillStyle = `rgb(${200 * b | 0},${165 * b | 0},${120 * b | 0})`; const e = Math.max(2, PX / 8);
+      if (at(c, r - 1) !== SOLID) g.fillRect(x, y, PX, e); if (at(c, r + 1) !== SOLID) g.fillRect(x, y + PX - e, PX, e);
+      if (at(c - 1, r) !== SOLID) g.fillRect(x, y, e, PX); if (at(c + 1, r) !== SOLID) g.fillRect(x + PX - e, y, e, PX);
+    }
   }
   for (const [c, r] of lamps) { const x = ox + (c - c0) * PX, y = oy + (r - r0) * PX; if (x > -PX && y > -PX && x < W2 && y < H2) { g.fillStyle = "#ffcc4d"; g.fillRect(x + 6, y + 3, 4, 8); g.fillStyle = "#7a5a2a"; g.fillRect(x + 7, y + 10, 2, 5); } }
   for (const d of S.drops) { g.fillStyle = "#ff4f8b"; g.beginPath(); g.arc(ox + (d[0] - c0) * PX, oy + (d[1] - .5 - r0) * PX, 6, 0, 7); g.fill(); }
@@ -365,6 +374,13 @@ addEventListener("mouseup", e => { if (e.button === 2) mouse.right = false; else
 view.addEventListener("contextmenu", e => e.preventDefault());
 view.addEventListener("wheel", e => { if (S) { S.slot = (S.slot - 1 + (e.deltaY > 0 ? 1 : 5)) % 6 + 1; e.preventDefault(); } }, {passive: false});
 $("start").addEventListener("click", begin);
+$("full").addEventListener("click", async () => {                 // full screen: tiles at the game's size, 16 points each
+  try { if (document.fullscreenElement) await document.exitFullscreen(); else await document.querySelector(".screen").requestFullscreen(); } catch (e) { $("full").textContent = "Full screen refused"; }
+});
+document.addEventListener("fullscreenchange", () => {
+  const f = !!document.fullscreenElement; view.width = f ? Math.round(screen.width * devicePixelRatio) : 1120; view.height = f ? Math.round(screen.height * devicePixelRatio) : 640;
+  PX = f ? Math.round(16 * devicePixelRatio) : 16; $("full").textContent = f ? "Leave full screen" : "Full screen";
+});
 $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(JSON.stringify(window.__lastRun)); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = "Copy refused"; } });
 
 fetch("caves.json").then(r => r.json()).then(list => {
