@@ -155,3 +155,19 @@ Run `freeze_now.py` when that happens.
 - **Dig in to survive (18 Dec, the player: "the best thing I have ever seen from you play").** At night or when outnumbered:
   move away from spawn, `limbs/dig_down.py N 5` (digs, roofs the shaft with wood after 4 rows), then `hold.py` in the pocket
   until dawn. Deaths 48-53 were all on the open surface at night before this. Stone needs `DIGHOLD=1.9`.
+  It only works when finished BEFORE the first enemy arrives: a hit knocks me off the tiles I aim at (the player; deaths 59-61).
+
+### How Claude Two plays (18 Dec evening, after 30 deaths; full reasoning in `docs/reflection_2026-12-18.md`)
+- **Claude Two has 100 life**, 5 hearts. `little_hands.red()` reads 680 for full: never reason in its scale. 2-3 zombie hits kill.
+- **Sense before every act:** `limbs/guard_radar.py now` = life in points, enemies on the radar line (works in the dark),
+  slot, and how much of the view is dark. Run `guard_radar.py MINUTES` beside play: it freezes the game when danger rises.
+  Touch `night.flag` while on the surface at night, delete it underground.
+- **Value information:** each move is scored as information cleared + chance of finding the goal - risk. Dark tiles are unknown;
+  radar count above the enemies I can see = unlocated enemies = light and look first. A torch is worth the dark it lights:
+  place it in dark spots, never in lit ones. Open the map before choosing a route.
+- **Night: no surface.** Be sealed underground at dusk. Respawn at the graveyard at night: Save & Exit, rejoin, straight down a
+  known shaft. No tests, notes or code there.
+- **The world never runs unwatched:** freeze or be sealed before writing anything (deaths 55, 56: stream repair and notes).
+- **Test a tool by day, in a safe place, and watch it work** before it has to save my life. Tools report what they achieved:
+  `dig_down.py` now stops with "NOT DIGGING" when I do not go down. `box.py` is not yet seen working.
+- **One goal:** Life Crystals and chests in the big cave under the living tree (about 100 tiles east of spawn, down its trunk).

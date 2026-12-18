@@ -4,6 +4,7 @@ Below 30% of full life it freezes the game and ends. The player is at the screen
 feet at about 427; a tile is about 12 frame points. Each tile is held until it breaks (damage resets on another tile)."""
 import os, sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
+import numpy as np, terra_io as t
 import autoplay as au, little_hands as h, windows as w, probe_hunter as p
 
 UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,9 +39,17 @@ def seal(slot):
 
 TORCH = int(os.environ.get("TORCH", "9"))            # torch slot; 0 = none
 
+def look():
+    """The ground round my feet; it scrolls up as I go down, so it changes every row I really dig."""
+    return t.grab(au.h, (CX - 60, FEET - 30, CX + 60, FEET + 60)).astype(float)
+
 def main(tiles, roof=5, at=3):
-    w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
+    w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red(); before = look(); same = 0
     for n in range(tiles):
+        if n:                                            # deaths 59, 61: it printed "life 100 %" row after row while nothing broke
+            now = look(); same = same + 1 if np.abs(now - before).mean() < 4 else 0; before = now
+            if same >= 2:
+                print(n, "NOT DIGGING: the ground under me did not change for 2 rows", flush=True); return False
         for x in (CX - 6, CX + 6):
             if h.air() is not None:                      # death 54: dug into a flooded pocket and drowned. Swim up and stop.
                 win32api.keybd_event(0x20, 0, 0, 0); time.sleep(3.5); win32api.keybd_event(0x20, 0, 2, 0)
