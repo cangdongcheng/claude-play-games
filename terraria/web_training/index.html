@@ -50,12 +50,12 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
   <canvas id="view" width="1120" height="640"></canvas>
   <div class="hud"><span class="life" id="hLife">Life 100/100</span><span class="radar" id="hRadar">No enemies nearby</span><span id="hGot">Crystals 0/4</span><span id="hTime">5:00</span><span id="hCave"></span></div>
   <div class="bar" id="bar"></div>
-  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword. Nothing is lit until you light it.</p><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
+  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
  </div>
  <aside>
   <h3>Caves</h3><div class="caves" id="caves"></div>
   <h3>Map (what you have seen)</h3><canvas id="map" width="240" height="200"></canvas>
-  <div class="keys"><b>A / D</b> walk · <b>Space</b> jump (hold for higher) · <b>S</b> drop through a platform<br><b>1</b> whip · <b>2</b> pickaxe · <b>3</b> torch · <b>4</b> sword · or the mouse wheel<br><b>Left click</b> use at the cursor · hold <b>Shift</b> with the torch to place it at the nearest good spot<br><b>P</b> pause · <b>Enter</b> end the run</div>
+  <div class="keys"><b>A / D</b> walk · <b>Space</b> jump (hold for higher) · <b>S</b> drop through a platform<br><b>1</b> whip · <b>2</b> pickaxe · <b>3</b> torch · <b>4</b> sword · <b>5</b> platform · <b>6</b> rope · or the mouse wheel<br><b>W</b> / <b>S</b> on a rope: climb up / down · A, D or Space: let go<br><b>Left click</b> use at the cursor (hold to repeat) · <b>Right click</b> dig with the pickaxe · hold <b>Shift</b> for auto-select: pickaxe on a block, torch on an empty spot (placed at the nearest good spot)<br><b>P</b> pause · <b>Enter</b> end the run</div>
   <div class="save" id="save">Runs are saved for Claude when you finish one.</div>
  </aside>
 </div>
@@ -66,8 +66,8 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
 const T = 16, VW = 70, VH = 40, PX = 16;                         // tile points, tiles in view, pixels per tile on the canvas
 const HALF = 10, HIGH = 42, RUN = 3.0, PUSH = .08, SLOW = .2, JUMP = 5.01, HOLD = 15, FALL = .4, FAST = 10;
 const REACH = [5.3, 4.3], SAFE = 25, RUN_SECONDS = 300, FOES = 6, TORCHES = 50;
-const EMPTY = 0, SOLID = 1, PLAT = 2, WATER = 3, HEART = 6;
-const ITEMS = [null, {n: "Whip", k: "whip"}, {n: "Pickaxe", k: "pick"}, {n: "Torch", k: "torch"}, {n: "Sword", k: "sword"}];
+const EMPTY = 0, SOLID = 1, PLAT = 2, WATER = 3, ROPE = 5, HEART = 6;
+const ITEMS = [null, {n: "Whip", k: "whip"}, {n: "Pickaxe", k: "pick"}, {n: "Torch", k: "torch"}, {n: "Sword", k: "sword"}, {n: "Platform", k: "plat"}, {n: "Rope", k: "rope"}];
 const view = document.getElementById("view"), g = view.getContext("2d"), map = document.getElementById("map"), mg = map.getContext("2d");
 const $ = id => document.getElementById(id);
 let caves = [], cave = 0, W = 0, H = 0, k, wall, light, hand, seen, lamps, S = null, keys = {}, mouse = {x: 560, y: 320, down: false}, paused = false, db = null;
@@ -104,7 +104,7 @@ function load(i) {
   for (let j = 0; j < W * H; j++) { k[j] = code[cv.tiles[j]] ?? EMPTY; wall[j] = cv.wall[j] === "1" ? 1 : 0; }
   light = new Float32Array(W * H); hand = new Float32Array(W * H); seen = new Uint8Array(W * H); lamps = [];
   S = {x: cv.start[0] * T, y: cv.start[1] * T, vx: 0, vy: 0, feet: true, hold: 0, let: true, top: cv.start[1] * T, life: 100, slot: 1, swing: 0, safe: 0,
-       tick: 0, torches: TORCHES, got: 0, foes: [], work: {}, drops: [], dead: null, over: false, hurt: 0, kills: 0, flash: [],
+       tick: 0, torches: TORCHES, planks: 99, ropes: 100, rope: false, got: 0, foes: [], work: {}, drops: [], dead: null, over: false, hurt: 0, kills: 0, flash: [],
        log: {cave: cv.seed, name: cv.name, started: new Date().toString(), samples: [], events: []}};
   mg.clearRect(0, 0, map.width, map.height); map.width = W; map.height = H;
 }
@@ -131,6 +131,23 @@ function bite(n, who, foe) {
 function step() {
   S.tick++; const t = S.tick / 60;
   const side = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), up = keys[" "], drop = keys.s;
+  const onRope = ropeHere();
+  if (!S.rope && onRope && (keys.w || keys.s && !S.feet)) { S.rope = true; S.vx = 0; S.vy = 0; }
+  if (S.rope) {
+    if (!onRope || side || up) { S.rope = false; S.top = S.y; if (up) { S.hold = HOLD; S.let = false; S.vy = -JUMP; } if (side) S.vx = side * 1.5; }
+    else {
+      const c = Math.floor(S.x / T); S.x += Math.max(-3, Math.min(3, c * T + 8 - S.x)); S.vx = 0;
+      const v = keys.w ? -3.5 : keys.s ? 4.5 : 0, ny = S.y + v;
+      S.top = S.y; S.vy = 0; S.hold = 0;
+      if (v < 0) { if (free(S.x, ny)) S.y = ny; S.feet = false; }
+      else if (v > 0) {
+        let landed = false;
+        for (let r = Math.ceil(S.y / T - 1e-6); r <= Math.floor(ny / T); r++) if (floor(r * T, false)) { land(r * T); S.rope = false; landed = true; break; }
+        if (!landed) { S.y = ny; S.feet = false; S.top = S.y; }
+      }
+      return after(t);
+    }
+  }
   if (side) { if (S.vx * side < 0) S.vx += SLOW * side; if (S.vx * side < RUN) S.vx = Math.min(RUN, S.vx * side + PUSH) * side; }
   if (!side || Math.abs(S.vx) > RUN) { const s = S.feet ? SLOW : .1; S.vx = Math.max(0, Math.abs(S.vx) - s) * Math.sign(S.vx); }
   if (up) { if (S.feet && S.let) { S.hold = HOLD; S.let = false; } if (S.hold) { S.vy = -JUMP; S.hold--; } } else { S.let = true; S.hold = 0; }
@@ -143,10 +160,18 @@ function step() {
     for (let r = Math.ceil(S.y / T - 1e-6); r <= Math.floor(ny / T); r++) if (floor(r * T, drop)) { land(r * T); landed = true; break; }
     if (!landed) { S.y = ny; S.feet = false; }
   } else { if (free(S.x, ny)) S.y = ny; else { S.vy = 0; S.hold = 0; } S.feet = false; S.top = Math.min(S.top, S.y); }
+  after(t);
+}
+function ropeHere() {
+  const c = Math.floor(S.x / T);
+  for (let r = Math.floor((S.y - HIGH) / T); r <= Math.floor((S.y - 1) / T); r++) if (at(c, r) === ROPE) return true;
+  return false;
+}
+function after(t) {
   if (S.tick % 60 === 0 && S.life > 0) S.life = Math.min(100, S.life + .7);
   // the torch in my hand lights round me
   hand.fill(0);
-  if (S.slot === 3 && S.torches) { const c = Math.floor(S.x / T), r = Math.floor(S.y / T) - 2; if (c >= 0 && r >= 0 && c < W && r < H) { hand[r * W + c] = 1; spread(hand, c - 15, r - 15, c + 16, r + 16, 16); } }
+  if (held() === 3 && S.torches) { const c = Math.floor(S.x / T), r = Math.floor(S.y / T) - 2; if (c >= 0 && r >= 0 && c < W && r < H) { hand[r * W + c] = 1; spread(hand, c - 15, r - 15, c + 16, r + 16, 16); } }
   use(t); beasts(t);
   for (const d of S.drops.slice()) if (Math.abs(d[0] * T - S.x) < 40 && Math.abs(d[1] * T - S.y + 16) < 48) { S.drops.splice(S.drops.indexOf(d), 1); S.got++; S.log.events.push({t: +t.toFixed(2), e: "crystal"}); }
   if (S.hurt) S.hurt--;
@@ -160,9 +185,9 @@ function aimTile() {
 }
 function use(t) {
   if (S.swing) { S.swing--; return; }
-  if (!mouse.down) return;
+  if (!mouse.down && !mouse.right) return;
   let [tx, ty] = aimTile(); const hx = S.x / T, hy = (S.y - 21) / T;
-  const item = ITEMS[S.slot].k;
+  const item = mouse.right ? "pick" : ITEMS[held()].k;            // the player binds the right button to the drill
   if (item === "whip" || item === "sword") {
     const reach = item === "whip" ? 4.8 : 2.2, cone = item === "whip" ? .55 : 1.2, dmg = item === "whip" ? 14 : 10;
     S.swing = item === "whip" ? 30 : 14; const ax = Math.atan2(ty - hy, tx - hx); let hit = 0;
@@ -176,8 +201,8 @@ function use(t) {
   if (item === "torch" && keys.shift) {                          // smart cursor: the good spot nearest to where I point
     let best = null;
     for (let r = Math.floor(hy - REACH[1]); r <= Math.ceil(hy + REACH[1]); r++) for (let c = Math.floor(hx - REACH[0]); c <= Math.ceil(hx + REACH[0]); c++)
-      if (torchOK(c, r) && Math.abs(c + .5 - hx) < REACH[0] && Math.abs(r + .5 - hy) < REACH[1]) { const d = Math.hypot(c + .5 - tx, r + .5 - ty); if (!best || d < best[2]) best = [c, r, d]; }
-    if (best) { tx = best[0] + .5; ty = best[1] + .5; } else { S.swing = 10; S.log.events.push({t: +t.toFixed(2), e: "torch-nospot"}); return; }
+      if (torchOK(c, r) && light[r * W + c] < .5 && Math.abs(c + .5 - hx) < REACH[0] && Math.abs(r + .5 - hy) < REACH[1]) { const d = Math.hypot(c + .5 - tx, r + .5 - ty); if (!best || d < best[2]) best = [c, r, d]; }
+    if (best) { tx = best[0] + .5; ty = best[1] + .5; } else { S.swing = 10; return; }
   }
   const c = Math.floor(tx), r = Math.floor(ty);
   if (!(Math.abs(tx - hx) < REACH[0] && Math.abs(ty - hy) < REACH[1])) return;
@@ -185,15 +210,31 @@ function use(t) {
     if (!torchOK(c, r)) return;
     S.swing = 15; S.torches--; lamps.push([c, r]); light[r * W + c] = 1; spread(light, c - 35, r - 35, c + 36, r + 36, 30);
     S.log.events.push({t: +t.toFixed(2), e: "torch", c, r, dx: +(c + .5 - hx).toFixed(1), dy: +(r + .5 - hy).toFixed(1), smart: !!keys.shift});
+  } else if (item === "plat") {
+    if (!S.planks || ![EMPTY, WATER].includes(at(c, r)) || lamps.some(l => l[0] === c && l[1] === r) || !touches(c, r, [SOLID, PLAT])) return;
+    S.swing = 12; S.planks--; k[r * W + c] = PLAT; S.log.events.push({t: +t.toFixed(2), e: "platform", c, r, dx: +(c + .5 - hx).toFixed(1), dy: +(r + .5 - hy).toFixed(1)});
+  } else if (item === "rope") {
+    let rr = r; while (rr < H - 1 && at(c, rr) === ROPE) rr++;         // a rope on a rope grows at its lower end
+    if (!S.ropes || at(c, rr) !== EMPTY || lamps.some(l => l[0] === c && l[1] === rr) || !touches(c, rr, [SOLID, PLAT, ROPE])) return;
+    S.swing = 7; S.ropes--; k[rr * W + c] = ROPE; S.log.events.push({t: +t.toFixed(2), e: "rope", c, r: rr});
+  } else if (item === "pick" && at(c, r) === ROPE) {
+    S.swing = 10; k[r * W + c] = EMPTY; S.ropes++;
   } else if (item === "pick" && [SOLID, HEART, PLAT].includes(at(c, r))) {
     S.swing = 15; const what = at(c, r), key = c + "," + r; S.work[key] = (S.work[key] || 0) + 1;
     if (S.work[key] >= (what === HEART ? 3 : 2)) {
       if (what === HEART) { for (let a = c - 1; a <= c + 1; a++) for (let b = r - 1; b <= r + 1; b++) if (at(a, b) === HEART) k[b * W + a] = EMPTY; S.drops.push([c + .5, r + 1]); }
       else k[r * W + c] = EMPTY;
-      S.log.events.push({t: +t.toFixed(2), e: "dug", c, r, what: what === HEART ? "crystal" : what === PLAT ? "platform" : "rock"}); relight(c, r);
+      S.log.events.push({t: +t.toFixed(2), e: "dug", auto: !!keys.shift, right: !!mouse.right, c, r, what: what === HEART ? "crystal" : what === PLAT ? "platform" : "rock"}); relight(c, r);
     }
   }
 }
+function held() {                                                // Shift held: auto-select, as in the game: the pickaxe on a block, else the torch
+  if (!keys.shift || !S) return S ? S.slot : 1;
+  const [tx, ty] = aimTile(), hx = S.x / T, hy = (S.y - 21) / T;
+  if (Math.abs(tx - hx) < REACH[0] && Math.abs(ty - hy) < REACH[1] && [SOLID, HEART, PLAT].includes(at(Math.floor(tx), Math.floor(ty)))) return 2;
+  return S.torches ? 3 : S.slot;
+}
+function touches(c, r, kinds) { return wall[r * W + c] === 1 || [[c - 1, r], [c + 1, r], [c, r - 1], [c, r + 1]].some(([a, b]) => kinds.includes(at(a, b))); }
 function torchOK(c, r) {
   if (at(c, r) !== EMPTY || !S.torches || lamps.some(l => l[0] === c && l[1] === r)) return false;
   return wall[r * W + c] === 1 || hard(c - 1, r) || hard(c + 1, r) || hard(c, r + 1);
@@ -227,12 +268,12 @@ const radar = () => S.foes.filter(f => Math.hypot(f.x - S.x, f.y - S.y) < 50 * T
 function sample(t) {
   const [ax, ay] = aimTile();
   S.log.samples.push([+t.toFixed(1), +(S.x / T).toFixed(2), +(S.y / T).toFixed(2), +(S.vx).toFixed(2), +(S.vy).toFixed(2), Math.round(S.life), S.slot,
-    (keys.a ? 1 : 0) | (keys.d ? 2 : 0) | (keys[" "] ? 4 : 0) | (keys.s ? 8 : 0) | (mouse.down ? 16 : 0) | (keys.shift ? 32 : 0),
+    (keys.a ? 1 : 0) | (keys.d ? 2 : 0) | (keys[" "] ? 4 : 0) | (keys.s ? 8 : 0) | (mouse.down ? 16 : 0) | (keys.shift ? 32 : 0) | (mouse.right ? 64 : 0) | (S.rope ? 128 : 0),
     +(ax - S.x / T).toFixed(1), +(ay - (S.y - 21) / T).toFixed(1), S.torches, radar(),
     S.foes.map(f => [+(f.x / T).toFixed(1), +(f.y / T).toFixed(1), f.bat ? 1 : 0, f.vis ? 1 : 0])]);
 }
 
-const COL = {[SOLID]: [138, 104, 74], [PLAT]: [176, 140, 70], [WATER]: [40, 90, 210], [HEART]: [255, 70, 140]};
+const COL = {[ROPE]: [30, 26, 24], [SOLID]: [138, 104, 74], [PLAT]: [176, 140, 70], [WATER]: [40, 90, 210], [HEART]: [255, 70, 140]};
 function draw() {
   const W2 = view.width, H2 = view.height; g.fillStyle = "#000"; g.fillRect(0, 0, W2, H2);
   const cx = S.x / T, cy = (S.y - 21) / T, c0 = Math.floor(cx - W2 / PX / 2) - 1, r0 = Math.floor(cy - H2 / PX / 2) - 1;
@@ -244,6 +285,7 @@ function draw() {
     seen[i] = 1; const b = Math.min(1, L * 1.25), x = ox + (c - c0) * PX, y = oy + (r - r0) * PX;
     const col = COL[kind] || (wall[i] ? [58, 46, 38] : [30, 26, 24]);
     g.fillStyle = `rgb(${col[0] * b | 0},${col[1] * b | 0},${col[2] * b | 0})`; g.fillRect(x, y, PX, PX);
+    if (kind === ROPE) { g.fillStyle = `rgb(${210 * b | 0},${180 * b | 0},${110 * b | 0})`; g.fillRect(x + 7, y, 3, PX); }
   }
   for (const [c, r] of lamps) { const x = ox + (c - c0) * PX, y = oy + (r - r0) * PX; if (x > -PX && y > -PX && x < W2 && y < H2) { g.fillStyle = "#ffcc4d"; g.fillRect(x + 6, y + 3, 4, 8); g.fillStyle = "#7a5a2a"; g.fillRect(x + 7, y + 10, 2, 5); } }
   for (const d of S.drops) { g.fillStyle = "#ff4f8b"; g.beginPath(); g.arc(ox + (d[0] - c0) * PX, oy + (d[1] - .5 - r0) * PX, 6, 0, 7); g.fill(); }
@@ -255,7 +297,7 @@ function draw() {
   }
   const px = W2 / 2, py = oy + (S.y / T - r0) * PX;                 // me
   g.fillStyle = S.hurt % 4 > 1 ? "#ff6b6b" : "#f3e1c6"; g.fillRect(px - 9, py - 42, 18, 42); g.fillStyle = "#3f6fd8"; g.fillRect(px - 9, py - 26, 18, 14); g.fillStyle = "#222"; g.fillRect(px + (S.vx < 0 ? -6 : 2), py - 37, 3, 3);
-  if (S.slot === 3 && S.torches) { g.fillStyle = "#ffcc4d"; g.fillRect(px + 10, py - 34, 4, 8); }
+  if (held() === 3 && S.torches) { g.fillStyle = "#ffcc4d"; g.fillRect(px + 10, py - 34, 4, 8); }
   for (const fl of S.flash.filter(f => f.until > S.tick)) {
     const reach = fl.item === "whip" ? 4.8 : 2.2; g.strokeStyle = fl.item === "whip" ? "#d9a35b" : "#cfd8e3"; g.lineWidth = 3; g.beginPath();
     g.moveTo(px, py - 21); g.lineTo(px + Math.cos(fl.ax) * reach * PX, py - 21 + Math.sin(fl.ax) * reach * PX); g.stroke();
@@ -272,8 +314,8 @@ function draw() {
   const n = radar(), left = Math.max(0, RUN_SECONDS - S.tick / 60);
   $("hLife").textContent = `Life ${Math.max(0, Math.round(S.life))}/100`; $("hRadar").textContent = n ? `${n} enem${n > 1 ? "ies" : "y"} nearby!` : "No enemies nearby";
   $("hGot").textContent = `Crystals ${S.got}/4`; $("hTime").textContent = `${Math.floor(left / 60)}:${String(Math.floor(left % 60)).padStart(2, "0")}`;
-  $("hCave").textContent = `Torches ${S.torches}` + (keys.shift && S.slot === 3 ? " · smart" : "");
-  $("bar").innerHTML = ITEMS.slice(1).map((it, j) => `<div class="${S.slot === j + 1 ? "on" : ""}"><b>${j + 1}</b>${it.n}${it.k === "torch" ? " " + S.torches : ""}</div>`).join("");
+  $("hCave").textContent = `Torches ${S.torches}` + (keys.shift ? " · auto-select" : "");
+  $("bar").innerHTML = ITEMS.slice(1).map((it, j) => `<div class="${held() === j + 1 ? "on" : ""}"><b>${j + 1}</b>${it.n}${it.k === "torch" ? " " + S.torches : it.k === "plat" ? " " + S.planks : it.k === "rope" ? " " + S.ropes : ""}</div>`).join("");
 }
 
 async function finish(why) {
@@ -310,18 +352,18 @@ addEventListener("keydown", e => {
   const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
   if (key === "Shift" || e.shiftKey) keys.shift = true;
   if ([" ", "a", "d", "s", "w"].includes(key)) { keys[key] = true; e.preventDefault(); }
-  if (S && "1234".includes(key) && key !== " ") S.slot = +key;
+  if (S && "123456".includes(key) && key !== " ") S.slot = +key;
   if (key === "p" && S && !S.over) { paused = !paused; $("oTitle").textContent = "Paused"; $("oText").textContent = "Press P to go on."; $("start").textContent = "Restart this cave"; $("over").classList.toggle("show", paused); }
   if (key === "Enter" && S && !S.over) finish("Ended by you");
 });
 addEventListener("keyup", e => { const key = e.key.length === 1 ? e.key.toLowerCase() : e.key; if (key === "Shift") keys.shift = false; keys[key] = false; });
-addEventListener("blur", () => { keys = {}; mouse.down = false; });
+addEventListener("blur", () => { keys = {}; mouse.down = mouse.right = false; });
 view.addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; keys.shift = e.shiftKey; });
 addEventListener("mousemove", e => { mouse.x = e.clientX; mouse.y = e.clientY; });
-view.addEventListener("mousedown", e => { keys.shift = e.shiftKey; if (e.button === 0) mouse.down = true; e.preventDefault(); });
-addEventListener("mouseup", () => mouse.down = false);
+view.addEventListener("mousedown", e => { keys.shift = e.shiftKey; if (e.button === 0) mouse.down = true; if (e.button === 2) mouse.right = true; e.preventDefault(); });
+addEventListener("mouseup", e => { if (e.button === 2) mouse.right = false; else mouse.down = false; });
 view.addEventListener("contextmenu", e => e.preventDefault());
-view.addEventListener("wheel", e => { if (S) { S.slot = (S.slot - 1 + (e.deltaY > 0 ? 1 : 3)) % 4 + 1; e.preventDefault(); } }, {passive: false});
+view.addEventListener("wheel", e => { if (S) { S.slot = (S.slot - 1 + (e.deltaY > 0 ? 1 : 5)) % 6 + 1; e.preventDefault(); } }, {passive: false});
 $("start").addEventListener("click", begin);
 $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(JSON.stringify(window.__lastRun)); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = "Copy refused"; } });
 
@@ -331,6 +373,7 @@ fetch("caves.json").then(r => r.json()).then(list => {
   pickCave(0); load(0); draw();
 }).catch(e => { $("oTitle").textContent = "The caves did not load"; $("oText").textContent = String(e); });
 requestAnimationFrame(frame);
+if (location.hostname === "127.0.0.1") window.__dbg = {S: () => S, at, set: (c, r, v) => { k[r * W + c] = v; }};       // local tests only
 (async () => { try { db = await window.claude?.use?.("db"); } catch (e) { db = null; } if (!db) $("save").textContent = "Storage is not available here: runs will not reach Claude."; })();
 }
 </script>
