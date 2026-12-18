@@ -186,10 +186,13 @@ def ropedown(b, at, tile, deep):
     s = b.s; b.free = False; aim = lambda s: (tile + .5 - s.x, at[1] + .5 - s.y); end = s.t + 1.5
     while s.slot != STRAND and s.t < end:
         s = yield Intent(slot=STRAND, aim=aim(s))
-    end = s.t + min(deep, 40) / 8 + .4
+    end = s.t + min(deep, 40) / 8 + .4; had = s.ropes
     while s.t < end:
         s = yield Intent(slot=STRAND, aim=aim(s), use=True)
-    b.atlas.hang(tile, at[1], at[1] + deep - 1); got = yield from grab_edge(b, tile, side, at[1])
+    laid = had - s.ropes                                                   # I cannot see a rope, but I can count what left my bag
+    if not os.environ.get("OLD_ROPE") and laid < min(deep, 4):             # deep caves 7025: no rope hung from a platform bridge, I stepped off anyway and fell 120 tiles (18 Dec)
+        return "blocked: the rope did not go down"
+    b.atlas.hang(tile, at[1], at[1] + min(deep, laid) - 1); got = yield from grab_edge(b, tile, side, at[1])
     if got != "done":
         b.atlas.hang(tile, at[1], at[1] + deep - 1, b.rope); return got
     return "done"

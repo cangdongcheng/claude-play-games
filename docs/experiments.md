@@ -292,3 +292,12 @@ Crystals: one per depth band below the start. `exam.world(seed, "deep")` (style 
 
 Falls are now the main killer, as the player said; and the explorer gives up early ("nothing new in reach") in caves that are
 mostly unexplored. Both to be fixed next. Caves 6-10 of the training page are 7100-7104, one of each style.
+
+## 32. Count the ropes before stepping off (18 Dec evening): kept
+Deep-cave falls, 30 caves with the player's kit: 4 of 8 came right after a hit (knockback at an edge or on a rope); two were
+100+ tiles in the first 13 s. Cave 7025: the rope was "let down" from a platform bridge, nothing hung, the body stepped off and
+fell 120 tiles. Cave 7006: walking down a slope, it trusted a misread floor 7 tiles below a ledge and fell 117 tiles.
+Fix for the first: `skills.ropedown` counts the ropes in the bag; fewer than min(depth, 4) gone = no rope = do not step off
+(the body cannot see a rope, live or in practice). OLD_ROPE=1 turns it off.
+90 unseen deep caves (7200-7289), the player's kit, 7 min: died 38 -> 37, by falls 18 -> 13, fall harm 5274 -> 4338, hearts 6 -> 6.
+Still open: walking off a ledge onto a misread floor; knockback near edges; few crystals (6 in 90 caves); early "nothing new".
