@@ -1,5 +1,5 @@
 """replay.py SEED [SECONDS] [FOES] [old]   film one practice run as an MP4 (made-up caves only: "true" caves are never drawn).
-Left: the truth, darkened by the real light; foes in red, outlined only when they stand in the dark (the body cannot see them);
+Left: only what the eyes returned at that moment (the first version drew the whole cave dimly, which looked as if the body saw it: it did not); foes in red, outlined only when they stand in the dark (the body cannot see them);
 hearts pink, torches yellow, me white. Right: what the body believes (its atlas): black = unknown.
 Top: time, life, radar count, foes seen, hits taken, hearts, the skill running. Written for the player's question:
 "show me a replay of your training in simulation ... then we can decide if its a domain gap problem or sth else"."""
@@ -34,10 +34,10 @@ def frame(wd):
     for i in range(W):
         for j in range(H):
             c, r = cx + i, cy + j
-            if 0 <= c < wd.w and 0 <= r < wd.h:
-                k = int(wd.k[c, r]); col = np.array(COL.get(k, (255, 0, 255)), float)
-                light = max(.12, min(1.0, float(wd.light[c, r]) * 1.5))
-                d.rectangle([i * P, 40 + j * P, i * P + P - 1, 40 + j * P + P - 1], fill=tuple((col * light).astype(int)))
+            g, (gx, gy) = state.get("view", (None, (0, 0)))
+            if g is not None and 0 <= r - gy < g.shape[0] and 0 <= c - gx < g.shape[1] and g[r - gy, c - gx] != DARK:
+                col = COL.get(int(g[r - gy, c - gx]), (255, 0, 255))        # what the eyes returned this moment, errors included
+                d.rectangle([i * P, 40 + j * P, i * P + P - 1, 40 + j * P + P - 1], fill=col)
             bk = b.atlas.at(c, r); bc = COL.get(bk, (255, 0, 255)) if bk != DARK else (0, 0, 0)
             d.rectangle([W * P + 10 + i * P, 40 + j * P, W * P + 10 + i * P + P - 1, 40 + j * P + P - 1], fill=bc)
     for (c, r) in wd.lamps:
@@ -58,11 +58,19 @@ def frame(wd):
     sk = b.book.rows[-1]["skill"] if getattr(b, "book", None) and b.book.rows else ""
     d.text((6, 6), f"{t:5.1f} s   life {max(0, wd.life):3.0f}/100   radar {radar}   foes seen {seen}   hits {len(wd.hurt)}   hearts {wd.got}/{put}   "
                    f"{'DEAD: ' + wd.dead if wd.dead else ''}", fill=(255, 255, 255))
-    d.text((6, 22), f"practice cave {seed} (made-up), body {'new reflexes' if 'new' in sys.argv else 'as used live'}        LEFT: truth, darkened by real light      "
+    d.text((6, 22), f"practice cave {seed} (made-up), body {'new reflexes' if 'new' in sys.argv else 'as used live'}        LEFT: what the eyes read this moment (black = unreadable)      "
                     f"RIGHT: what the body believes (black = unknown)", fill=(190, 190, 190))
     for p in vs.encode(av.VideoFrame.from_image(img)): box.mux(p)
 
 
+_read = w.read
+
+
+def read():
+    g, at, h = _read(); state["view"] = (g, (int(at[0]), int(at[1]))); return g, at, h
+
+
+w.read = read
 b.io.film = frame
 try:
     end = b.run(skills.hearts(b, secs, want=min(2, put)), secs + 20)
