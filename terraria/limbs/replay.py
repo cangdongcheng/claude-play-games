@@ -19,7 +19,8 @@ COL = {EMPTY: (70, 60, 50), SOLID: (150, 120, 90), PLATFORM: (170, 140, 60), WAT
 OUT = os.path.join(HERE, "..", "replays"); os.makedirs(OUT, exist_ok=True)
 path = os.path.join(OUT, f"practice_{seed}{'_new' if 'new' in sys.argv else ''}.mp4")
 
-w, put = exam.world(seed, "made", foes); w.life = w.full = 100; w.torches, w.ropes = 15, 0          # Claude Two's gear
+KIND = "deep" if "deep" in sys.argv else "made"
+w, put = exam.world(seed, KIND, foes); w.life = w.full = 100; w.torches, w.ropes = (50, 100) if "kit" in sys.argv else (15, 0)          # Claude Two's gear, or the player's (kit)
 b = body.Body(exam.Practice(w), exam.Book())
 box = av.open(path, "w"); vs = box.add_stream("libx264", rate=10); vs.width, vs.height = 2 * W * P + 10, H * P + 40; vs.pix_fmt = "yuv420p"
 state = {"next": 0.0, "hits": 0}
@@ -58,7 +59,7 @@ def frame(wd):
     sk = b.book.rows[-1]["skill"] if getattr(b, "book", None) and b.book.rows else ""
     d.text((6, 6), f"{t:5.1f} s   life {max(0, wd.life):3.0f}/100   radar {radar}   foes seen {seen}   hits {len(wd.hurt)}   hearts {wd.got}/{put}   "
                    f"{'DEAD: ' + wd.dead if wd.dead else ''}", fill=(255, 255, 255))
-    d.text((6, 22), f"practice cave {seed} (made-up), body {'new reflexes' if 'new' in sys.argv else 'as used live'}        LEFT: what the eyes read this moment (black = unreadable)      "
+    d.text((6, 22), f"practice cave {seed} ({KIND}), body {'new reflexes' if 'new' in sys.argv else 'as used live'}        LEFT: what the eyes read this moment (black = unreadable)      "
                     f"RIGHT: what the body believes (black = unknown)", fill=(190, 190, 190))
     for p in vs.encode(av.VideoFrame.from_image(img)): box.mux(p)
 
