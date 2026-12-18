@@ -13,6 +13,7 @@ from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, TORCH, WHIP, Intent
 from atlas import Atlas, MID
 OLD_LAMP = bool(os.environ.get("OLD_LAMP"))              # 1: torches only on flat floor 3 wide, 8 apart (before 19 Dec: 0-13 torches a run in deep caves)
+OLD_TUNE = bool(os.environ.get("OLD_TUNE"))              # 1: the guard as on 18 Dec night (moves ran on after a brake, no soft wall, no torch in hand)
 OLD_EDGE = bool(os.environ.get("OLD_EDGE"))              # 1: no look before a fall (forward.py). ON since 19 Dec: 180 caves, fall deaths per hour 6.3 -> 4.4 (experiments.md 35); EDGE=1 still accepted
 OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
 
@@ -61,7 +62,12 @@ class Body:
         s.px, s.pv = self.ahead(s)
         if i is None:
             try:
-                i = skill.send(s) if self.begun else next(skill); self.begun = True
+                if self.begun and self.vetoed(s) and not OLD_TUNE and getattr(self, 'stepping', False):
+                    from skills import Vetoed
+                    i = skill.throw(Vetoed())                                     # the guard braked: whatever move runs ends now (19 Dec: carving and bridging pushed on for seconds)
+                else:
+                    i = skill.send(s) if self.begun else next(skill)
+                self.begun = True
             except StopIteration as e:
                 self.end = e.value or "done"; self.io.act(Intent()); return False
             i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
@@ -108,9 +114,12 @@ class Body:
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
             if side and not i.side: continue
             if self.fwd.look(s.t, self.atlas, side, False, False, .6)["off"] is None:
-                self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1
+                self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1; self.vetolog = getattr(self, "vetolog", []) + [(round(s.t, 2), round(s.x, 1), round(s.y, 1), i.side, i.climb > 0, why)]
                 if s.t - getattr(self, "said_edge", -9) > 3: self.said_edge = s.t; self.say(f"I stop at the edge: {why}")
                 if why[0] != "a" or "floor" in why: self.next = min(self.next, s.t); self.close_torch = s.t + 3       # unknown or unsure below: light it (the player: clear the uncertainty)
+                if not OLD_TUNE:
+                    self.keep = TORCH; ox = (out["off_at"][0] if out.get("off_at") else s.x) + i.side * .95
+                    self.edge_at = (int(math.floor(ox)), int(round(s.y)), why)                    # where the floor ends: follow() puts a soft wall there
                 i.side = side; i.climb = 0; i.deep = False; return i
         return i                                                                        # too late to stop: the fall reflexes take over
 

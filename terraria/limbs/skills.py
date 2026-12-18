@@ -394,6 +394,20 @@ def go(b, goal, seconds=60, far=60, dig_=False, until=None):
 TOOL = dict(rise=PLANK, bridge=PLANK, carve=PICK, dig=PICK, ropedown=STRAND, ropeup=STRAND)          # taken in hand on the way there, not in front of it
 
 
+class Vetoed(Exception):
+    """The edge guard braked (body.edge): the running move ends here."""
+
+
+def soft_wall(b):
+    """A wall on my map where the guard stopped me, three tiles high, not sure: the planner routes elsewhere until my eyes see what is there.
+    (19 Dec: the planner came back to the same dark edge 14-39 times a cave by slightly different ways.)"""
+    got = getattr(b, "edge_at", None); b.edge_at = None
+    if got is None: return
+    c, y, why = got
+    for r in (y - 1, y - 2, y - 3):
+        if b.atlas.at(c, r) in (EMPTY, DARK): b.atlas.put(c, r, SOLID, False)
+
+
 def follow(b, steps, banned):
     """Walks the steps. Steps of one kind are joined, so that I run and do not stutter."""
     n = 0; started = b.s.t
@@ -405,6 +419,28 @@ def follow(b, steps, banned):
             while m + 1 < len(steps) and steps[m + 1][0] == how and (how[0] == "climb" or m - n < 12):
                 m += 1
             z = steps[m][2]
+        b.stepping = True
+        try:
+            end = yield from step(b, how, a, z)
+        except Vetoed:
+            end = "blocked: unknown below"
+        finally:
+            b.stepping = False
+        if end == "blocked: unknown below": soft_wall(b)
+        note(b, how[0], before, life, end, how=how[1:]); b.free = True
+        if end != "done":
+            b.tried[(a, how)] = b.tried.get((a, how), 0) + 1; banned.append((a, how)) if b.tried[(a, how)] >= 2 else None; return end
+        for q in steps[n:m + 1]:                                         # a step I take again and again leads in a circle: it gets dearer each time
+            b.tried[q[1], q[0]] = b.tried.get((q[1], q[0]), 0) + .5
+        n = m + 1
+        if how[0] == "ropedown" or b.s.t - started > 6:                  # the land may look different by now
+            return "done"
+    return "done"
+
+
+def step(b, how, a, z):
+    """One step of a route (or several of one kind, joined)."""
+    if True:
         if how[0] == "walk":
             end = yield from walk(b, z[:2])
         elif how[0] == "drop":
@@ -429,15 +465,7 @@ def follow(b, steps, banned):
             end = yield from {"rise": rise, "bridge": bridge, "carve": carve}[how[0]](b, a, *how[1:])
         elif how[0] == "dig":
             end = yield from dig(b, a, how[1], how[2])
-        note(b, how[0], before, life, end, how=how[1:]); b.free = True
-        if end != "done":
-            b.tried[(a, how)] = b.tried.get((a, how), 0) + 1; banned.append((a, how)) if b.tried[(a, how)] >= 2 else None; return end
-        for q in steps[n:m + 1]:                                         # a step I take again and again leads in a circle: it gets dearer each time
-            b.tried[q[1], q[0]] = b.tried.get((q[1], q[0]), 0) + .5
-        n = m + 1
-        if how[0] == "ropedown" or b.s.t - started > 6:                  # the land may look different by now
-            return "done"
-    return "done"
+        return end
 
 
 # ---- light, hearts, caves

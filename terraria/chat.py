@@ -21,7 +21,7 @@ user32 = ctypes.windll.user32
 
 def load_model():
     from faster_whisper import WhisperModel
-    return WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=6, download_root=MODELS)
+    return WhisperModel("small", device="cpu", compute_type="int8", cpu_threads=int(os.environ.get("WHISPER_THREADS", 2)), download_root=MODELS)      # 6 threads took 37 % of the processor and made the game stutter (18 Dec)
 
 
 def transcribe(model, audio):

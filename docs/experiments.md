@@ -394,3 +394,15 @@ for floors I never stood on (atlas marks floors I stood on as sure); unknown or 
 (* against the column to its left.) Light was the missing piece, as the player kept saying: fewer hits, longer life, more land, twice the crystals.
 The guard now lowers fall deaths for sure; crystals and land dip within noise. Both kept on. Still to tune: the guard brakes a median 67 times
 a cave (40 caves 200+, one 1143); 12 caves died of a fall only with the guard (7238, 7252, 7253, 7261, 7265, 7293, 7304, 7306, 7325, 7331, 7358, 7364).
+
+## 36. The guard brakes once, not hundreds of times; the player's second film (18 Dec, late): kept
+Logged every brake in the 10 worst caves: 427-1143 brakes came from 11-39 edges each. The move kept pushing after a brake (carve, bridge, walk)
+and the planner came back to the same dark edge by other ways. Now (OLD_TUNE=1 restores): a brake ends the running move (skills.Vetoed),
+the edge gets a soft wall on my map (not sure, so my eyes can clear it), and the torch comes into my hand.
+180 caves against 35's guard: brakes median 67 -> 4 (max 1143 -> 46), hits per hour 173 -> 144 *, deaths per hour 9.2 -> 8.3 (noise),
+fall deaths per hour 4.4 -> 5.7 (noise, but the wrong way): falls are what to look at next. Against no guard: deaths 11.2 -> 8.3 *.
+Player's film player_02 (15 min, new world: runs, jumps, then a cave with rails). Whole-picture tracking sees no vertical movement on
+the surface (the sky barely moves); the ground band alone does. Top run speed on flat ground 11-12 tiles/s and full jumps 6.0-6.8 tiles
+agree with the model (11.25, 6.6). But everything looked slower: lag about .2 s, run-up about 2 s, floaty jumps. The camera keeps the
+player centred (checked by eye), so the likely cause is the game itself running slow: the speech listener took 37 % of the processor
+(the player felt the lag). chat.py now uses 2 threads (WHISPER_THREADS). Next film: measure the game's frame rate first, voice light.

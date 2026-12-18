@@ -235,7 +235,7 @@ class Forward:
             landed = move(m, side, up, drop, self.p, land); tt = round((k + 1) / 60, 3)
             if tt in HORIZONS: out["at"][tt] = (m.x / 16, m.y / 16)
             if not landed and not m.feet:
-                if not air: air = True; out["off"] = tt; top = m.y
+                if not air: air = True; out["off"] = tt; top = m.y; out["off_at"] = (m.x / 16, m.y / 16)
                 top = min(top, m.y)
             elif air:
                 r = int(m.y // 16); under = [(c, r) for c in range(int((m.x - HALF) // 16), int((m.x + HALF - .01) // 16) + 1) if land.tile(c, r) != 0]
