@@ -13,7 +13,7 @@ And it looks ahead (look()): with the keys I hold now, where am I in 0.5 s and 1
 Units outside: tiles and seconds, x right, y down, my place is the middle of my feet. Inside the model: points (16 a tile) and steps (60 a second), as the game.
 Not modelled: rope, hook, being hit (knockback): those times are left out of learning.
 """
-import math
+import math, os
 import numpy as np
 from atlas import MID
 from gear import NOW
@@ -45,6 +45,24 @@ class Copy:
         c = Copy.__new__(Copy)
         for k in Copy.__slots__: setattr(c, k, getattr(self, k))
         return c
+
+
+PATCH = bool(os.environ.get("PATCH"))      # 1: "what if this floor is not there?" takes away the whole patch I never stood on, not only the tiles under my feet (19 Dec: 16 of 25 fall deaths, a misread patch up to 4 wide)
+
+
+PATCHMAX = int(os.environ.get("PATCHMAX", 30))      # a patch this big is a real floor (my misreads are up to 4 x 4; 30 made me quit early: 149 of 180 caves "nothing new in reach")
+
+
+def patch(atlas, under, most=PATCHMAX):
+    """The tiles I never stood on joined to these (4-neighbours), up to most: my eyes misread patches, not single tiles."""
+    k, sure = atlas.kind, atlas.sure; got = set(under); todo = list(under)
+    while todo and len(got) < most:
+        c, r = todo.pop()
+        for q in ((c + 1, r), (c - 1, r), (c, r + 1), (c, r - 1)):
+            C, R = q[0] + MID[0], q[1] + MID[1]
+            if q not in got and 0 <= C < k.shape[0] and 0 <= R < k.shape[1] and k[C, R] not in (0, 3, 4) and not sure[C, R]:
+                got.add(q); todo.append(q)
+    return tuple(got)
 
 
 class Land:
@@ -222,6 +240,15 @@ class Forward:
         if self.m is None: return None
         m = self.run(self.m.copy(), self.te, t + self.keys, self.p, Land(atlas, True)); return m.x / 16, m.vx * 3.75, m.y / 16, m.vy * 3.75, m
 
+    def wall_backup(self, t, atlas, side, x, y):
+        """WALL: what if the wall that stops me is a misread? Take away the never-touched tiles in my way (2 columns ahead, my height) and look again."""
+        got = self.now(t, atlas)
+        if got is None: return None
+        c0 = int(math.floor(x + side * .63)); way = [(c0 + side * d, r) for d in (0, 1, 2) for r in range(int(round(y)) - 3, int(round(y)))]
+        way = [q for q in way if atlas.kind[q[0] + MID[0], q[1] + MID[1]] in (SOLID, PLATFORM) and not atlas.sure[q[0] + MID[0], q[1] + MID[1]]]
+        if not way: return None
+        return self.fall(got[4].copy(), Land(atlas, False, patch(atlas, way)), side, False, False, 3.0, atlas)
+
     def look(self, t, atlas, side, up, drop, until_land=3.0, knock=0, backup=False):
         """With these keys held: when do I leave the ground (off), where and when do I land, from how high (fall); whether I ever stood on that floor (sure).
         An unknown tile does not hold me here: a floor I have not seen is no floor. at: my place after .5 s and 1 s.
@@ -232,7 +259,10 @@ class Forward:
         if knock: m0.vx = KNOCK[0] * knock; m0.vy = -KNOCK[1]; m0.feet = False; m0.hold = 0.           # "if I am hit now, thrown to this side"
         out = self.fall(m0.copy(), Land(atlas, False), side, up, drop, until_land, atlas)
         if backup and out["land"] is not None:
-            out["backup"] = self.fall(m0.copy(), Land(atlas, False, out["under"]), side, up, drop, until_land, atlas)
+            skip = out["under"]
+            if PATCH and not out["sure"]:
+                skip = patch(atlas, out["under"]); out["patch"] = len(skip)
+            out["backup"] = self.fall(m0.copy(), Land(atlas, False, skip), side, up, drop, until_land, atlas)
         return out
 
     def fall(self, m, land, side, up, drop, until_land, atlas):

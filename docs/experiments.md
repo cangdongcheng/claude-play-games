@@ -406,3 +406,22 @@ the surface (the sky barely moves); the ground band alone does. Top run speed on
 agree with the model (11.25, 6.6). But everything looked slower: lag about .2 s, run-up about 2 s, floaty jumps. The camera keeps the
 player centred (checked by eye), so the likely cause is the game itself running slow: the speech listener took 37 % of the processor
 (the player felt the lag). chat.py now uses 2 threads (WHISPER_THREADS). Next film: measure the game's frame rate first, voice light.
+
+## 37. Claude 3's kit, misread floors, and sight (19 Dec, night): fall fixes kept for the quiz, the rest switches
+180 deep caves 7200-7379 per arm, sword fights (MELEE), code frozen per snapshot (`bench.py freeze`). Key results (* = beyond noise):
+- Explore-high (HIGH): fall deaths per hour 4.0 -> 2.7 *. UP alone, FLOW alone: noise. UP+FLOW: land per cave 3.1k -> 3.7k *;
+  on the shortsword fresh kit deaths per hour 16.2 -> 11.0 *.
+- Fresh kit (15 torches, no rope): deaths 70 -> 95 of 180, hits per hour +24 *. Split: 15 torches with rope 97; 50 torches without rope 65,
+  fall deaths 4.0 -> 2.3 * and land +0.6k *. Few torches is the whole danger; the rope was a source of falls.
+- A bug: without a mirror, "fleeing" (life < 40 %) was standing still forever. REST (get up at 70 %, a torch in hand) made it worse on the
+  shortsword kit (98 -> 126 deaths), and FELT (swing back at bites I cannot see) did not help (126). Both stay off.
+- The practice world now lets a torch in hand show enemies, as the game does. Deaths per hour 6.2 -> 9.8 *: seeing far enemies stopped me
+  to fight. MOVE (walk on unless one is within 3 tiles, swing on the way within 4.5): land +0.6k *, deaths noise. Off.
+- Falls: 25 fall deaths traced. 16 were steps onto a floor patch my eyes misread (the backup check took away only the tiles under my feet);
+  7 were jumps, never checked; a few were misread walls that "held" me at an edge in my model. PATCH (take the whole unsure patch away),
+  WALL, JUMPS (check at take-off, steer back in the air). PATCH alone: deaths per hour 9.8 -> 6.7 *, falls 3.8 -> 2.5 *.
+  All three: deaths per hour 9.8 -> 4.3 *, but runs end early ("nothing new in reach" in 149 of 180 caves, 1.3 minutes instead of 3.1),
+  land 2.8k -> 1.3k *, crystals 0.09 -> 0.02 *. Per 1000 tiles explored: 0.18 deaths -> 0.07. A 16-tile patch limit did not fix the early end.
+  Claude 3's kit with everything: 98 -> 21 deaths, per 1000 tiles 0.25 -> 0.12.
+Kept for the quiz: PATCH WALL JUMPS UP FLOW. The body is careful; when it says "nothing new in reach", I (the planner) light, dig or choose a
+far target myself. Next: the planner walks to a far frontier instead of ending (this is what the fall fixes now cost).

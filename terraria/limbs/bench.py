@@ -15,7 +15,7 @@ from concurrent.futures import ProcessPoolExecutor
 HERE = os.path.dirname(os.path.abspath(__file__)); BENCH = os.path.join(HERE, "bench"); os.makedirs(BENCH, exist_ok=True)
 CODE = r'''
 import json, os, sys, exam, body, skills
-seed = int(sys.argv[1]); w, put = exam.world(seed, "deep", 6); w.life = w.full = 100; w.torches, w.ropes = (15, 0) if os.environ.get("KIT") == "fresh" else (50, 100)
+seed = int(sys.argv[1]); w, put = exam.world(seed, "deep", 6); w.life = w.full = 100; w.torches, w.ropes = dict(fresh=(15, 0), dark=(15, 100), norope=(50, 0)).get(os.environ.get("KIT"), (50, 100))   # dark, norope: split the fresh kit (19 Dec)
 b = body.Body(exam.Practice(w), exam.Book()); first_fall = [None]
 try: end = str(b.run(skills.hearts(b, 420, want=min(2, put)), 450))
 except Exception as e: end = "CRASH " + repr(e)[:120]

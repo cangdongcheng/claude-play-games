@@ -353,7 +353,8 @@ class World:
         """A picture of a moment ago. The ground reader works beside and answers later still."""
         n = self.n; self.off = np.clip(self.off + self.rnd.normal(0, .02, 2), -n["drift"], n["drift"]); now = self.tick / 60
         foes = [(f["x"] / 16 + self.rnd.normal(0, .15), f["y"] / 16 + self.rnd.normal(0, .15), f["vx"] * 3.75, f["vy"] * 3.75) for f in self.foes if abs(f["x"] - self.x) < 33 * 16 and abs(f["y"] - self.y) < 24 * 16
-                and self.light[int(np.clip(f["x"] // 16, 0, self.w - 1)), int(np.clip(f["y"] // 16 - 1, 0, self.h - 1))] > .1]
+                and (self.light[int(np.clip(f["x"] // 16, 0, self.w - 1)), int(np.clip(f["y"] // 16 - 1, 0, self.h - 1))] > .1
+                     or self.slot == TORCH and self.torches > 0 and .91 ** ((abs(f["x"] - self.x) + abs(f["y"] - self.y)) / 16) > .1)]      # a torch in my hand shows them too, as in the game (19 Dec: bats ate me unseen while I held one)
         x, y = self.x / 16 + self.off[0] + self.rnd.normal(0, n["shake"]), self.y / 16 + self.off[1] + self.rnd.normal(0, n["shake"])
         if self.eye is None or now - self.eye[0] > .5:
             self.eye = now, x, y, 0.0, 0.0
