@@ -12,6 +12,7 @@ New world, new character: 100 life, copper shortsword. The player narrated each 
 - **Glowing things in the dark are hints** (00:29): jellyfish glow shows water and often (not always) a bigger cave beyond, even unlit: an indicator, not a promise; read it from afar, then decide (here: not worth it with this gear).
 - **Wait a moment before jumping** into a half-dark space, so what lives there shows itself.
 - **Three-tile-high spots catch you** (00:20, shown): the body is about three tiles tall, so a step or ceiling at that height snags a jump; dig it wider, or better, place a platform before reaching it so the snag never happens.
+- **Sand falls** (00:31): digging under sand brings it down on you and can suffocate you. Never dig straight up or stand under sand; dig it from the side.
 - **Dig diagonally** to open a bigger way (a stair that can be walked back up).
 - **A cave that is not open or deep is not worth time**: leave it and look for a bigger one.
 - **A cave close to one already explored is likely the same system or a dead end** (00:19): skip it, go further for new ground.
