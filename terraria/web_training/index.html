@@ -33,6 +33,7 @@ canvas#view{display:block;width:100%;height:auto;cursor:crosshair}
 aside{background:var(--panel);border-radius:6px;padding:12px;display:flex;flex-direction:column;gap:12px}
 aside h3{margin:0;font:700 15px "Chakra Petch";color:var(--dim)}
 .caves{display:grid;gap:6px}
+.ocaves{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0 12px}
 button{font:600 14px Inter;min-height:44px;border-radius:6px;border:1px solid #333b46;background:#1d232b;color:var(--ink);cursor:pointer;padding:6px 10px;text-align:left}
 button:hover{border-color:var(--gold)}button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 button.pick{border-color:var(--acc)}
@@ -53,7 +54,7 @@ section.notes{margin-top:16px;color:var(--dim);max-width:70ch}
   <button id="full">Full screen</button>
   <div class="hud"><span class="life" id="hLife">Life 100/100</span><span class="radar" id="hRadar">No enemies nearby</span><span id="hGot">Crystals 0/4</span><span id="hTime">5:00</span><span id="hCave"></span></div>
   <div class="bar" id="bar"></div>
-  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
+  <div class="over show" id="over"><div><h2 id="oTitle">Pick a cave, then Start</h2><p id="oText">Same caves where Claude failed in practice. You have Claude Two's kit: 100 life, a whip, a pickaxe, 50 torches, a short sword, 99 platforms and 100 rope. Nothing is lit until you light it.</p><div class="ocaves" id="oCaves"></div><button class="go" id="start">Start</button> <button id="copy" hidden>Copy run for Claude</button></div></div>
  </div>
  <aside>
   <h3>Caves</h3><div class="caves" id="caves"></div>
@@ -331,7 +332,7 @@ async function finish(why) {
   if (S.over) return; S.over = true;
   S.log.end = why; S.log.seconds = +(S.tick / 60).toFixed(1); S.log.crystals = S.got; S.log.kills = S.kills; S.log.torchesUsed = TORCHES - S.torches; S.log.life = Math.max(0, Math.round(S.life));
   $("oTitle").textContent = why; $("oText").textContent = `${S.log.seconds} s, crystals ${S.got}, enemies beaten ${S.kills}, torches used ${TORCHES - S.torches}. Saving for Claude…`;
-  $("start").textContent = "Play again"; $("over").classList.add("show");
+  $("start").textContent = `Play cave ${cave + 1} again`; $("over").classList.add("show");
   const ok = await save(S.log);
   $("oText").textContent = `${S.log.seconds} s, crystals ${S.got}, enemies beaten ${S.kills}, torches used ${TORCHES - S.torches}. ` + (ok ? "Saved for Claude." : "Not saved: the page could not reach its storage. Copy the run and paste it to Claude.");
   $("copy").hidden = ok; window.__lastRun = S.log;
@@ -354,7 +355,7 @@ function frame(ts) {
   if (S && !S.over && !paused) { acc += Math.min(100, ts - (last || ts)); while (acc >= 1000 / 60) { step(); acc -= 1000 / 60; if (S.over) break; } }
   last = ts; if (S) draw(); requestAnimationFrame(frame);
 }
-function pickCave(i) { cave = i; document.querySelectorAll("#caves button").forEach((b, j) => b.classList.toggle("pick", j === i)); }
+function pickCave(i) { cave = i; document.querySelectorAll("#caves button, #oCaves button").forEach(b => b.classList.toggle("pick", +b.dataset.i === i)); $("start").textContent = `Start cave ${i + 1}`; }
 function begin() { $("copy").hidden = true; $("copy").textContent = "Copy run for Claude"; load(cave); paused = false; $("over").classList.remove("show"); $("hCave").textContent = ""; view.focus(); }
 
 addEventListener("keydown", e => {
@@ -384,8 +385,8 @@ document.addEventListener("fullscreenchange", () => {
 $("copy").addEventListener("click", async () => { try { await navigator.clipboard.writeText(JSON.stringify(window.__lastRun)); $("copy").textContent = "Copied"; } catch (e) { $("copy").textContent = "Copy refused"; } });
 
 fetch("caves.json").then(r => r.json()).then(list => {
-  caves = list; $("caves").innerHTML = list.map((c, i) => `<button data-i="${i}">${i + 1}. ${c.name}</button>`).join("");
-  document.querySelectorAll("#caves button").forEach(b => b.addEventListener("click", () => pickCave(+b.dataset.i)));
+  caves = list; const html = list.map((c, i) => `<button data-i="${i}">${i + 1}. ${c.name}</button>`).join(""); $("caves").innerHTML = html; $("oCaves").innerHTML = html;
+  document.querySelectorAll("#caves button, #oCaves button").forEach(b => b.addEventListener("click", () => { pickCave(+b.dataset.i); if ($("over").classList.contains("show")) begin(); }));      // a cave picked while no run goes on starts at once
   pickCave(0); load(0); draw();
 }).catch(e => { $("oTitle").textContent = "The caves did not load"; $("oText").textContent = String(e); });
 requestAnimationFrame(frame);
