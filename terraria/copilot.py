@@ -140,7 +140,8 @@ def bag_shows(a):
         apart = np.array([np.abs(box - gap).sum() > 30 for box, gap in cells])
         middle = np.median(blue, axis=0)
         alike = (np.abs(blue - middle) < 20).all(axis=1)
-        if middle[1] > 45 and (alike & apart).sum() >= 7:
+        red = np.median([box[0] for box, _ in cells])                   # slots are a deep blue; a bright day sky (176, 212, 239) is alike and blue too (18 Dec)
+        if middle[1] > 45 and red < 130 and (alike & apart).sum() >= 7:
             return True
     return False
 

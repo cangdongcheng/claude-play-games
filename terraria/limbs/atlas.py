@@ -48,6 +48,10 @@ class Atlas:
             for r in range(int(np.floor(s.y - 2.2)), int(np.floor(s.y - .4)) + 1):
                 if self.at(c, r) in (SOLID, DARK):
                     self.put(c, r, EMPTY)
+        for c in range(int(np.floor(s.x - 1.6)), int(np.floor(s.x + 1.6)) + 1):              # the reader blanks out my picture, wider than my body (whip, torch):
+            for r in range(int(np.floor(s.y - 3.4)), int(np.floor(s.y - .4)) + 1):          # live this left a ring of unknown round me and every way was "no way" (18 Dec)
+                if self.at(c, r) == DARK:
+                    self.put(c, r, EMPTY, False)
         self.calm = self.calm + 1 if s.ground and abs(s.vy) < .5 else 0
         if rope is not None:
             self.hang(rope, s.y - 2.2, s.y - 1)                                                  # nothing under me, and I do not fall: here is a rope

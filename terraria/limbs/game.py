@@ -187,7 +187,7 @@ class Game:
             if not (away or moved or said and time.time() < calm):
                 break
             if not said:
-                said = True; self.keys.hold(set()); print("the player has the game: I wait", flush=True)
+                said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(self.pl.a.h) else "mouse moved" if moved else "bag open") + ")", flush=True)
             if moved:
                 calm = time.time() + 3
             self.was = (x, y); self.keeper and self.keeper.beat(); time.sleep(.1); self.s.look(); self.n += 1

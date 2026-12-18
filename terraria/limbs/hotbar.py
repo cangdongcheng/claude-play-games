@@ -64,7 +64,7 @@ def read(crop, lit):
     for n, icon in enumerate(cut(crop, lit), 1):
         if icon[1].sum() < 8: out.append((n, "")); continue
         d = sorted((min(same(icon, k) for k in ks), name) for name, ks in lib.items()) + [(99, None), (99, None)]
-        name = d[0][1] if d[0][0] < 75 and d[1][0] - d[0][0] >= 20 else None; out.append((n, name))   # the gap to the next decides: a sky behind the see-through slots raises all
+        name = d[0][1] if d[0][0] < 75 and d[1][0] - d[0][0] >= 20 else None; out.append((n, name)); self_best = getattr(read, "best", {}); self_best[n] = d[0][1]; read.best = self_best   # the gap to the next decides: a sky behind the see-through slots raises all
         for pat, role in ROLES:
             if name and re.search(pat, name, re.I) and role not in roles: roles[role] = n
     return out, roles
@@ -78,7 +78,11 @@ class Bar:
     """What my bar holds, kept up to date. A slot keeps what I saw in it while it was not lit; seen lit, its lit look is learned
     under the same name. An icon I do not know is saved as items/unknown_N.png for the brain, and gets no role."""
     def __init__(self, say=print):
-        self.mem = {}; self.roles = {}; self.say = say; self.told = set(); self.miss = {}
+        self.roles = {}; self.say = say; self.told = set(); self.miss = {}; self.file = os.path.join(HERE, "bar.json")
+        try:
+            self.mem = {int(k): v for k, v in __import__("json").load(open(self.file)).items()}   # what the bar held last time; a sure read of something else replaces it
+        except (OSError, ValueError):
+            self.mem = {}
 
     def look(self, crop, lit):
         if not lit:
@@ -89,8 +93,11 @@ class Bar:
             if name is not None: self.miss[n] = 0
             if name == "": self.mem[n] = ""
             elif name: self.mem[n] = name
-            elif n == lit and self.mem.get(n):
-                learn(crop, lit, n, self.mem[n], icons); self.say(f"bar: learned how {self.mem[n]} looks lit")
+            elif n == lit and self.mem.get(n):                              # the lit slot holds what I turned to: its look on yellow varies (night, sky)
+                if not os.path.exists(os.path.join(HERE, self.mem[n] + "#lit.npy")):
+                    learn(crop, lit, n, self.mem[n], icons); self.say(f"bar: learned how {self.mem[n]} looks lit")
+            elif self.mem.get(n) and getattr(read, "best", {}).get(n) == self.mem[n]:
+                self.miss[n] = 0                                            # unsure, but still most like what was there: nobody opened the bag, keep it
             else:
                 self.miss[n] = self.miss.get(n, 0) + 1
                 if self.miss[n] < 3 and self.mem.get(n): continue             # once is a flicker (something behind the see-through slot)
@@ -104,6 +111,7 @@ class Bar:
             for pat, role in ROLES:
                 if self.mem.get(n) and re.search(pat, self.mem[n], re.I) and role not in roles: roles[role] = n
         if roles != self.roles: self.say("bar: " + ", ".join(f"{r.lower()} {n}" for r, n in sorted(roles.items(), key=lambda q: q[1])) + "; none: " + (", ".join(r.lower() for _, r in ROLES if r not in roles) or "-"))
+        if roles != self.roles: __import__("json").dump(self.mem, open(self.file, "w"))
         self.roles = roles; return roles
 
 
