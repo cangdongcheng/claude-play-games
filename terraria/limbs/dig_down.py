@@ -36,6 +36,8 @@ def seal(slot):
         for x in (CX - 6, CX + 6): hold(x, y, .25)
     pick(2); print("sealed above", flush=True)
 
+TORCH = int(os.environ.get("TORCH", "9"))            # torch slot; 0 = none
+
 def main(tiles, roof=5, at=3):
     w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
     for n in range(tiles):
@@ -52,6 +54,8 @@ def main(tiles, roof=5, at=3):
             hold(x, FEET + 7, HOLD)
         print(n, "life", round(100 * h.red() / FULL), "%", flush=True)
         if n == at and roof: time.sleep(.4); seal(roof)
+        if n % 6 == 5 and TORCH:                         # the player: "digging down without torch" shows the stream a black screen
+            pick(TORCH); time.sleep(.15); hold(CX - 12, FEET - 17, .2); pick(2)
 
 if __name__ == "__main__":
     main(int(sys.argv[1]) if len(sys.argv) > 1 else 10, int(sys.argv[2]) if len(sys.argv) > 2 else 5)
