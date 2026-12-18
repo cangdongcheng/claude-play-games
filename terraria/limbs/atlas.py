@@ -60,6 +60,8 @@ class Atlas:
             for d in (-.45, .45):
                 if self.at(s.x + d, round(s.y)) in (EMPTY, DARK):
                     self.put(s.x + d, round(s.y), SOLID, False)
+                elif self.at(s.x + d, round(s.y)) in (SOLID, PLATFORM):
+                    self.sure[int(s.x + d) + MID[0], int(round(s.y)) + MID[1]] = True          # I stood on it: no misreading this one (forward.look's "sure")
 
     def hang(self, c, r0, r1, there=True):
         q = self.rope[int(c) + MID[0], int(min(r0, r1)) + MID[1]:int(max(r0, r1)) + MID[1] + 1]; self.hung += int((~q).sum()) if there else 0; q[:] = there

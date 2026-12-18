@@ -5,7 +5,9 @@ problem or our tuning problem, or design problem").
 run: every cave of FIRST..FIRST+N-1 (deep caves, the player's kit, foes 6, 7 min), one process each; per cave: how it ended, the cause of death,
      falls and their harm, hearts, land seen, and the forward model's own numbers (prediction error, what it learned, gates, brakes).
      -> bench/NAME.json
-compare: the same caves under two arms, cave by cave. Run an A/A arm (a change too small to matter, e.g. PHYS=g=1.0001) to see how much
+compare: the same caves under two arms, cave by cave. Scores (19 Dec, after the first benchmark counted deaths only, and a body that gave up
+     early "won" because it could not die): deaths and fall deaths per hour alive (exposure), hits per hour, crystals and land per cave;
+     each difference with a 95 % interval from a paired bootstrap over caves. An interval that holds 0 is no difference. Run an A/A arm (a change too small to matter, e.g. PHYS=g=1.0001) to see how much
      two runs of the same body differ by chance alone: a difference smaller than that is no difference.
 """
 import json, os, sys, subprocess, time, collections
@@ -35,6 +37,27 @@ def one(job):
 def load(name): return {r["seed"]: r for r in json.load(open(os.path.join(BENCH, name + ".json")))}
 
 
+def rate(key, per):
+    """events per hour alive (or per cave): a ratio over all caves, not a mean of ratios."""
+    def f(rs):
+        hours = sum(max(r.get("t", 0), 1) for r in rs) / 3600
+        return sum(key(r) for r in rs) / (hours if per == "hour" else len(rs))
+    return f
+
+
+METRICS = {"deaths per hour": rate(lambda r: bool(r.get("dead")), "hour"), "fall deaths per hour": rate(lambda r: r.get("dead") == "fall", "hour"),
+           "hits per hour": rate(lambda r: r.get("hits", 0), "hour"), "crystals per cave": rate(lambda r: r.get("got", 0), "cave"),
+           "land per cave": rate(lambda r: r.get("land", 0) / 1000, "cave"), "minutes per cave": rate(lambda r: r.get("t", 0) / 60, "cave")}
+
+
+def paired(A, B, f, n=2000, seed=0):
+    import numpy as np
+    g = np.random.default_rng(seed); k = len(A); d = []
+    for _ in range(n):
+        i = g.integers(0, k, k); d.append(f([B[j] for j in i]) - f([A[j] for j in i]))
+    return f(B) - f(A), float(np.quantile(d, .025)), float(np.quantile(d, .975))
+
+
 def summary(rs):
     rs = list(rs); dead = collections.Counter(r["dead"] for r in rs if r.get("dead"))
     return (f"died {sum(dead.values())}/{len(rs)} {dict(dead)}, falls {sum(r.get('falls', 0) for r in rs)} (harm {sum(r.get('fall_harm', 0) for r in rs)}), "
@@ -56,5 +79,8 @@ if __name__ == "__main__":
         print(sys.argv[2], summary(a[s] for s in both)); print(sys.argv[3], summary(b[s] for s in both))
         flip = collections.Counter((bool(a[s]["dead"]), bool(b[s]["dead"])) for s in both)
         print(f"caves where the outcome differs: died only in {sys.argv[2]} {flip[(True, False)]}, only in {sys.argv[3]} {flip[(False, True)]}, both {flip[(True, True)]}, neither {flip[(False, False)]}")
+        for name, f in METRICS.items():
+            d, lo, hi = paired([a[s] for s in both], [b[s] for s in both], f)
+            print(f"  {name:22} {f([a[s] for s in both]):8.2f} -> {f([b[s] for s in both]):8.2f}   change {d:+8.2f}  [{lo:+.2f}, {hi:+.2f}]{'' if lo <= 0 <= hi else '  *'}")
     elif cmd == "show":
         for r in sorted(load(sys.argv[2]).values(), key=lambda r: r["seed"]): print(r)

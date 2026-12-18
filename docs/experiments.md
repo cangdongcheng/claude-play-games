@@ -370,3 +370,27 @@ Design problems:
 - blows from foes in the dark and falls from ropes are outside the model. Those need light and a rope model, not a better guard.
 Median prediction error at 0.5 s: 0.34 tiles (best caves 0.07-0.1: open "layers" caves; worst: narrow worm and flooded caves, where the
 map is worst). Films: replays/bench_7230_base.mp4, bench_7230_edge.mp4, bench_7254_edge.mp4.
+
+## 35. A fair score, torches that get placed, and a guard that does not trust what it never stood on (18-19 Dec night): kept
+Score (`bench.py compare`): deaths and fall deaths per hour alive, hits per hour, crystals, land and minutes per cave, each with a 95 % paired
+bootstrap interval over caves; * = the interval excludes 0. Rescored, the first guard (34) was not worse: deaths per hour -0.8 [-5.5, +3.7].
+Runs are short: 1.6 of 7 minutes on average, because "low life, go home" ends most of them.
+The player asked whether torches light for longer in practice. They do (each one lights about 20 tiles of air, for good), but the body placed
+0-13 a run: only on flat floor 3 tiles wide, 8 apart, which deep caves hardly have. New (`body.spot`): any empty tile in reach with earth left,
+right or below (the game's own rule), 7 tiles from other torches, the one with the most unknown tiles within 8. OLD_LAMP=1 restores the old rule.
+Guard fixes (from 34): the model's own ground contact, not the body's lagging flag; "what if this floor is not there?" (forward.look backup)
+for floors I never stood on (atlas marks floors I stood on as sure); unknown or unsure below = brake and place a torch; no ban on the first brake.
+180 deep caves 7200-7379, the player's kit:
+
+| | old torches | A/A | new torches | new torches + guard |
+| --- | --- | --- | --- | --- |
+| deaths per hour | 15.7 | 16.4 | 11.2 * | 9.2 |
+| fall deaths per hour | 7.6 | 7.9 | 6.3 | 4.4 * |
+| hits per hour | 255 | 263 | 175 * | 173 |
+| crystals per cave | 0.06 | 0.06 | 0.13 * | 0.09 |
+| land per cave (1000 tiles) | 3.09 | 3.05 | 3.74 * | 3.48 |
+| minutes per cave | 1.6 | 1.6 | 2.2 * | 2.7 * |
+
+(* against the column to its left.) Light was the missing piece, as the player kept saying: fewer hits, longer life, more land, twice the crystals.
+The guard now lowers fall deaths for sure; crystals and land dip within noise. Both kept on. Still to tune: the guard brakes a median 67 times
+a cave (40 caves 200+, one 1143); 12 caves died of a fall only with the guard (7238, 7252, 7253, 7261, 7265, 7293, 7304, 7306, 7325, 7331, 7358, 7364).

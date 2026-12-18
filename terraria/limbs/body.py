@@ -11,8 +11,9 @@ Every try of every skill is written into the book: that is how a limb learns whe
 import json, math, os, time
 from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, TORCH, WHIP, Intent
-from atlas import Atlas
-OLD_EDGE = not os.environ.get("EDGE")                  # EDGE=1: look before a fall, steer back after a blow, keep edges off my back (forward.py). OFF: 90 deep caves, deaths 37 -> 42, by falls 13 -> 18 (experiments.md 33)
+from atlas import Atlas, MID
+OLD_LAMP = bool(os.environ.get("OLD_LAMP"))              # 1: torches only on flat floor 3 wide, 8 apart (before 19 Dec: 0-13 torches a run in deep caves)
+OLD_EDGE = bool(os.environ.get("OLD_EDGE"))              # 1: no look before a fall (forward.py). ON since 19 Dec: 180 caves, fall deaths per hour 6.3 -> 4.4 (experiments.md 35); EDGE=1 still accepted
 OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
 
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
@@ -91,19 +92,25 @@ class Body:
             f = min(near, key=lambda f: abs(f[0] - s.x)); fs = 1 if f[0] > s.x else -1
             if self.cost(self.fwd.look(s.t, self.atlas, fs, False, False, knock=-fs), s) > 0 and abs(f[0] - s.x) > 1.0:
                 self.braced = getattr(self, "braced", 0) + 1; i.side = fs; i.climb = 0; i.deep = False; return i      # the edge must not be at my back: step toward it
-        if not s.ground or self.rope or i.up or i.climb < 0 or not (i.side or i.climb > 0):
+        now = self.fwd.now(s.t, self.atlas); on = s.ground or bool(now and now[4].feet)        # my model knows I stand before my eyes do (19 Dec: 7258, 7279 walked off unchecked)
+        if not on or self.rope or i.up or i.climb < 0 or not (i.side or i.climb > 0):
             return i
-        out = self.fwd.look(s.t, self.atlas, i.side, False, i.climb > 0)
+        out = self.fwd.look(s.t, self.atlas, i.side, False, i.climb > 0, backup=True)
         if out is None or out["off"] is None or out["off"] > .45:
             return i
-        harm = 0 if NOW.soft else 1e9 if out["land"] is None else max(0, out["fall"] - SAFE) * 10
-        if harm < s.life - 15 and not (harm > 0 and s.life < .5 * s.full):
+        why = None
+        if self.cost(out, s) >= 1:
+            why = "nothing I know below" if out["land"] is None else "a fall of %d tiles" % out["fall"]
+        elif out["land"] is not None and not out["sure"] and out["fall"] > 2 and self.cost(out.get("backup"), s) >= 1:
+            why = "a floor I never stood on, over a deep fall"                              # if my eyes misread it, the fall behind it kills (7254)
+        if why is None:
             return i
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
             if side and not i.side: continue
             if self.fwd.look(s.t, self.atlas, side, False, False, .6)["off"] is None:
                 self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1
-                if s.t - getattr(self, "said_edge", -9) > 3: self.said_edge = s.t; self.say(f"I stop at the edge: {'nothing I know below' if out['land'] is None else 'a fall of %d tiles' % out['fall']}")
+                if s.t - getattr(self, "said_edge", -9) > 3: self.said_edge = s.t; self.say(f"I stop at the edge: {why}")
+                if why[0] != "a" or "floor" in why: self.next = min(self.next, s.t); self.close_torch = s.t + 3       # unknown or unsure below: light it (the player: clear the uncertainty)
                 i.side = side; i.climb = 0; i.deep = False; return i
         return i                                                                        # too late to stop: the fall reflexes take over
 
@@ -260,19 +267,40 @@ class Body:
             if i.use or i.slot != TORCH or s.slot != TORCH or i.climb or self.rope or s.torches < 1 or s.t < self.next:
                 return
             y = round(s.y); x = int(math.floor(s.px)); side = i.side or 1
-            if any(abs(q[0] - s.px) + abs(q[1] - s.y) < (3 if s.t < getattr(self, 'close_torch', 0) else 8) for q in self.atlas.torches):
+            if not OLD_LAMP:
+                got = self.spot(s)
+                if got is None: return
+                self.lit = got[0], got[1] + 1, s.t + .2; self.torches_was = s.torches
+            elif any(abs(q[0] - s.px) + abs(q[1] - s.y) < (3 if s.t < getattr(self, 'close_torch', 0) else 8) for q in self.atlas.torches):
                 return
-            for c in (x + side, x, x + 2 * side, x - side):
+            for c in (x + side, x, x + 2 * side, x - side) if OLD_LAMP else ():
                 if all(self.atlas.at(c + e, y - 1) == EMPTY and self.atlas.at(c + e, y) == SOLID for e in (-1, 0, 1)):          # level ground on both sides: if my hand is a tile late, it holds there too
                     self.lit = c, y, s.t + .2; break
             else:
-                return
+                if OLD_LAMP: return
         c, y, end = self.lit
         if s.t > end or i.slot != TORCH:
-            self.lit = None; self.next = s.t + .5
-            if s.t > end: self.atlas.torches.append((c + .5, y))
+            self.lit = None; self.next = s.t + (.5 if OLD_LAMP else 1.2)
+            if s.t > end: self.atlas.torches.append((c + .5, y))                         # (a torch that did not stick still blocks the spot: no second try there)
             return
         i.use = True; i.aim = (c + .5 - s.px, y - .5 - s.y)
+
+    def spot(self, s):
+        """Where a torch tells me most (the player: torches in bursts while moving; "you take out torches but fail to place them").
+        Any empty tile in reach the game accepts (earth left, right or below), far enough from my other torches, scored by how many unknown
+        tiles lie within 8 of it: light is for clearing what I do not know, not for where I already see."""
+        a = self.atlas; k = a.kind; X, Y = int(math.floor(s.px)), int(round(s.y)); close = s.t < getattr(self, "close_torch", 0)
+        best, score = None, 24
+        for dc in range(-4, 5):
+            for dr in range(-4, 2):
+                c, r = X + dc, Y - 1 + dr
+                if a.at(c, r) != EMPTY or not (a.at(c - 1, r) == SOLID or a.at(c + 1, r) == SOLID or a.at(c, r + 1) == SOLID):
+                    continue
+                if any(abs(q[0] - c - .5) + abs(q[1] - r - 1) < (3 if close else 7) for q in a.torches):
+                    continue
+                C, R = c + MID[0], r + MID[1]; dark = int((k[C - 8:C + 9, R - 8:R + 9] == DARK).sum()); v = dark - 3 * (abs(dc) + abs(dr))
+                if v > score: best, score = (c, r), v
+        return best
 
     def flee(self, s):
         """The mirror needs 1.5 s of standing still: first out of reach."""

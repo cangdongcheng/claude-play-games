@@ -430,7 +430,6 @@ def follow(b, steps, banned):
         elif how[0] == "dig":
             end = yield from dig(b, a, how[1], how[2])
         note(b, how[0], before, life, end, how=how[1:]); b.free = True
-        if end == "blocked: unknown below": banned.append((a, how))                     # the edge guard stopped me: not this way again
         if end != "done":
             b.tried[(a, how)] = b.tried.get((a, how), 0) + 1; banned.append((a, how)) if b.tried[(a, how)] >= 2 else None; return end
         for q in steps[n:m + 1]:                                         # a step I take again and again leads in a circle: it gets dearer each time

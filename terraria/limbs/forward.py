@@ -49,10 +49,11 @@ class Copy:
 
 class Land:
     """The atlas seen as the model needs it. dark_floor: may an unknown tile hold me? (the filter: yes, I stand on something; looking ahead: no)"""
-    def __init__(self, atlas, dark_floor):
-        self.k = atlas.kind; self.dark = dark_floor
+    def __init__(self, atlas, dark_floor, skip=()):
+        self.k = atlas.kind; self.dark = dark_floor; self.skip = set(skip)          # skip: tiles taken away ("what if this floor is not there?")
 
     def tile(self, c, r):
+        if (c, r) in self.skip: return 0
         c, r = c + MID[0], r + MID[1]
         return int(self.k[c, r]) if 0 <= c < self.k.shape[0] and 0 <= r < self.k.shape[1] else SOLID
 
@@ -215,13 +216,21 @@ class Forward:
         if self.m is None: return None
         m = self.run(self.m.copy(), self.te, t + self.keys, self.p, Land(atlas, True)); return m.x / 16, m.vx * 3.75, m.y / 16, m.vy * 3.75, m
 
-    def look(self, t, atlas, side, up, drop, until_land=3.0, knock=0):
-        """With these keys held: when do I leave the ground (off), where and when do I land, from how high (fall), and when did my eyes last see
-        the landing (seen). An unknown tile does not hold me here: a floor I have not seen is no floor. at: my place after .5 s and 1 s."""
+    def look(self, t, atlas, side, up, drop, until_land=3.0, knock=0, backup=False):
+        """With these keys held: when do I leave the ground (off), where and when do I land, from how high (fall); whether I ever stood on that floor (sure).
+        An unknown tile does not hold me here: a floor I have not seen is no floor. at: my place after .5 s and 1 s.
+        backup: the same fall again with that floor taken away: what it costs if my map was wrong about it (19 Dec, cave 7254)."""
         got = self.now(t, atlas)
         if got is None: return None
-        m = got[4]; land = Land(atlas, False); out = dict(at={}, off=None, land=None, fall=0., seen=None); air = False; top = m.y
-        if knock: m.vx = KNOCK[0] * knock; m.vy = -KNOCK[1]; m.feet = False; m.hold = 0.            # "if I am hit now, thrown to this side"
+        m0 = got[4]
+        if knock: m0.vx = KNOCK[0] * knock; m0.vy = -KNOCK[1]; m0.feet = False; m0.hold = 0.           # "if I am hit now, thrown to this side"
+        out = self.fall(m0.copy(), Land(atlas, False), side, up, drop, until_land, atlas)
+        if backup and out["land"] is not None:
+            out["backup"] = self.fall(m0.copy(), Land(atlas, False, out["under"]), side, up, drop, until_land, atlas)
+        return out
+
+    def fall(self, m, land, side, up, drop, until_land, atlas):
+        out = dict(at={}, off=None, land=None, fall=0., sure=False, under=()); air = False; top = m.y
         for k in range(int(until_land * 60)):
             landed = move(m, side, up, drop, self.p, land); tt = round((k + 1) / 60, 3)
             if tt in HORIZONS: out["at"][tt] = (m.x / 16, m.y / 16)
@@ -229,8 +238,9 @@ class Forward:
                 if not air: air = True; out["off"] = tt; top = m.y
                 top = min(top, m.y)
             elif air:
-                out["land"] = (m.x / 16, m.y / 16, tt); out["fall"] = (m.y - top) / 16; c, r = int(m.x // 16) + MID[0], int(m.y // 16) + MID[1]
-                out["seen"] = float(atlas.lit[c, r]) if 0 <= c < atlas.lit.shape[0] and 0 <= r < atlas.lit.shape[1] else None; break
+                r = int(m.y // 16); under = [(c, r) for c in range(int((m.x - HALF) // 16), int((m.x + HALF - .01) // 16) + 1) if land.tile(c, r) != 0]
+                out.update(land=(m.x / 16, m.y / 16, tt), fall=(m.y - top) / 16, under=tuple(under),
+                           sure=bool(under) and all(atlas.sure[c + MID[0], r + MID[1]] for c, r in under)); break
         else:
             if air: out["fall"] = (m.y - top) / 16
         return out
