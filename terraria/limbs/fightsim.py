@@ -21,6 +21,7 @@ from dataclasses import dataclass, field
 from percept import Obs, Seen, Act, profile
 
 DT, T_END = .05, 40.0
+SAFE_FALL = 25                  # tiles I may fall unhurt; 10 life for each more (world.SAFE, the wiki)
 G, JUMP_V, WALK = 20.0, 11.0, 3.0                       # a jump peaks at 3 tiles after 0.55 s
 
 WEAPONS = {                                              # my own gear: the fighter may read these (tooltips)
@@ -87,6 +88,16 @@ def fight(name, place, foes, **kw):
     return dict(name=name, place=place, foes=foes, **kw)
 
 
+def ledge(side, d, depth):
+    """The ground ends d tiles to that side and does not come back."""
+    return (d, d + 60.0, depth) if side > 0 else (-d - 60.0, -d, depth)
+
+
+def gap(x, width, depth):
+    """A hole width tiles wide whose near edge is at x."""
+    return (x, x + width, depth) if x > 0 else (x - width, x, depth)
+
+
 def situations(r, held_out=False):
     """Fights from my death log and their cousins. foes: (kind, x, y, born). Sides random where it should not matter."""
     j = lambda a, b: r.uniform(a, b); s = lambda: r.choice((-1, 1))
@@ -99,6 +110,9 @@ def situations(r, held_out=False):
             if place == "cave": kw = dict(torches=r.choice([[0, 6], [-9], []]), torch_n=r.choice([0, 4]))
             if r.random() < .3: kw["lava"] = (lambda a: (a, a + 2.5))(-fs[0][1] / abs(fs[0][1]) * j(2.5, 4) - 1.25)
             out.append(fight(f"unknown creature {i + 1}", place, fs, **kw))
+        for i, sit in enumerate(out):                                     # drops too, drawn apart so the old draws stay as they were
+            rr = random.Random(hash((r.getstate()[1][i + 7], i)))
+            if rr.random() < .3: sit["pits"] = [ledge(-1 if sit["foes"][0][1] > 0 else 1, rr.uniform(2, 4), rr.choice([10, 45]))]
         return out
     a, b = s(), s()
     return [
@@ -120,6 +134,12 @@ def situations(r, held_out=False):
         fight("bat, lava behind me, lit cave", "cave", [("cave bat", a * j(6, 9), 1.5, 0)], torches=[0, a * 6], lava=(-a * 3 - 1.25, -a * 3 + 1.25)),
         fight("slime and skeleton pincer, cave", "cave", [("slime", a * j(4, 6), 0, 0), ("skeleton", -a * j(7, 10), 0, 0)], torches=[0, 6, -6]),
         fight("bunny and a zombie, night", "night", [("bunny", a * j(2, 4), 0, 0), ("zombie", -a * j(9, 12), 0, j(1, 3))]),
+        # the ground ends (19 Dec, the brains' first run on the body: knocked off a ledge, a fall of about 60 tiles)
+        fight("slime, cliff behind me, day", "day", [("slime", a * j(5, 8), 0, 0)], pits=[ledge(-a, j(2, 3.5), 60)]),
+        fight("zombie, gap behind me, night", "night", [("zombie", a * j(8, 11), 0, 0)], pits=[gap(-a * j(2.5, 3.5), 2.0, 40)]),
+        fight("cave bat, ledge behind me, lit cave", "cave", [("cave bat", a * j(6, 9), 1.5, 0)], torches=[0, a * 6, -a * 6], pits=[ledge(-a, j(2, 3), 45)]),
+        fight("skeleton, dark ledge behind me", "cave", [("skeleton", a * j(8, 11), 0, 0)], torches=[a * 3], torch_n=3, pits=[ledge(-a, j(2.5, 4), 45)]),
+        fight("slime, a gap on the way, day", "day", [("slime", a * j(5, 8), 0, 0)], pits=[gap(j(9, 11), 2.0, 40)]),
     ]
 
 
@@ -138,6 +158,7 @@ class World:
             self.foes.append(Foe(i, name, k, x, y if k["move"] in ("fly", "flit", "float") else 0.0, b, k["hp"], fly=k["move"] in ("fly", "flit", "float")))
         self.shots = []; self.hit_now = None; self.burned = 0.0; self.kills = 0; self.harmless_hit = 0; self.swings = 0; self.whiffs = 0
         self.torches_used = 0; self.hits = 0; self.blind_hits = 0; self.events = []
+        self.pits = list(s.get("pits", [])); self.in_pit = None; self.fell = 0          # (west, east, depth): the ground ends there
 
     # --- light and sight --------------------------------------------------------------------------------------------------
     def light(self, x):
@@ -177,6 +198,7 @@ class World:
             if self.me < w <= x1 + .5: x1 = w - .6
             if x1 - .5 <= w < self.me: x1 = w + .6
         self.me = x1
+        if self.in_pit: self.me = min(max(self.me, self.in_pit[0] + .3), self.in_pit[1] - .3)    # at the bottom: no way back up
 
     # --- one step ---------------------------------------------------------------------------------------------------------
     def step(self, a):
@@ -222,6 +244,12 @@ class World:
         self.shots = [p for p in self.shots if p.life > 0]
         if self.lava and self.lava[0] <= self.me <= self.lava[1] and self.my < .3:
             if self.hurt(12, None): self.burned += 12
+        if self.in_pit is None and self.my < .3:
+            for a, b, depth in self.pits:
+                if a <= self.me <= b:                                             # off the edge: the fall hurts whatever my immunity
+                    self.in_pit = (a, b); self.fell += 1; dmg = max(0, depth - SAFE_FALL) * 10
+                    if dmg: self.life -= dmg; self.hit_now = 0
+                    break
         self.t += dt
 
     def blow(self, ax, ay):
@@ -301,11 +329,14 @@ class World:
             if self.seen(f):
                 seen.append(Seen(f.id, round(f.x - self.me, 2), round(f.y, 2), f.name if abs(f.x - self.me) < 8 else "unknown"))
         shots = [(round(p.x - self.me, 2), round(p.y, 2), p.vx) for p in self.shots if not p.mine and self.light(p.x)]
-        lava = None
-        if self.lava and (self.lava[0] - self.me < 14 and self.me - self.lava[1] < 14): lava = (self.lava[0] - self.me, self.lava[1] - self.me)
+        hazards = []
+        if self.lava and (self.lava[0] - self.me < 14 and self.me - self.lava[1] < 14): hazards.append((self.lava[0] - self.me, self.lava[1] - self.me, "lava"))
+        for a, b, depth in self.pits:                                             # an edge is seen only where it is lit
+            edge = a if a > self.me else b if b < self.me else self.me
+            if abs(edge - self.me) < 14 and depth > 4 and self.light(edge): hazards.append((a - self.me, b - self.me, "drop"))
         walls = {sd: min([abs(w - self.me) for w in self.walls if (w - self.me) * sd > 0] + [99]) for sd in (-1, 1)}
         return Obs(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), y=round(self.my, 2), life=self.life, hit=self.hit_now is not None,
-                   knock=knock, seen=seen, shots=shots, light=profile(lambda d: self.light(self.me + d)), lava=lava, walls=walls, torch_n=self.torch_n,
+                   knock=knock, seen=seen, shots=shots, light=profile(lambda d: self.light(self.me + d)), hazards=hazards, walls=walls, torch_n=self.torch_n,
                    weapon=self.w, ready=self.use_cd <= 0 and self.busy <= 0 and self.push <= 0, pushed=self.push > 0, busy=self.busy > 0, mode=self.mode,
                    place=self.place, night=self.place == "night", goal=None if self.goal is None else self.goal - self.me)
 
@@ -324,7 +355,7 @@ def run(s, Fighter, weapon, mode, seed, rec=None):
         w.step(a)
     hostile = [f for f in w.foes if not f.k.get("harmless")]
     return dict(died=w.life <= 0, lost=round(100 - max(w.life, 0), 1), ok=w.life > 0 and w.over(), t=round(w.t, 1), kills=w.kills, of=len(hostile),
-                burned=w.burned, harmless=w.harmless_hit, swings=w.swings, whiffs=w.whiffs, torches=w.torches_used, hits=w.hits)
+                burned=w.burned, fell=w.fell, harmless=w.harmless_hit, swings=w.swings, whiffs=w.whiffs, torches=w.torches_used, hits=w.hits)
 
 
 def bench(Fighters, N=10, held_out=False, modes=("hunt", "hold", "pass"), weapons=tuple(WEAPONS)):
@@ -343,7 +374,7 @@ def summary(names, res, who_list, by="name"):
     def agg(rs):
         n = len(rs)
         return dict(died=sum(r["died"] for r in rs) / n, lost=sum(r["lost"] for r in rs) / n, ok=sum(r["ok"] for r in rs) / n,
-                    burned=sum(r["burned"] > 0 for r in rs) / n, harmless=sum(r["harmless"] > 0 for r in rs) / n)
+                    burned=sum(r["burned"] > 0 for r in rs) / n, fell=sum(r["fell"] > 0 for r in rs) / n, harmless=sum(r["harmless"] > 0 for r in rs) / n)
     keys = {"name": 0, "weapon": 1, "mode": 2}[by]; groups = {}
     for key, rs in res.items(): groups.setdefault((key[keys], key[3]), []).extend(rs)
     rows = sorted({g[0] for g in groups}, key=lambda x: names.index(x) if x in names else 0)
@@ -355,7 +386,7 @@ def summary(names, res, who_list, by="name"):
         print(f"{r_:34s} " + "  ".join(f"{c:>22s}" for c in cells))
     for w in who_list:
         a = agg([r for (k, rs) in res.items() if k[3] == w for r in rs])
-        print(f"  {w}: died {a['died']:.1%}, lost {a['lost']:.1f}, done {a['ok']:.0%}, burned in lava {a['burned']:.1%}, hit a harmless one {a['harmless']:.1%}")
+        print(f"  {w}: died {a['died']:.1%}, lost {a['lost']:.1f}, done {a['ok']:.0%}, burned in lava {a['burned']:.1%}, fell {a['fell']:.1%}, hit a harmless one {a['harmless']:.1%}")
 
 
 if __name__ == "__main__":

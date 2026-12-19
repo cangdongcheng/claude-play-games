@@ -31,7 +31,7 @@ class Fighter:
         self.w, self.mode = weapon, mode
         self.ranged = weapon["shape"] == "shot"
         self.reach = weapon.get("reach", 8.0)
-        self.tracks = {}; self.lit = {}; self.lava = None
+        self.tracks = {}; self.lit = {}; self.hazards = []
         self.push_est, self.push_meas = 2.0, None
         self.felt = None; self.last_hit_t = -9.0; self.prev_life = None; self.home = None
         self.why, self.stance = "", ""
@@ -42,7 +42,9 @@ class Fighter:
         t, pos = o.t, o.pos
         if self.home is None: self.home = pos; self.prev_life = o.life
         for d in range(-12, 13): self.lit[round(pos + d)] = o.lit(d)
-        if o.lava: self.lava = (pos + o.lava[0], pos + o.lava[1])
+        if o.hazards:                                                                    # what I see now replaces what overlaps it; the rest is remembered
+            new = [(pos + a, pos + b, k) for a, b, k in o.hazards]
+            self.hazards = new + [h for h in self.hazards if not any(h[0] <= n[1] and n[0] <= h[1] for n in new)]
         for fid, dx, y, name in o.seen:
             x = pos + dx
             tr = self.tracks.setdefault(fid, dict(hist=[], name="unknown", hostile=False, shooter=False, approach=0.0, calm=0.0, vmax=0.0, id=fid))
@@ -78,7 +80,7 @@ class Fighter:
         if o.hit:
             if self.stance == "back off" and t - self.last_hit_t < 1.5: self.outrun += 1         # hit again while backing off: it is faster than me
             self.last_hit_t = t; k = o.knock; self.max_hit = max(self.max_hit, self.prev_life - o.life)
-            on_lava = self.lava and self.lava[0] - .5 <= pos <= self.lava[1] + .5
+            on_lava = any(a - .5 <= pos <= b + .5 for a, b, _ in self.hazards)
             near = [tr for tr in self.tracks.values() if t - tr["t"] < .6 and tr["d"] < 2.6]
             if k == 0 or (k is None and on_lava and not near): pass                       # the ground burns
             elif near:
@@ -110,9 +112,9 @@ class Fighter:
         return 13
 
     def on_lava(self, a, b, pad=.5):
-        if not self.lava: return False
+        """Does the way from a to b touch ground that hurts (lava, a drop)?"""
         lo, hi = min(a, b), max(a, b)
-        return not (hi < self.lava[0] - pad or lo > self.lava[1] + pad)
+        return any(not (hi < h0 - pad or lo > h1 + pad) for h0, h1, _ in self.hazards)
 
     def threats(self, o):
         t = o.t; out = []
@@ -293,13 +295,16 @@ class Fighter:
     def feet(self, act, o):
         """Walking over ground that hurts: jump a strip I can clear (a jump carries me about 3 tiles), never step onto a wider one."""
         d = act.get("move", 0)
-        if not d or not self.lava or o.y > 0: return act
-        pos = o.pos; near_edge = self.lava[0] if d > 0 else self.lava[1]
-        ahead = (near_edge - pos) * d; width = self.lava[1] - self.lava[0]
-        if self.lava[0] - .3 <= pos <= self.lava[1] + .3: return act                 # already on it: get off, do not stop
-        if 0 < ahead < .5:                                                           # take off at the edge: a jump carries 3.3 tiles
-            if width + ahead < 3.0: act["jump"] = True
-            else: act["move"] = 0
+        if not d or not self.hazards or o.y > 0: return act
+        pos = o.pos
+        if any(h0 - .3 <= pos <= h1 + .3 for h0, h1, _ in self.hazards): return act    # already on it: get off, do not stop
+        for h0, h1, _ in self.hazards:
+            ahead = ((h0 if d > 0 else h1) - pos) * d; width = h1 - h0
+            if 0 < ahead < .5:                                                       # take off at the edge: a jump carries 3.3 tiles
+                land = pos + d * 3.3                                                 # ...and must come down on safe ground
+                if width + ahead < 3.0 and not self.on_lava(land, land, 0): act["jump"] = True
+                else: act["move"] = 0
+                break
         return act
 
     def toward_light(self, pos):

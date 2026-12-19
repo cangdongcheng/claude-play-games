@@ -8,22 +8,24 @@ fightsim.py, run on the real game, or on an old film, unchanged (system review, 
     game.act(i)
 
 What the live senses cannot give keeps the Obs default: no lava (ground.py does not tell it from water), no shots, no task progress.
+Drops (where the ground ends) come from the tile grid: read_grid().
 State y grows DOWN (screen rows); Obs dy grows UP. Creatures get ids here, by the nearest one last tick (the tracker gives none).
 """
 import math
 import numpy as np
 from percept import Obs, Seen, Act, STEP, REACH
-from world import DARK, SOLID, WHIP, TORCH
+from world import DARK, SOLID, EMPTY, PLATFORM, WATER, WHIP, TORCH
 
 NEAR = 8.0                                  # tiles within which a creature is near enough to read (as in the benches)
 MATCH = 2.5                                 # tiles a creature may move between two looks and keep its id
+DEEP = 5                                    # rows of nothing under a column: I could not jump back up (a jump climbs about 3)
 HIT = 3.0                                   # a life drop bigger than this is a hit (the reader wobbles by 1-2)
 
 
 class Seer:
     def __init__(self, weapon=None, mode="hunt", weapon_slot=WHIP, night=False, task=None):
         self.weapon, self.mode, self.slot, self.night, self.task = weapon, mode, weapon_slot, night, task
-        self.prev_life = None; self.ids = {}; self.next_id = 0; self.light = []; self.walls = {-1: 99.0, 1: 99.0}; self.home = None
+        self.prev_life = None; self.ids = {}; self.next_id = 0; self.light = []; self.walls = {-1: 99.0, 1: 99.0}; self.hazards = []; self.home = None
 
     # ---- State -> Obs -----------------------------------------------------------------------------------------------------
     def obs(self, st, surface=None, goal_x=None):
@@ -33,7 +35,7 @@ class Seer:
             self.light, self.walls = self.read_grid(st)
         place = ("surface" if surface else "cave") if surface is not None else "cave"
         return Obs(t=st.t, pos=st.x, y=0.0 if st.ground else max(0.0, -st.vy * .1), life=st.life, hit=hit, knock=knock, seen=self.name(st),
-                   light=self.light, walls=self.walls, torch_n=st.torches, weapon=self.weapon, place=place, night=self.night,
+                   light=self.light, walls=self.walls, hazards=self.hazards, torch_n=st.torches, weapon=self.weapon, place=place, night=self.night,
                    task=self.task, mode=self.mode, goal=None if goal_x is None else goal_x - st.x)
 
     def name(self, st):
@@ -49,21 +51,36 @@ class Seer:
         return out
 
     def read_grid(self, st):
-        """Light: the share of readable (not DARK) tiles in each column from my head to my feet. Walls: the nearest solid column there."""
-        g, (c0, r0) = st.grid, st.at; rows = [int(math.floor(st.y)) - k - r0 for k in range(3)]
-        rows = [r for r in rows if 0 <= r < g.shape[0]]
+        """From the tiles I can read (grid[row, col] = tile (at[0] + col, at[1] + row); y down; my place is the middle of my feet,
+        so the row I stand on is round(y) and my body is the rows above it):
+          light    the share of readable (not DARK) tiles of my body's height in each column
+          walls    the nearest column where my body does not fit (its two lowest rows solid)
+          hazards  where the ground ends: a column with no floor for DEEP rows (a fall I could not jump back out of), seen to the
+                   bottom of that depth (a DARK cell in the way = not known, so not reported: an edge is only seen where it is lit)"""
+        g, (c0, r0) = st.grid, st.at; H, W = g.shape; fr = int(round(st.y)) - r0
+        body = [r for r in (fr - 1, fr - 2, fr - 3) if 0 <= r < H]
+        col = lambda dx: int(math.floor(st.x + dx)) - c0
         light = []
         for i in range(int(2 * REACH / STEP) + 1):
-            c = int(math.floor(st.x + (-REACH + i * STEP))) - c0
-            light.append(float(np.mean([g[r, c] != DARK for r in rows])) if rows and 0 <= c < g.shape[1] else 0.0)
-        walls = {}
+            c = col(-REACH + i * STEP)
+            light.append(float(np.mean([g[r, c] != DARK for r in body])) if body and 0 <= c < W else 0.0)
+        walls, hazards = {}, []
         for side in (-1, 1):
-            d = 99.0
-            for k in range(1, 13):
-                c = int(math.floor(st.x)) + side * k - c0
-                if not (0 <= c < g.shape[1]): break
-                if rows and all(g[r, c] == SOLID for r in rows[:2]): d = k - .5; break
-            walls[side] = d
+            walls[side] = 99.0; start = None
+            for k in range(1, int(REACH) + 1):
+                c = col(0) + side * k
+                if not (0 <= c < W): break
+                near = (c + c0) - st.x if side > 0 else st.x - (c + c0 + 1)          # tiles from me to this column's near side
+                if len(body) >= 2 and g[body[0], c] == SOLID and g[body[1], c] == SOLID:
+                    walls[side] = round(max(0.0, near), 2); break
+                below = [g[r, c] for r in range(fr, fr + DEEP) if 0 <= r < H]
+                if len(below) < DEEP or DARK in below: break                           # cannot see whether the ground goes on
+                floor = any(v in (SOLID, PLATFORM) for v in below[:1])
+                if start is None and all(v in (EMPTY, WATER) for v in below): start = near
+                elif start is not None and floor:
+                    end = near; hazards.append(tuple(sorted((side * start, side * end))) + ("drop",)); start = None; break
+            if start is not None: hazards.append(tuple(sorted((side * start, side * 60.0))) + ("drop",))
+        self.hazards = hazards
         return light, walls
 
     # ---- Act -> Intent ----------------------------------------------------------------------------------------------------

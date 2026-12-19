@@ -33,7 +33,8 @@ class Obs:
     shots: list = field(default_factory=list)   # [(dx, dy, vx)] projectiles in sight
     light: list = field(default_factory=list)   # 0..1 per sample, dx = -REACH + i * STEP; empty = unknown
     walls: dict = field(default_factory=lambda: {-1: 99.0, 1: 99.0})   # tiles to the nearest wall (or end of the way) each side
-    lava: Optional[tuple] = None                # (west edge dx, east edge dx) of lava within sight
+    hazards: list = field(default_factory=list) # [(west dx, east dx, kind)]: ground I must not step or be pushed onto, as far as I see it.
+                                                # kind: "lava" (burns while on it), "drop" (the ground ends: a fall I cannot jump back out of)
     torch_n: int = 0                            # torches I carry
     busy: bool = False                          # in the middle of a longer act (placing a torch, sealing, digging in)
     ready: bool = True                          # the weapon can be used now

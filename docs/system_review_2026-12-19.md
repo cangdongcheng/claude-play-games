@@ -118,3 +118,24 @@ standing still died 4/4; the fighter died 1/4 (lost 67); the loop 0/4 (lost 0).
 - On two films through `game_obs` (keys on paper) both brains ran without error and let every key go. But the fighter asked for
   a torch in 104 of 150 looks in the darker film. A film never shows the torch landing, so it asks again. Still, the player has
   said I place far too many torches: count torches per minute live before trusting it.
+
+## Ledges (19 Dec, night)
+
+- The fighter's world had no ledges. Now `Obs.hazards` lists every strip of ground that hurts, `(west dx, east dx, kind)`, with
+  lava and drops as two kinds of one thing. The fighter treats them alike: it won't stand where a knockback lands on one,
+  and it jumps only a strip it can clear. That is the same rule it had for lava, so nothing new is written for ledges.
+- On the old fight situations every number is unchanged. On five new ledge situations the fighter fell 1.3% of the time;
+  the naive fighter fell 65%.
+- One real fix came from tracing a fall: lava right at a cliff edge. It jumped the lava and landed past the edge. Now a jump
+  must come down on safe ground.
+- Falls that remain: knocked off a ledge it could see by fast unknown creatures, before it learned how far their hits throw
+  it; and walking or being pushed off an edge it could not see in the dark (shallow drops only). Left as known limits, not tuned.
+- Live: `game_obs.read_grid` finds drops in the tile grid: no floor for 5 rows, and only where it can see to the bottom.
+  Checked against the true tiles of the practice world, the grid lines up exactly. The drop reading agrees about 89% of the
+  time at the place I read for myself, and says nothing where it is dark. My first version counted the floor row as part of
+  my body; that is fixed, and walls and light now use the rows above the floor.
+- My place read while running and jumping is 0.68 tiles off on average, a picture about 0.14 s old. `forward.py` predicts
+  where I am now; the Seer should use it. Not done yet.
+- Brains on the body again (4 caves x 90 s): the fighter lost 45 (was 67) and did not fall. The one death left: at 14 life,
+  hit by something it believed was 7 to 9 tiles away. That is a sensing gap (the practice world's hopping crawlers and bats
+  are not the fight bench's), so plan step 5 again.
