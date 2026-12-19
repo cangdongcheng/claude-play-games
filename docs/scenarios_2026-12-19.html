@@ -95,7 +95,11 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
       <div class="senses mono" id="pSenses"></div>
       <h3 style="margin-top:12px">Which explanations still fit? (tick all you hold possible)</h3>
       <div class="grid" id="pHyp"></div>
-      <h3 style="margin-top:8px">Then: what do you do?</h3>
+      <h3 style="margin-top:8px">How does it feel? (optional, tick any)</h3>
+      <div class="grid" id="pFeel"></div>
+      <h3 style="margin-top:8px">Find out more</h3>
+      <div class="grid" id="pLook"></div>
+      <h3 style="margin-top:8px">Or act</h3>
       <div class="grid" id="pActs"></div>
       <div class="controls"><button id="pEnd">End here</button><span class="small" id="pHint"></span></div>
     </div>
@@ -235,6 +239,8 @@ class World {
     else if (d === "dig_in"){ if (this.place === "surface"){ this.busy = 4; this.busy_act = a; } else this.log.push("nothing to dig in from here"); }
     else if (d === "inspect"){ this.busy = .5; this.busy_act = a; }
     else if (d === "fix"){ this.busy = .3; this.busy_act = a; }
+    else if (d === "hearts"){ this.busy = .4; this.busy_act = a; }
+    else if (d === "map"){ this.busy = 1; this.busy_act = a; }
     else if (d === "task"){ if (!this.fault){ const adv = .33 * DT; if (this.s.task === "tunnel") this.hi = Math.max(this.hi, this.me + adv + .5);
         this.me = this.clamp(this.me, this.me + adv); this.progress += .33 * DT; } } }
   finish(a){ const d = a[0];
@@ -245,6 +251,15 @@ class World {
     else if (d === "dig_in"){ this.sheltered = true; this.log.push("dug in: a roof and walls round me"); }
     else if (d === "inspect"){ if (this.fault){ this.fault_seen = true; this.log.push("looked at the tool and the spot: I can see what is wrong (the bag is open)"); }
       else this.log.push("looked at the tool and the spot: nothing wrong with them"); }
+    else if (d === "hearts"){ const fd = this.s.false_drop, wrong = fd && fd[0] <= this.t && this.t <= fd[0] + fd[1] + 1;
+      this.log.push(wrong ? `looked closely at the hearts: they show ${Math.max(this.life, 0).toFixed(0)}; the number reading was wrong` : `looked closely at the hearts: ${Math.max(this.life, 0).toFixed(0)}, same as the reading`); }
+    else if (d === "map"){ const s = this.s, bits = [];
+      if (s.place === "surface") bits.push("open ground both ways"); else { const lo = s.bounds?.[0], hi = Math.max(s.bounds?.[1] ?? 0, this.hi);
+        bits.push(`${s.place === "cave" ? "the cave" : "my tunnel"} runs from ${lo > -1e8 ? (lo - this.me).toFixed(0) : "far"} to ${hi < 1e8 ? "+" + (hi - this.me).toFixed(0) : "far"} tiles`); }
+      if (s.entrance) bits.push(s.linked === false ? "it is closed: no way in from the surface" : `it is OPEN to the surface on the ${s.entrance < 0 ? "west" : "east"}`);
+      if (this.lava) bits.push(`lava from ${(this.lava[0] - this.me).toFixed(1)} to ${(this.lava[1] - this.me).toFixed(1)} tiles`);
+      if (this.walls.length) bits.push(`walls I built at ${this.walls.map(w => (w - this.me).toFixed(1)).join(", ")}`);
+      this.log.push("opened the map (no creatures on it): " + bits.join("; ")); }
     else if (d === "fix"){ if (this.fault_seen){ this.fault = false; this.log.push("fixed what I saw"); } else this.log.push("tried a fix without knowing what is wrong: nothing changed"); } }
   obs(){ const lit = this.light(this.me) || this.held; let knock = null;
     if (this.hit_now !== null) knock = this.r() < (lit ? .9 : .4) ? this.hit_now : null;
@@ -311,16 +326,20 @@ const SIMS = []; for (const [lv] of LEVELS) D.scenarios.forEach((s, i) => { if (
 const REALS = []; for (const [lv] of LEVELS) D.real.forEach((s, i) => { if (s.level === lv) REALS.push({i, level: lv, name: s.name}); });
 
 // ===== PLAY =====
-const ACTS = [["move west",["move",-1],5],["move east",["move",1],5],["swing west",["swing",-1.5,0],5],["swing east",["swing",1.5,0],5],
+const FEEL = ["fine", "uneasy", "scared", "confused", "bored"];
+const LOOKS = [["light a torch here",["torch"],0],["hold a torch up and look",["hold_torch"],10],["look closely at the hearts",["hearts"],0],
+  ["open the map",["map"],0],["pull back 3 tiles and watch",["probe"],0],["look at the tool and the spot",["inspect"],0],["wait and watch",["wait"],10]];
+const ACTS0 = [["move west",["move",-1],5],["move east",["move",1],5],["swing west",["swing",-1.5,0],5],["swing east",["swing",1.5,0],5],
   ["wait and watch",["wait"],10],["light a torch here",["torch"],0],["hold a torch up",["hold_torch"],10],["wall the west",["seal",-1],0],["wall the east",["seal",1],0],
   ["dig in (surface)",["dig_in"],0],["look at the tool and the spot",["inspect"],0],["fix what I saw",["fix"],0],["keep working",["task"],10]];
+const ACTS = [...LOOKS, ...ACTS0.filter(a => !LOOKS.some(l => l[0] === a[0] || (l[1][0] === a[1][0] && a[1][0] !== "wait")))];
 let P = null, pCur = 0, pView = "sensed", pFi = 0, pTimer = null;
 function playMark(it){ const r = store.plays[it.name]; return r ? (r.died ? "died" : `−${r.lost.toFixed(0)}`) : ""; }
 function playList(){ makeList($("playList"), $("playPick"), SIMS, pCur, playMark, i => { pCur = i; newPlay(); }); }
 function newPlay(again){
   const S = D.scenarios[SIMS[pCur].i]; const k = again ? P.k + 1 : (store.plays[S.name]?.k ?? -1) + 1;
   const spec = S.specs[k % S.specs.length]; const w = new World(spec, rng(1000 + k * 7919 + pCur)); const v = viewOf(spec);
-  P = {S, spec, w, v, k, frames: [], steps: [], ticks: new Set(), log: [], done: false, calm: 0};
+  P = {S, spec, w, v, k, frames: [], steps: [], ticks: new Set(), feel: new Set(), log: [], done: false, calm: 0, lastKnock: 0};
   const o = w.obs(); P.frames.push(frameOf(w, o, v, "")); P.lastObs = o; P.log.push([0, describeStart(spec, o)]); pFi = 0;
   $("pDone").classList.add("hidden"); $("pReplay").classList.add("hidden"); $("pTurn").classList.remove("hidden");
   playList(); renderPlay(); }
@@ -340,23 +359,45 @@ function renderPlay(){
   $("pSenses").innerHTML = P.log.slice().reverse().map((l, i) => `<div class="${i === 0 ? "new" : "old"}">${l[0].toFixed(1).padStart(5)} s  ${esc(l[1])}</div>`).join("");
   $("pHyp").innerHTML = HYP.map(([k, txt]) => `<button class="tick${P.ticks.has(k) ? " sel" : ""}" data-h="${esc(k)}">${esc(txt)}</button>`).join("");
   $("pHyp").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.h; P.ticks.has(k) ? P.ticks.delete(k) : P.ticks.add(k); b.classList.toggle("sel"); hint(); });
-  $("pActs").innerHTML = ACTS.map(([txt], i) => `<button data-a="${i}">${esc(txt)}</button>`).join("");
+  $("pFeel").innerHTML = FEEL.map(k => `<button class="tick${P.feel.has(k) ? " sel" : ""}" data-f="${k}">${k}</button>`).join("");
+  $("pFeel").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.f; P.feel.has(k) ? P.feel.delete(k) : P.feel.add(k); b.classList.toggle("sel"); });
+  $("pLook").innerHTML = ACTS.map(([txt], i) => i < LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
+  $("pActs").innerHTML = ACTS.map(([txt], i) => i >= LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
+  $("pLook").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a));
   $("pActs").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a)); hint();  renderComments(); }
 function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hold possible before acting: your trail is part of the result."; }
 function doAct(ai){
   if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
-  P.steps.push({t: w.t, ticks: [...P.ticks], act: txt}); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
-  const events = []; let n = 0; const prog0 = w.progress, maxN = len || 60;
+  P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], act: txt}); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
+  const events = []; let n = 0; const prog0 = w.progress, t0 = w.t, maxN = a[0] === "probe" ? 25 : (len || 60);
+  const probeDir = P.lastKnock ? P.lastKnock : -1;   // pushed east = hit from the west: pull back east
+  const litAt = x => w.light(x) ? 1 : 0, lit0 = []; for (let x = -10; x <= 10; x += .5) lit0.push(litAt(w.me + x)); const me0 = w.me;
+  let hitsAfter = 0;
   while (true){
     if (n > 0){ const o = w.obs(), pf = P.frames.at(-1); P.frames.push(frameOf(w, o, P.v, txt)); P.lastObs = o;
       if (o.number) events.push(`HIT: red number −${Math.max(0, pf.read - o.life).toFixed(0)}, ${o.knock === null ? "push not felt" : o.knock === 0 ? "no push" : "pushed " + (o.knock > 0 ? "east" : "west")}`);
       else if (o.life < pf.read - 3) events.push(`life reading ${pf.read.toFixed(0)} → ${o.life.toFixed(0)}, no red number, no push`);
       if (o.seen.some(g => !seen0.has(g[0]))){ o.seen.forEach(g => seen0.add(g[0])); events.push("something new in sight"); }
       if (w.life <= 0 || ended()) break;
-      if (o.number || events.length || (len === 0 && w.busy <= 0) || (len && n >= len) || n >= maxN) break; }
-    w.act(a[0] === "wait" ? ["wait"] : a); w.stepWorld(); w.t += DT; n++; }
+      if (o.number && o.knock) P.lastKnock = o.knock;
+      if (a[0] === "probe"){ if (o.number && n > 10) hitsAfter++; if (n >= maxN) break; }
+      else if (o.number || events.length || (len === 0 && w.busy <= 0) || (len && n >= len) || n >= maxN) break; }
+    const aa = a[0] === "probe" ? (n < 10 ? ["move", probeDir] : ["wait"]) : a;
+    w.act(aa[0] === "wait" ? ["wait"] : aa); w.stepWorld(); w.t += DT; n++; }
   const o = P.lastObs, lines = [...events, ...w.log.slice(logN)];
   if (a[0] === "task") lines.push(w.progress > prog0 + .01 ? `task +${(w.progress - prog0).toFixed(1)} tiles` : "task: NO progress");
+  if (a[0] === "probe") lines.unshift(`pulled back ${Math.abs(w.me - me0).toFixed(1)} tiles ${w.me > me0 ? "east" : "west"}, then watched 1.5 s: ` +
+    (hitsAfter ? `hit again ${hitsAfter} time(s) after pulling back: it followed me or reaches me here` : "no hits after pulling back") +
+    (o.seen.length ? "" : "; nothing came into sight"));
+  // what new light showed: a stretch that was dark and is lit now (relative to where I stood before)
+  const lit1 = []; for (let x = -10; x <= 10; x += .5) lit1.push(litAt(me0 + x));
+  const newly = lit1.map((v1, i) => v1 && !lit0[i] ? -10 + i * .5 : null).filter(x => x !== null);
+  if (newly.length){ const lo = Math.min(...newly) + me0 - w.me, hi = Math.max(...newly) + me0 - w.me;
+    const inNew = o.seen.filter(g => g[1] >= lo - .3 && g[1] <= hi + .3);
+    lines.push(`new light from ${lo.toFixed(1)} to ${hi > 0 ? "+" : ""}${hi.toFixed(1)}: ` + (inNew.length ? "in it " + inNew.map(g => `${g[3] === "unknown" ? "something" : g[3]} at ${g[1].toFixed(1)}`).join(", ") : "nothing there")); }
+  else if (a[0] === "torch" || a[0] === "hold_torch") lines.push("no new light: it was already lit here");
+  const learned = events.length || w.log.length > logN || newly.length || a[0] === "probe";
+  P.steps.at(-1).dur = w.t - t0; P.steps.at(-1).idle = !learned && !(w.progress > prog0 + .01);
   lines.push(`life ${o.life.toFixed(0)}, light around me: ${lightWord(o.ln)}` + (o.seen.length ? seenText(o) : "; see nothing" + (o.ln < .5 ? " (but it is dark)" : "")));
   P.log.push([w.t, `${txt} →\n         ` + lines.join("\n         ")]);
   if (w.life <= 0 || ended()) return finishPlay(); renderPlay(); }
@@ -374,14 +415,16 @@ function finishPlay(){
   const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
   store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
   const st = S.stats;
+  const idle = P.steps.filter(s1 => s1.idle).reduce((s, s1) => s + s1.dur, 0), bored = P.steps.filter(s1 => (s1.feel || []).includes("bored"));
   let h = `<h3>Result</h3><p>${died ? '<b class="no">Died</b>' : `Survived, lost <b>${lost.toFixed(0)}</b> life`} in ${w.t.toFixed(1)} s.
     Your explanations held a true one at <b>${held} of ${counted.length}</b> steps where you ticked any; at the end you held ${last.length ? last.map(k => `<b>${esc(HN[k])}</b>`).join(", ") : "nothing"}
     ${last.length ? (lastOk ? '<span class="ok">(a true cause is among them)</span>' : '<span class="no">(no true cause among them)</span>') : ""}.</p>
+    <p>Time spent with no progress and nothing new learned: <b>${idle.toFixed(1)} s</b> of ${w.t.toFixed(1)} s${bored.length ? `; you felt bored at ${bored.map(s1 => s1.t.toFixed(1) + " s").join(", ")}` : ""}.</p>
     <p>True causes here: <b>${truth.map(k => esc(HN[k])).join("</b>, <b>")}</b>. ${esc(S.note || "")}</p>
-    <table><tr><th>Time</th><th>You held possible</th><th>You did</th><th>Then</th></tr>`;
+    <table><tr><th>Time</th><th>You held possible</th><th>Felt</th><th>You did</th><th>Then</th></tr>`;
   P.steps.forEach(s1 => { const nxt = P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act));
     h += `<tr><td class="mono">${s1.t.toFixed(1)}</td><td>${s1.ticks.map(k => `<span class="tag ${truth.includes(k) ? "fits" : "out"}">${esc(HN[k])}</span>`).join(" ") || '<span class="small">nothing ticked</span>'}</td>
-      <td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
+      <td class="small">${esc((s1.feel || []).join(", "))}</td><td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
   h += `</table><h3 style="margin-top:14px">My versions on this situation (100 runs, random details)</h3>
     <table><tr><th>Reasoner</th><th>Died</th><th>Life lost</th><th>Ended with a true picture</th></tr>` +
     WHO.map(([k, name, col]) => `<tr><td><span class="who"><span class="dot" style="background:${col}"></span>${name}</span></td><td>${pct(st[k].died)}</td><td>${st[k].lost.toFixed(0)}</td><td>${pct(st[k].settled)}</td></tr>`).join("") +
@@ -493,7 +536,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => tab(b.dat
 
 // ===== comments (saved in the page's database; Claude reads them and may write a reply) =====
 let DB = null, ALL = [], curTab = "play";
-function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.S.name, trail: P.steps.map(s => `${s.t.toFixed(1)}s [${s.ticks.join(", ")}] ${s.act}`).join(" | ") + (P.done ? ` | result: ${store.plays[P.S.name] ? (store.plays[P.S.name].died ? "died" : "lost " + store.plays[P.S.name].lost.toFixed(0)) : ""}` : "")};
+function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.S.name, trail: P.steps.map(s => `${s.t.toFixed(1)}s [${s.ticks.join(", ")}]${s.feel && s.feel.length ? " {" + s.feel.join(", ") + "}" : ""} ${s.act}`).join(" | ") + (P.done ? ` | result: ${store.plays[P.S.name] ? (store.plays[P.S.name].died ? "died" : "lost " + store.plays[P.S.name].lost.toFixed(0)) : ""}` : "")};
   if (curTab === "real") return {tab: "real", situation: D.real[REALS[rCur].i].name, trail: JSON.stringify(store.real[D.real[REALS[rCur].i].name] || {})};
   if (curTab === "runs") return {tab: "runs", situation: mS().name, trail: `${mWho} at ${mF()[mFi].t.toFixed(1)} s: ${mF()[mFi].belief} -> ${mF()[mFi].act}`};
   return {tab: curTab, situation: "(general)", trail: ""}; }
