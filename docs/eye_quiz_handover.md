@@ -191,7 +191,8 @@ After the kill: do not claim it until the chat line "Eye of Cthulhu has been def
 | `terraria/limbs/sentinel.py` | fights while you do hand steps | live 20 Dec: fought 20 times, yet death 68; use only with nothing else at the keys |
 | `terraria/turret.py` | stand and shoot | live on the old endgame character; untested on a new one; base for the aim loop |
 | `terraria/limbs/play.py hearts / dive` | cave explorer | known broken live (5 runs stalled; dive stalls after the shaft). Do not use |
-| `terraria/core/agent.py` walk, cross | new walker | practice only (75% to a cave by day in practice), no live entry point. Do not use |
+| `terraria/core/agent.py` walk, cross | new walker | practice only (75% to a cave by day in practice) |
+| `terraria/core/live.py` preflight / look / walk / cross | the new walker on the live game, recorder on; read `terraria/core/LIVE.md` first | built 20 Dec night, tested on films with keys on paper only: no crash, always ends with no key down, but on the user's film its walks ended mostly `sheer drop` or `blocked`. Never run live. Not for the quiz route unless a 2-minute daytime check (LIVE.md) passes first; `look` and `preflight` are safe to use |
 | `until.py`, `player.py`, `little_hands.busy()`, `guard.py`, `parachute.py` | old stack | known wrong for new characters (random slot switching). Do not use |
 
 Rules that must not be broken (CLAUDE.md):
