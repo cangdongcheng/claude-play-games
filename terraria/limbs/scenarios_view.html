@@ -98,6 +98,8 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
       <div class="grid" id="pHyp"></div>
       <h3 style="margin-top:8px">How does it feel? (optional, tick any)</h3>
       <div class="grid" id="pFeel"></div>
+      <h3 style="margin-top:8px">Your thought at this moment (optional)</h3>
+      <textarea id="pNote" rows="2" style="width:100%;font:16px/1.4 system-ui,sans-serif;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px" placeholder="What you think is going on, or why you choose your next move"></textarea>
       <h3 style="margin-top:8px">Find out more</h3>
       <div class="grid" id="pLook"></div>
       <h3 style="margin-top:8px">Or act</h3>
@@ -370,7 +372,7 @@ function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hol
   $("pChanged").textContent = P.changed && !P.ticks.size ? `Something changed (${P.changed}) Your ticks were cleared: think again.` : ""; }
 function doAct(ai){
   if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
-  P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], act: txt}); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
+  P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: txt}); $("pNote").value = ""; const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
   const events = []; let n = 0; const prog0 = w.progress, t0 = w.t, maxN = a[0] === "probe" ? 25 : (len || 60);
   const probeDir = P.lastKnock ? P.lastKnock : -1;   // pushed east = hit from the west: pull back east
   const litAt = x => w.light(x) ? 1 : 0, lit0 = []; for (let x = -10; x <= 10; x += .5) lit0.push(litAt(w.me + x)); const me0 = w.me;
@@ -413,10 +415,15 @@ function ended(){ const s = P.spec, w = P.w; if (w.life <= 0 || w.t >= T_END) re
   if (s.foes.length && w.threatOver()){ P.calm += DT; return P.calm > 1; } P.calm = 0; return false; }
 $("pEnd").onclick = () => finishPlay();
 function finishPlay(){
-  if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], act: "(end)"});
+  if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: "(end)"}); $("pNote").value = "";
   const S = P.S, w = P.w, truth = S.truth, died = w.life <= 0, lost = 100 - Math.max(w.life, 0);
   const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
   const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
+  if (DB) DB.doc("plays/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).set({situation: S.name, play: P.k + 1, died, lost, t: +w.t.toFixed(1),
+    truth, at: new Date().toLocaleString(), ts: Date.now(),
+    steps: JSON.stringify(P.steps.map((s1, i) => ({t: +s1.t.toFixed(1), held: s1.ticks, feel: s1.feel, note: s1.note, act: s1.act,
+      then: (P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act)) || [0, ""])[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")})))})
+    .catch(() => {});
   store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
   const st = S.stats;
   const idle = P.steps.filter(s1 => s1.idle).reduce((s, s1) => s + s1.dur, 0), bored = P.steps.filter(s1 => (s1.feel || []).includes("bored"));
@@ -425,10 +432,10 @@ function finishPlay(){
     ${last.length ? (lastOk ? '<span class="ok">(a true cause is among them)</span>' : '<span class="no">(no true cause among them)</span>') : ""}.</p>
     <p>Time spent with no progress and nothing new learned: <b>${idle.toFixed(1)} s</b> of ${w.t.toFixed(1)} s${bored.length ? `; you felt bored at ${bored.map(s1 => s1.t.toFixed(1) + " s").join(", ")}` : ""}.</p>
     <p>True causes here: <b>${truth.map(k => esc(HN[k])).join("</b>, <b>")}</b>. ${esc(S.note || "")}</p>
-    <table><tr><th>Time</th><th>You held possible</th><th>Felt</th><th>You did</th><th>Then</th></tr>`;
+    <table><tr><th>Time</th><th>You held possible</th><th>Felt</th><th>Your note</th><th>You did</th><th>Then</th></tr>`;
   P.steps.forEach(s1 => { const nxt = P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act));
     h += `<tr><td class="mono">${s1.t.toFixed(1)}</td><td>${s1.ticks.map(k => `<span class="tag ${truth.includes(k) ? "fits" : "out"}">${esc(HN[k])}</span>`).join(" ") || '<span class="small">nothing ticked</span>'}</td>
-      <td class="small">${esc((s1.feel || []).join(", "))}</td><td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
+      <td class="small">${esc((s1.feel || []).join(", "))}</td><td class="small">${esc(s1.note || "")}</td><td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
   h += `</table><h3 style="margin-top:14px">My versions on this situation (100 runs, random details)</h3>
     <table><tr><th>Reasoner</th><th>Died</th><th>Life lost</th><th>Ended with a true picture</th></tr>` +
     WHO.map(([k, name, col]) => `<tr><td><span class="who"><span class="dot" style="background:${col}"></span>${name}</span></td><td>${pct(st[k].died)}</td><td>${st[k].lost.toFixed(0)}</td><td>${pct(st[k].settled)}</td></tr>`).join("") +
@@ -540,7 +547,7 @@ document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => tab(b.dat
 
 // ===== comments (saved in the page's database; Claude reads them and may write a reply) =====
 let DB = null, ALL = [], curTab = "play";
-function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.S.name, trail: P.steps.map(s => `${s.t.toFixed(1)}s [${s.ticks.join(", ")}]${s.feel && s.feel.length ? " {" + s.feel.join(", ") + "}" : ""} ${s.act}`).join(" | ") + (P.done ? ` | result: ${store.plays[P.S.name] ? (store.plays[P.S.name].died ? "died" : "lost " + store.plays[P.S.name].lost.toFixed(0)) : ""}` : "")};
+function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.S.name, trail: P.steps.map(s => `${s.t.toFixed(1)}s [${s.ticks.join(", ")}]${s.feel && s.feel.length ? " {" + s.feel.join(", ") + "}" : ""}${s.note ? ' "' + s.note + '"' : ""} ${s.act}`).join(" | ") + (P.done ? ` | result: ${store.plays[P.S.name] ? (store.plays[P.S.name].died ? "died" : "lost " + store.plays[P.S.name].lost.toFixed(0)) : ""}` : "")};
   if (curTab === "real") return {tab: "real", situation: D.real[REALS[rCur].i].name, trail: JSON.stringify(store.real[D.real[REALS[rCur].i].name] || {})};
   if (curTab === "runs") return {tab: "runs", situation: mS().name, trail: `${mWho} at ${mF()[mFi].t.toFixed(1)} s: ${mF()[mFi].belief} -> ${mF()[mFi].act}`};
   return {tab: curTab, situation: "(general)", trail: ""}; }
