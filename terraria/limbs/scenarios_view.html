@@ -79,7 +79,10 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
     and how my versions did: <b>Old</b> = how I reasoned on 19 Dec, <b>New</b> = first redesign, <b>Revised</b> = the latest.</div>
 </header>
 <div class="tabs"><button data-tab="play" class="on">Play (17 simulated)</button><button data-tab="real">Real failures (8)</button>
-  <button data-tab="runs">My runs, replayed</button><button data-tab="board">Scoreboard</button></div>
+  <button data-tab="runs">My runs, replayed</button><button data-tab="board">Scoreboard</button><button id="xCopy">Copy my plays for Claude</button></div>
+<div class="card hidden" id="xCard" style="margin:8px 16px"><div class="small" id="xState"></div>
+  <textarea id="xText" readonly rows="8" style="width:100%;margin-top:6px;font:13px/1.4 ui-monospace,Consolas,monospace;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px"></textarea>
+  <div class="controls"><button id="xClose">Close</button></div></div>
 
 <div id="play" class="wrap">
   <div class="list" id="playList"></div>
@@ -356,14 +359,15 @@ function resume(S, saved){ const draft = drafts["note|" + S.name] || ""; freshPl
   P.replaying = false; if (!P.done){ P.ticks = new Set(saved.ticks); P.feel = new Set(saved.feel); keep(noteKey(), draft); $("pNote").value = draft; renderPlay(); } }
 function remember(ai){ const c = store.cur[P.S.name]; if (!c || P.replaying) return;
   if (ai !== undefined) c.rec.push({ai, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note});
-  c.ticks = [...P.ticks]; c.feel = [...P.feel]; save(); }
+  c.ticks = [...P.ticks]; c.feel = [...P.feel]; c.log = P.log.map(l => l[0].toFixed(1) + " s  " + l[1].replace(/\s+/g, " ")); c.done = P.done; save(); }
 function pushPlay(){ if (P.replaying) return; if (!DB){ $("pSave").textContent = "Not connected: this play is kept in this browser only."; return; } const S = P.S, w = P.w;
   const data = {situation: S.name, play: P.k + 1, done: P.done, died: w.life <= 0, lost: +(100 - Math.max(w.life, 0)).toFixed(0), t: +w.t.toFixed(1),
     truth: P.done ? S.truth : [], holding_now: [...P.ticks], at: new Date().toLocaleString(), ts: Date.now(),
     steps: JSON.stringify(P.steps.map(s1 => ({t: +s1.t.toFixed(1), held: s1.ticks, feel: s1.feel, note: s1.note, act: s1.act,
       then: (P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act)) || [0, ""])[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")})))};
-  const id = P.id; P.wq = (P.wq || Promise.resolve()).then(() => DB.doc("plays/" + id).set(data))
-    .then(() => { $("pSave").textContent = "Saved for Claude " + new Date().toLocaleTimeString(); }, e => { $("pSave").textContent = "NOT saved for Claude: " + (e && e.message || e); }); }
+  const id = P.id; P.wq = (P.wq || Promise.resolve()).then(() => DB.doc("plays/" + id).set(data)).then(() => DB.doc("plays/" + id).get())
+    .then(snap => { $("pSave").textContent = snap.exists && !snap.metadata?.fromCache ? "Saved for Claude (confirmed) " + new Date().toLocaleTimeString()
+      : "Written in this page only, NOT confirmed: use 'Copy my plays for Claude'"; }, e => { $("pSave").textContent = "NOT saved for Claude: " + (e && e.message || e); }); }
 function freshPlay(k, id){
   const S = D.scenarios[SIMS[pCur].i];
   const spec = S.specs[k % S.specs.length]; const w = new World(spec, rng(1000 + k * 7919 + pCur)); const v = viewOf(spec);
@@ -446,7 +450,7 @@ function finishPlay(){
   const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
   const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
   pushPlay();
-  { const c = store.cur[S.name]; if (c && !P.replaying){ c.rec.push({ai: -1, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note}); } }
+  { const c = store.cur[S.name]; if (c && !P.replaying){ c.done = true; c.log = P.log.map(l => l[0].toFixed(1) + " s  " + l[1].replace(/\s+/g, " ")); c.rec.push({ai: -1, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note}); } }
   if (!P.replaying) store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
   const st = S.stats;
   const idle = P.steps.filter(s1 => s1.idle).reduce((s, s1) => s + s1.dur, 0), bored = P.steps.filter(s1 => (s1.feel || []).includes("bored"));
@@ -559,8 +563,8 @@ function board(){
   $("bReal").innerHTML = (rd.length ? LEVELS.map(([lv, txt]) => { const its = rd.filter(it => it.level === lv); if (!its.length) return "";
     const a = its.reduce((s, it) => s + store.real[it.name].q1, 0), n = its.reduce((s, it) => s + store.real[it.name].n1, 0);
     return `<p>${txt}: explanations judged right ${a} / ${n}; moves acceptable in ${its.filter(it => store.real[it.name].q2).length} / ${its.length}</p>`; }).join("") : '<p class="small">Nothing answered yet.</p>') +
-    ((rd.length || played.length) ? `<button id="bClear">Clear all my answers and plays</button>` : "");
-  if ($("bClear")) $("bClear").onclick = () => { store.plays = {}; store.real = {}; save(); board(); };
+    ((rd.length || played.length || Object.keys(store.cur).length) ? `<button id="bClear">Start over: clear all my plays, answers and drafts</button>` : "");
+  if ($("bClear")) $("bClear").onclick = () => { store.plays = {}; store.real = {}; store.cur = {}; store.rdraft = {}; for (const k in drafts) delete drafts[k]; save(); newPlay(); board(); };
   const bars = (s, key) => WHO.map(([w, name, col]) => { const v = s.stats[w][key]; return `<div data-tip="${name}: ${pct(v)}"><span class="bar" style="width:${Math.max(v * 120, v > 0 ? 3 : 0)}px;background:${col}"></span> <span class="small">${pct(v)}</span></div>`; }).join("");
   $("bStats").innerHTML = `<tr><th>Situation</th><th>Died</th><th>Ended with a true picture</th><th>Life lost (of 100)</th></tr>` +
     SIMS.map(it => { const s = D.scenarios[it.i]; return `<tr><td>${esc(s.name)}<div class="small">${it.level}${s.held_out ? " · held out: never used to tune" : ""}</div></td><td>${bars(s, "died")}</td><td>${bars(s, "settled")}</td><td class="small">${WHO.map(([w, name]) => `${name} ${s.stats[w].lost.toFixed(0)}`).join("<br>")}</td></tr>`; }).join("");
@@ -604,8 +608,24 @@ const timer = setTimeout(() => { if (!DB) $("cState").textContent = "Comments ar
 (window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).then(db => { clearTimeout(timer); DB = db;
   if (!db){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
   $("cState").textContent = "";
-  db.collection("comments").onSnapshot(snap => { ALL = snap.docs.map(d => ({id: d.id, ...d.data()})); renderComments(); }, e => { $("cState").textContent = "could not load comments: " + (e && e.message || e); });
+  db.collection("comments").onSnapshot(snap => { ALL = snap.docs.map(d => ({id: d.id, ...d.data()})); renderComments();
+    $("cState").textContent = `connected: ${ALL.length} comment(s) here${snap.metadata?.fromCache ? " (from cache)" : ""}`; }, e => { $("cState").textContent = "could not load comments: " + (e && e.message || e); });
 }).catch(() => { clearTimeout(timer); $("cState").textContent = "Comments are saved only on the claude.ai page."; });
+$("xClose").onclick = () => $("xCard").classList.add("hidden");
+$("xCopy").onclick = () => { const L = [], hn = k => HN[k] || k;
+  for (const [name, c] of Object.entries(store.cur)){ if (!c.rec.length && !c.ticks.length) continue;
+    L.push(`== ${name} (play ${c.k + 1}${c.done ? ", finished" : ", in progress"})`);
+    c.rec.forEach(r => L.push(`  held: ${r.ticks.map(hn).join(", ") || "-"}${r.feel.length ? " | felt: " + r.feel.join(", ") : ""}${r.note ? ' | note: "' + r.note + '"' : ""} | did: ${r.ai < 0 ? "(end)" : ACTS[r.ai][0]}`));
+    if (!c.done && (c.ticks.length || c.feel.length)) L.push(`  holding now: ${c.ticks.map(hn).join(", ")}${c.feel.length ? " | felt: " + c.feel.join(", ") : ""}`);
+    if (drafts["note|" + name]) L.push(`  unsent note: "${drafts["note|" + name]}"`);
+    (c.log || []).forEach(l => L.push("    " + l)); }
+  for (const s of D.real){ const r = store.real[s.name], d = store.rdraft[s.name]; const a = r || d; if (!a || (!a.s1.length && !a.s2.length)) continue;
+    L.push(`== real: ${s.name}${r ? "" : " (not checked yet)"}`, "  explanations: " + a.s1.map(k => s.q1[k][0]).join(" / "), "  moves: " + a.s2.map(k => s.q2[k][0]).join(" / ")); }
+  for (const [k, v] of Object.entries(drafts)) if (k.startsWith("c|")) L.push(`== comment draft on ${k.slice(2)}`, "  " + v);
+  const text = L.length ? L.join("\n") : "Nothing played yet in this browser.";
+  $("xText").value = text; $("xCard").classList.remove("hidden");
+  const done = ok => { $("xState").textContent = ok ? "Copied. Paste it into the chat with Claude." : "Select all the text below (Ctrl+A in the box), copy it, and paste it into the chat with Claude."; if (!ok){ $("xText").focus(); $("xText").select(); } };
+  try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); } };
 newPlay(); placeComments();
 }
 </script>
