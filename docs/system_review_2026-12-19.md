@@ -203,3 +203,16 @@ the edge was braking (a 55-tile slide).
 Left: falls in caves 107 and 114 are old (the same with the old body: a bat's knockback off a ledge, a jump from a rope ledge); the player's
 rule for them is "clear the monsters before going down a deep cave". Hearts in calm caves came slower; with so few hearts per run that is
 within noise, not yet shown. Replays of old vs new: `terraria/web_replay/` (data: `limbs/replay_export.py all`).
+
+## Progress: the body's switches folded (19 Dec, late)
+
+The player asked whether the code was hard coding too much. It was: 22 environment switches in `body.py`, and the benches of the day ran
+without the five that play uses (PATCH WALL JUMPS UP FLOW), so the numbers described a body that does not play. Now: kept switches are the
+code, rejected ones are deleted (`body.py` 482 -> 408 lines, no switches; PATCH, FLOW and UP are fixed on in forward.py and skills.py).
+The edge's four creature and look rules are two questions in `Body.below()`: will a creature reach where I land or me on the way down
+(`danger()`, from how each moves), and would a look tell me something (creatures the radar counts and I have not located, or a way down of
+12 tiles or more).
+
+108 unseen caves (seeds 200-307, 20 creatures, 300 s), the play setup: before 9 % died, 59 % stuck, 0.42 hearts per 10 minutes; after 7 %,
+64 %, 0.42 (all within noise). **The finding:** the play setup is safe but stops exploring in most caves ("nothing new in reach").
+Next: trace why (engineering_review_2026-12-19.md, P2).

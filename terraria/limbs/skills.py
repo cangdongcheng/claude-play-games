@@ -42,7 +42,7 @@ def note(b, skill, begin, life, end, **more):
 
 
 # ---- single moves; each gets where it starts and where it should end
-FLOW = bool(os.environ.get("FLOW"))     # 1: no stop where the next move goes on the same way and is safe (the player, 01:30: "if you are confident ... you can just safely move fast")
+FLOW = True                              # kept for play 19 Dec; was a switch     # 1: no stop where the next move goes on the same way and is safe (the player, 01:30: "if you are confident ... you can just safely move fast")
 
 
 def walk(b, goal, through=0):
@@ -575,7 +575,7 @@ def dark(b, share=.35):
 
 
 HIGH = bool(os.environ.get("HIGH"))          # (first try, too timid: the player, 01:15 "you were just staying in safe places")
-UP = bool(os.environ.get("UP"))
+UP = True                                                         # kept for play 19 Dec; was a switch
 
 
 def hearts(b, seconds=600, want=1):

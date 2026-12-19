@@ -12,27 +12,13 @@ import json, math, os, time
 from gear import NOW
 from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, STRAND, TORCH, WHIP, Intent
 from atlas import Atlas, MID
-OLD_LAMP = bool(os.environ.get("OLD_LAMP"))              # 1: torches only on flat floor 3 wide, 8 apart (before 19 Dec: 0-13 torches a run in deep caves)
-OLD_DARKFIGHT = bool(os.environ.get("OLD_DARKFIGHT"))    # 1: as before 19 Dec evening (practice deaths, caves 1 and 4): no look below a descent, no torch where a fight starts, no blade on a foe the moment it leaves my light, and no mirror = stand still when fleeing
-OLD_LEAP = bool(os.environ.get("OLD_LEAP"))              # 1: a jump is stopped only toward a misread ledge, not toward nothing I know below
-OLD_CLEAR = bool(os.environ.get("OLD_CLEAR"))            # 1: go down a deep way with creatures beside me (the player: "I try to clear all the monsters before I go down or rope down a deep cave, because I know that the bats could have knocked me off")
-OLD_HITS = bool(os.environ.get("OLD_HITS"))              # 1: run home below 40 % of full life, whatever hits me; else when my life holds fewer than HITS_LEFT of the biggest recent blows (the player: "take a hit; if it is not so painful, neglect it")
-HITS_LEFT, PRIOR_HIT = 3, 20                              # blows I keep in hand; a blow I expect before I have felt one (practice creatures hit 13-22; the wiki for the real ones)
-DEEP_LOOK = float(os.environ.get("DEEP_LOOK", 12))     # a way down this deep (tiles) gets a look first even when the radar is quiet
-ALWAYS_PEEK = bool(os.environ.get("ALWAYS_PEEK"))        # 1: the look below at every unchecked edge, not only when the radar counts creatures I have not located
-OLD_PEEK = bool(os.environ.get("OLD_PEEK"))              # 1: no "dark below: a look first" stop at an edge (the rest of the 19 Dec evening fixes stay)
-BELOW = bool(os.environ.get("BELOW"))                    # 1: the guard also weighs what waits where I would land (the player: "too dangerous for us: 100 health and only a copper sword")
-REST = bool(os.environ.get("REST"))                      # 1: no mirror (Claude 3): resting ends at 70 % life, with a light in hand, and a bite I cannot see is answered (19 Dec: I stood still for good once low, bats ate me in the dark)
-SPARE = bool(os.environ.get("SPARE"))                    # 1: few torches (a fresh character has 15 or so): twice the spacing, only where much is unknown, 2 kept for the hand (19 Dec: 15 gone in 69 s, then bats in the dark)
-MOVE = bool(os.environ.get("MOVE"))                      # 1: only a foe within 3 tiles stops what I do; nearer than 4.5 I swing on the way; further, the light stays in hand half the time
-JUMPS = bool(os.environ.get("JUMPS"))                    # 1: before a jump, "what if that ledge is a misread?" (needs PATCH to take the whole patch away)
-WALL = bool(os.environ.get("WALL"))                      # 1: a wall I never touched that stops me at an edge may be a misread: weigh the walk without it
-PATCHMAX = int(os.environ.get("PATCHMAX", 30))                     # a patch I never stood on this big counts as a real floor (forward.patch)
-FELT = bool(os.environ.get("FELT"))                      # 1: a bite I cannot see: hold the sword toward where it came from for 1.2 s, no hop
-OLD_FIGHT = bool(os.environ.get("OLD_FIGHT"))            # 1: the sword as on 18 Dec (stab within 3.2 tiles, hop over what sits on me)
-OLD_TUNE = bool(os.environ.get("OLD_TUNE"))              # 1: the guard as on 18 Dec night (moves ran on after a brake, no soft wall, no torch in hand)
-OLD_EDGE = bool(os.environ.get("OLD_EDGE"))              # 1: no look before a fall (forward.py). ON since 19 Dec: 180 caves, fall deaths per hour 6.3 -> 4.4 (experiments.md 35); EDGE=1 still accepted
-OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
+HITS_LEFT, PRIOR_HIT = 3, 20         # I go home when my life holds fewer than 3 of the biggest creature blows of the last minute (the player: "take a hit;
+                                     # if it is not so painful, neglect it"); 20 = the blow I expect before I have felt one (practice creatures 13-22)
+DEEP_LOOK = 12                       # a way down this deep (tiles) is looked at first even when the radar is quiet (the player: "very important to get information")
+PATCHMAX = 30                        # a patch I never stood on this big counts as a real floor (forward.patch)
+# The switches of 18-19 Dec are gone (22 of them): what was kept is the code now (PATCH WALL JUMPS UP FLOW, the evening's dark-fight fixes,
+# clear-first, hits-left), what was rejected is deleted (REST FELT MOVE SPARE NEW_REFLEX and the OLD_ ways back). Evidence: docs/experiments.md;
+# the old code: git (4afc0fd is the body before the evening of 19 Dec).
 
 MIND = bool(os.environ.get("MIND"))                      # 1: the troubleshooting loop inside the body, asking me when it cannot explain (mind.py, 19 Dec)
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
@@ -90,7 +76,7 @@ class Body:
         if i is None and self.mind is not None: i = self.mind.step(s, self)
         if i is None:
             try:
-                if self.begun and self.vetoed(s) and not OLD_TUNE and getattr(self, 'stepping', False):
+                if self.begun and self.vetoed(s) and getattr(self, 'stepping', False):
                     from skills import Vetoed
                     i = skill.throw(Vetoed())                                     # the guard braked: whatever move runs ends now (19 Dec: carving and bridging pushed on for seconds)
                 else:
@@ -101,15 +87,11 @@ class Body:
             i = i or Intent(); self.want = i; hands = i.use or i.hook or i.slot
             if not hands:
                 self.shoot(s, i); i.slot = i.slot or self.keep            # idle hands hold the light, or already the tool for the next obstacle
-                if MOVE and not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 4.5 for f in s.foes):
-                    f = min(s.foes, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); i.slot = WHIP; i.use = s.slot == WHIP; i.aim = (f[0] - s.x, max(-2.0, min(2.0, f[1] - .7 - s.y)))      # swing on the way
-                elif MOVE and not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 10 for f in s.foes):
-                    i.slot = TORCH if s.torches > 0 and self.ticks % 120 < 60 and not any(math.hypot(f[0] - s.x, f[1] - s.y) < 7 for f in s.foes) else WHIP     # still my light now and then: what I do not see, I cannot meet
-                elif not self.has(BOW) and not OLD_FIGHT and any(math.hypot(f[0] - s.x, f[1] - s.y) < 10 for f in s.foes):
+                if not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 10 for f in s.foes):
                     i.slot = WHIP                                        # something comes: the sword in hand before it arrives (19 Dec: hit 11 times holding the bow slot or the torch)
-                elif not os.environ.get("NOLAMP"): self.lamp(s, i)
+                else: self.lamp(s, i)
         i = self.edge(s, i)
-        if not OLD_DARKFIGHT: i = self.rope_down(s, i)
+        i = self.rope_down(s, i)
         if s.t < getattr(self, "peek_want", -9) and not i.use and not i.hook and not i.up and not i.climb and i.slot != STRAND: i.slot = TORCH      # the look the edge asked for: the hands only (the edge brakes the legs: zeroing them let me slide off, 55 tiles), and never the rope a climb needs (caves 104, 112: a rise without its rope, two deadly falls)
         self.sent = [q for q in self.sent if s.t - q[0] < .5] + [(s.t, i.side)]; self.fwd.send(s.t, i.side, bool(i.up), i.climb > 0); self.io.act(i); return True
 
@@ -118,7 +100,7 @@ class Body:
         "if you are at a good place, try not to die"). My model of my legs runs these keys ahead. If I am about to leave the ground (within .45 s)
         and the fall ends nowhere I know, or costs more life than I can spare, I brake now: the last moment braking still keeps me on the ground.
         The skill sees self.veto and gives up the step; the planner then chooses another way."""
-        if OLD_EDGE or self.hooked or i.hook:
+        if self.hooked or i.hook:
             return i
         if s.t - self.hurt_t < .7 and not s.ground and not self.rope:                    # thrown by a blow: steer back if that lands me better (the player does it without thinking)
             if not hasattr(self, "thrown") or self.thrown[0] != self.hurt_t:
@@ -135,14 +117,14 @@ class Body:
             if self.cost(self.fwd.look(s.t, self.atlas, fs, False, False, knock=-fs), s) > 0 and abs(f[0] - s.x) > 1.0:
                 self.braced = getattr(self, "braced", 0) + 1; i.side = fs; i.climb = 0; i.deep = False; return i      # the edge must not be at my back: step toward it
         now = self.fwd.now(s.t, self.atlas); on = s.ground or bool(now and now[4].feet)        # my model knows I stand before my eyes do (19 Dec: 7258, 7279 walked off unchecked)
-        if JUMPS and on and i.up and not self.rope and s.t - getattr(self, "jump_ok", -9) > .5:
+        if on and i.up and not self.rope and s.t - getattr(self, "jump_ok", -9) > .5:
             out = self.fwd.look(s.t, self.atlas, i.side, True, False, backup=True); self.jump_ok = s.t      # once at the take-off: the arc itself is the jump skill's
-            blind = not OLD_LEAP and out is not None and self.cost(out, s) >= 1 and not NOW.soft                      # a jump toward nothing I know below, or a deadly fall: walking there is stopped, so is jumping (cave 114: 297 life)
+            blind = out is not None and self.cost(out, s) >= 1 and not NOW.soft                      # a jump toward nothing I know below, or a deadly fall: walking there is stopped, so is jumping (cave 114: 297 life)
             if out and (blind or out["land"] is not None and not out["sure"] and self.cost(out.get("backup"), s) >= 1 and self.cost(out, s) < 1):
                 self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1; self.vetolog = getattr(self, "vetolog", []) + [(round(s.t, 2), round(s.x, 1), round(s.y, 1), i.side, "jump", "a ledge I never stood on, over a deep fall")]
                 self.next = min(self.next, s.t); self.close_torch = s.t + 3; self.keep = TORCH         # 19 Dec: 7 of 25 fall deaths began with a jump to a misread ledge
                 i.up = False; i.side = 0; return i
-        if JUMPS and not on and not self.rope and i.side and s.t - self.hurt_t > .7:           # in the air, steering: not onto a misread ledge over a shaft (7264: a vertical jump, then a step onto one tile)
+        if not on and not self.rope and i.side and s.t - self.hurt_t > .7:           # in the air, steering: not onto a misread ledge over a shaft (7264: a vertical jump, then a step onto one tile)
             out = self.fwd.look(s.t, self.atlas, i.side, bool(i.up), False, backup=True)
             if out and out["land"] is not None and not out["sure"] and self.cost(out.get("backup"), s) >= 1:
                 for alt in (0, -i.side):
@@ -152,7 +134,7 @@ class Body:
         if not on or self.rope or i.up or i.climb < 0 or not (i.side or i.climb > 0):
             return i
         out = self.fwd.look(s.t, self.atlas, i.side, False, i.climb > 0, backup=True)
-        if WALL and out is not None and out["off"] is None and i.side and not i.climb:
+        if out is not None and out["off"] is None and i.side and not i.climb:
             alt = self.fwd.wall_backup(s.t, self.atlas, i.side, s.x, s.y)            # 19 Dec, 7264: a misread wall at the edge "held" me in my model; the real one let me walk off, 40 tiles
             if alt is not None and alt["off"] is not None and alt["off"] <= .45 and self.cost(alt, s) >= 1:
                 out = alt
@@ -163,16 +145,8 @@ class Body:
             why = "nothing I know below" if out["land"] is None else "a fall of %d tiles" % out["fall"]
         elif out["land"] is not None and not out["sure"] and (out["fall"] > 2 or out.get("patch", 999) < PATCHMAX) and self.cost(out.get("backup"), s) >= 1:
             why = "a floor I never stood on, over a deep fall"                              # if my eyes misread it, the fall behind it kills (7254)
-        elif (BELOW or not OLD_DARKFIGHT) and out["land"] is not None and out["fall"] > 2:
-            lx, ly = out["land"][:2]; there = sum(1 for f in s.foes if abs(f[0] - lx) < 6 and abs(f[1] - ly) < 4)
-            if there >= 2 or there and (s.life < .7 * s.full or not OLD_DARKFIGHT):
-                why = "enemies where I would land"                                             # one is enough: practice cave 1, a zombie in the dark under my drop
-            elif not OLD_DARKFIGHT and not OLD_PEEK and s.torches > 0 and not self.peeked(s) and (ALWAYS_PEEK or s.radar < 0 or s.radar > len(s.foes)):   # only when the radar counts something I have not located: a look must be able to tell me something (in calm caves every look was a stop, and the stops pushed the skills into riskier ways down)
-                why = "dark below: a look first"; self.peek_want = s.t + .4
-            elif not OLD_DARKFIGHT and not OLD_PEEK and s.torches > 0 and not self.peeked(s) and out["fall"] >= DEEP_LOOK:
-                why = "a deep way down: a look first"; self.peek_want = s.t + .4                                # the player: in big caves the treasure and the falls are both below, "very important to get information"                                             # down is one way: I would fight them from below, maybe more than one at once
-        if why is None and not OLD_CLEAR and out["land"] is not None and out["fall"] > 6 and any(self.reaches(s, f, 1 + out["fall"] / 13) for f in s.foes):
-            why = "creatures beside me: clear them before going down"
+        elif out["land"] is not None and out["fall"] > 2:
+            why = self.below(s, out)
         if why is None:
             return i
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
@@ -181,9 +155,8 @@ class Body:
                 self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1; self.vetolog = getattr(self, "vetolog", []) + [(round(s.t, 2), round(s.x, 1), round(s.y, 1), i.side, i.climb > 0, why)]
                 if s.t - getattr(self, "said_edge", -9) > 3: self.said_edge = s.t; self.say(f"I stop at the edge: {why}")
                 if why[0] != "a" or "floor" in why: self.next = min(self.next, s.t); self.close_torch = s.t + 3       # unknown or unsure below: light it (the player: clear the uncertainty)
-                if not OLD_TUNE:
-                    self.keep = TORCH; ox = (out["off_at"][0] if out.get("off_at") else s.x) + i.side * .95
-                    self.edge_at = (int(math.floor(ox)), int(round(s.y)), why)                    # where the floor ends: follow() puts a soft wall there
+                self.keep = TORCH; ox = (out["off_at"][0] if out.get("off_at") else s.x) + i.side * .95
+                self.edge_at = (int(math.floor(ox)), int(round(s.y)), why)                        # where the floor ends: follow() puts a soft wall there
                 i.side = side; i.climb = 0; i.deep = False; return i
         return i                                                                        # too late to stop: the fall reflexes take over
 
@@ -191,9 +164,7 @@ class Body:
         """Down a rope with the torch in hand, and back up from a creature below (practice cave 4: I saw a zombie 7.7 tiles under me and climbed down onto it)."""
         if not self.rope or i.climb <= 0 and s.t > getattr(self, "rope_back", -9):
             return i
-        below = [f for f in s.foes if abs(f[0] - s.x) < 3 and 0 < f[1] - s.y < 15]
-        if not below and not OLD_CLEAR and i.climb > 0 and any(self.reaches(s, f, 2) for f in s.foes):
-            below = [f for f in s.foes if self.reaches(s, f, 2)]                 # beside the rope: a bat knocks me off it
+        below = [f for f in s.foes if abs(f[0] - s.x) < 3 and 0 < f[1] - s.y < 15] or (self.danger(s, (s.x, s.y), 2) if i.climb > 0 else [])   # in my way down, or coming at me on the rope (a bat knocks me off)
         if below:
             if s.t > getattr(self, "rope_back", -9): self.say(f"something {below[0][1] - s.y:.0f} tiles under my rope: back up")
             self.rope_back = s.t + 1.5; self.veto = s.t
@@ -202,13 +173,29 @@ class Body:
         if not i.use and i.slot in (0, TORCH) and s.torches > 0: i.slot = TORCH          # what waits below shows only in a light (never instead of the skill's tool: a rope half laid is a fall, 41 tiles in practice)
         return i
 
-    def reaches(self, s, f, T):
-        """Would this creature get to me within T seconds, judged from how it moves (the player: ignore what can't hurt you or would take long to come)?"""
-        dx, dy = s.x - f[0], s.y - f[1]; d = math.hypot(dx, dy) or .1
-        if d < 2.5: return True
-        if dy < -3 and f[3] > -1: return False                                          # well below me and not rising: a walker or hopper can't come up
-        closing = (f[2] * dx + f[3] * dy) / d                                           # tiles a second toward me
-        return closing > .5 and d / closing < T
+    def below(self, s, out):
+        """Before a way down (fall > 2 tiles): one question about creatures, one about information. None = go."""
+        lx, ly = out["land"][:2]; T = 1 + out["fall"] / 13                                     # seconds until I am down
+        if self.danger(s, (lx, ly), T + 1.5, near=4):
+            return "enemies where I would land"                                                # one is enough: practice cave 1, a zombie in the dark under my drop
+        if out["fall"] > 6 and self.danger(s, (s.x, s.y), T):
+            return "creatures that would reach me on the way down: clear them first"           # the player: "clear all the monsters before I go down ... the bats could have knocked me off"
+        if s.torches > 0 and not self.peeked(s) and (s.radar < 0 or s.radar > len(s.foes) or out["fall"] >= DEEP_LOOK):
+            self.peek_want = s.t + .4                                                           # a look must be able to tell me something: creatures the radar counts and I have not
+            return "a look first"                                                               # located, or a deep way down ("very important to get information"). In calm caves a look
+        return None                                                                             # at every edge was a stop, and the stops pushed the skills into riskier ways down
+
+    def danger(self, s, at, T, near=2.5):
+        """The creatures that would get to the place `at` within T seconds, judged from how each moves (the player: ignore what can't
+        hurt you or would take long to come). Within `near` tiles counts whatever it does."""
+        out = []
+        for f in s.foes:
+            dx, dy = at[0] - f[0], at[1] - f[1]; d = math.hypot(dx, dy) or .1
+            if d < near: out.append(f); continue
+            if dy < -3 and f[3] > -1: continue                                                  # well below that place and not rising: a walker or hopper can't come up
+            closing = (f[2] * dx + f[3] * dy) / d                                               # tiles a second toward it
+            if closing > .5 and d / closing < T: out.append(f)
+        return out
 
     def big_hit(self, s):
         """The biggest blow of the last minute, or what I expect before any (a blow felt twice in one tick counts once: the regen is slow)."""
@@ -302,37 +289,19 @@ class Body:
                     self.hooked = self.letgo = 0; self.top = s.y
             return Intent(up=self.letgo % 16 < 4)
         if self.fleeing is not None:
-            if REST and not self.has(MIRROR):
-                if s.life >= .7 * s.full:
-                    self.fleeing = None; self.say(f"rested: life {s.life:.0f}")
-                else:
-                    return self.felt(s) or self.flee(s)
-            else:
-                return self.flee(s)
-        if FELT:
-            i = self.felt(s)
-            if i is not None: return i
-        if not OLD_REFLEX:
-            i = self.blind(s)
-            if i is not None: return i
+            return self.flee(s)
         if s.life < s.full * .6 and s.t > self.potion:
             self.potion = s.t + 61 if self.io.potion() else s.t + 5
-        if (s.life < s.full * .4 if OLD_HITS else s.life < HITS_LEFT * self.big_hit(s)) and s.t < self.potion - 1 or s.air < 2.5:
+        if s.life < HITS_LEFT * self.big_hit(s) and s.t < self.potion - 1 or s.air < 2.5:
             self.say(f"home: life {s.life:.0f}, air {s.air:.0f}"); self.fleeing = s.t; return self.flee(s)
         if s.air < 8 and self.hush < s.t:                                                        # up for air; the skill plans anew afterwards
             return Intent(up=self.ticks % 12 < 9, side=self.want.side)
         near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7 and self.atlas.clear(s.x, s.y - 1.5, f[0], f[1] - .6)] or self.remembered(s) or []
-        close = not OLD_FIGHT and not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 3 for f in near)
-        if MOVE and not close and not self.has(BOW):
-            near = []                                                                                 # far ones do not stop me: I walk on, blade ready (19 Dec: stopping for everything at 7 tiles cost 3.6 deaths an hour)
+        close = not self.has(BOW) and any(math.hypot(f[0] - s.x, f[1] - s.y) < 3 for f in near)
         if near and (self.free or close) and s.ground and (self.fought < 200 or close):             # close: no time limit (19 Dec: after 8 s of a shortsword fight I stopped swinging and was eaten)                   # close: a move I am in the middle of waits (19 Dec: zombies ate me while I carved and built, 7261, 7297)                                # something bites: the skill waits, at most 8 s
             self.fought += 1; f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y))
-            if not self.has(BOW) and not OLD_FIGHT:
+            if not self.has(BOW):
                 return self.hold(s, near)
-            if not self.has(BOW):                                                                 # Claude Two (18 Dec): a shortsword, no bow. Face it and stab; never back off
-                dx, dy = f[0] - s.x, f[1] - .7 - s.y; i = Intent(slot=WHIP, use=s.slot == WHIP and abs(dx) < 3.2 and abs(dy) < 3, aim=(dx, dy))
-                if abs(dx) < 1.2 and self.ticks % 10 < 4: i.up = True                            # hop over a slime that sits on me
-                return i
             i = Intent(); self.shoot(s, i); dx = f[0] - s.x; away = -1 if dx > 0 else 1
             if abs(dx) < 4 and self.floor(s, away):
                 i.side = away
@@ -347,7 +316,7 @@ class Body:
         a hit: it lifts me into what I fight). Small steps only to bring something above or below into the arc ("a very small difference
         in position can make a big difference"), and only where I know the floor."""
         f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); dx, dy = f[0] - s.x, f[1] - .7 - s.y; face = 1 if dx >= 0 else -1
-        if not OLD_DARKFIGHT and s.torches > 0 and math.hypot(dx, dy) > 2.5 and not any(abs(q[0] - s.x) + abs(q[1] - s.y) < 5 for q in self.atlas.torches) \
+        if s.torches > 0 and math.hypot(dx, dy) > 2.5 and not any(abs(q[0] - s.x) + abs(q[1] - s.y) < 5 for q in self.atlas.torches) \
                 and (s.t - getattr(self, "fight_lamp", -9) < .8 or s.t - getattr(self, "fight_lamp", -9) > 6):
             if s.t - getattr(self, "fight_lamp", -9) > 6: self.fight_lamp = s.t; self.next = min(self.next, s.t); self.close_torch = s.t + 3
             i = Intent(slot=TORCH); self.lamp(s, i)                                                # it is still coming: a torch at my feet first (sword or sight, not both, in the dark)
@@ -360,37 +329,9 @@ class Body:
     def remembered(self, s):
         """A foe seen near me less than a second ago and not now: it left my light (I took the sword), it did not leave."""
         m = getattr(self, "foe_mem", None)
-        if OLD_DARKFIGHT or m is None or s.t - m[0] > 1.0 or s.t - m[0] < .05 or math.hypot(m[1] - s.x, m[2] - s.y) > 4:
+        if m is None or s.t - m[0] > 1.0 or s.t - m[0] < .05 or math.hypot(m[1] - s.x, m[2] - s.y) > 4:
             return None
         return [(m[1], m[2], 0, 0)]
-
-    def felt(self, s):
-        """A bite with nothing in sight: it came from the side the blow pushed me away from. Face it with the blade going for 1.2 s (no hop: a hop lifts me into it)."""
-        seen = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7]
-        if s.life < getattr(self, "felt_life", s.life) - 4 and not seen:
-            self.felthit = (s.t, -1 if s.vx > 0 else 1); self.felts = getattr(self, "felts", 0) + 1
-        self.felt_life = s.life; fh = getattr(self, "felthit", None)
-        if fh and s.t - fh[0] < 1.2 and not seen:
-            return Intent(slot=WHIP, use=s.slot == WHIP, aim=(fh[1] * 1.5, -1.0))
-        return None
-
-    def blind(self, s):
-        """Danger I cannot see (18 Dec: deaths 55, 59-61 in the dark; my foe list comes from sight only).
-        Hit with no foe in sight: the attacker is on the side the knockback came from; stab that way for 1.2 s and hop.
-        The radar count rose and nothing new is in sight: light my spot now, closer than the usual torch spacing."""
-        seen = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7]
-        if s.life < self.lost - 4 and not seen:
-            side = -1 if s.vx > 0 else 1                                                          # pushed right: it stands on my left
-            self.blindhit = (s.t, side); self.say(f"hit by something I cannot see, on my {'left' if side < 0 else 'right'}")
-        self.lost = s.life
-        bh = getattr(self, "blindhit", None)
-        if bh and s.t - bh[0] < 1.2 and not seen:
-            return Intent(slot=WHIP, use=s.slot == WHIP, aim=(bh[1] * 1.5, -.4), up=self.ticks % 14 < 4)
-        if s.radar > getattr(self, "radar", 0) and len(seen) < s.radar and s.torches > 0:
-            self.next = min(self.next, s.t)                                                         # the next torch may come now
-            self.close_torch = s.t + 3
-        self.radar = max(s.radar, 0)
-        return None
 
     def has(self, role):
         """Is this role on the bar? In practice (no bar reader) everything is."""
@@ -420,21 +361,12 @@ class Body:
         if self.lit is None:
             if i.use or i.slot != TORCH or s.slot != TORCH or i.climb or self.rope or s.torches < 1 or s.t < self.next:
                 return
-            y = round(s.y); x = int(math.floor(s.px)); side = i.side or 1
-            if not OLD_LAMP:
-                got = self.spot(s)
-                if got is None: return
-                self.lit = got[0], got[1] + 1, s.t + .2; self.torches_was = s.torches
-            elif any(abs(q[0] - s.px) + abs(q[1] - s.y) < (3 if s.t < getattr(self, 'close_torch', 0) else 8) for q in self.atlas.torches):
-                return
-            for c in (x + side, x, x + 2 * side, x - side) if OLD_LAMP else ():
-                if all(self.atlas.at(c + e, y - 1) == EMPTY and self.atlas.at(c + e, y) == SOLID for e in (-1, 0, 1)):          # level ground on both sides: if my hand is a tile late, it holds there too
-                    self.lit = c, y, s.t + .2; break
-            else:
-                if OLD_LAMP: return
+            got = self.spot(s)
+            if got is None: return
+            self.lit = got[0], got[1] + 1, s.t + .2; self.torches_was = s.torches
         c, y, end = self.lit
         if s.t > end or i.slot != TORCH:
-            self.lit = None; self.next = s.t + (.5 if OLD_LAMP else 1.2)
+            self.lit = None; self.next = s.t + 1.2
             if s.t > end: self.atlas.torches.append((c + .5, y))                         # (a torch that did not stick still blocks the spot: no second try there)
             return
         i.use = True; i.aim = (c + .5 - s.px, y - .5 - s.y)
@@ -444,15 +376,13 @@ class Body:
         Any empty tile in reach the game accepts (earth left, right or below), far enough from my other torches, scored by how many unknown
         tiles lie within 8 of it: light is for clearing what I do not know, not for where I already see."""
         a = self.atlas; k = a.kind; X, Y = int(math.floor(s.px)), int(round(s.y)); close = s.t < getattr(self, "close_torch", 0)
-        few = SPARE and s.torches < 25
-        if few and s.torches <= 2: return None
-        best, score = None, (90 if few else 24)
+        best, score = None, 24
         for dc in range(-4, 5):
             for dr in range(-4, 2):
                 c, r = X + dc, Y - 1 + dr
                 if a.at(c, r) != EMPTY or not (a.at(c - 1, r) == SOLID or a.at(c + 1, r) == SOLID or a.at(c, r + 1) == SOLID):
                     continue
-                if any(abs(q[0] - c - .5) + abs(q[1] - r - 1) < (3 if close else 13 if few else 7) for q in a.torches):
+                if any(abs(q[0] - c - .5) + abs(q[1] - r - 1) < (3 if close else 7) for q in a.torches):
                     continue
                 C, R = c + MID[0], r + MID[1]; dark = int((k[C - 8:C + 9, R - 8:R + 9] == DARK).sum()); v = dark - 3 * (abs(dc) + abs(dr))
                 if v > score: best, score = (c, r), v
@@ -467,16 +397,12 @@ class Body:
                 return Intent(side=away, up=self.ticks % 14 < 6)
         if not self.has(MIRROR):                                                                  # no mirror (Claude Two): fight what is near, else stand and heal
             near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 4]
-            if near and REST:
-                return self.hold(s, near)
             if near:
                 f = min(near, key=lambda f: abs(f[0] - s.x)); dx, dy = f[0] - s.x, f[1] - .7 - s.y
                 return Intent(slot=WHIP, use=s.slot == WHIP, aim=(dx, dy), up=self.ticks % 14 < 5)
-            if not OLD_DARKFIGHT:                                                                 # nowhere to go (practice caves 1 and 4: I stood still holding the sword in the dark, 68 life eaten)
-                m = self.remembered(s)
-                if m: return self.hold(s, m)
-                side = getattr(self, "blindhit", (-9, 0)); side = side[1] if s.t - side[0] < 1.2 else (-1 if s.vx > 0 else 1) if s.t - self.hurt_t < 1.2 else 0
-                if side: return Intent(slot=WHIP, use=s.slot == WHIP, aim=(side * 1.5, -.4))
-                return Intent(slot=TORCH if s.torches > 0 else WHIP)
-            return Intent(slot=TORCH if s.torches > 0 else WHIP) if REST else Intent()        # rest with a light: what comes is seen before it bites
+            m = self.remembered(s)                                                                # nowhere to go (practice caves 1 and 4: I stood still holding the sword in the dark, 68 life eaten)
+            if m: return self.hold(s, m)
+            if s.t - self.hurt_t < 1.2:                                                           # a blow from the dark: it came from the side it pushed me away from
+                return Intent(slot=WHIP, use=s.slot == WHIP, aim=((-1 if s.vx > 0 else 1) * 1.5, -.4))
+            return Intent(slot=TORCH if s.torches > 0 else WHIP)                                  # else the light in hand: what comes is seen before it bites
         return Intent(slot=MIRROR, use=s.slot == MIRROR, aim=(0, -6))

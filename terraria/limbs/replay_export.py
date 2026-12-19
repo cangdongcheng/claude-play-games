@@ -4,18 +4,24 @@
     replay_export.py one SEED FOES VARIANT OUT       one run (a child process: the body reads its switches on import)
 
 What is recorded, 8 times a second: my place, life, the slot in hand, every creature where it truly is and whether my eyes had it,
-what the body said, and the tiles and light that changed (a torch, a dug block). "old" = OLD_DARKFIGHT=1 (the body before the evening
-of 19 Dec), "new" = the body as it is now.
+what the body said, and the tiles and light that changed (a torch, a dug block). "old" = the body of commit 4afc0fd (before the evening
+of 19 Dec), run from a copy of this folder; "new" = the body as it is now.
 """
 import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "web_replay", "runs.json")
 SLOTS = {1: "sword", 2: "pick", 3: "torch", 4: "bow", 5: "rope", 7: "mirror", 9: "plank"}
-VARIANTS = {"old": {"OLD_DARKFIGHT": "1"}, "new": {}}
+VARIANTS = {"old": "4afc0fd", "new": None}               # the commit whose body.py runs (None: this folder as it is)
 
 
 def one(seed, foes, variant, out):
-    os.environ["MELEE"] = "1"; os.environ.update(VARIANTS[variant]); sys.path[:0] = [HERE]
+    os.environ["MELEE"] = "1"; code = HERE
+    if VARIANTS[variant]:
+        import shutil, tempfile
+        code = tempfile.mkdtemp(prefix="replay_" + variant + "_"); [shutil.copy(os.path.join(HERE, n), code) for n in os.listdir(HERE) if n.endswith(".py")]
+        body = subprocess.run(["git", "show", VARIANTS[variant] + ":terraria/limbs/body.py"], cwd=HERE, capture_output=True, check=True).stdout
+        open(os.path.join(code, "body.py"), "wb").write(body)
+    sys.path[:0] = [code]; os.chdir(code)
     import numpy as np, exam, skills
     from body import Body, Book
     w, put = exam.world(seed, "made", foes); io = exam.Practice(w); frames = []; said = []; tick = [0]

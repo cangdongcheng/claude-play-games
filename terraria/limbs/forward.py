@@ -47,7 +47,7 @@ class Copy:
         return c
 
 
-PATCH = bool(os.environ.get("PATCH"))      # 1: "what if this floor is not there?" takes away the whole patch I never stood on, not only the tiles under my feet (19 Dec: 16 of 25 fall deaths, a misread patch up to 4 wide)
+PATCH = True                               # kept for play 19 Dec (experiments.md: falls 3.8 -> 2.5 an hour); was a switch      # 1: "what if this floor is not there?" takes away the whole patch I never stood on, not only the tiles under my feet (19 Dec: 16 of 25 fall deaths, a misread patch up to 4 wide)
 
 
 PATCHMAX = int(os.environ.get("PATCHMAX", 30))      # a patch this big is a real floor (my misreads are up to 4 x 4; 30 made me quit early: 149 of 180 caves "nothing new in reach")
