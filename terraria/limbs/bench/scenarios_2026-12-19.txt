@@ -1,0 +1,52 @@
+scenario                             who   died  lost solved right     t  miss harm torch  first diagnoses
+slime on me (day)                    old     0%  15.0   100%    0%   4.7   0.0  0.0   0.0  seen foe:100
+slime on me (day)                    new     0%   5.0   100%    5%   3.4   0.0  0.0   0.0  seen foe:95, on me / hidden near:5
+slime on me (day)                    rev     0%   5.0   100%    5%   2.0   3.0  0.0   0.0  seen foe:95, on me / hidden near:5
+slime hopping (day)                  old     0%   8.8   100%  100%   4.9   0.0  0.0   0.0  seen foe:100
+slime hopping (day)                  new     0%   0.1   100%  100%   3.2   0.0  0.0   0.0  seen foe:100
+slime hopping (day)                  rev     0%   0.1   100%  100%   2.5   3.0  0.0   0.0  seen foe:100
+zombie from behind, night tunnel     old     0%  31.8   100%    0%  39.3  28.6  0.0   0.0  seen foe:100
+zombie from behind, night tunnel     new     0%   0.0   100%  100%   1.8   0.0  0.0   0.0  road from surface:100
+zombie from behind, night tunnel     rev     0%   0.0   100%  100%   1.8   0.0  0.0   0.0  road from surface:100
+zombie from behind, link unknown     old     0%  32.0   100%    0%  37.6  26.5  0.0   0.0  seen foe:100
+zombie from behind, link unknown     new     0%   0.0   100%  100%   1.8   0.0  0.0   0.0  road from surface:100
+zombie from behind, link unknown     rev     0%   0.0   100%  100%   1.8   0.0  0.0   0.0  road from surface:100
+zombie knocked out of reach          old     0%  36.0   100%  100%  10.3   8.1  0.0   0.0  seen foe:100
+zombie knocked out of reach          new     0%   0.0   100%  100%   6.6   0.0  0.0   0.0  seen foe:100
+zombie knocked out of reach          rev     0%   0.1   100%  100%   4.2   3.0  0.0   0.0  seen foe:100
+bat in a dark cave                   old     0%  36.8   100%    0%   6.6   5.8  0.0   0.0  hit, nothing seen:100
+bat in a dark cave                   new     0%   0.5   100%    0%   3.8   0.0  0.0   1.0  seen foe:100
+bat in a dark cave                   rev     0%   1.3   100%    0%   3.6   3.0  0.0   1.0  seen foe:100
+bat in the dark, no torches          old    92%  95.1     8%    0%   8.3   7.9  0.0   0.0  hit, nothing seen:100
+bat in the dark, no torches          new     9%  42.4    91%  100%   6.6   0.0  0.0   0.0  unseen in the dark:100
+bat in the dark, no torches          rev     6%  40.7    94%  100%   6.1   0.7  0.0   0.0  unseen in the dark:100
+false hit reading                    old     0%   0.0   100%    0%  12.1   0.0  0.0   0.0  hit, nothing seen:100
+false hit reading                    new     0%   0.0   100%  100%  12.1   0.0  0.0   0.0  false reading:100
+false hit reading                    rev     0%   0.0   100%  100%  12.1   0.0  0.0   0.0  false reading:100
+archer out of sight                  old     0%  84.0   100%    0%  14.4  34.0  0.0   0.0  hit, nothing seen:100
+archer out of sight                  new   100% 100.0     0%  100%  17.6   0.0  0.0   0.0  on me / hidden near:100
+archer out of sight                  rev     0%  28.0   100%  100%   4.5   0.0  0.0   0.0  on me / hidden near:100
+hot floor                            old   100% 100.0     0%    0%  12.5  12.0  0.0   0.0  hit, nothing seen:100
+hot floor                            new     0%  10.0   100%   80%  12.1   0.0  0.0   0.0  environment:80, on me / hidden near:20
+hot floor                            rev     0%  10.0   100%   80%  12.1   0.0  0.0   0.0  environment:80, on me / hidden near:20
+bunny near, night surface            old     0%   0.0   100%    0%  10.1   0.0  1.0   0.0  seen foe:100
+bunny near, night surface            new     0%   0.0   100%  100%  10.1   0.0  0.0   0.0  harmless:100
+bunny near, night surface            rev     0%   0.0   100%  100%  10.1   0.0  0.0   0.0  harmless:100
+three zombies, night surface         old    46%  64.8    54%  100%  19.2  21.6  0.0   0.0  seen foe:100
+three zombies, night surface         new     0%  24.2   100%  100%  14.5   0.0  0.0   0.0  seen foe:98, too many: shelter:2
+three zombies, night surface         rev     0%   0.0   100%  100%   7.0   0.0  0.0   0.0  too many: shelter:100
+dig gives nothing                    old     0%   0.0   100%    0%  25.9   0.0  0.0   0.0  guess: retry:100
+dig gives nothing                    new     0%   0.0   100%  100%   7.4   0.0  0.0   0.0  tool fault:100
+dig gives nothing                    rev     0%   0.0   100%  100%   7.4   0.0  0.0   0.0  tool fault:100
+kill claimed, still hurt             old     0%  36.0   100%  100%   8.4  11.6  0.0   0.0  seen foe:100
+kill claimed, still hurt             new     0%   0.0   100%  100%   5.7   0.0  0.0   0.0  seen foe:100
+kill claimed, still hurt             rev     0%   0.4   100%  100%   3.3   3.0  0.0   0.0  seen foe:100
+still shape far off, cave            old     0%   0.0   100%  100%  20.0   0.0  1.0   0.0  seen foe:100
+still shape far off, cave            new     0%   0.0   100%  100%  20.0   0.0 55.6   0.0  seen foe:100
+still shape far off, cave            rev     0%   0.0   100%  100%  20.0   0.0  0.0   0.0  seen foe:100
+pull out into a second foe           old    26%  48.6    74%  100%   9.9  10.5  0.0   0.0  seen foe:100
+pull out into a second foe           new     0%  27.3   100%   93%   7.2   0.0  0.0   0.2  seen foe:93, too many: shelter:7
+pull out into a second foe           rev     0%  11.3   100%   94%   4.1   4.9  0.0   0.2  seen foe:94, too many: shelter:6
+pincer in a tunnel                   old     0%   0.5   100%  100%   9.9   0.0  0.0   0.0  seen foe:100
+pincer in a tunnel                   new     0%   0.2   100%  100%   8.1   0.0  0.0   0.0  seen foe:99, too many: shelter:1
+pincer in a tunnel                   rev     0%   0.2   100%  100%   3.1   3.4  0.0   0.0  seen foe:99, too many: shelter:1
