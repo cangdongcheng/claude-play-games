@@ -129,3 +129,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   the wrong place? Am I doing the wrong thing (no torches, so nothing is seen; parts not explored fully)? Then luck or the goal.
 - Hearts are a byproduct of exploration: really gather new information (light the space, see new ground) and by probability the
   hearts come. So the measure is new ground seen and lit per minute; hearts are the check on it.
+- Smart cursor is switched on purpose: off for precise control, on for automatic work (dig in a direction while holding the movement
+  key that way). The film has 26 Ctrl toggles in 2 h 10 min, about one every 5 minutes.
