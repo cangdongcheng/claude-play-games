@@ -1,0 +1,21 @@
+{"batch": "2026-12-20a", "read": "2026-12-20 03:10, from the page's database, collection labels", "by": "the player",
+ "labels": [
+  {"item": "r1", "choices": ["esc"], "note": "keep holding the direction key, after landing then jump", "remark": "single-choice version of the page; the note is the answer: walk, then jump after landing"},
+  {"item": "r2", "choices": ["esc"], "note": "keep holding the walk key, after landing then jump", "remark": "as r1"},
+  {"item": "r3", "choices": ["swing", "stop", "land_jump"], "note": "looks like both player and slime are mid air so its unlikely to just jump over it smoothly, especially if its jumping at us, so i am inclined to knock it down then jump"},
+  {"item": "r4", "choices": ["hop", "walk", "jump"], "note": ""},
+  {"item": "r5", "choices": ["walk", "swing", "hop", "jump"], "note": ""},
+  {"item": "r6", "choices": ["swing", "walk", "jump"], "note": ""},
+  {"item": "v1", "choices": ["ignore", "over"], "note": "looks like there is a pool? i will jump over the pool then try to skip it or kill it then continue"},
+  {"item": "v2", "choices": ["back", "fight"], "note": "hold torch? not sure how you see the zombie at far"},
+  {"item": "v3", "choices": ["over"], "note": ""},
+  {"item": "v4", "choices": ["over", "pass"], "note": "hold torch. then jump over it because we are at higher land and can jump over it easily"},
+  {"item": "c1", "choices": ["explore"], "note": "torch"},
+  {"item": "c2", "choices": ["esc", "watch"], "note": ""},
+  {"item": "c3", "choices": ["turn", "retreat", "fight", "dig"], "note": "torch. and maybe there is not enough time to dig"},
+  {"item": "c4", "choices": ["watch", "esc"], "note": "maybe rope down or jump over"},
+  {"item": "c5", "choices": ["watch"], "note": "torch"},
+  {"item": "m1", "choices": ["craft", "surface"], "note": "chop more wood"},
+  {"item": "m2", "choices": ["down"], "note": ""},
+  {"item": "m3", "choices": ["down"], "note": ""}
+ ]}
