@@ -162,3 +162,19 @@ standing still died 4/4; the fighter died 1/4 (lost 67); the loop 0/4 (lost 0).
 - Why it does not help yet: the loop was built and scored in a one-line world; the cave body moves in two dimensions and already has its own
   reflexes for the same causes (blind(), the torch spacing). Next: find what the two deaths were and whether any loop cause covers them,
   before turning it on.
+
+## The two practice deaths the mind did not prevent (caves 1 and 4, 150 s, 20 foes; replayed with the true creature positions)
+
+Both are the same three steps, all zombies, all in the dark (light at me 0.00-0.01):
+1. **Down onto a creature.** Cave 1: a zombie stood 7-9 tiles below me for 5 s, unseen, and I dropped onto it. Cave 4: one was SEEN 7.7 tiles
+   below and I climbed down the rope onto it. The look-before-falling check asks about the floor only, never about what stands on it;
+   the mind ignores creatures more than 4 rows away (its world is one line). No layer owns "what is below where I am going".
+2. **Sword or sight, not both.** In the dark I see only with the torch in hand. The fight reflex takes the sword, sees nothing, takes the torch,
+   sees it, takes the sword: the creature is seen in about every third look. Hits at 0.2 tiles went unanswered. No torch is placed before
+   or during the fight (lamp() works only with idle hands).
+3. **Flee with nowhere to go.** At 40 % life the body "goes home"; with no mirror (as Claude 3) and nothing seen within 4 tiles it returns an
+   empty Intent: it stood still holding the sword for 5 s while the zombie took the last 68 life (both caves). With REST=1 it would hold
+   the torch, still without fighting back.
+
+What could have caught each: 1 = the body (a descent check for creatures, seen or on the radar, below the landing) or a two-dimensional mind;
+2 = the body (place a torch where a fight starts); 3 = a plain bug in flee(): with no mirror, fall back to the blind reflex or back up the way I came.
