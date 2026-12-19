@@ -10,6 +10,9 @@ Learnt from the player's run (19 Dec 2026, no deaths, 2 h 11 min):
 - Each condition has sources (chests, fishing, crafting, a shop). A source that used up its time budget without delivering is
   dropped and the next one is tried (chests gave no mobility -> fishing); a wanted condition with no source left is dropped
   (hook: "too troublesome to look for more gems"); a needed one with no source left is a call to me.
+- A goal has a deadline. Past it, if a try is affordable and the means to start are there, TRY it, whatever is still unmet: "even if
+  I have failed in 2 hours, it gives me real data to reflect upon" (they tried at the 2-hour mark and were more than prepared).
+  The try is also how a wrong readiness model gets corrected: the fight measures readiness, my conditions only guess it.
 """
 import sys
 from dataclasses import dataclass, field
@@ -34,13 +37,15 @@ class Cond:
     needed: bool = True                 # False: wanted (worth a try, never waited for)
     sources: list = field(default_factory=list)
     dropped: bool = False
+    start: bool = False                 # without it there is nothing to try (the summon)
 
     def open_sources(self): return [s for s in self.sources if not s.dropped]
 
 
 class Goal:
-    def __init__(self, name, conds):
+    def __init__(self, name, conds, deadline=None, try_ok=None):
         self.name, self.conds = name, conds; self.log = []; self.working = None
+        self.deadline, self.try_ok = deadline, try_ok or (lambda s: True)       # minutes; state -> a failed try costs little enough
 
     def ready(self, state):
         return all(c.test(state) for c in self.conds if c.needed)
@@ -50,6 +55,9 @@ class Goal:
         if self.ready(state):
             missing = [c.name for c in self.conds if not c.needed and not c.dropped and not c.test(state)]
             return "GO: " + self.name, "needed conditions hold" + (f"; not waiting for {', '.join(missing)}" if missing else "")
+        if self.deadline is not None and t >= self.deadline and self.try_ok(state) and all(c.test(state) for c in self.conds if c.start):
+            missing = [c.name for c in self.conds if c.needed and not c.test(state)]
+            return "TRY: " + self.name, f"past the {self.deadline:.0f}-minute deadline; a try is real data (unmet: {', '.join(missing)})"
         todo = [c for c in self.conds if c.needed and not c.test(state)] + [c for c in self.conds if not c.needed and not c.dropped and not c.test(state)]
         for c in todo:
             srcs = c.open_sources()
@@ -76,12 +84,12 @@ def eye():
         Cond("a bow", lambda s: s.get("bow", False), True, [Source("craft from wood or ore", 10), Source("chests", 30)]),
         Cond("good arrows", lambda s: s.get("arrows", 0) >= 200, True, [Source("chests and craft", 20), Source("shop", 10)]),
         Cond("an arena", lambda s: s.get("arena", False), True, [Source("platforms over the base", 5)]),
-        Cond("the summon", lambda s: s.get("summon", False) or s.get("night_natural", False), True, [Source("6 lenses + an altar", 40)]),
+        Cond("the summon", lambda s: s.get("summon", False) or s.get("night_natural", False), True, [Source("6 lenses + an altar", 40)], start=True),
         Cond("defence 10", lambda s: s.get("defence", 0) >= 10, False, [Source("ore armour", 30)]),
         Cond("a hook", lambda s: s.get("hook", False), False, [Source("gems", 20)]),
         Cond("mobility", lambda s: s.get("mobility", False), False, [Source("chests", 30), Source("fishing", 20)]),
         Cond("potions", lambda s: s.get("potions", 0) >= 5, False, [Source("chests", 20)]),
-    ])
+    ], deadline=120, try_ok=lambda s: s.get("hearts", 5) >= 10)              # their 2 hours; an early boss lost costs little, but with 5 hearts the try teaches nothing
 
 
 # what the film shows of the player's state over time (minutes -> changes); see docs/player_eye_run_2026-12-19.md
@@ -105,6 +113,8 @@ def test():
     g.spend(st, "mobility", "chests", 60, 50); g.spend(st, "mobility", "fishing", 40, 60); g.spend(st, "a hook", "gems", 40, 60)
     print("after the budgets:", g.next(st, 60), g.log)
     print("summon with no source left:", (g.spend(st, "the summon", "6 lenses + an altar", 80, 90), g.next(st, 90))[1])
+    g = eye(); st = dict(hearts=16, arena=True, summon=True, arrows=40)                 # the deadline: no bow yet at 2 hours, a summon in hand
+    print("minute 119:", g.next(st, 119)); print("minute 120:", g.next(st, 120))
 
 
 if __name__ == "__main__":
