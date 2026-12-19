@@ -125,3 +125,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   data to reflect on. It turned out they had been more than prepared for a while. Past a goal's deadline, if a try is affordable, try.
 - No fixed cut-off for a needed source like hearts: running late can mean the wrong places, bad luck, or a goal that needs
   readjusting. Escalate and find out which; don't drop it by rule. (goals.py: a needed source over its time asks me with those causes.)
+- A long search in a cave with no heart: check the simple mistakes first. Is the cave already explored (old ground again)? Am I in
+  the wrong place? Am I doing the wrong thing (no torches, so nothing is seen; parts not explored fully)? Then luck or the goal.
