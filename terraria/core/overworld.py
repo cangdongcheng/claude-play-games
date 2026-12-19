@@ -80,10 +80,10 @@ def land(seed, width=700, h=110, pits=1, mouths=1, pools=1):
 
 
 class Overworld(World):
-    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None):
+    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None, night_sight=True):
         """clock: seconds after dawn at the start. pressure: how many times the game's own arrival rate, by day and by night
         (1.0 = the game, SPAWN; until 20 Dec this was arrivals a minute, a guess)."""
-        k, self.tops, self.spawn, self.feats = land(seed, width, pits=pits, mouths=mouths, pools=pools)
+        k, self.tops, self.spawn, self.feats = land(seed, width, pits=pits, mouths=mouths, pools=pools); self.night_sight = night_sight
         world.SWORD.update(WEAPONS[weapon]); self.clock0, self.pressure, self.dark = clock, pressure, None; self.slain = []; self.last_hit = -9999; self.hits = 0
         super().__init__(k, np.zeros(k.shape, bool), (self.spawn + .5, float(self.tops[self.spawn])), seed=seed, foes=0, noise=noise, sky=k.shape[1], life=life)
         self.slot = self.want_slot = WHIP; self.torches = 11; self.ropes = 0
@@ -227,6 +227,9 @@ class Overworld(World):
     def sense(self):
         """As the cave world's, and for each thing seen whether it shows a health bar (it does once struck), and whether it is night."""
         s = super().sense(); s.bars = []
+        if self.dark and not self.night_sight:                                   # the hard night: only what stands within 3.5 tiles, or in the light of a torch in my hand.
+            lit = self.slot == world.TORCH and self.torches > 0                   # Which night is the real one is not known (the player, 20 Dec: "not sure how you see the zombie at far"):
+            s.foes = [f for f in s.foes if abs(f[0] - s.x) + abs(f[1] - s.y) < 3.5 or lit and .91 ** (abs(f[0] - s.x) + abs(f[1] - s.y)) > .1]      # a way of playing has to hold in both
         for x, y, vx, vy in s.foes:
             f = min(self.foes, key=lambda q: abs(q["x"] / 16 - x) + abs(q["y"] / 16 - y), default=None); s.bars.append(bool(f and f.get("bar")))
         s.night = bool(self.dark); return s

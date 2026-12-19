@@ -8,19 +8,19 @@ from overworld import Overworld, DAY
 from agent import Run, walk, cross, in_cave
 
 
-def episode(seed, policy, clock, pressure=(1.0, 1.0), budget=400):
+def episode(seed, policy, clock, pressure=(1.0, 1.0), budget=400, sight=True, torch=True):
     """policy 'pass+cross': a stop at a pit is followed by the careful crossing, and a crossing by the walk again (at most 3 pits).
     The row returned is the last verb's, with the seconds, keys and life lost of all of them."""
-    w = Overworld(seed=seed, clock=clock, pressure=pressure)
+    w = Overworld(seed=seed, clock=clock, pressure=pressure, night_sight=sight)
     def tick():
         for _ in range(3): w.step()
     r = Run(w, tick=tick); pol = policy.split("+")[0]; cave = in_cave(); rows = []
     for _ in range(4):
-        row = r.do("walk east", "inside a cave", walk(1, pol, until=cave, budget=budget)); rows.append(row)
+        row = r.do("walk east", "inside a cave", walk(1, pol, until=cave, budget=budget, torch=torch)); rows.append(row)
         if row.got != "sheer drop" or "cross" not in policy: break
         c = r.do("cross the pit", "the far side", cross(1)); rows.append(c)
         if not c.hit:
-            row.got = "sheer drop" if c.got not in ("dead", "fell") else c.got; break
+            row.got = "sheer drop" if c.got not in ("dead", "fell", "blocked") else c.got; break
     row.seconds = round(sum(x.seconds for x in rows), 1); row.keys = sum(x.keys for x in rows); row.life_lost = round(sum(x.life_lost for x in rows), 1)
     for _ in range(120): w.step()                                              # two seconds with no key before I score: the world runs on after a verb ends
     where = w.where()
