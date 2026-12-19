@@ -69,3 +69,10 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   probably not needed, so they went straight to the boss. Lessons: (a) a failed source (chests) gets an alternative source (fishing),
   not a dropped goal at once; (b) a find on the way (the Angler) changes the plan on the spot; (c) **readiness is re-judged against the
   goal from time to time**, and the fight starts when it is judged enough, not when the wish list is complete.
+
+## The player's exploration tips (after the run)
+
+- "I don't just use my reflexes to get me around the cave ... I pay more attention, and I was very cautious when exploring deep caves."
+- "Sometimes I try to clear all the monsters before I go down or rope down a deep cave, because I know that the bats could have
+  knocked me off." (Two of my practice fall deaths, caves 107 and 114, are exactly this: knocked or jumping off over a deep drop.)
+- Their next plans, if the game goes on: bombs to break more Crimson Hearts without fighting the Brain; pylons to travel the map quickly.
