@@ -28,7 +28,7 @@ def main():
         if not ok: h.free(); b.end(f"hit: heart pixels {L0} -> {L}", False, rows=round((best - y0) / TILE, 1)); return 3
         if f.y > best + .4 * TILE: best = f.y; b.progress()
         if loot.changed(s): blocks += 1; b.progress()
-        rows = max((best - y0) / TILE, blocks / 2)
+        rows = (best - y0) / TILE                                       # depth from motion only: smart cursor also mines the side walls, so blocks/2 said 10 rows for 7 (19 Dec)
         if rows >= ROWS: h.free(); b.end(f"down {rows:.1f} rows", True, smart=sm, blocks=blocks); return 0
         late = b.late()
         if late and checked < 2:

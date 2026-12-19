@@ -104,22 +104,18 @@ def yellowness(s):
 
 def smart(h, s, on=True, dx=0, dy=1):
     """Smart cursor to the wanted state (Ctrl toggles it here). Needs the tool in hand already (the box shows only with a tool).
-    Point FAR toward the work first: the box only shows when the pointer is in the world, not on the bar where choosing the slot
-    left it. The box is there or not at once after a tap (measured 19 Dec: 128 yellow points / 0, at 0.15 s, four taps in a row;
-    I had guessed a lighting delay, the player: "its immediate to me"). So: box seen = on. No box = off, or nothing to target:
-    tap and look again; a box now = on. Neither time a box: cannot tell, tap back so nothing changed blindly, return None
-    (the skill's outcome then decides: pointing far only mines with smart cursor on)."""
-    h.use(False); far(h, dx, dy); time.sleep(.2)
-    def box(): s.look(); return int((yellowness(s) > 15).sum())
-    a = box()
-    if a < 40:
-        day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.15); b = box()
-        say(f"smart cursor: no box, tapped: box {b}")
-        if b < 40: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1); return None
-        now_on = True
-    else:
-        now_on = True; say(f"smart cursor: box {a}, on")
-    if now_on != on: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1)
+    Point FAR toward the work first: the box only shows when the pointer is in the world, not on the bar.
+    Read the CHANGE across one tap, never a yellow count: the box is dim in the dark ((45, 45, 15) over (13, 9, 6)), and
+    torch-lit dirt is yellowish too (a count said "box 11606" in a lit tunnel, 19 Dec). The change is there at once (128 points
+    at 0.15 s; the player: "its immediate"). Box came = on now; went = off now; neither = cannot tell: tap back so nothing is
+    changed blindly and return None (the skill's outcome decides then)."""
+    h.use(False); far(h, dx, dy); time.sleep(.2); s.look(); a = yellowness(s)
+    day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.2); s.look(); b = yellowness(s)
+    came, went = int((b - a > 15).sum()), int((a - b > 15).sum())
+    say(f"smart cursor: yellow came {came}, went {went}")
+    if max(came, went) < 40:
+        day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1); return None
+    if (came > went) != on: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1)
     return on
 
 
