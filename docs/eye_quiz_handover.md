@@ -5,6 +5,35 @@ Cthulhu within about 5 h of play. Three quizzes and two live tests failed on bas
 `terraria/deaths.md` 62-69). Your hands are weak: fast, precise control is unreliable; slow menu work (crafting, chests, placing,
 NPCs) works at 10-15 s a step. This plan spends as little fast control as possible.
 
+## 0. Read this first: what the fight model changed (added at the end of the night)
+
+After this plan was written, the fight was simulated (`terraria/core/eye_results.md`, 100 fights a cell, kill speed checked against
+the user's own fight on film; the Eye's dash timings are guesses, and damage taken is known only within a factor of 2). It overrules
+sections 2, 4 and 5 where they disagree:
+
+- **Standing still loses every fight.** Do not stand at the campfire. Keep running along the arena, turn at its ends, and jump when
+  the Eye dashes at you. The arena must be long: 80+ flat tiles, a campfire near each end and the middle.
+- **Life and defence decide it, more than the bow.** Win rate with an Iron Bow + Flaming Arrows and 5 Lesser Healing Potions, if the
+  pilot dodges as well as the user (a clumsy pilot does about half as well or worse):
+
+  | max life | defence 0 | defence 5 | defence 9 |
+  |---|---|---|---|
+  | 100 | 32% | 56% | 78% |
+  | 200 | 79% | 96% | 99% |
+
+  So at 100 life the cheap lever is defence: Wood armour (3) + an **Ironskin Potion** (+8, lasts minutes: drink just before the
+  summon) = 11. Recipe from memory, UNVERIFIED, read the tooltip: Bottled Water + Daybloom + 1 iron or lead ore at a placed Bottle.
+  Daybloom is the yellow flower on surface grass; Bottle = Glass at a Furnace, Glass = Sand at a Furnace; fill bottles standing at water.
+  Every Life Crystal passed is worth taking (+20 life): 5 of them turn 56% into 96%.
+- **Flaming Arrows are not optional**: wooden arrows do 3 a shot against the Eye's phase-1 defence and never win.
+- **Aim and lag**: an aim error of 2 tiles costs 10-20 points, 4 tiles about 45; a loop slower than 0.4 s a look costs 30-40.
+  The aim loop (C7) matters as much as the gear. `terraria/core/eye_film.py find_eye(frame)` finds the Eye in 80% of the user's film
+  frames (it expects a 1280x720 picture: resize the live grab first); the boss bar at the bottom middle is the most reliable sign of
+  the fight's progress, and its icon changes from an eye to a mouth at phase 2.
+- **Heal at 35% of life**, not 50%.
+- **The minecart is worse, not better** (in the model): drop it.
+- Honest odds of the fight itself once reached with Iron/Lead Bow, Flaming Arrows, 100 life, defence 11, 5 potions: perhaps 30-50%.
+
 ## 1. Goal and stop rules
 
 - Goal: "Eye of Cthulhu has been defeated!" in the chat, in the world and character the user names. Nothing else counts.
@@ -27,8 +56,8 @@ good arrows, a platform arena. You will not reach 15 hearts. The plan replaces h
 | C2 | Arrows | 400+ in the ammo slots, 150+ of them Flaming | bag open (I), ammo column right of the bag; hover for count |
 | C3 | Summon | 1 Suspicious Looking Eye (2 is better: a death costs one) | bag, tooltip |
 | C4 | Life budget | 4+ healing potions (Lesser 50 / Healing 100), max life 100+ | bag; hearts top right (5 hearts = 100) |
-| C5 | Defense | 3+ (Wood armour); more if found | bag open: the shield number beside the armour slots |
-| C6 | Arena | flat open ground 40+ tiles wide, campfire placed, torches every ~8 tiles, no trees, no water | a screenshot at dusk |
+| C5 | Defense | 11 = Wood armour (3) + Ironskin Potion (+8), see section 0; 3 is not enough | bag open: the shield number beside the armour slots |
+| C6 | Arena | flat open ground 80+ tiles long, 2-3 campfires along it, torches every ~8 tiles, no trees, no water | a screenshot at dusk |
 | C7 | Aim loop | a script that points at the biggest moving flying thing and fires; tested on 5+ Demon Eyes, 40%+ of arrows hit | its log: arrows fired vs hits/kills |
 | C8 | Time | summon at dusk (sky turning dark), at full life, inside the campfire's buff (icon top left) | screenshot |
 
@@ -155,7 +184,7 @@ Use the Suspicious Looking Eye. "Eye of Cthulhu has awoken!" appears.
 
 What the hands do: only the aim loop. It points at the Eye (big, red-white; it is also on the minimap) or a Servant near you,
 and fires. One reflex inside it: when the Eye comes straight at you fast, jump (the user: jump over a charge, do not run under it).
-Do not walk: the campfire regen holds only near it. You look every 10-15 s and decide only heal/abort.
+Overruled by section 0: do NOT stand still (it loses every simulated fight). Run along the arena, turn at the ends, jump at a dash; the loop does this too. You look every 10-15 s and decide only heal/abort.
 
 Heal: when life is under 50% and the potion icon has no sickness, press the heal key (the loop presses it, not you, if possible:
 it sees life faster). In phase 2 heal at 60%: hits are 23.
