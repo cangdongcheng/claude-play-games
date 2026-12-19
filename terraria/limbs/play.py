@@ -63,6 +63,7 @@ class Watch:
     def why(self):
         """None, or why the brain must be asked."""
         b, s = self.b, self.b.s
+        if getattr(b, "mind", None) is not None and b.mind.call: return b.mind.call      # the mind asked me and I answered C or D, or did not answer
         if s.t - self.checked < 1:
             return
         self.checked = s.t
@@ -170,7 +171,10 @@ def run(o, io, where="live", say=report):
         io.wait(.04)
     gen.close(); io.act(Intent()); t = b.book.table(); land = int((b.atlas.lit > 0).sum())
     say(f"order {o['n']} {goal}: {b.end}; {b.s.t - w.t0:.0f} s, life {b.s.life:.0f}, hearts seen {len([h for h in b.hearts if h[2] > 2])}, smashed {t.get('smash', [0, 0])[1]}, land seen {land}, place {b.s.x:.0f} {b.s.y:.0f}")
-    say("skills: " + ", ".join(f"{k} {v[1]}/{v[0]}" for k, v in sorted(t.items(), key=lambda q: -q[1][0]))); return b
+    say("skills: " + ", ".join(f"{k} {v[1]}/{v[0]}" for k, v in sorted(t.items(), key=lambda q: -q[1][0])))
+    if b.mind is not None:
+        m = b.mind; say(f"mind: asked {m.asked}, answered {m.answered}, solved alone {sum(1 for x in m.log if x[0] == 'solved')}" + (f", open: {m.trouble['belief']}" if m.trouble else ""))
+    return b
 
 
 if __name__ == "__main__":

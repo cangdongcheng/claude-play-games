@@ -3,7 +3,7 @@
 A skill is a generator: it is given a State and yields an Intent, 25 times a second, and ends with "done", "blocked: ..." or "danger: ...".
 It cannot press a key, so two skills can never fight over one (8 of my 30 deaths). What is urgent is decided here, every time anew:
 
-    fall  >  breath  >  life  >  fight  >  the skill
+    fall  >  breath  >  life  >  fight  >  (mind, MIND=1: mind.py)  >  the skill
 
 The eyes and the keys belong to io: limbs/world.py (practice) or limbs/game.py (the real game). Same State, same Intent.
 Every try of every skill is written into the book: that is how a limb learns whether it gets better.
@@ -26,6 +26,7 @@ OLD_TUNE = bool(os.environ.get("OLD_TUNE"))              # 1: the guard as on 18
 OLD_EDGE = bool(os.environ.get("OLD_EDGE"))              # 1: no look before a fall (forward.py). ON since 19 Dec: 180 caves, fall deaths per hour 6.3 -> 4.4 (experiments.md 35); EDGE=1 still accepted
 OLD_REFLEX = not os.environ.get("NEW_REFLEX")             # the blind reflexes (18 Dec evening) are OFF: 96 practice caves, deaths 13 -> 25 (experiments.md 29)
 
+MIND = bool(os.environ.get("MIND"))                      # 1: the troubleshooting loop inside the body, asking me when it cannot explain (mind.py, 19 Dec)
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot
 
 
@@ -55,6 +56,10 @@ class Body:
         self.log = []; self.deep = 0; self.top = self.s.y; self.fought = self.ticks = 0; self.fleeing = None; self.potion = 0; self.lost = self.s.life; self.stuck = 0; self.brakes = 0; self.hush = 0; self.calm = 0; self.hooked = 0; self.rope = False; self.line = None; self.falls = 0; self.clung = False; self.fails = 0; self.hearts = []; self.deepest = None; self.hop = 0; self.lit = None; self.next = 0; self.keep = TORCH; self.sent = []; self.s.px, self.s.pv = self.s.x, 0
         from forward import Forward
         self.fwd = Forward(getattr(io, 'late', (.14, .045))); self.hurt_t = -9
+        self.home_x = self.s.x; self.mind = None                         # where this order began: "back over crossed ground" goes there
+        if MIND:
+            from mind import Mind
+            self.mind = Mind(say=self.say, clock=lambda: self.s.t)
 
     # ---- one decision
     def tick(self, skill):
@@ -68,6 +73,7 @@ class Body:
         if s.life < getattr(self, 'life_was', s.life) - .5: self.hurt_t = s.t
         self.life_was = s.life; self.fwd.see(s.t, s.x, s.y, self.atlas, free=not (self.rope or self.hooked or self.want.climb or self.want.hook or s.t - self.hurt_t < .8))
         i = self.reflex(s)
+        if i is None and self.mind is not None: i = self.mind.step(s, self)
         s.px, s.pv = self.ahead(s)
         if i is None:
             try:

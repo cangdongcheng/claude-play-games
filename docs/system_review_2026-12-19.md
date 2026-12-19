@@ -149,3 +149,16 @@ standing still died 4/4; the fighter died 1/4 (lost 67); the loop 0/4 (lost 0).
   Kept on purpose: the chest, bag, shop, map, film, voice and chat tools (not tied to the old character), and `copilot`,
   `probe_hunter`, `guard`, `turret` and `parachute` (still imported by `player.py`, `little_hands` and `day.py`).
 - `terraria/` went from 119 to 75 top-level scripts (gamepad.py is new). The check is unchanged.
+
+## Progress: the mind (troubleshooting loop) wired in, off by default
+
+- `limbs/mind.py`: runs `troubleshoot.Loop` each tick on `game_obs.Seer`'s observation, after the fight reflex and before the skill
+  (`body.py`, `MIND=1`). It lights, steps out, backs to light; it asks me (`ask/q_*.json`, answered with `decider.py next ask N A|B|C|D why`)
+  when trouble lasts 8 s, costs 25 % of life, or needs an act the body cannot do (seal, dig in) for 2 s. The order goes on while I think;
+  C/D or no answer in 60 s end it with the reason. `play.py` reports asked/answered/solved per order.
+- Plumbing tested: questions go up, answers come back, silence ends the order with "call: could not explain".
+- Value not shown. Practice, 6 caves of 150 s, 20 foes: the same 2 caves kill me with it on or off; with it on, 2 caves ended with less life
+  (121 vs 180, 148 vs 180). First run also flooded questions about creatures 16 rows below (the loop's world is one line; now only within 4 rows).
+- Why it does not help yet: the loop was built and scored in a one-line world; the cave body moves in two dimensions and already has its own
+  reflexes for the same causes (blind(), the torch spacing). Next: find what the two deaths were and whether any loop cause covers them,
+  before turning it on.
