@@ -101,3 +101,8 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - Progress steadily, not by rushing bosses: then nothing one-shots you. Some goals change the world (after the Wall of Flesh every enemy
   is suddenly stronger), so before such a goal they build defence and the best gear they can: ready for what comes AFTER the fight,
   not only for the fight. (For goals.py: a goal that changes the world also carries the conditions of the world it makes.)
+- The arena at night in the rain was no plan ("an awful idea"; by day is safer, with less disruption): it was next on the list, and with
+  18 hearts it was safe. With 5 hearts it would be unwise: swarmed at night. Whether a job fits the moment is judged by life against the danger.
+- Structures (pyramid, living tree, sky islands, Dungeon, cabins) seen on the map or surface are good signs of treasure, especially early.
+  A promising cave and a structure are not a choice: do one, remember the other, come back to it. (For the planner: a list of known places
+  to return to, not a single best target.)
