@@ -58,4 +58,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   needs the Crimson altar. "That's all. Very simple." Lesson: when a recipe fails, check the game's own source of knowledge (the Guide)
   instead of guessing; and at 400 life a few zombie bites are not worth stopping for.
 - 104-110: an underground desert trip at 7-8 hearts, at night, without healing.
-- 117-127: a long run to the beach and a palm-wood room just before the fight.
+- 117-127: a long run to the beach and a palm-wood room just before the fight. **Their answer:** "convenient for later game after some
+  pylons, because I was there anyway. So why not just do it?" Lesson: a cheap investment for later goals, taken because the cost is low
+  where you already stand (opportunity), not planned ahead.
