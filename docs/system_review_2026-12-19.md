@@ -1,0 +1,93 @@
+# System review, 19 Dec 2026 (evening)
+
+The player asked for a review from the system-design side: is the program getting too big, and what is left over?
+Short answer: yes. It grew by adding a new layer for each problem instead of changing the one that was there. Most of
+19 Dec's work (reasoners, fighter, two simulators) lives beside the body, not in it, and has never touched the game.
+
+## Size and growth
+
+- 218 Python files, 17,500 lines, 1.0 MB of code (lines are long: about 60 characters of code per line on average, many
+  over 150), 208 commits in four days (63, 29, 73, 43 per day).
+- Two folders do the work: `terraria/` (119 files, 8,500 lines) and `terraria/limbs/` (75 files, 7,900 lines).
+- 140 files are imported by nothing. Many of these are tools I run by hand, so "unused" does not mean dead. But nothing
+  says which ones still work with the current character (Claude 3: 100 life, copper tools, no mount, no Shellphone).
+
+## How the layers really stand
+
+Four generations, each added beside the last:
+
+| Era | Controller | Still used? |
+|---|---|---|
+| 16 Dec, Martians and the Empress | `autoplay.py`, `copilot.py`, `probe_hunter.py`, `empress.py`, `collect.py`, `guard.py`, `turret.py`, `parachute.py` | No, but `autoplay` is imported by 22 new files (see 3) |
+| 17 Dec, the first "Claude" | `player.py` (810 lines, `todo.txt`), `little.py`, `forage.py`, `reward.py` | `player.Tracker` is used by the new skills |
+| 18 Dec, one body | `limbs/body.py`, `skills.py`, `play.py`, `game.py` + `world.py` (State / Intent), `atlas.py`, `forward.py` | Yes, the cleanest part |
+| 19 Dec, skills, reasoning, fights | `limbs/skill.py` + `duel/shaft/tree/tunnel/walk_to.py` (on `day.py`), `reason.py`, `troubleshoot.py`, `fighter.py`, `scenarios.py`, `fightsim.py`, `danger*.py` | Skills live; reasoners and fighter only in simulation |
+
+## Problems, most important first
+
+1. **The new brains never meet the body.** 18 Dec built the right seam: `world.State` / `world.Intent`, and `game.Game`
+   gives the live game the same two words, so a skill runs unchanged in practice and live. On 19 Dec I bypassed it:
+   `reason.py`, `troubleshoot.py` and `fighter.py` read their own observation dicts from `scenarios.py` and `fightsim.py`,
+   which have their own action tuples too. Everything learned this evening (seeing first, knockback planning, active or
+   passive) can only reach the game through a new adapter, which has never been written, for each of them.
+
+2. **Three simulators, three different worlds.** The same zombie is life 50 with bites of 13 to 22 in `world.py`,
+   life 45 / damage 12 / speed 1.6 in `scenarios.py`, and life 45 / damage 14 / speed 1.3 in `fightsim.py`. My knockback
+   is three different rules. None of these numbers is measured from a film, although I have my films and the player's.
+   Results from one bench say nothing about another, and every bench rewards fitting my own guesses: the overfitting the
+   player warned about, one level up.
+
+3. **The same job written many times, with fixes landing in one copy.**
+   - Pressing a key: about 12 separate helpers (`autoplay.key`, `day.key`, `go.key`, `guard.tap`, `player.tap`,
+     `turret.press`, `roam.key`, `chop.key`, `stride.key`, `swing.key`, ...).
+   - Reading life: about 8 (`little_hands.red` on the 680 scale that confused me, `day.life`, `skill.hearts`,
+     `skills.hearts`, `game.red`, `duel.health`, `compass.hearts`, `fight.hearts`).
+   - Fighting: about 9 (`copilot`, `fight.py`, `turret`, `guard`, `sentry`, `swing`, `duel`, `day`'s fight, the body's
+     reflex) plus the simulated `fighter.py` and the strike level in `troubleshoot.py`.
+     The pointer-hides-the-foe lesson, the screen-fixed pointer and knockback planning live only in `fighter.py`.
+
+4. **Hidden coupling.** 22 files in `limbs/` do `import autoplay` only to get the game window (`au.h`). Importing it finds the
+   window and also loads `copilot`, `probe_hunter`, `position` and `collect`, the whole Martian stack.
+   `day.py`, a chopping script, became the library for keys, hands and senses (imported by 8 files). `player.py` (810 lines)
+   is imported for `Tracker`. A change to an old script can break today's skills, and nothing would show it.
+
+5. **No one check for everything.** Each bench (`bench.py`, `exam.py`, `fight.py`, `scenarios.py`, `fightsim.py`,
+   `danger_sim.py`, `forward_test.py`, ...) runs on its own. A change to `world.py` or `day.py` is checked only by the
+   bench I happen to run.
+
+6. **Generated files in git.** `docs/scenarios_2026-12-19.html` (2.9 MB), `web_scenarios/data.json` and `fights.json` (3.3 MB)
+   are rewritten by each export. Across 14 commits so far, `.git` is 16 MB and grows by megabytes per export.
+
+7. **Knowledge is scattered and the always-loaded part is stale.** `CLAUDE.md` is 16 KB and loaded every session. It mixes
+   three characters' eras: Martian saucers, the Empress, Claude Two's 680 scale, and a "Next" list from 16 Dec. Beside it
+   are 24 docs and 18 memory notes. Current rules compete with retired ones for attention.
+
+8. **Loose ends.**
+   - The claude.ai copy of the play page is out of date, and its saves never worked for the player. Retire it or update it.
+   - Two local servers I started are still running: 8767 (the player's page) and 8768 (my test copy).
+   - `box.py` has never been seen working; the copilot kill gap is still open (`CLAUDE.md`).
+   - Files not mine to commit (`day.py` changes, item pictures, `judge_*.json`, replays, `sentry.stop`) still sit in the
+     working tree. They need the player's word.
+   - The fighter's weapon tactics are sword-shaped (the player's point): bow, whip and yoyo want their own rules, bosses and
+     swarms their own layer.
+
+## Plan (each step small, nothing deleted)
+
+1. **Stop the growth.** No new top-level scripts. New code goes into `limbs/` behind State / Intent, or into a bench.
+2. **One hands module** (`limbs/hands.py`): the window, keys, mouse, wheel, freeze and park. It replaces the 12 key
+   helpers and every `import autoplay`.
+3. **One observation.** Extend `world.State` with what the reasoners need: the red number and push felt, creatures seen
+   with names, a light profile, shots seen, the hazard ahead. Then `reason.py`, `troubleshoot.py` and `fighter.py` read
+   State and write Intent, and the same brain runs in practice, in the fight bench and live.
+4. **One brain stack**, as discussed: the goal level (`troubleshoot`) and the fighter as a layer that takes the body by
+   urgency, with the goal setting its mode.
+5. **One creature model** (`limbs/creatures.py`) shared by every simulator, with numbers measured from films where I have
+   them and marked as guesses where I do not. `scenarios.py` and `fightsim.py` share light, sight and knockback with it.
+6. **Retire, don't delete.** Use `git mv` to move the Martian and Empress scripts into `terraria/retired/`, with a one-line
+   index. The README lists the live entry points.
+7. **One `check.py`**: a two-minute run of every bench, the gate before each commit.
+8. **Generated files out of git**: build on demand, or commit one copy at a milestone.
+9. **Split `CLAUDE.md`**: a short page of rules for Claude 3 now, with the eras moved into a history doc.
+
+Recommended order: 2, 3, 4 first (they are what keeps this evening's work out of the game), with 6 alongside because it is
+cheap. Then 5 and 7, then 8 and 9.
