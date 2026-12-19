@@ -87,11 +87,27 @@ def save(shots):
     for name, g in shots: Image.fromarray(g).save(os.path.join(SHOTS, name))
 
 
+LIT_PER_HEART = 136                                       # bright red pixels of one full heart (Claude 4, 20 Dec: 5 hearts, each 136 bright + 76 dark outline)
+
+
+def runs(v):
+    """Index runs where v is True: [(first, last), ...]."""
+    out, start = [], None
+    for i, x in enumerate(list(v) + [False]):
+        if x and start is None: start = i
+        if not x and start is not None: out.append((start, i - 1)); start = None
+    return out
+
+
 def life(s):
-    """0..1 from the hearts: bright red over bright + dark red. None if no hearts are found (bag, map, death screen)."""
+    """0..1 from the hearts: bright red over what the hearts on the screen hold when full (cells x 136). None if no hearts are found
+    (bag, map, death screen). Bright over bright + dark, as before 20 Dec, read 64 % at full life: a full heart's outline is dark red."""
     g = s.crop(0, (1225, 8, 1425, 54)).astype(np.int16)
-    lit = ((g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120)).sum(); dark = ((g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)).sum()
-    return None if lit + dark < 30 else lit / (lit + dark)
+    lit = (g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120); dark = (g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)
+    heart = lit | dark
+    if heart.sum() < 30: return None
+    cells = sum(1 for a, b in runs(heart.any(1)) for c, d in runs(heart[a:b + 1].any(0)))          # rows of hearts, then hearts in each row
+    return min(1.0, lit.sum() / (LIT_PER_HEART * max(1, cells)))
 
 
 class Watch:
@@ -254,6 +270,7 @@ def main(mode, seconds, side=1):
             if foes and foes[0][0] < (2.5 if mode == "hide" and roofed < 4 else 6):    # FIGHT (while digging in: only what touches me): sword in hand, aim from this picture, stand
                 if want_slot != SWORD or n % 40 == 0 and lit_slot(s) != SWORD:
                     h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
+                    say(f"fight: {type(foes[0][3]).__name__} at {foes[0][0]:.1f} tiles, bar {getattr(foes[0][3], 'bar', None)}, size {getattr(foes[0][3], 'size', 0):.0f}, {len(foes)} in sight")
                 d, x, y, q = foes[0]; first = swung.setdefault(id(q), now)
                 if not q.bar and d < 2.5 and now - first > 1.5:                       # within reach 1.5 s and no bar: it cannot be hurt, or is no creature
                     lx, ly = q.at(now); harmless.append([lx, ly, now + 20]); say(f"harmless at {d:.1f} tiles: left alone"); continue

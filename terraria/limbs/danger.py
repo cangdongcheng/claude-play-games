@@ -43,7 +43,8 @@ class Danger:
             hit = bool(recent) and L < max(recent) - .06
         g = s.crop(0, (ME[0] - 50, ME[1] - 95, ME[0] + 50, ME[1] - 25)).astype(np.int16)
         red = int(((g[..., 0] > 200) & (g[..., 1] < 120) & (g[..., 2] < 120)).sum())
-        hit = hit or red > self.red + 12; self.red = red
+        dimmed = L is not None and bool(recent) and L < max(recent) - .012        # about 1 life point (680 bright pixels at 100 life)
+        hit = hit or red > self.red + 12 and dimmed; self.red = red                 # red alone was a red item falling from a tree (Claude 4, 20 Dec: 6 "hits" at full life)
         self.vx.append((now, self.feel.x)); del self.vx[:-40]               # where I am: the land estimate jitters 15 points a look in the dark,
         self.hit_now = hit and now - self.hurt_t > .3                        # so knockback is read from the drift over 0.25 s, not one look
         if self.hit_now:
