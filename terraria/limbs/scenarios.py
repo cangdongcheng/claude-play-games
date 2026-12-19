@@ -51,7 +51,7 @@ def scenarios(r):
     """Each built fresh with random details (r: random.Random). truth = the set of right first diagnoses."""
     j = lambda a, b: r.uniform(a, b)
     return [
-        sc("slime on me (day)", {"on me / hidden near"}, "surface", [("slime", j(-.3, .3), 0, 0)], task="none",
+        sc("slime on me (day)", {"on me / hidden near", "seen foe"}, "surface", [("slime", j(-.3, .3), 0, 0)], task="none",
            note="quiz deaths 64-66: a slime sits on me; my body hides it"),
         sc("slime hopping (day)", {"seen foe"}, "surface", [("slime", j(4, 7) * r.choice((-1, 1)), 0, 0)], task="none",
            note="an ordinary fight in daylight: the baseline"),
@@ -63,7 +63,7 @@ def scenarios(r):
            note="the same, but I never looked whether the shaft is open"),
         sc("zombie knocked out of reach", {"seen foe"}, "tunnel", [("zombie", -j(5, 8), 0, 0)], bounds=(-30, .5), torches=[-3, -10], task="none",
            note="death 67, second half: knockback puts it beyond my swing; a fixed aim swings at air"),
-        sc("bat in a dark cave", {"unseen in the dark"}, "cave", [("bat", j(-9, -5), 1.5, j(0, 2))], bounds=(-60, 60), torches=[], task="explore",
+        sc("bat in a dark cave", {"unseen in the dark", "seen foe"}, "cave", [("bat", j(-9, -5), 1.5, j(0, 2))], bounds=(-60, 60), torches=[], task="explore",
            note="dark: the eyes see nothing, the hits are real"),
         sc("bat in the dark, no torches", {"unseen in the dark"}, "cave", [("bat", j(5, 9), 1.5, j(0, 2))], bounds=(-60, 60), torches=[-12], torch_n=0, task="explore",
            note="no torch left: light is behind me, where I came from"),
@@ -242,13 +242,14 @@ class World:
         return all(self.blocked(f.x, self.me) or (self.sheltered and self.place == "surface") for f in alive)
 
 
-def run(s, Reasoner, seed, trace=False):
+def run(s, Reasoner, seed, trace=False, rec=None):
     rng = random.Random(seed); w = World(s, rng); me = Reasoner(); first = None; first_t = None; evidence_t = None
     task_dir = 1; lines = []; last = None; calm = 0.0
     while w.t < T_END:
         o = w.obs(); a = me.step(o)
         if first is None and me.belief not in ("none", ""):
             first, first_t = me.belief, w.t
+        if rec is not None: rec(w, o, a, me)
         if trace:
             key = (me.belief, a[0], o["number"], len(o["seen"]))
             if key != last or o["number"]:

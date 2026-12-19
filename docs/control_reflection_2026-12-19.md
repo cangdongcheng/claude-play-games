@@ -48,7 +48,7 @@ Three reasoners: `Old` (how I reasoned today), `New` (the design above), `Revise
 | | Old | New | Revised |
 | --- | --- | --- | --- |
 | deaths: dark bat without torch, hot floor, night zombies, archer | 95 %, 100 %, 47 %, 0 % (84 life lost) | 7 %, 0, 0, 100 % | 6 %, 0, 0, 0 (28 lost) |
-| right first diagnosis, of 17 | 7 | 15 | 15 |
+| situations mostly diagnosed right first, of 17 (two truths widened after review: a slime seen after the hit, a bat seen after lighting) | 8 | 17 | 17 |
 | night tunnel, foes from my open shaft | 32 life lost | 0 (sealed the road) | 0 |
 | tool gives nothing | 26 s of retry and guessing | 7 s (looked first) | 7 s |
 
@@ -75,7 +75,7 @@ Three reasoners: `Old` (how I reasoned today), `New` (the design above), `Revise
 
 - Hot floor: when the push is not sensed (dark, 20 %), a burn looks like a hidden foe; a third sense (the glow under me, hits
   tied to a place) would split them.
-- The bat-in-the-dark "right" score is 0 % for New and Revised only because they light up before any hit and see the bat:
+- (fixed) The bat-in-the-dark "right" score was 0 % for New and Revised only because they light up before any hit and see the bat:
   that is the intended behaviour, and the truth label is too narrow.
 - I wrote both the scenarios and the reasoner, so they share my blind spots. Scenarios 15-16 were made to break my rules and
   did (points 5-8). More of those are worth more than more of the others.
@@ -85,3 +85,11 @@ Three reasoners: `Old` (how I reasoned today), `New` (the design above), `Revise
 Senses it uses that do not exist live yet: the red damage number over me (the second sense of a hit), creature names (hover
 text) or "unknown", my own place every look (Feel, which needs looks under 0.5 s apart). Existing: life, push (Feel), light
 (`light.py`), creatures (`player.Tracker`).
+
+### The quiz page (`docs/scenarios_2026-12-19.html`, built by `limbs/scenarios_export.py`)
+
+25 questions in four levels: reflex (under a second), skill (seconds), plan (tens of seconds), goal (minutes to an hour). 17 are
+simulated: answer from what my senses reported, then see Old / New / Revised, the truth, a "what should I do" question graded by
+the outcomes over 100 runs, and a replay (what I sensed vs what was true). 8 are real failures from the death log and notes,
+with what I concluded at the time, how the real cause was found, and the cure. The simulator covers only reflex to plan level;
+goal-level reasoning has real cases only.

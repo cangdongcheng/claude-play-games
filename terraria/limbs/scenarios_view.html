@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My diagnosis at four levels (19 Dec)</title>
+<style>
+:root{color-scheme:dark;--bg:#111;--surface-1:#191919;--surface-2:#222;--line:#333;--text-primary:#efefef;--text-secondary:#9c9c9c;
+  --old:#338ced;--new:#e76624;--rev:#00a888;--good:#0aac23;--bad:#eb6263;--warn:#d28e05}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 20px 8px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--text-secondary);max-width:900px}
+.tabs{display:flex;gap:6px;padding:8px 20px}
+button{font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:#555}
+button.on{background:#2c2c2c;border-color:#888}
+button:disabled{opacity:.45;cursor:default}
+.wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;padding:8px 20px 40px}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.list{display:none}#pickrow{display:flex!important}}
+.list{display:flex;flex-direction:column;gap:4px}
+.list button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.list .mark{color:var(--text-secondary);min-width:18px;text-align:right}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--text-secondary);font-size:12px}
+h2{font-size:17px;margin:0}
+h3{font-size:14px;margin:0 0 8px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+canvas{width:100%;display:block;border-radius:6px;background:#000}
+.senses{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;color:#cfcfcf;background:#0c0c0c;border-radius:6px;padding:8px 10px;max-height:190px;overflow:auto;white-space:pre-wrap}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:6px;margin:8px 0}
+.opts button{text-align:left}
+.opts button.pick{border-color:#ddd}
+.opts button.right{border-color:var(--good);box-shadow:inset 3px 0 0 var(--good)}
+.opts button.wrong{border-color:var(--bad);box-shadow:inset 3px 0 0 var(--bad)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--text-secondary);font-weight:600;font-size:12px}
+.who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.ok{color:var(--good)} .no{color:var(--bad)}
+.ok::before{content:"✓ "} .no::before{content:"✗ "}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+input[type=range]{flex:1;min-width:200px}
+.now{font-family:ui-monospace,Consolas,monospace;font-size:13px;background:#0c0c0c;border-radius:6px;padding:8px 10px;margin-top:8px;min-height:58px}
+.log{font-family:ui-monospace,Consolas,monospace;font-size:12px;max-height:260px;overflow:auto;background:#0c0c0c;border-radius:6px;padding:4px 0}
+.log div{padding:2px 10px;cursor:pointer;white-space:nowrap}
+.log div:hover{background:#1f1f1f}
+.log div.cur{background:#26323d}
+.tip{position:fixed;pointer-events:none;background:#222;border:1px solid #555;border-radius:6px;padding:6px 8px;font-size:12px;display:none;z-index:9}
+.bar{height:10px;border-radius:0 4px 4px 0;display:inline-block;vertical-align:middle}
+.small{font-size:12px;color:var(--text-secondary)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin:4px 0}
+.hidden{display:none}
+.wrap>div{min-width:0}
+.stick{position:sticky;top:0;z-index:5;box-shadow:0 6px 12px #000a}
+</style>
+</head>
+<body>
+<header>
+  <h1>How I diagnose, at four levels: 25 questions from 19 Dec</h1>
+  <div class="sub">17 are simulated moments from today's play, marked by level from reflex to goal; 8 are real failures (marked "real"). Answer what is going on from what my senses reported, then see
+    what three versions of my reasoning concluded, the true cause, and a replay. <b>Old</b> = how I reasoned on 19 Dec,
+    <b>New</b> = my first redesign, <b>Revised</b> = after the simulator showed New's faults.</div>
+</header>
+<div class="tabs"><button id="tQuiz" class="on">Quiz and replay</button><button id="tBoard">Scoreboard</button></div>
+
+<div id="quiz" class="wrap">
+  <div class="list" id="list"></div>
+  <div>
+    <div id="pickrow" class="controls" style="display:none"><select id="pick" style="flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:6px"></select></div>
+    <div class="card stick">
+      <h2 id="title"></h2>
+      <div class="chips" id="chips"></div>
+      <div id="viewcard"><canvas id="cv" width="1100" height="230"></canvas>
+      <div class="legend" id="viewLegend"></div></div>
+      <div id="situ" class="hidden" style="font-size:15px"></div>
+    </div>
+    <div class="card" id="qcard">
+      <div id="simq"><h3>What my senses reported, up to the question</h3>
+      <div class="senses" id="senses"></div></div>
+      <h3 style="margin-top:12px" id="qtext"></h3>
+      <div class="opts" id="opts"></div>
+      <div id="reveal" class="hidden"></div>
+      <div class="controls" style="justify-content:flex-end"><button id="next">Next question →</button></div>
+      <div id="q2" class="hidden"><h3 style="margin-top:14px">And what should I do at that moment?</h3>
+        <div class="opts" id="aopts"></div><div id="areveal"></div></div>
+    </div>
+    <div class="card hidden" id="replay">
+      <h3>Replay (the same world for all three)</h3>
+      <div class="controls">
+        <span class="who">Reasoner:</span>
+        <button data-who="old">Old</button><button data-who="new">New</button><button data-who="rev">Revised</button>
+        <span style="width:12px"></span>
+        <span class="who">View:</span>
+        <button data-view="sensed">What I sensed</button><button data-view="truth">What was true</button>
+      </div>
+      <div class="controls">
+        <button id="play">▶ Play</button>
+        <input type="range" id="slider" min="0" max="0" value="0">
+        <span id="clock" class="small" style="min-width:90px"></span>
+      </div>
+      <div class="now" id="now"></div>
+      <h3 style="margin-top:14px">Life over time (click to jump)</h3>
+      <div class="legend"><span><span class="dot" style="background:var(--old)"></span> Old</span><span><span class="dot" style="background:var(--new)"></span> New</span><span><span class="dot" style="background:var(--rev)"></span> Revised</span></div>
+      <svg id="chart" width="100%" height="150" viewBox="0 0 1000 150" preserveAspectRatio="none" style="display:block"></svg>
+      <h3 style="margin-top:14px">Decision log of this reasoner (click to jump)</h3>
+      <div class="log" id="log"></div>
+    </div>
+  </div>
+</div>
+
+<div id="board" class="wrap hidden" style="grid-template-columns:1fr">
+  <div class="card">
+    <h3>Your answers against mine</h3>
+    <div id="score"></div>
+  </div>
+  <div class="card">
+    <h3>100 runs of each situation (random details each run)</h3>
+    <div class="legend"><span><span class="dot" style="background:var(--old)"></span> Old</span><span><span class="dot" style="background:var(--new)"></span> New</span><span><span class="dot" style="background:var(--rev)"></span> Revised</span><span>Bars: share of runs, 0 to 100 %</span></div>
+    <table id="stats"></table>
+  </div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const D = /*DATA*/null;
+const WHO = [["old","Old","var(--old)","#338ced"],["new","New","var(--new)","#e76624"],["rev","Revised","var(--rev)","#00a888"]];
+const KIND = {slime:"#4fa3ff",zombie:"#7fbf6a",eye:"#e9e9e9",bat:"#b38cd9",archer:"#e0c050",bunny:"#f2f2f2",statue:"#9a9a9a",unknown:"#cccccc"};
+const answers = JSON.parse(localStorage.getItem("diag-answers-1219") || "{}");
+let cur = 0, who = "rev", view = "sensed", fi = 0, timer = null;
+const $ = id => document.getElementById(id);
+
+const LEVELS = [["reflex","Reflex: under a second (what is hitting me?)"],["skill","Skill: seconds (why does the task give nothing?)"],
+  ["plan","Plan: tens of seconds (what does this situation call for?)"],["goal","Goal: minutes to an hour (is my method wrong?)"]];
+const ITEMS = [];
+for (const [lv] of LEVELS){ D.scenarios.forEach((s, i) => { if (s.level === lv) ITEMS.push({kind: "sim", i, level: lv, name: s.name}); });
+  D.real.forEach((s, i) => { if (s.level === lv) ITEMS.push({kind: "real", i, level: lv, name: s.name}); }); }
+function save(){ localStorage.setItem("diag-answers-1219", JSON.stringify(answers)); }
+function item(){ return ITEMS[cur]; }
+function sc(){ return D.scenarios[item().kind === "sim" ? item().i : 0]; }
+function isRight(it){ const a = answers[it.name]; if (a === undefined) return undefined;
+  if (it.kind === "sim") return D.scenarios[it.i].truth.includes(a); return D.real[it.i].truth.includes(+a); }
+function frames(w){ return sc().runs[w || who].frames; }
+function qWho(){ const s = sc(); let best = "old", bt = 1e9;
+  for (const [w] of WHO){ const t = s.runs[w].res.first_t; if (t !== null && t < bt){ bt = t; best = w; } } return best; }
+function qIndex(){ const f = frames(qWho()); let i = 0; while (i < f.length - 1 && f[i].t < sc().q_t - 1e-6) i++; return i; }
+
+function list(){
+  $("list").innerHTML = ""; let lv = "";
+  ITEMS.forEach((it, i) => {
+    if (it.level !== lv){ lv = it.level; const h = document.createElement("div"); h.className = "small"; h.style.margin = "10px 0 2px";
+      h.textContent = LEVELS.find(l => l[0] === lv)[1]; $("list").appendChild(h); }
+    const b = document.createElement("button"); const ok = isRight(it);
+    b.innerHTML = `<span>${i + 1}. ${it.name}${it.kind === "real" ? ' <span class="chip" style="padding:0 6px">real</span>' : ""}</span><span class="mark">${ok === undefined ? "" : ok ? "✓" : "✗"}</span>`;
+    if (i === cur) b.classList.add("on");
+    b.onclick = () => { cur = i; open(); }; $("list").appendChild(b);
+  });
+  $("pick").innerHTML = ITEMS.map((it, i) => `<option value="${i}"${i === cur ? " selected" : ""}>${i + 1}. [${it.level}] ${esc(it.name)}${it.kind === "real" ? " (real)" : ""}${isRight(it) === undefined ? "" : isRight(it) ? "  ✓" : "  ✗"}</option>`).join("");
+}
+
+$("next").onclick = () => { cur = (cur + 1) % ITEMS.length; open(); window.scrollTo(0, 0); };
+$("pick").onchange = e => { cur = +e.target.value; open(); };
+function openReal(){
+  const it = item(), s = D.real[it.i], a = answers[it.name];
+  $("title").textContent = `${cur + 1}. ${s.name}`;
+  $("chips").innerHTML = [`level: ${s.level}`, "real play", s.when].map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  $("viewcard").classList.add("hidden"); $("simq").classList.add("hidden"); $("replay").classList.add("hidden"); $("q2").classList.add("hidden");
+  $("situ").classList.remove("hidden"); $("situ").textContent = s.situation; $("qtext").textContent = s.question;
+  $("opts").innerHTML = ""; $("opts").style.gridTemplateColumns = "1fr";
+  s.options.forEach((o, k) => { const b = document.createElement("button"); b.textContent = o;
+    if (a !== undefined){ b.disabled = true; if (s.truth.includes(k)) b.classList.add("right"); else if (+a === k) b.classList.add("wrong"); if (+a === k) b.classList.add("pick"); }
+    b.onclick = () => { if (answers[it.name] === undefined){ answers[it.name] = String(k); save(); open(); } }; $("opts").appendChild(b); });
+  if (a === undefined){ $("reveal").classList.add("hidden"); return; }
+  $("reveal").innerHTML = `<p>${s.truth.includes(+a) ? '<span class="ok">Your answer is the right one.</span>' : '<span class="no">Not the right one.</span>'}</p>
+    <table><tr><th style="width:190px">What I concluded then</th><td>${esc(s.then || "Not written down at the time.")}</td></tr>
+    <tr><th>How the cause was found</th><td>${esc(s.found)}</td></tr><tr><th>Cure</th><td>${esc(s.cure)}</td></tr></table>`;
+  $("reveal").classList.remove("hidden");
+}
+
+function open(){
+  stop(); list();
+  if (item().kind === "real") return openReal();
+  $("viewcard").classList.remove("hidden"); $("simq").classList.remove("hidden"); $("situ").classList.add("hidden"); $("opts").style.gridTemplateColumns = "";
+  const s = sc();
+  $("title").textContent = `${cur + 1}. ${s.name}`;
+  const chips = [`level: ${s.level}`, s.place, s.night ? "night" : "day", s.task && s.task !== "none" ? "task: " + s.task : "no task"];
+  if (s.entrance) chips.push(s.linked === true ? "tunnel joins the surface" : s.linked === null ? "joined to the surface? never checked" : "closed tunnel");
+  $("chips").innerHTML = chips.map(c => `<span class="chip">${c}</span>`).join("");
+  $("qtext").textContent = `At ${s.q_t.toFixed(1)} s: what is going on?`;
+  // senses up to the question, from the run that reached a diagnosis first (all three saw the same until then)
+  const f = frames(qWho()), qi = qIndex(); const lines = []; let prev = null;
+  for (let i = 0; i <= qi; i++){
+    const x = f[i]; const bits = [];
+    if (x.hit) bits.push(`red damage number`);
+    if (prev && x.read < prev.read - 3 && !x.hit) bits.push(`life reading ${prev.read.toFixed(0)} → ${x.read.toFixed(0)}`);
+    if (prev && x.read < prev.read - 3 && x.hit) bits.push(`life ${prev.read.toFixed(0)} → ${x.read.toFixed(0)}`);
+    if (x.hit) bits.push(x.knock === null ? "push not sensed" : x.knock === 0 ? "no push" : `pushed ${x.knock > 0 ? "east" : "west"}`);
+    const seen = x.seen.map(g => `${g[3]} at ${g[1] > 0 ? "+" : ""}${g[1].toFixed(1)}`).join(", ");
+    const pseen = prev ? prev.seen.map(g => `${g[3]} at ${g[1] > 0 ? "+" : ""}${g[1].toFixed(1)}`).join(", ") : null;
+    if (seen !== pseen && (seen || pseen !== null)) bits.push(seen ? `see: ${seen}` : `see: nothing`);
+    if (prev && x.prog === prev.prog && i === qi && s.task && s.task !== "none") bits.push(`task progress ${x.prog} (stalled)`);
+    if (i === 0) bits.unshift(`light around me ${lightNear(x)}, life ${x.read.toFixed(0)}`);
+    if (bits.length) lines.push(`${x.t.toFixed(1).padStart(5)} s  ${bits.join("; ")}`);
+    prev = x;
+  }
+  if (s.place !== "surface" && s.task && s.task !== "none") lines.push(`        task progress at the question: ${f[qi].prog} tiles`);
+  $("senses").textContent = lines.join("\n") || "nothing yet";
+  // options
+  const a = answers[s.name];
+  $("opts").innerHTML = "";
+  s.options.forEach(o => { const b = document.createElement("button"); b.textContent = o; b.dataset.o = o;
+    b.onclick = () => { if (answers[s.name] === undefined){ answers[s.name] = o; save(); open(); } }; $("opts").appendChild(b); });
+  if (a !== undefined) reveal(); else { $("reveal").classList.add("hidden"); $("replay").classList.add("hidden"); $("q2").classList.add("hidden"); }
+  fi = qi; who = qWho(); setWho(who, true); draw();
+}
+
+function lightNear(x){ const s = sc(); let n = 0, k = 0;
+  for (const d of [-3,-1.5,0,1.5,3]){ const c = Math.round((x.me + d - s.x0) * 2); if (c >= 0 && c < x.light.length){ n++; k += x.light[c] === "1"; } }
+  return x.held ? "bright (torch in hand)" : (k / Math.max(n, 1) >= .5 ? "lit" : k ? "dim" : "dark"); }
+
+function reveal(){
+  const s = sc(), a = answers[s.name];
+  [...$("opts").children].forEach(b => { b.disabled = true; const o = b.dataset.o;
+    if (s.truth.includes(o)) b.classList.add("right"); else if (o === a) b.classList.add("wrong"); if (o === a) b.classList.add("pick"); });
+  let h = `<p>${s.truth.includes(a) ? '<span class="ok">Your answer is a right one.</span>' : '<span class="no">Not the right one.</span>'}
+    Right: <b>${s.truth.join("</b> or <b>")}</b>. ${s.note ? "Why this situation: " + esc(s.note) : ""}</p>
+    <table><tr><th>Reasoner</th><th>First diagnosis (this run)</th><th>Why, in its words</th><th>Died, 100 runs</th><th>Right first, 100 runs</th><th>Life lost</th></tr>`;
+  for (const [w, name, col] of WHO){
+    const r = s.runs[w].res, st = s.stats[w], f = s.runs[w].frames;
+    const fr = f.find(x => x.t >= (r.first_t ?? 1e9) - 1e-6) || f[f.length - 1];
+    h += `<tr><td><span class="who"><span class="dot" style="background:${col}"></span>${name}</span></td>
+      <td><span class="${s.truth.includes(r.first) ? "ok" : "no"}">${r.first}</span>${r.first_t !== null ? ` <span class="small">at ${r.first_t.toFixed(1)} s</span>` : ""}
+      <div class="small">then ${fr.act}${r.died ? '; <b style="color:var(--bad)">died</b>' : ""}</div></td>
+      <td class="small">${esc(fr.why || "")}</td><td>${pct(st.died)}</td><td>${pct(st.right)}</td><td>${st.lost.toFixed(0)}</td></tr>`;
+  }
+  $("reveal").innerHTML = h + "</table>"; $("reveal").classList.remove("hidden"); $("replay").classList.remove("hidden");
+  chart(); logList(); q2();
+}
+function q2(){
+  const s = sc(), key = s.name + "#act", a = answers[key]; $("q2").classList.remove("hidden"); $("aopts").innerHTML = "";
+  const out = o => WHO.filter(([w]) => s.acts[w] === o);
+  const score = o => { const ws = out(o); if (!ws.length) return null; return Math.min(...ws.map(([w]) => s.stats[w].died * 1000 + s.stats[w].lost)); };
+  const best = Math.min(...s.act_options.map(score).filter(v => v !== null));
+  s.act_options.forEach(o => { const b = document.createElement("button"); b.textContent = o;
+    if (a !== undefined){ b.disabled = true; const sc1 = score(o);
+      if (sc1 !== null && sc1 === best) b.classList.add("right"); else if (o === a) b.classList.add("wrong"); if (o === a) b.classList.add("pick"); }
+    b.onclick = () => { if (answers[key] === undefined){ answers[key] = o; save(); q2(); } }; $("aopts").appendChild(b); });
+  if (a === undefined){ $("areveal").innerHTML = ""; return; }
+  let h = `<p class="small">Graded by outcome, not by me: who took each option at that moment, and what happened over 100 runs. Green = best outcome.
+    Options none of my versions took were not tried in the simulator, so they stay ungraded.</p><table><tr><th>Option</th><th>Taken by</th><th>Died, 100 runs</th><th>Life lost</th></tr>`;
+  for (const o of s.act_options){ const ws = out(o);
+    h += `<tr><td>${esc(o)}${o === a ? " <b>(you)</b>" : ""}</td><td>${ws.map(([w, name, col]) => `<span class="who"><span class="dot" style="background:${col}"></span>${name}</span>`).join(" ") || '<span class="small">nobody</span>'}</td>
+      <td>${ws.map(([w]) => pct(s.stats[w].died)).join(" / ") || "–"}</td><td>${ws.map(([w]) => s.stats[w].lost.toFixed(0)).join(" / ") || "–"}</td></tr>`; }
+  $("areveal").innerHTML = h + "</table>";
+}
+const pct = v => Math.round(v * 100) + " %";
+const esc = t => String(t).replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"})[c]);
+
+// ---------- the picture -------------------------------------------------------------------------------------------
+function draw(){
+  const s = sc(), f = frames(), x = f[Math.min(fi, f.length - 1)], cv = $("cv"), g = cv.getContext("2d");
+  const W = cv.width, H = cv.height, pad = 10, sx = (W - 2 * pad) / (s.x1 - s.x0), X = v => pad + (v - s.x0) * sx;
+  const ts = Math.min(sx, 22), ground = H - 50, band = s.place === "cave" ? 6 : s.place === "tunnel" ? 3 : 0;
+  const answered = answers[s.name] !== undefined, truth = view === "truth" && answered;
+  g.clearRect(0, 0, W, H);
+  // background: sky or rock
+  if (s.place === "surface"){ g.fillStyle = s.night ? "#0b1228" : "#3d6fa8"; g.fillRect(0, 0, W, ground); g.fillStyle = "#4a3726"; g.fillRect(0, ground, W, H - ground); g.fillStyle = "#3f7a33"; g.fillRect(0, ground, W, 4); }
+  else { g.fillStyle = "#2a231e"; g.fillRect(0, 0, W, H); }
+  // the open space, cell by cell, by light
+  const top = s.place === "surface" ? 0 : ground - band * ts;
+  for (let i = 0; i < x.light.length; i++){
+    const wx = s.x0 + i / 2; if (s.place !== "surface" && (wx < s.bounds[0] || wx > s.bounds[1])) continue;
+    const lit = x.light[i] === "1"; const px = X(wx) - sx / 4;
+    if (s.place === "surface"){ if (!lit){ g.fillStyle = truth ? "rgba(0,0,0,.55)" : "#000"; g.fillRect(px, 0, sx / 2 + 1, H); } continue; }
+    g.fillStyle = lit ? "#6a5642" : (truth ? "#1b1714" : "#000"); g.fillRect(px, top, sx / 2 + 1, ground - top);
+    if (!lit && !truth){ g.fillStyle = "#000"; g.fillRect(px, 0, sx / 2 + 1, H); }     // rock you cannot see either
+  }
+  if (s.place !== "surface"){ g.fillStyle = "#4a3726"; g.fillRect(0, ground, W, 3); }
+  // entrance to the surface
+  if (s.entrance){ const ex = X(s.entrance < 0 ? s.bounds[0] + 1 : s.bounds[1] - 1); g.fillStyle = "#e9e9e9"; g.font = "13px system-ui";
+    g.textAlign = "center"; g.fillText(s.linked === true ? "↑ to the surface" : s.linked === null ? "↑ surface? (unchecked)" : "", ex + (s.entrance < 0 ? 40 : -40), top - 6 > 12 ? top - 6 : 14); }
+  // lava
+  if (s.lava && (truth || x.light[Math.round((s.lava[0] - s.x0) * 2)] === "1")){ g.fillStyle = "#d2421c"; g.fillRect(X(s.lava[0]), ground - 4, (s.lava[1] - s.lava[0]) * sx, 7); }
+  // torches and walls
+  for (const t of x.torches){ g.fillStyle = "#ffb43a"; g.beginPath(); g.arc(X(t), (s.place === "surface" ? ground - 2.2 * ts : top + ts * .8), 4, 0, 7); g.fill(); }
+  for (const w of x.walls){ g.fillStyle = "#8a6440"; g.fillRect(X(w) - sx * .5, s.place === "surface" ? ground - 3 * ts : top, sx, (s.place === "surface" ? 3 * ts : ground - top)); }
+  // me
+  const mx = X(x.me); g.fillStyle = x.shelt ? "#777" : "#f2e6d0"; g.fillRect(mx - ts * .4, ground - 2 * ts, ts * .8, 2 * ts);
+  if (x.shelt){ g.strokeStyle = "#8a6440"; g.lineWidth = 3; g.strokeRect(mx - ts, ground - 2.4 * ts, 2 * ts, 2.4 * ts); }
+  if (x.held){ g.fillStyle = "#ffb43a"; g.beginPath(); g.arc(mx + ts * .6, ground - 1.4 * ts, 3.5, 0, 7); g.fill(); }
+  g.fillStyle = "#bbb"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText("me", mx, ground + 16);
+  // pointer
+  if (x.ptr[0] < 90){ const px = X(x.me + x.ptr[0]), py = ground - ts - x.ptr[1] * ts; g.strokeStyle = "#ffe14a"; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(px - 6, py); g.lineTo(px + 6, py); g.moveTo(px, py - 6); g.lineTo(px, py + 6); g.stroke(); }
+  // creatures
+  const draw1 = (wx, wy, kind, dashed, label) => { const cx = X(wx), cy = ground - ts * .7 - wy * ts;
+    g.beginPath(); g.arc(cx, cy, ts * .55, 0, 7); g.setLineDash(dashed ? [4, 3] : []); g.lineWidth = 2;
+    if (dashed){ g.strokeStyle = KIND[kind] || "#ccc"; g.stroke(); } else { g.fillStyle = KIND[kind] || "#ccc"; g.fill(); g.strokeStyle = "#000"; g.stroke(); }
+    g.setLineDash([]); g.fillStyle = "#eee"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText(label, cx, cy - ts * .8 - 2); };
+  if (truth){ for (const f1 of x.foes) draw1(f1[2], f1[3], f1[1], !f1[4], f1[1] + (f1[4] ? "" : " (unseen)")); }
+  else { for (const sn of x.seen) draw1(x.me + sn[1], sn[2], sn[3], false, sn[3] === "unknown" ? "?" : sn[3]); }
+  // the hit: red number and push
+  if (x.hit){ const prev = f[Math.max(0, fi - 1)]; g.fillStyle = "#ff4b4b"; g.font = "bold 16px system-ui";
+    g.fillText(`-${Math.max(0, prev.life - x.life).toFixed(0) || "?"}`, mx, ground - 2 * ts - 8);
+    if (x.knock){ g.strokeStyle = "#ff4b4b"; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, ground - 2.6 * ts); g.lineTo(mx + x.knock * 30, ground - 2.6 * ts); g.stroke(); } }
+  if (!x.hit && fi > 0 && x.read < f[fi - 1].read - 3){ g.fillStyle = "#ffa0a0"; g.font = "13px system-ui"; g.fillText("life reading fell", mx, ground - 2 * ts - 8); }
+  // corner text
+  g.textAlign = "left"; g.fillStyle = "#ddd"; g.font = "13px ui-monospace,Consolas,monospace";
+  g.fillText(`${x.t.toFixed(1)} s   life ${x.read.toFixed(0)}${truth && x.read !== x.life ? " (true " + x.life.toFixed(0) + ")" : ""}`, 10, 18);
+  g.fillText(truth ? "WHAT WAS TRUE" : "WHAT I SENSED", W - 150, 18);
+  $("viewLegend").innerHTML = truth ? "Dashed circle = there but not seen by me. Dim brown = dark to me." :
+    "Black = too dark to read. Circles = creatures I saw (? = too far to name). Yellow cross = my pointer (it hides what is under it).";
+  if (answered){ $("slider").value = fi; $("clock").textContent = `${x.t.toFixed(1)} / ${f[f.length - 1].t.toFixed(1)} s`;
+    $("now").innerHTML = `<b>${esc(x.belief)}</b> → ${esc(x.act)}<br><span class="small">${esc(x.why || "")}</span>`;
+    chartCursor(); logCursor(); }
+}
+
+// ---------- replay controls ---------------------------------------------------------------------------------------
+function setWho(w, quiet){ who = w; document.querySelectorAll("[data-who]").forEach(b => b.classList.toggle("on", b.dataset.who === w));
+  const f = frames(); $("slider").max = f.length - 1; if (fi > f.length - 1) fi = f.length - 1; if (!quiet){ logList(); draw(); } }
+document.querySelectorAll("[data-who]").forEach(b => b.onclick = () => setWho(b.dataset.who));
+document.querySelectorAll("[data-view]").forEach(b => b.onclick = () => { view = b.dataset.view;
+  document.querySelectorAll("[data-view]").forEach(c => c.classList.toggle("on", c.dataset.view === view)); draw(); });
+document.querySelector('[data-view="sensed"]').classList.add("on");
+$("slider").oninput = e => { fi = +e.target.value; draw(); };
+function stop(){ if (timer){ clearInterval(timer); timer = null; } $("play").textContent = "▶ Play"; }
+$("play").onclick = () => { if (timer) return stop(); const f = frames(); if (fi >= f.length - 1) fi = 0;
+  $("play").textContent = "❚❚ Pause"; timer = setInterval(() => { if (fi >= frames().length - 1) return stop(); fi++; draw(); }, 100); };
+
+// ---------- life chart (one axis: life 0-100 over time) -----------------------------------------------------------
+let CH = null;
+function chart(){
+  const s = sc(), svg = $("chart"), L = 40, R = 70, T = 8, B = 22, Wd = 1000, Hd = 150;
+  const tmax = Math.max(...WHO.map(([w]) => s.runs[w].frames.at(-1).t), 1);
+  const X = t => L + t / tmax * (Wd - L - R), Y = v => T + (1 - v / 100) * (Hd - T - B);
+  CH = {X, Y, tmax, L, R, Wd};
+  let h = "";
+  for (const v of [0, 50, 100]) h += `<line x1="${L}" x2="${Wd - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2c2c"/><text x="${L - 6}" y="${Y(v) + 4}" fill="#9c9c9c" font-size="11" text-anchor="end">${v}</text>`;
+  for (let t = 0; t <= tmax; t += tmax > 20 ? 10 : 5) h += `<text x="${X(t)}" y="${Hd - 6}" fill="#9c9c9c" font-size="11" text-anchor="middle">${t} s</text>`;
+  const ends = [];
+  for (const [w, name, , col] of WHO){ const f = s.runs[w].frames;
+    h += `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${f.map(x => X(x.t).toFixed(1) + "," + Y(x.life).toFixed(1)).join(" ")}"/>`;
+    const e = f.at(-1); ends.push([Y(e.life), name, col, X(e.t)]); }
+  ends.sort((a, b) => a[0] - b[0]); for (let i = 1; i < ends.length; i++) if (ends[i][0] - ends[i - 1][0] < 13) ends[i][0] = ends[i - 1][0] + 13;
+  for (const [y, name, col, ex] of ends) h += `<circle cx="${ex}" cy="${y}" r="3" fill="${col}"/><text x="${ex + 6}" y="${y + 4}" fill="#efefef" font-size="11">${name}</text>`;
+  h += `<line id="cur" y1="${T}" y2="${Hd - B}" stroke="#ddd" stroke-dasharray="3 3"/><rect id="hit" x="${L}" y="0" width="${Wd - L - R}" height="${Hd}" fill="transparent"/>`;
+  svg.innerHTML = h;
+  const hit = svg.querySelector("#hit"), tip = $("tip");
+  const tAt = ev => { const r = svg.getBoundingClientRect(); const vx = (ev.clientX - r.left) / r.width * Wd; return Math.max(0, Math.min(tmax, (vx - L) / (Wd - L - R) * tmax)); };
+  hit.onmousemove = ev => { const t = tAt(ev); let h2 = `<b>${t.toFixed(1)} s</b>`;
+    for (const [w, name, col] of WHO){ const f = s.runs[w].frames; const x = f.find(y => y.t >= t - 1e-6) || f.at(-1);
+      h2 += `<br><span class="dot" style="background:${col}"></span> ${name}: life ${x.life.toFixed(0)}, ${esc(x.belief)}${x.t < t - .15 ? " (ended)" : ""}`; }
+    tip.innerHTML = h2; tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 10) + "px"; };
+  hit.onmouseleave = () => tip.style.display = "none";
+  hit.onclick = ev => { const t = tAt(ev), f = frames(); fi = Math.max(0, f.findIndex(x => x.t >= t - 1e-6)); if (fi < 0) fi = f.length - 1; draw(); };
+}
+function chartCursor(){ if (!CH) return; const c = $("chart").querySelector("#cur"); if (c){ const x = CH.X(frames()[fi].t); c.setAttribute("x1", x); c.setAttribute("x2", x); } }
+
+// ---------- decision log ------------------------------------------------------------------------------------------
+let LOGI = [];
+function logList(){ const f = frames(); LOGI = []; let last = "";
+  const rows = f.map((x, i) => { const key = x.belief + "|" + x.act.split(" ")[0] + "|" + x.hit; if (key === last && !x.hit) return ""; last = key; LOGI.push(i);
+    return `<div data-i="${i}">${x.t.toFixed(1).padStart(5)} s  life ${x.read.toFixed(0).padStart(3)} ${x.hit ? "HIT" : "   "} | ${esc(x.belief.padEnd(20))} → ${esc(x.act)}  <span class="small">${esc(x.why || "")}</span></div>`; }).join("");
+  $("log").innerHTML = rows; $("log").querySelectorAll("div").forEach(d => d.onclick = () => { fi = +d.dataset.i; draw(); }); }
+function logCursor(){ let k = 0; for (const i of LOGI) if (i <= fi) k = i;
+  $("log").querySelectorAll("div").forEach(d => d.classList.toggle("cur", +d.dataset.i === k)); }
+
+// ---------- scoreboard --------------------------------------------------------------------------------------------
+function board(){
+  const doneAll = ITEMS.filter(it => answers[it.name] !== undefined), you = doneAll.filter(isRight).length;
+  const done = D.scenarios.filter(s => answers[s.name] !== undefined);
+  let h = `<p>You: <b>${you} / ${doneAll.length}</b> diagnoses right${doneAll.length < ITEMS.length ? ` (${ITEMS.length - doneAll.length} not answered yet)` : ""}.</p>`;
+  h += "<p>" + LEVELS.map(([lv, txt]) => { const its = ITEMS.filter(it => it.level === lv && answers[it.name] !== undefined);
+    return `${txt.split(":")[0]}: ${its.filter(isRight).length} / ${its.length}`; }).join(" · ") + "</p>";
+  h += `<p>On the ${done.length} simulated situations you answered, my first diagnosis was right in the replayed run: `;
+  h += WHO.map(([w, name, col]) => `<span class="who"><span class="dot" style="background:${col}"></span>${name} ${done.filter(s => s.truth.includes(s.runs[w].res.first)).length}</span>`).join(" · ") + "</p>";
+  if (done.length) h += `<button id="reset">Clear my answers</button>`;
+  $("score").innerHTML = h; if ($("reset")) $("reset").onclick = () => { for (const k in answers) delete answers[k]; save(); board(); list(); open(); };
+  const bars = (s, key) => WHO.map(([w, name, col]) => { const v = s.stats[w][key];
+    return `<div data-tip="${name}: ${pct(v)}"><span class="bar" style="width:${Math.max(v * 120, v > 0 ? 3 : 0)}px;background:${col}"></span> <span class="small">${pct(v)}</span></div>`; }).join("");
+  let t = `<tr><th>Situation</th><th>Died</th><th>First diagnosis right</th><th>Life lost (of 100)</th><th>Most common first diagnosis</th></tr>`;
+  D.scenarios.forEach((s, i) => { t += `<tr><td>${i + 1}. ${esc(s.name)}<div class="small">right: ${s.truth.join(" / ")}</div></td><td>${bars(s, "died")}</td><td>${bars(s, "right")}</td>
+    <td class="small">${WHO.map(([w, name]) => `${name} ${s.stats[w].lost.toFixed(0)}`).join("<br>")}</td>
+    <td class="small">${WHO.map(([w, name]) => `${name}: ${s.stats[w].firsts.map(([k, n]) => `${esc(k)} ${n}`).join(", ")}`).join("<br>")}</td></tr>`; });
+  $("stats").innerHTML = t;
+  $("stats").querySelectorAll("[data-tip]").forEach(e => { e.onmousemove = ev => { $("tip").textContent = e.dataset.tip; $("tip").style.display = "block";
+    $("tip").style.left = (ev.clientX + 12) + "px"; $("tip").style.top = (ev.clientY + 10) + "px"; }; e.onmouseleave = () => $("tip").style.display = "none"; });
+}
+$("tQuiz").onclick = () => { $("quiz").classList.remove("hidden"); $("board").classList.add("hidden"); $("tQuiz").classList.add("on"); $("tBoard").classList.remove("on"); };
+$("tBoard").onclick = () => { stop(); board(); $("board").classList.remove("hidden"); $("quiz").classList.add("hidden"); $("tBoard").classList.add("on"); $("tQuiz").classList.remove("on"); };
+open();
+</script>
+</body>
+</html>

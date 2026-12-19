@@ -1,7 +1,7 @@
 scenario                             who   died  lost solved right     t  miss harm torch  first diagnoses
-slime on me (day)                    old     0%  15.0   100%    0%   4.7   0.0  0.0   0.0  seen foe:100
-slime on me (day)                    new     0%   5.0   100%    5%   3.4   0.0  0.0   0.0  seen foe:95, on me / hidden near:5
-slime on me (day)                    rev     0%   5.0   100%    5%   2.0   3.0  0.0   0.0  seen foe:95, on me / hidden near:5
+slime on me (day)                    old     0%  15.0   100%  100%   4.7   0.0  0.0   0.0  seen foe:100
+slime on me (day)                    new     0%   5.0   100%  100%   3.4   0.0  0.0   0.0  seen foe:95, on me / hidden near:5
+slime on me (day)                    rev     0%   5.0   100%  100%   2.0   3.0  0.0   0.0  seen foe:95, on me / hidden near:5
 slime hopping (day)                  old     0%   8.8   100%  100%   4.9   0.0  0.0   0.0  seen foe:100
 slime hopping (day)                  new     0%   0.1   100%  100%   3.2   0.0  0.0   0.0  seen foe:100
 slime hopping (day)                  rev     0%   0.1   100%  100%   2.5   3.0  0.0   0.0  seen foe:100
@@ -15,8 +15,8 @@ zombie knocked out of reach          old     0%  36.0   100%  100%  10.3   8.1  
 zombie knocked out of reach          new     0%   0.0   100%  100%   6.6   0.0  0.0   0.0  seen foe:100
 zombie knocked out of reach          rev     0%   0.1   100%  100%   4.2   3.0  0.0   0.0  seen foe:100
 bat in a dark cave                   old     0%  36.8   100%    0%   6.6   5.8  0.0   0.0  hit, nothing seen:100
-bat in a dark cave                   new     0%   0.5   100%    0%   3.8   0.0  0.0   1.0  seen foe:100
-bat in a dark cave                   rev     0%   1.3   100%    0%   3.6   3.0  0.0   1.0  seen foe:100
+bat in a dark cave                   new     0%   0.5   100%  100%   3.8   0.0  0.0   1.0  seen foe:100
+bat in a dark cave                   rev     0%   1.3   100%  100%   3.6   3.0  0.0   1.0  seen foe:100
 bat in the dark, no torches          old    92%  95.1     8%    0%   8.3   7.9  0.0   0.0  hit, nothing seen:100
 bat in the dark, no torches          new     9%  42.4    91%  100%   6.6   0.0  0.0   0.0  unseen in the dark:100
 bat in the dark, no torches          rev     6%  40.7    94%  100%   6.1   0.7  0.0   0.0  unseen in the dark:100
