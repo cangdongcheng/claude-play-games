@@ -243,6 +243,25 @@ class World:
         return all(self.blocked(f.x, self.me) or (self.sheltered and self.place == "surface") for f in alive)
 
 
+
+def held_out(r):
+    """Situations written AFTER the general loop was built, never used to change it: they test whether it generalises."""
+    j = lambda a, b: r.uniform(a, b)
+    return [
+        sc("slime ahead in a dark cave", {"unseen in the dark", "seen foe"}, "cave", [("slime", j(6, 9), 0, 0)], task="explore",
+           note="held out: the threat is ahead, in the dark, where I am going"),
+        sc("demon eye, open field at night", {"seen foe"}, "surface", [("eye", j(10, 14) * r.choice((-1, 1)), 3, j(1, 3))], night=True, task="none",
+           note="held out: one fast flyer on the surface at night"),
+        sc("two bats in a lit cave", {"seen foe", "too many: shelter"}, "cave", [("bat", -j(7, 10), 1, 0), ("bat", j(8, 11), 1, j(0, 2))],
+           torches=[0, 6, -6], task="explore", note="held out: two fast foes from both sides in the light"),
+        sc("archer ahead in a cave", {"remote shooter", "unseen in the dark"}, "cave", [("archer", j(11, 14), 0, 0)], torches=[0], task="explore",
+           note="held out: shots from the dark ahead, on the way I am going"),
+        sc("zombie behind, lava ahead", {"seen foe", "environment"}, "tunnel", [("zombie", -j(9, 12), 0, j(0, 2))], lava=(j(2, 3), 6), bounds=(-30, 30),
+           task="tunnel", note="held out: a foe behind and the ground ahead burns"),
+        sc("slime under me, dark tunnel", {"on me / hidden near", "unseen in the dark", "seen foe"}, "tunnel", [("slime", j(-.3, .3), 0, j(1, 3))],
+           bounds=(-30, .5), task="tunnel", note="held out: hidden by my body and by the dark at once"),
+    ]
+
 def run(s, Reasoner, seed, trace=False, rec=None):
     rng = random.Random(seed); w = World(s, rng); me = Reasoner(); first = None; first_t = None; evidence_t = None
     task_dir = 1; lines = []; last = None; calm = 0.0; settled = "none"
