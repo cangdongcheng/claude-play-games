@@ -61,3 +61,8 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - 117-127: a long run to the beach and a palm-wood room just before the fight. **Their answer:** "convenient for later game after some
   pylons, because I was there anyway. So why not just do it?" Lesson: a cheap investment for later goals, taken because the cost is low
   where you already stand (opportunity), not planned ahead.
+  **More:** they went to the ocean to FISH for mobility, because chests gave none. There they found the sleeping Angler, so they built
+  the house (a first pylon for a pylon network). Then, "given the time, I evaluated my situation again": mobility or more upgrades were
+  probably not needed, so they went straight to the boss. Lessons: (a) a failed source (chests) gets an alternative source (fishing),
+  not a dropped goal at once; (b) a find on the way (the Angler) changes the plan on the spot; (c) **readiness is re-judged against the
+  goal from time to time**, and the fight starts when it is judged enough, not when the wish list is complete.
