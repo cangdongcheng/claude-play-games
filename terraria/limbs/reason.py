@@ -16,6 +16,8 @@ Observation keys (scenarios.World.obs): t, life, number, knock (+1 pushed east, 
 Actions: ("task",) ("wait",) ("move", dir) ("swing", dx, dy, past) ("torch",) ("seal", side) ("dig_in",) ("inspect",) ("fix",) ("tweak",)
 """
 import math
+from dataclasses import replace
+from percept import from_tuple
 
 HARMLESS = {"bunny"}
 HOSTILE = {"slime", "zombie", "eye", "bat", "archer"}          # named kinds known to attack; anything else must SHOW it (comes at me, hurts me)
@@ -27,16 +29,18 @@ def sgn(x): return 1 if x > 0 else -1
 
 class Old:
     """19 Dec, as I actually reasoned: the life reader is believed, the eyes are believed, a target that vanishes is dead."""
+    def step(self, o): return from_tuple(self.decide(o))                  # decide() speaks in tuples; the world hears an Act
+
     def __init__(self):
         self.belief, self.why = "none", ""; self.base = None; self.mode = "task"; self.quiet = None; self.bar_t = None
         self.side = -1; self.manual_t = None; self.last_prog = 0.0; self.stall_t = None; self.fight_t = None
 
-    def step(self, o):
-        t, L = o["t"], o["life"]
-        if o["busy"]: return ("wait",)
+    def decide(self, o):
+        t, L = o.t, o.life
+        if o.busy: return ("wait",)
         self.base = L if self.base is None else max(self.base, L)
         hit = L < self.base * .92
-        cand = [f for f in o["seen"] if math.hypot(f[1], f[2]) * 12.14 > 8 and abs(f[1]) < 10]      # duel.py: 8 points < d < FAR
+        cand = [f for f in o.seen if math.hypot(f[1], f[2]) * 12.14 > 8 and abs(f[1]) < 10]      # duel.py: 8 points < d < FAR
         if self.mode == "task":
             if hit or cand:
                 self.mode = "duel"; self.quiet = t; self.fight_t = t
@@ -61,15 +65,15 @@ class Old:
                     return self.do_task(o, t)
                 return ("wait",)
         if self.mode == "manual":                                                          # tool calls a few seconds apart
-            if L < 30 and o["place"] != "surface":
+            if L < 30 and o.place != "surface":
                 self.mode = "sealing"; self.why = "life low: wall now"; return ("seal", self.side)
             dx = 4 * self.side if t - self.manual_t < 3 else 2 * self.side
             return ("swing", dx, 0, False)
         return ("wait",)
 
     def do_task(self, o, t):
-        if o["task"] in (None, "none"): return ("wait",)
-        if o["progress"] > self.last_prog: self.last_prog = o["progress"]; self.stall_t = None
+        if o.task in (None, "none"): return ("wait",)
+        if o.progress > self.last_prog: self.last_prog = o.progress; self.stall_t = None
         else:
             self.stall_t = self.stall_t or t
             if t - self.stall_t > 3:
@@ -79,6 +83,8 @@ class Old:
 
 
 class New:
+    def step(self, o): return from_tuple(self.decide(o))
+
     def __init__(self):
         self.belief, self.why = "none", ""; self.prev = None; self.hurt = -9.0; self.push = 0; self.suspect = None
         self.pull_dir = 0; self.pulled = 0.0; self.unseen_hits = 0; self.sealed = set(); self.seen_t = -9.0; self.lit_t = -9.0
@@ -87,35 +93,35 @@ class New:
     def say(self, belief, why, action):
         self.belief, self.why = belief, why; return action
 
-    def step(self, o):
-        t, L = o["t"], o["life"]
-        if o["busy"]: return ("wait",)
-        real = o["number"]                                      # the red number is the second sense: a hit, not a reading
+    def decide(self, o):
+        t, L = o.t, o.life
+        if o.busy: return ("wait",)
+        real = o.hit                                      # the red number is the second sense: a hit, not a reading
         drop = self.prev is not None and L < self.prev - 3
         self.prev = L
         if real:
             self.hurt = t
-            if o["knock"]: self.push = o["knock"]
+            if o.knock: self.push = o.knock
         if drop and not real: self.suspect = t
-        foes = [f for f in o["seen"] if f[3] not in HARMLESS]
+        foes = [f for f in o.seen if f[3] not in HARMLESS]
         if foes: self.seen_t = t; self.unseen_hits = 0; self.done_pull = False; self.pull_dir = 0
         elif real: self.unseen_hits += 1
 
         # 1. planner rules, before anything else
-        side = o["entrance"]
-        if o["night"] and o["place"] != "surface" and o["linked"] is not False and side and side not in self.sealed:
+        side = o.entrance
+        if o.night and o.place != "surface" and o.linked is not False and side and side not in self.sealed:
             if not any(f[1] * side > 0 and abs(f[1]) < 1.6 for f in foes):
                 self.sealed.add(side)
-                return self.say("road from surface", "night, and this tunnel joins the surface" + (" (never checked: treat as open)" if o["linked"] is None else ""), ("seal", side))
+                return self.say("road from surface", "night, and this tunnel joins the surface" + (" (never checked: treat as open)" if o.linked is None else ""), ("seal", side))
 
         # 2. something hostile in sight
         near = [f for f in foes if abs(f[1]) < 12]
         if near:
             f = min(near, key=lambda f: math.hypot(f[1], f[2])); dx, dy = f[1], f[2]; self.last_side = sgn(dx)
             many = len(near) >= 2 or L < 55
-            if many and o["place"] == "surface" and min(abs(g[1]) for g in near) > 5:
+            if many and o.place == "surface" and min(abs(g[1]) for g in near) > 5:
                 return self.say("too many: shelter", f"{len(near)} coming, nearest {min(abs(g[1]) for g in near):.0f} tiles: dig in before they arrive", ("dig_in",))
-            if (many or f[3] == "archer") and o["place"] != "surface":
+            if (many or f[3] == "archer") and o.place != "surface":
                 for g in sorted(near, key=lambda g: abs(g[1])):
                     s = sgn(g[1])
                     if s not in self.sealed and abs(g[1]) > 1.6:
@@ -125,30 +131,30 @@ class New:
 
         # 3. hurt and nothing seen: my picture of the world is wrong
         if t - self.hurt < 2.0 or self.pull_dir:
-            if real and o["knock"] == 0:                         # a hit with no push: no creature did it
+            if real and o.knock == 0:                         # a hit with no push: no creature did it
                 self.avoid = True; self.pull_dir = -TASK_DIR; self.pulled = 0.0
                 return self.say("environment", "hit, no push, nothing seen: the ground or air hurts; back the way I came", ("move", -TASK_DIR))
-            if o["light_near"] < .5 and o["torch_n"] > 0 and t - self.lit_t > 3:
+            if o.light_near < .5 and o.torch_n > 0 and t - self.lit_t > 3:
                 self.lit_t = t
                 return self.say("unseen in the dark", "hit in the dark: light first, to see what it is", ("torch",))
-            if self.done_pull and real and o["light_near"] >= .5:
+            if self.done_pull and real and o.light_near >= .5:
                 s = -self.push if self.push else (self.last_side or -TASK_DIR)
-                if o["place"] != "surface" and s not in self.sealed:
+                if o.place != "surface" and s not in self.sealed:
                     self.sealed.add(s)
                     return self.say("remote shooter", "still hit after pulling out, lit and nothing near: it is far; wall that side", ("seal", s))
                 return self.say("remote shooter", "still hit from afar: leave its line", ("move", -s))
             if not self.pull_dir and not self.done_pull:
                 d = self.push or (-self.last_side if self.last_side else -TASK_DIR)
-                if o["light_near"] < .5: d = -TASK_DIR                 # in the dark, pull back toward where I came from (lit, known)
-                if o["walls"][d] < 1.4: d = -d
-                if o["walls"][d] < 1.4:                                # boxed in: hit back at the side it came from
+                if o.light_near < .5: d = -TASK_DIR                 # in the dark, pull back toward where I came from (lit, known)
+                if o.walls[d] < 1.4: d = -d
+                if o.walls[d] < 1.4:                                # boxed in: hit back at the side it came from
                     s = -self.push if self.push else (self.last_side or -TASK_DIR)
                     return self.say("on me / hidden near", "hit, nothing seen, no room to pull out: swing at its side", ("swing", 1.5 * s, 0, True))
                 self.pull_dir, self.pulled = d, 0.0
-                why = "hit in the dark, no torch: back toward the light I came from" if o["light_near"] < .5 else "hit, lit, nothing seen: it is on me or hidden; pull out and look"
-                return self.say("unseen in the dark" if o["light_near"] < .5 else "on me / hidden near", why, ("move", d))
+                why = "hit in the dark, no torch: back toward the light I came from" if o.light_near < .5 else "hit, lit, nothing seen: it is on me or hidden; pull out and look"
+                return self.say("unseen in the dark" if o.light_near < .5 else "on me / hidden near", why, ("move", d))
             if self.pull_dir:
-                if self.pulled < 2.5 and o["walls"][self.pull_dir] > .8:
+                if self.pulled < 2.5 and o.walls[self.pull_dir] > .8:
                     self.pulled += .3; return self.say(self.belief, self.why, ("move", self.pull_dir))
                 self.pull_dir = 0; self.done_pull = True
                 return self.say(self.belief, "pulled out: look", ("wait",))
@@ -161,17 +167,17 @@ class New:
         # 5. the task, with light and with an eye on its outcome
         self.done_pull = False
         if self.avoid: return self.say("environment", "the way ahead burns: plan another way", ("wait",))
-        if o["task"] in (None, "none"):
-            harmless = [f for f in o["seen"] if f[3] in HARMLESS]
+        if o.task in (None, "none"):
+            harmless = [f for f in o.seen if f[3] in HARMLESS]
             return self.say("harmless" if harmless else ("false reading" if self.belief == "false reading" else "none"), "nothing hostile", ("wait",))
-        if o["place"] != "surface" and o["light_near"] < .3 and o["torch_n"] > 2 and t - self.lit_t > 3:
+        if o.place != "surface" and o.light_near < .3 and o.torch_n > 2 and t - self.lit_t > 3:
             self.lit_t = t; return self.say("none", "dark here: light to see whether it is safe", ("torch",))
-        if o["progress"] > self.last_prog: self.last_prog = o["progress"]; self.stall_t = None
+        if o.progress > self.last_prog: self.last_prog = o.progress; self.stall_t = None
         else:
             self.stall_t = self.stall_t if self.stall_t is not None else t
             if t - self.stall_t > 1.5:
                 self.stall_t = None
-                if o["fault_seen"]: return self.say("tool fault", "I saw why it gives nothing: fix that", ("fix",))
+                if o.fault_seen: return self.say("tool fault", "I saw why it gives nothing: fix that", ("fix",))
                 return self.say("tool fault", "task gives nothing: look at the tool and the spot before any theory", ("inspect",))
         return self.say(self.belief if self.belief == "false reading" else "none", self.why if self.belief == "false reading" else "working", ("task",))
 
@@ -193,9 +199,9 @@ class Revised(New):
     def remembered(self, o, t):
         """Seen in the last 2 s, and a threat: a hostile kind, or unnamed, or something that came at me by its OWN motion (world
         place = my place + offset; my own walking must not look like it coming)."""
-        for f in o["seen"]:
-            wx = o["pos"] + f[1]; t0, x0 = self.first.setdefault(f[0], (t, wx))
-            came = abs(wx - o["pos"]) < abs(x0 - o["pos"]) - 1.0 and abs(wx - x0) > 1.0
+        for f in o.seen:
+            wx = o.pos + f[1]; t0, x0 = self.first.setdefault(f[0], (t, wx))
+            came = abs(wx - o.pos) < abs(x0 - o.pos) - 1.0 and abs(wx - x0) > 1.0
             if f[3] in HOSTILE or came or f[3] == "unknown": self.tracks[f[0]] = (f[1], f[2], f[3], t)
             else: self.tracks.pop(f[0], None)
         for k in [k for k, v in self.tracks.items() if t - v[3] > self.MEMORY]: del self.tracks[k]
@@ -203,27 +209,27 @@ class Revised(New):
 
     def swing(self, side): return ("swing", 1.0 * side, -3.0, False)        # below the floor on that side: never on the foe
 
-    def step(self, o):
-        t, L = o["t"], o["life"]
-        if o["busy"]: return ("wait",)
-        real = o["number"]; drop = self.prev is not None and L < self.prev - 3; self.prev = L
+    def decide(self, o):
+        t, L = o.t, o.life
+        if o.busy: return ("wait",)
+        real = o.hit; drop = self.prev is not None and L < self.prev - 3; self.prev = L
         if real:
             self.hurt = t
-            if o["knock"]: self.push = o["knock"]
+            if o.knock: self.push = o.knock
         if drop and not real: self.suspect = t
         mem = self.remembered(o, t)                                          # (id, dx, dy, kind, age)
         near = [m for m in mem if abs(m[1]) < 12]
         if real and not [m for m in near if math.hypot(m[1], m[2]) < 2.5]:
-            self.unexplained.append((t, o["knock"]))
+            self.unexplained.append((t, o.knock))
         self.unexplained = [u for u in self.unexplained if t - u[0] < 12]
 
         # 1. planner rules (context first)
-        side = o["entrance"]
-        if o["night"] and o["place"] != "surface" and o["linked"] is not False and side and side not in self.sealed:
+        side = o.entrance
+        if o.night and o.place != "surface" and o.linked is not False and side and side not in self.sealed:
             if not any(m[1] * side > 0 and abs(m[1]) < 1.6 for m in near):
                 self.sealed.add(side)
-                return self.say("road from surface", "night, and this tunnel joins the surface" + (" (never checked: treat as open)" if o["linked"] is None else ""), ("seal", side))
-        if o["night"] and o["place"] == "surface" and near and "dug" not in self.sealed:
+                return self.say("road from surface", "night, and this tunnel joins the surface" + (" (never checked: treat as open)" if o.linked is None else ""), ("seal", side))
+        if o.night and o.place == "surface" and near and "dug" not in self.sealed:
             d = min(abs(m[1]) for m in near)
             if d > 3.5:
                 self.sealed.add("dug")
@@ -234,16 +240,16 @@ class Revised(New):
             m = min(near, key=lambda m: math.hypot(m[1], m[2])); dx, dy, kind, age = m[1], m[2], m[3], m[4]; s = sgn(dx); self.last_side = s
             sides = {sgn(g[1]) for g in near}
             many = len(near) >= 2 or L < 55
-            if (many or kind == "archer") and o["place"] != "surface":
+            if (many or kind == "archer") and o.place != "surface":
                 for g in sorted(near, key=lambda g: abs(g[1])):
                     gs = sgn(g[1])
                     if gs not in self.sealed and abs(g[1]) > 3.0:          # it walks ~1 tile while I build, and walks THROUGH me: closer is useless
                         self.sealed.add(gs); return self.say("too many: shelter", f"{len(near)} about, {'both sides' if len(sides) > 1 else 'one side'}: wall the {'east' if gs > 0 else 'west'} first", ("seal", gs))
             if kind == "unknown" and abs(dx) > 2.5:
                 t0, x0 = self.first[m[0]]
-                if t - t0 > 2.5 and abs(o["pos"] + dx - x0) < 1.0:            # a budget for "it is coming": 2.5 s and it has not moved
+                if t - t0 > 2.5 and abs(o.pos + dx - x0) < 1.0:            # a budget for "it is coming": 2.5 s and it has not moved
                     near = [g for g in near if g is not m]
-                    if not near: return super().step(dict(o, seen=[]))
+                    if not near: return super().decide(replace(o, seen=[]))
                     m = min(near, key=lambda g: math.hypot(g[1], g[2])); dx, dy, kind, age = m[1], m[2], m[3], m[4]; s = sgn(dx)
                 else:
                     return self.say("seen foe", f"something unnamed at {dx:+.1f}: let it come into the light, do not walk into the dark", ("wait",))
@@ -255,48 +261,48 @@ class Revised(New):
         if t - self.hurt < 3.0 or self.pull_dir or (self.unexplained and t - self.unexplained[-1][0] < 4):
             n = len(self.unexplained); push = self.push
             same_side = n >= 2 and len({u[1] for u in self.unexplained if u[1]}) == 1
-            if real and o["knock"] == 0:
+            if real and o.knock == 0:
                 self.avoid = True; self.pull_dir, self.pulled = -TASK_DIR, 0.0
                 return self.say("environment", "hit, no push, nothing there: the ground hurts; back the way I came", ("move", -TASK_DIR))
-            if o["light_near"] < .5 and o["torch_n"] > 0 and t - self.lit_t > 3 and "dark" not in self.refuted:
+            if o.light_near < .5 and o.torch_n > 0 and t - self.lit_t > 3 and "dark" not in self.refuted:
                 self.lit_t = t; self.refuted["dark"] = t + 20                  # one light answers the question
                 return self.say("unseen in the dark", "hit in the dark: light first, to see what it is", ("torch",))
             remote = "on me" in self.refuted or (same_side and n >= 3)
             if remote:
                 s = -push if push else (self.last_side or -TASK_DIR)
-                if o["place"] != "surface" and s not in self.sealed:
+                if o.place != "surface" and s not in self.sealed:
                     self.sealed.add(s)
                     return self.say("remote shooter", f"{n} hits from the {'east' if s > 0 else 'west'}, pulled out and nothing followed: it is far; wall that side", ("seal", s))
                 return self.say("remote shooter", "hits from afar: leave its line", ("move", -s))
             if self.pull_dir:
-                if self.pulled < 2.5 and o["walls"][self.pull_dir] > .8:
+                if self.pulled < 2.5 and o.walls[self.pull_dir] > .8:
                     self.pulled += .3; return self.say(self.belief, self.why, ("move", self.pull_dir))
                 self.pull_dir = 0; self.tested_pull_t = t
                 return self.say(self.belief, "pulled out: look whether anything follows", ("wait",))
             if self.tested_pull_t is not None:
-                src = -o["knock"] if o["knock"] else 0
-                if real and (not src or o["side_light"][src] < .75):      # hit again, but from a dark side: the test proves nothing
-                    self.tested_pull_t = None; self.pull_dir, self.pulled = (-TASK_DIR if o["walls"][-TASK_DIR] > 1.4 else TASK_DIR), 0.0
+                src = -o.knock if o.knock else 0
+                if real and (not src or o.side_light[src] < .75):      # hit again, but from a dark side: the test proves nothing
+                    self.tested_pull_t = None; self.pull_dir, self.pulled = (-TASK_DIR if o.walls[-TASK_DIR] > 1.4 else TASK_DIR), 0.0
                     return self.say("unseen in the dark", "hit again from a dark side: it may be close; keep pulling toward light", ("move", self.pull_dir))
                 if real:                                                   # hit again after the test, from a lit side, still nothing there
                     self.refuted["on me"] = t + 20; self.tested_pull_t = None
                     return self.say("remote shooter", "hit again after pulling out, nothing followed: not on me; something far", ("wait",))
                 return self.say(self.belief, "pulled out: watching", ("wait",))
             d = push or (-self.last_side if self.last_side else -TASK_DIR)
-            if o["light_near"] < .5: d = -TASK_DIR
-            if o["walls"][d] < 1.4: d = -d
-            if o["walls"][d] < 1.4:
+            if o.light_near < .5: d = -TASK_DIR
+            if o.walls[d] < 1.4: d = -d
+            if o.walls[d] < 1.4:
                 s = -push if push else (self.last_side or -TASK_DIR)
                 return self.say("on me / hidden near", "hit, nothing there, no room to pull out: swing on its side", self.swing(s))
             self.pull_dir, self.pulled = d, 0.0
-            dark = o["light_near"] < .5
+            dark = o.light_near < .5
             return self.say("unseen in the dark" if dark else "on me / hidden near",
                             "hit in the dark, no torch: back toward the light I came from" if dark else "hit, lit, nothing there: on me or hidden; pull out and see if it follows", ("move", d))
 
         # 4./5. as New: a lone life drop is the reader; then the task, lit, with an eye on its outcome
         self.tested_pull_t = None
         ids = {k for k in self.tracks}
-        return super().step(dict(o, seen=[f for f in o["seen"] if f[0] in ids or f[3] in HARMLESS]))
+        return super().decide(replace(o, seen=[f for f in o.seen if f[0] in ids or f[3] in HARMLESS]))
 
 
 class Doubt:
@@ -310,24 +316,24 @@ class Doubt:
         self.prog = None; self.prog_t = 0.0; self.pulled_test = None; self.t = 0.0; self.o = None
 
     def update(self, o, last_act=None):
-        t = self.t = o["t"]; self.o = o
-        host = [f for f in o["seen"] if f[3] not in HARMLESS and f[3] != "unknown"]
+        t = self.t = o.t; self.o = o
+        host = [f for f in o.seen if f[3] not in HARMLESS and f[3] != "unknown"]
         for f in host: self.seen_t[f[0]] = (t, f[1], f[3])
-        if any(f[3] in HARMLESS for f in o["seen"]): self.harmless_t = t
-        if any(f[3] == "unknown" for f in o["seen"]): self.unknown_t = t
-        if o["number"]:
+        if any(f[3] in HARMLESS for f in o.seen): self.harmless_t = t
+        if any(f[3] == "unknown" for f in o.seen): self.unknown_t = t
+        if o.hit:
             near = any(t - v[0] < 1.0 and abs(v[1]) < 3 for v in self.seen_t.values())     # seen near in the last second
-            src = -o["knock"] if o["knock"] else 0
-            h = dict(t=t, knock=o["knock"], ln=o["light_near"], near=near, pos=o["pos"], src_lit=o["side_light"][src] >= .75 if src else False)
+            src = -o.knock if o.knock else 0
+            h = dict(t=t, knock=o.knock, ln=o.light_near, near=near, pos=o.pos, src_lit=o.side_light[src] >= .75 if src else False)
             for p in reversed(self.hits):                              # the pull-out test: I moved away, nothing came, still hit
-                if t - p["t"] < 8 and not p["near"] and not near and abs(o["pos"] - p["pos"]) > 2.8 and p["knock"] and h["src_lit"]:
+                if t - p["t"] < 8 and not p["near"] and not near and abs(o.pos - p["pos"]) > 2.8 and p["knock"] and h["src_lit"]:
                     self.pulled_test = t; break
             self.hits.append(h)
-        elif self.prev is not None and o["life"] < self.prev - 3: self.drops.append(t)
-        self.prev = o["life"]
-        if o["task"] not in (None, "none"):
-            if self.prog is None or o["progress"] > self.prog: self.prog, self.prog_t, self.stall = o["progress"], t, False
-            elif last_act != "task" or o["busy"]: self.prog_t = t if not getattr(self, "stall", False) else self.prog_t
+        elif self.prev is not None and o.life < self.prev - 3: self.drops.append(t)
+        self.prev = o.life
+        if o.task not in (None, "none"):
+            if self.prog is None or o.progress > self.prog: self.prog, self.prog_t, self.stall = o.progress, t, False
+            elif last_act != "task" or o.busy: self.prog_t = t if not getattr(self, "stall", False) else self.prog_t
             elif t - self.prog_t > 1.5: self.stall = True
         return self.status()
 
@@ -336,7 +342,7 @@ class Doubt:
         hits = [h for h in self.hits if t - h["t"] < self.RECENT]; hit = bool(hits)
         pushed = [h for h in hits if h["knock"]]; nopush = [h for h in hits if h["knock"] == 0]
         unseen = [h for h in hits if not h["near"]]
-        dark = (hits[-1]["ln"] if hits else o["light_near"]) < .5
+        dark = (hits[-1]["ln"] if hits else o.light_near) < .5
         seen = {k: v for k, v in self.seen_t.items() if t - v[0] < 2}
         drop = any(t - d < self.RECENT for d in self.drops)
         stalled = getattr(self, "stall", False)
@@ -368,19 +374,19 @@ class Doubt:
             ("out", "pushed: a body hit me") if hit else ("out", "no hit")
         S["tool fault"] = ("fits", "working gave no progress, and nothing has moved it since") if stalled else \
             ("out", "the task is moving") if self.prog is not None else ("out", "no task running")
-        if o["night"] and o["place"] != "surface" and o["linked"] is not False and o["entrance"]:
-            S["road from surface"] = ("fits", "night, and this tunnel joins the surface" + (" (never checked)" if o["linked"] is None else ""))
+        if o.night and o.place != "surface" and o.linked is not False and o.entrance:
+            S["road from surface"] = ("fits", "night, and this tunnel joins the surface" + (" (never checked)" if o.linked is None else ""))
         else:
-            S["road from surface"] = ("out", "day" if not o["night"] else "on the surface" if o["place"] == "surface" else "closed tunnel")
+            S["road from surface"] = ("out", "day" if not o.night else "on the surface" if o.place == "surface" else "closed tunnel")
         n = len(seen)
-        S["too many: shelter"] = ("fits", f"{n} in sight") if n >= 2 else ("weak", "night on the surface: more come") if o["night"] and o["place"] == "surface" and (n or t - self.unknown_t < 2) \
+        S["too many: shelter"] = ("fits", f"{n} in sight") if n >= 2 else ("weak", "night on the surface: more come") if o.night and o.place == "surface" and (n or t - self.unknown_t < 2) \
             else ("out", "one or none in sight")
         S["harmless"] = ("fits", "a creature known not to attack") if t - self.harmless_t < 2 else \
             ("weak", "unnamed and not coming: cannot tell yet") if t - self.unknown_t < 2 and not hit else ("out", "nothing harmless in sight")
         return S
 
 
-_RevStep = Revised.step
+_RevStep = Revised.decide
 
 
 def _rev_step(self, o):
@@ -390,4 +396,4 @@ def _rev_step(self, o):
     return a
 
 
-Revised.step = _rev_step
+Revised.decide = _rev_step

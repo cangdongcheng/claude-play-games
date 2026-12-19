@@ -17,22 +17,22 @@ def record(s, i, who, wpn, mode):
     frames, whys, idx = [], [], {}; state = dict(n=0, torches=None)
     def rec(w, o, a, me):
         state["n"] += 1
-        if state["n"] % 2 and not o["hit"]: return
+        if state["n"] % 2 and not o.hit: return
         why = (getattr(me, "stance", "") + ": " if getattr(me, "stance", "") else "") + getattr(me, "why", "")
         if why not in idx: idx[why] = len(whys); whys.append(why)
         tor = [r1(x) for x in w.torches]
         f = dict(t=r1(w.t), x=round(w.me, 2), y=r1(w.my), l=round(w.life), w=idx[why],
                  f=[[fo.id, round(fo.x, 2), r1(fo.y), round(max(fo.hp, 0)), int(w.seen(fo))] for fo in w.foes if fo.hp > 0 and w.t >= fo.born],
                  s=[[r1(p.x), r1(p.y), int(p.mine)] for p in w.shots])
-        if o["hit"]: f["h"] = 1
+        if o.hit: f["h"] = 1
         if w.held: f["held"] = 1
         if w.push > 0: f["p"] = 1
         if w.busy > 0: f["b"] = 1
         if w.pending: f["sw"] = 1
         if w.aim[0] < 90: f["a"] = [r1(w.aim[0]), r1(w.aim[1])]
         if tor != state["torches"]: f["tor"] = tor; state["torches"] = tor
-        u = a.get("use")
-        if a.get("jump"): f["j"] = 1
+        u = a.use
+        if a.jump: f["j"] = 1
         if u == "torch": f["u"] = "torch"
         elif isinstance(u, tuple): f["u"] = "strike"
         frames.append(f)

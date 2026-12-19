@@ -18,6 +18,7 @@ The fighter (fighter.py) gets only the observation dict; the world's stats never
 """
 import math, random, sys, json
 from dataclasses import dataclass, field
+from percept import Obs, Seen, Act, profile
 
 DT, T_END = .05, 40.0
 G, JUMP_V, WALK = 20.0, 11.0, 3.0                       # a jump peaks at 3 tiles after 0.55 s
@@ -187,9 +188,9 @@ class World:
         elif self.push > 0:
             self.push -= dt; self.move_me(self.push_v * dt)
         else:
-            self.move_me(a.get("move", 0) * WALK * dt)
-            if a.get("jump") and self.my <= 0: self.vy = JUMP_V
-            u = a.get("use")
+            self.move_me(a.move * WALK * dt)
+            if a.jump and self.my <= 0: self.vy = JUMP_V
+            u = a.use
             if u == "torch" and self.torch_n > 0 and self.pending is None: self.busy = .3
             elif u == "hold" and self.torch_n > 0: self.held = True
             elif isinstance(u, tuple) and self.use_cd <= 0:
@@ -298,16 +299,15 @@ class World:
         seen = []
         for f in self.foes:
             if self.seen(f):
-                seen.append((f.id, round(f.x - self.me, 2), round(f.y, 2), f.name if abs(f.x - self.me) < 8 else "unknown"))
+                seen.append(Seen(f.id, round(f.x - self.me, 2), round(f.y, 2), f.name if abs(f.x - self.me) < 8 else "unknown"))
         shots = [(round(p.x - self.me, 2), round(p.y, 2), p.vx) for p in self.shots if not p.mine and self.light(p.x)]
-        prof = [self.light(self.me + d) for d in range(-12, 13)]
         lava = None
         if self.lava and (self.lava[0] - self.me < 14 and self.me - self.lava[1] < 14): lava = (self.lava[0] - self.me, self.lava[1] - self.me)
         walls = {sd: min([abs(w - self.me) for w in self.walls if (w - self.me) * sd > 0] + [99]) for sd in (-1, 1)}
-        return dict(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), y=round(self.my, 2), life=self.life, hit=self.hit_now is not None,
-                    knock=knock, seen=seen, shots=shots, light=prof, lava=lava, walls=walls, torch_n=self.torch_n, weapon=self.w,
-                    ready=self.use_cd <= 0 and self.busy <= 0 and self.push <= 0, pushed=self.push > 0, busy=self.busy > 0, mode=self.mode,
-                    goal=None if self.goal is None else self.goal - self.me)
+        return Obs(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), y=round(self.my, 2), life=self.life, hit=self.hit_now is not None,
+                   knock=knock, seen=seen, shots=shots, light=profile(lambda d: self.light(self.me + d)), lava=lava, walls=walls, torch_n=self.torch_n,
+                   weapon=self.w, ready=self.use_cd <= 0 and self.busy <= 0 and self.push <= 0, pushed=self.push > 0, busy=self.busy > 0, mode=self.mode,
+                   place=self.place, night=self.place == "night", goal=None if self.goal is None else self.goal - self.me)
 
     def over(self):
         hostile = [f for f in self.foes if f.hp > 0 and not f.k.get("harmless")]
@@ -369,9 +369,9 @@ if __name__ == "__main__":
         s = situations(random.Random(seed), held)[i]; last = [None]
         def rec(w, o, act, me):
             key = (str(act), getattr(me, "why", ""))
-            if key != last[0] or o["hit"]:
+            if key != last[0] or o.hit:
                 truth = ", ".join(f"{f.name}@{f.x - w.me:+.1f}/{f.y:.1f} hp{f.hp:.0f}" + ("" if w.seen(f) else "(unseen)") for f in w.foes if f.hp > 0 and w.t >= f.born)
-                print(f"{w.t:5.2f} me {w.me:6.2f} y{w.my:3.1f} life {w.life:5.1f} {'HIT' if o['hit'] else '   '} k {str(o['knock']):>4} -> {act} | {getattr(me, 'why', '')}   [{truth}]")
+                print(f"{w.t:5.2f} me {w.me:6.2f} y{w.my:3.1f} life {w.life:5.1f} {'HIT' if o.hit else '   '} k {str(o.knock):>4} -> {act} | {getattr(me, 'why', '')}   [{truth}]")
                 last[0] = key
         print(s["name"], wpn, mode); print(run(s, F[who], wpn, mode, 1000 * i + seed, rec)); sys.exit()      # the same run as the bench's
     N = int(a[0]) if a else 10

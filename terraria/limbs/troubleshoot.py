@@ -21,6 +21,8 @@ Each step, in this order (the first level that has something to do acts; goal wo
   6. GOAL: carry on. Things that do not act (a reading, a still shape, a harmless critter) do not stop the goal.
 """
 
+from percept import from_tuple
+
 HOSTILE = {"slime", "zombie", "eye", "bat", "archer"}
 HARMLESS = {"bunny"}
 CAUSES = ["seen foe", "on me / hidden near", "unseen in the dark", "remote shooter", "environment", "false reading", "tool fault"]
@@ -51,9 +53,9 @@ class Loop:
 
     # ---- the model ------------------------------------------------------------------------------------------------------
     def sense(self, o):
-        t, pos = o["t"], o["pos"]; event = False
+        t, pos = o.t, o.pos; event = False
         if self.home is None: self.home = pos
-        for f in o["seen"]:
+        for f in o.seen:
             wx = pos + f[1]; tr = self.tracks.get(f[0])
             if tr is None:
                 tr = self.tracks[f[0]] = dict(hist=[], kind="unknown", born=t); event = True
@@ -68,9 +70,9 @@ class Loop:
             tr["d"] = abs(tr["x"] - pos); tr["side"] = sgn(tr["x"] - pos)
             tr["seen_now"] = t - tr["t"] < .15
         # harm
-        drop = self.prev_life is not None and o["life"] < self.prev_life - 3; self.prev_life = o["life"]
-        if o["number"]:
-            event = True; k = o["knock"]
+        drop = self.prev_life is not None and o.life < self.prev_life - 3; self.prev_life = o.life
+        if o.hit:
+            event = True; k = o.knock
             near = [tr for tr in self.tracks.values() if tr["hostile"] and tr["d"] < 3.5 and t - tr["t"] < 1.5]
             if k == 0 and not near:                                          # no push, nothing near: the place hurts
                 self.ground = True; self.hidden = None; self.hurt_at = min(getattr(self, "hurt_at", pos), pos)
@@ -79,10 +81,10 @@ class Loop:
                 side = -k if k else (h or {}).get("side") or TASK_DIR
                 if h is None or h["side"] != side:
                     m = self.marks.get(side); h = m if m and t - m["t"] < MEMORY else h    # push not felt: unknown side; stepping out then goes back over crossed ground
-                cannot_step = o["walls"][-side] < 1.0
-                if h and o["side_light"][side] >= .75 and ((h["stepped"] and abs(pos - h["me_at"]) > 2.0) or (h["n"] >= 1 and cannot_step)):
+                cannot_step = o.walls[-side] < 1.0
+                if h and o.side_light[side] >= .75 and ((h["stepped"] and abs(pos - h["me_at"]) > 2.0) or (h["n"] >= 1 and cannot_step)):
                     self.remote = side                                       # hit again from the same lit, empty side after stepping out (or with no room to)
-                self.hidden = dict(side=side, t=t, n=(h["n"] + 1 if h else 1), dark=o["side_light"][side] < .5 and o["light_near"] < .8,
+                self.hidden = dict(side=side, t=t, n=(h["n"] + 1 if h else 1), dark=o.side_light[side] < .5 and o.light_near < .8,
                                    stepped=bool(h and h["stepped"]), me_at=h["me_at"] if h and h["stepped"] else pos)
             else: self.hidden = None
         elif drop:
@@ -92,11 +94,11 @@ class Loop:
         if self.hidden and any(tr["hostile"] and tr["seen_now"] and tr["d"] < 4 for tr in self.tracks.values()):
             self.hidden = None                                               # it showed itself
         # goal progress
-        if o["task"] not in (None, "none"):
-            if self.prog is None or o["progress"] > self.prog + 1e-6: self.prog, self.prog_t, self.stall = o["progress"], t, False
-            elif self.last_act == "task" and not o["busy"] and t - self.prog_t > 1.5: self.stall = True
+        if o.task not in (None, "none"):
+            if self.prog is None or o.progress > self.prog + 1e-6: self.prog, self.prog_t, self.stall = o.progress, t, False
+            elif self.last_act == "task" and not o.busy and t - self.prog_t > 1.5: self.stall = True
             elif self.last_act != "task" and not self.stall: self.prog_t = t
-        if o["fault_seen"]: self.fault_known = True
+        if o.fault_seen: self.fault_known = True
         return event
 
     def closing(self, tr, pos):
@@ -116,7 +118,7 @@ class Loop:
 
     # ---- the levels -----------------------------------------------------------------------------------------------------
     def decide(self, o):
-        t, pos = o["t"], o["pos"]; th = self.threats(o); notes = []
+        t, pos = o.t, o.pos; th = self.threats(o); notes = []
         # 1 reflex
         close = [tr for tr, _ in th if tr["d"] <= REACH + .7 and t - tr["t"] < 1.5]
         if close:
@@ -126,19 +128,19 @@ class Loop:
         if h:
             s = h["side"]
             if self.remote is not None:
-                if o["place"] != "surface" and self.remote not in self.sealed: return ("seal", self.remote), "hit again after stepping out, its side lit and empty: wall it off"
+                if o.place != "surface" and self.remote not in self.sealed: return ("seal", self.remote), "hit again after stepping out, its side lit and empty: wall it off"
                 return ("move", -self.remote), "shot from far: keep away from that side"
             if h["dark"]:
-                if o["torch_n"] > 0 and t - self.lit_t > 1.0: return ("torch",), "hit from the dark: light it to see"
-                if o["torch_n"] == 0:
-                    back = -TASK_DIR if o["side_light"][-TASK_DIR] >= o["side_light"][TASK_DIR] else TASK_DIR
+                if o.torch_n > 0 and t - self.lit_t > 1.0: return ("torch",), "hit from the dark: light it to see"
+                if o.torch_n == 0:
+                    back = -TASK_DIR if o.side_light[-TASK_DIR] >= o.side_light[TASK_DIR] else TASK_DIR
                     return ("move", back), "hit in the dark, no torch: back to the light"
             if not h["stepped"] or abs(pos - h["me_at"]) < 2.5:
                 h["stepped"] = True; return ("move", -s), "hit, nothing seen in the light: step out so my body stops hiding it"
             return ("swing", s), "still hidden: strike where the hits come from"
         # 3 not a creature
         if self.ground:
-            if pos > self.hurt_at - 1.0 and o["walls"][-TASK_DIR] > .6: return ("move", -TASK_DIR), "hurt with no push and nothing near: the ground; back onto crossed ground"
+            if pos > self.hurt_at - 1.0 and o.walls[-TASK_DIR] > .6: return ("move", -TASK_DIR), "hurt with no push and nothing near: the ground; back onto crossed ground"
             return ("wait",), "off the ground that hurt: goal blocked here"
         if self.stall:
             if self.fault_known: return ("fix",), "working without progress: fix what I saw"
@@ -149,37 +151,37 @@ class Loop:
             if tr["d"] < PREPARE_D or ttc < PREPARE_T: fronts.setdefault(tr["side"], []).append((tr, ttc))
         n_coming = sum(len(v) for v in fronts.values())
         if fronts:
-            if o["place"] == "surface":
+            if o.place == "surface":
                 soon = min(ttc for v in fronts.values() for _, ttc in v)
-                if (n_coming >= 2 or o["night"]) and not self.dug and soon > DIG_TIME + .5: return ("dig_in",), f"{n_coming} coming on open ground, {soon:.0f} s away: dig in"
+                if (n_coming >= 2 or o.night) and not self.dug and soon > DIG_TIME + .5: return ("dig_in",), f"{n_coming} coming on open ground, {soon:.0f} s away: dig in"
             else:
                 open_sides = [s for s in fronts if s not in self.sealed and min(tr["d"] for tr, _ in fronts[s]) > WALL_MIN]
                 if len(fronts) == 2 and open_sides:
                     far = max(open_sides, key=lambda s: min(tr["d"] for tr, _ in fronts[s]))
                     return ("seal", far), "two fronts: wall the farther, fight the nearer"
-                if len(fronts) == 1 and open_sides and not (o["task"] in (None, "none") and n_coming == 1):
+                if len(fronts) == 1 and open_sides and not (o.task in (None, "none") and n_coming == 1):
                     s = open_sides[0]; return ("seal", s), f"coming from the {'east' if s > 0 else 'west'}, {min(tr['d'] for tr, _ in fronts[s]):.0f} tiles: wall it off before it is here"
             tr, ttc = min(((tr, ttc) for v in fronts.values() for tr, ttc in v), key=lambda x: x[0]["d"])
-            if ttc < 2.5 or o["task"] in (None, "none"): return ("swing", tr["side"]), f"{tr['kind']} coming: face it"
+            if ttc < 2.5 or o.task in (None, "none"): return ("swing", tr["side"]), f"{tr['kind']} coming: face it"
             notes.append(f"watching {tr['kind']} at {tr['x'] - pos:+.0f}")
         # 5 information for the goal
-        if o["task"] == "explore" or (o["task"] == "tunnel" and o["light_near"] < .3):
-            if o["light_near"] < .5:
-                if o["torch_n"] > 0 and t - self.lit_t > 1.0: return ("torch",), "dark ahead: light before going on"
-                if o["torch_n"] == 0: return ("wait",), "dark and no torch: not going on blind (would fetch torches)"
+        if o.task == "explore" or (o.task == "tunnel" and o.light_near < .3):
+            if o.light_near < .5:
+                if o.torch_n > 0 and t - self.lit_t > 1.0: return ("torch",), "dark ahead: light before going on"
+                if o.torch_n == 0: return ("wait",), "dark and no torch: not going on blind (would fetch torches)"
         # 6 goal
         far = [f"{tr['kind']} at {tr['x'] - pos:+.0f}" for tr, _ in th]
         if t - self.false_drop_t < 3: notes.append("life reading fell with no red number: the reading, carry on")
         if far and not notes: notes.append("watching " + ", ".join(far))
-        return (("task",) if o["task"] not in (None, "none") else ("wait",)), "; ".join(notes) or "carry on"
+        return (("task",) if o.task not in (None, "none") else ("wait",)), "; ".join(notes) or "carry on"
 
     # ---- explanations, read off the model -------------------------------------------------------------------------------
     def explain(self, o):
-        t = o["t"]; S = {}
+        t = o.t; S = {}
         th = [tr for tr, _ in self.threats(o)]
         near = [tr for tr in th if tr["d"] < 6 and t - tr["t"] < 1.5]
         seen = [tr for tr in th if tr["d"] < PREPARE_D and t - tr["t"] < 1.5]
-        if seen: S["seen foe"] = ("fits", f"{seen[0]['kind']} at {seen[0]['x'] - o['pos']:+.1f}")
+        if seen: S["seen foe"] = ("fits", f"{seen[0]['kind']} at {seen[0]['x'] - o.pos:+.1f}")
         if self.remote is not None: S["remote shooter"] = ("fits", "hit again after stepping out, its side lit and empty")
         elif self.hidden:
             if self.hidden["dark"]: S["unseen in the dark"] = ("fits", "hit from a dark side, nothing seen"); S["on me / hidden near"] = ("weak", "could be close")
@@ -187,7 +189,7 @@ class Loop:
         if self.ground: S["environment"] = ("fits", "hurt with no push and nothing near")
         if t - self.false_drop_t < 3: S["false reading"] = ("fits", "drop with no red number")
         if self.stall or self.fault_known: S["tool fault"] = ("fits" if self.fault_known else "weak", "fault seen" if self.fault_known else "no progress while working")
-        if [tr for tr in th if tr not in near] and o["place"] != "surface" and o["night"]: S["road from surface"] = ("fits", "they come along the tunnel")
+        if [tr for tr in th if tr not in near] and o.place != "surface" and o.night: S["road from surface"] = ("fits", "they come along the tunnel")
         if len(th) >= 2: S["too many: shelter"] = ("fits", "more than one coming")
         if any(tr["kind"] in HARMLESS for tr in self.tracks.values()) and not S: S["harmless"] = ("fits", "a creature known not to attack")
         order = ["seen foe", "remote shooter", "unseen in the dark", "on me / hidden near", "environment", "false reading", "tool fault",
@@ -197,21 +199,21 @@ class Loop:
 
     # ---- the loop -------------------------------------------------------------------------------------------------------
     def step(self, o):
-        if o["busy"]: return ("wait",)
+        if o.busy: return from_tuple(("wait",))
         event = self.sense(o)
         if self.cur is not None and self.left > 0 and not event:
             self.left -= 1; return self.emit(self.cur, o)
         a, why = self.decide(o)
         self.cur, self.left = a, (0 if a[0] in ("seal", "torch", "dig_in", "inspect", "fix") else 2)
-        if a[0] == "torch": self.lit_t = o["t"]
+        if a[0] == "torch": self.lit_t = o.t
         if a[0] == "seal": self.sealed.add(a[1])
         if a[0] == "dig_in": self.dug = True
-        if a[0] == "fix": self.stall = False; self.prog_t = o["t"]
+        if a[0] == "fix": self.stall = False; self.prog_t = o.t
         self.belief, self.open = self.explain(o)
         self.why = why
         return self.emit(a, o)
 
     def emit(self, a, o):
         self.last_act = a[0]
-        if a[0] == "swing": return ("swing", 1.0 * a[1], -3.0, False)       # point below the floor on that side: my pointer must not hide it
-        return a
+        if a[0] == "swing": return from_tuple(("swing", 1.0 * a[1], -3.0, False))   # point below the floor on that side: my pointer must not hide it
+        return from_tuple(a)

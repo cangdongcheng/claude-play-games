@@ -19,6 +19,11 @@ Built in the night of 17 to 18 December 2026, without the game. **Nothing here h
 | `gear.py` | what my legs can do now: boots, second jump, horseshoe |
 | `moves.py`, `exam.py`, `why.py`, `trace.py` | each limb alone; whole caves; which kind of step fails; one cave seen from outside |
 | `films_test.py`, `play_test.py`, `live_look.py` | eyes on old films; the whole chain on films and in practice; the real camera without keys |
+| `percept.py` | (19 Dec) what every brain reads (`Obs`) and may do (`Act`): the one language of the reasoning bench, the fight bench and the game |
+| `game_obs.py` | (19 Dec) the live game in that language: `State` -> `Obs`, `Act` -> `Intent`. Brains: `troubleshoot.Loop`, `fighter.Fighter` |
+| `brain_body.py` | (19 Dec) those brains driving the body in the practice world: where the simulators disagree |
+| `check.py` | (19 Dec) every bench and import with fixed seeds, before each commit: `check.py` (1-2 min) or `check.py full` |
+| `../gamepad.py` | (19 Dec) the only window, key and mouse code for new work (no more `import autoplay`) |
 
 ## Results, all in practice (200 tries each; about the first 60 were also used while building, so a little flattering)
 

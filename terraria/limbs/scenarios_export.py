@@ -121,10 +121,10 @@ REAL = [
 
 def act_text(a):
     d = lambda s: "east" if s > 0 else "west"
-    k = a[0]
-    if k == "move": return f"move {d(a[1])}"
-    if k == "seal": return f"wall the {d(a[1])}"
-    if k == "swing": return f"swing at {a[1]:+.1f}, {a[2]:+.1f}"
+    k = a.name
+    if k == "move": return f"move {d(a.move)}"
+    if k == "seal": return f"wall the {d(a.side)}"
+    if k == "swing": return f"swing at {a.use[0]:+.1f}, {a.use[1]:+.1f}"
     return {"dig_in": "dig in", "hold_torch": "hold a torch"}.get(k, k)
 
 
@@ -132,10 +132,10 @@ def record(s, R, seed, x0, x1):
     frames = []
     def rec(w, o, a, me):
         cells = "".join("1" if w.light(x0 + i * .5) else "0" for i in range(int((x1 - x0) * 2) + 1))
-        frames.append(dict(ln=round(o["light_near"], 2), t=round(w.t, 1), me=round(w.me, 2), life=round(max(w.life, 0), 1), read=round(o["life"], 1),
-                           hit=bool(o["number"]), knock=o["knock"], light=cells, held=w.held, shelt=w.sheltered,
-                           seen=[[f[0], f[1], f[2], f[3]] for f in o["seen"]],
-                           foes=[[f.id, f.kind, round(f.x, 2), round(f.y, 2), int(any(g[0] == f.id for g in o["seen"]))]
+        frames.append(dict(ln=round(o.light_near, 2), t=round(w.t, 1), me=round(w.me, 2), life=round(max(w.life, 0), 1), read=round(o.life, 1),
+                           hit=bool(o.hit), knock=o.knock, light=cells, held=w.held, shelt=w.sheltered,
+                           seen=[[f[0], f[1], f[2], f[3]] for f in o.seen],
+                           foes=[[f.id, f.kind, round(f.x, 2), round(f.y, 2), int(any(g[0] == f.id for g in o.seen))]
                                  for f in w.foes if f.hp > 0 and w.t >= f.born],
                            walls=[round(x, 2) for x in w.walls], torches=[round(x, 2) for x in w.torches], ptr=[round(w.pointer[0], 2), round(w.pointer[1], 2)],
                            prog=round(w.progress, 1), belief=me.belief, act=act_text(a), why=me.why,

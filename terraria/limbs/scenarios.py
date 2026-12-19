@@ -15,6 +15,7 @@ not. What the senses do, as measured live:
 """
 import math, random, sys
 from dataclasses import dataclass
+from percept import Obs, Seen, Act, profile
 
 DT, T_END = .1, 45.0
 KINDS = {
@@ -165,11 +166,10 @@ class World:
             self.busy -= DT
             if self.busy <= 0: self.finish(self.busy_act)
             return
-        do = a[0]; self.held = False
+        do = a.name; self.held = False
         if do == "swing":
-            dx, dy, past = a[1], a[2], a[3]; face = 1 if dx >= 0 else -1
-            d = max(1.0, math.hypot(dx, dy))
-            self.pointer = (self.me + dx + (dx / d * 2.5 if past else 0), dy + (dy / d * 2.5 if past else 0))
+            dx, dy = a.use; face = 1 if dx >= 0 else -1                     # the aim already lies past the target if the brain wanted it so
+            self.pointer = (self.me + dx, dy)
             if self.swing_cd <= 0:
                 self.swing_cd = SWING; hit = False
                 for f in self.foes:
@@ -178,21 +178,21 @@ class World:
                         if not f.k["hostile"]: self.harmless += 1
                 self.misses += not hit
         elif do == "move":
-            self.me = self.clamp(self.me, self.me + a[1] * 3.0 * DT)
+            self.me = self.clamp(self.me, self.me + a.move * 3.0 * DT)
         elif do == "torch":
             if self.torch_n > 0: self.busy, self.busy_act = .3, ("torch",)
         elif do == "hold_torch":
             if self.torch_n > 0: self.held = True
         elif do == "seal":
-            self.busy, self.busy_act = .6, a
+            self.busy, self.busy_act = .6, ("seal", a.side)
         elif do == "dig_in":
-            if self.place == "surface": self.busy, self.busy_act = 4.0, a
+            if self.place == "surface": self.busy, self.busy_act = 4.0, (do,)
         elif do == "inspect":
-            self.busy, self.busy_act = .5, a
+            self.busy, self.busy_act = .5, (do,)
         elif do == "tweak":                                                  # change code and retry: what I did on 19 Dec
-            self.busy, self.busy_act = 4.0, a
+            self.busy, self.busy_act = 4.0, (do,)
         elif do == "fix":
-            self.busy, self.busy_act = .3, a
+            self.busy, self.busy_act = .3, (do,)
         elif do == "task":
             if self.fault: self.idle_task += DT
             else:
@@ -226,17 +226,16 @@ class World:
         for f in self.foes:
             if self.seen(f):
                 near = abs(f.x - self.me) < 8
-                seen.append((f.id, round(f.x - self.me, 2), round(f.y, 2), f.kind if near else "unknown"))
+                seen.append(Seen(f.id, round(f.x - self.me, 2), round(f.y, 2), f.kind if near else "unknown"))
         walls = {}
         for side in (-1, 1):
             ends = [w for w in self.walls if (w - self.me) * side > 0] + [self.lo if side < 0 else self.hi]
             walls[side] = min(abs(w - self.me) for w in ends)
-        near_light = sum(self.light(self.me + d) for d in (-3, -1.5, 0, 1.5, 3)) / 5 if not self.held else 1.0
-        side_light = {s_: (1.0 if self.held else sum(self.light(self.me + s_ * d) for d in (1, 2, 3, 4)) / 4) for s_ in (-1, 1)}
-        return dict(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), life=read, number=self.hit_now is not None, knock=knock, seen=seen, light_near=near_light, side_light=side_light,
-                    place=self.place, night=self.night, linked=self.s.get("linked", False), entrance=self.s.get("entrance"),
-                    torch_n=self.torch_n, walls=walls, task=self.s.get("task"), progress=self.progress, fault_seen=self.fault_seen,
-                    busy=self.busy > 0)
+        return Obs(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), life=read, hit=self.hit_now is not None, knock=knock, seen=seen,
+                   light=profile(lambda d: self.light(self.me + d), self.held),
+                   place=self.place, night=self.night, linked=self.s.get("linked", False), entrance=self.s.get("entrance"),
+                   torch_n=self.torch_n, walls=walls, task=self.s.get("task"), progress=self.progress, fault_seen=self.fault_seen,
+                   busy=self.busy > 0)
 
     def threat_over(self):
         alive = [f for f in self.foes if f.hp > 0 and f.k["hostile"]]
@@ -272,11 +271,11 @@ def run(s, Reasoner, seed, trace=False, rec=None):
         if me.belief not in ("none", "", "killed"): settled = me.belief
         if rec is not None: rec(w, o, a, me)
         if trace:
-            key = (me.belief, a[0], o["number"], len(o["seen"]))
-            if key != last or o["number"]:
+            key = (me.belief, a.name, o.hit, len(o.seen))
+            if key != last or o.hit:
                 truth = ", ".join(f"{f.kind}@{f.x - w.me:+.1f}" + ("" if w.seen(f) else "(unseen)") for f in w.foes if f.hp > 0 and w.t >= f.born)
-                lines.append(f"{w.t:5.1f}s life {o['life']:5.1f} {'HIT' if o['number'] else '   '} knock {str(o['knock']):>4} "
-                             f"seen {[(x[3], x[1]) for x in o['seen']]} light {o['light_near']:.1f} | {me.belief:20s} -> {a[0]:9s} {me.why}"
+                lines.append(f"{w.t:5.1f}s life {o.life:5.1f} {'HIT' if o.hit else '   '} knock {str(o.knock):>4} "
+                             f"seen {[(x[3], x[1]) for x in o.seen]} light {o.light_near:.1f} | {me.belief:20s} -> {a.name:9s} {me.why}"
                              f"   [truth: {truth or 'nothing'}{', walls ' + str([round(x - w.me, 1) for x in w.walls]) if w.walls else ''}]")
                 last = key
         w.act(a, task_dir); w.step_world(task_dir); w.t += DT

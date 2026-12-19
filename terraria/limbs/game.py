@@ -166,7 +166,7 @@ class Game:
         st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0
         if not self.film and self.n % 4 == 0:                             # the radar line: enemies lit or not (18 Dec reflection); a small grab
             try:
-                import radar_line; self.radar = radar_line.count(self.gamepad.hwnd())
+                import radar_line; self.radar = radar_line.count(gamepad.hwnd())
             except Exception:
                 self.radar = -1
         st.radar = getattr(self, "radar", -1)
@@ -178,11 +178,11 @@ class Game:
         begin = time.time(); calm = 0; said = False
         while True:
             x, y = win32api.GetCursorPos(); moved = self.was is not None and np.hypot(x - self.was[0], y - self.was[1]) > 60
-            away = not self.io.is_foreground(self.gamepad.hwnd()) or self.n % 8 == 0 and self.pl.copilot.bag_shows(self.s.crop(0, (0, 0, 400, 240)))
+            away = not self.io.is_foreground(gamepad.hwnd()) or self.n % 8 == 0 and self.pl.copilot.bag_shows(self.s.crop(0, (0, 0, 400, 240)))
             if not (away or moved or said and time.time() < calm):
                 break
             if not said:
-                said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(self.gamepad.hwnd()) else "mouse moved" if moved else "bag open") + ")", flush=True)
+                said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(gamepad.hwnd()) else "mouse moved" if moved else "bag open") + ")", flush=True)
             if moved:
                 calm = time.time() + 3
             self.was = (x, y); self.keeper and self.keeper.beat(); time.sleep(.1); self.s.look(); self.n += 1
@@ -215,7 +215,7 @@ class Game:
     def point(self, x, y):
         if self.dry: return
         import win32api
-        l, u, w, h = self.io.client_rect(self.gamepad.hwnd()); self.was = int(l + x / 1456 * w), int(u + y / 819 * h); win32api.SetCursorPos(self.was)
+        l, u, w, h = self.io.client_rect(gamepad.hwnd()); self.was = int(l + x / 1456 * w), int(u + y / 819 * h); win32api.SetCursorPos(self.was)
 
     def wheel(self, n):
         self.keys.log.append((time.time(), "wheel", n))
