@@ -157,21 +157,23 @@ def walk(h, s, f, goal, near=1.8, name="walk"):
 
 
 def daytime(s):
-    """The hour from the sun or the moon, which cross the sky left to right with time, wherever I stand: the sun from 4:30 to 19:30,
-    the moon from 19:30 to 4:30. Returns (hour, 'day'|'night', real seconds of this half left) or None when neither is seen
-    (underground, clouds). One game hour is one real minute."""
-    g = s.crop(0, (0, 0, 1456, 300)).astype(np.int16)
-    sun = (g[..., 0] > 245) & (g[..., 1] > 235) & (g[..., 2] > 150) & (g[..., 2] < 235)
-    moon = (g[..., 0] > 200) & (g[..., 1] > 200) & (g[..., 2] > 200) & (np.abs(g[..., 0] - g[..., 2]) < 25)
-    sky_dark = g[:80, 800:1200].mean() < 60
-    for m, half, start in ((sun, "day", 4.5), (moon, "night", 19.5)):
-        if (half == "night") != sky_dark: continue
-        q = g.shape[1] / 1456; ys, xs = np.nonzero(m[:, int(60 * q):int(1300 * q)]); xs = xs + int(60 * q)
-        if len(xs) < 40: continue
-        frac = float(np.median(xs)) / g.shape[1]; hour = (start + 15 * frac if half == "day" else start + 9 * frac) % 24
-        left = (1 - frac) * (15 if half == "day" else 9) * 60
-        return round(hour, 1), half, round(left)
-    return None
+    """The hour from the sun or the moon, which cross the sky left to right with time: the sun from 4:30 to 19:30, the moon from
+    19:30 to 4:30. Returns (hour, 'day'|'night', real seconds of this half left) or None when neither is seen (underground, clouds).
+    One game hour is one real minute.
+    19 Dec: the first version looked for a WHITE moon; this game's moon is golden, and the white it found was the hotbar label
+    ("Dirt Block"), 12 % from the left: it said 20:36 at about 1 AM. Now: the UI is cut out, and the body is the 16-point cell with
+    the most bright points (stars are single points), whatever its colour. Day or night from the sky's own brightness.
+    UNTESTED on a frame with the sun or moon in view."""
+    g = s.crop(0, (0, 0, 1456, 300)).astype(np.int16); q = g.shape[1] / 1456
+    g[:int(100 * q), :int(480 * q)] = 0; g[:, int(1220 * q):] = 0                     # item bar and its label; hearts and minimap
+    bright = g.max(2) > 180; c = max(2, int(16 * q)); H, W = bright.shape[0] // c, bright.shape[1] // c
+    cells = bright[:H * c, :W * c].reshape(H, c, W, c).sum((1, 3))
+    y, x = np.unravel_index(int(cells.argmax()), cells.shape)
+    if cells[y, x] < 30: return None
+    sky = g[int(100 * q):int(300 * q), int(480 * q):int(1220 * q)]
+    half = "night" if sky.mean() < 60 else "day"; start = 4.5 if half == "day" else 19.5; span = 15 if half == "day" else 9
+    frac = (x + .5) * c / (1456 * q)                                                  # share of the whole screen width
+    return round((start + span * frac) % 24, 1), half, round((1 - frac) * span * 60)
 
 
 def bag_open(s):
