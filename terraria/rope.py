@@ -5,9 +5,9 @@ Needs a wall behind the first piece. Tells how many ropes are gone by a picture:
 Why: deaths 25 and 26, 97 tiles down the same shaft; the hook finds no wall in an open hall.
 """
 import sys, time
-import autoplay as a, little_hands as l, probe_hunter as p, shot_small
+import gamepad, little_hands as l, probe_hunter as p, shot_small
 
-x, y = map(float, sys.argv[1].split(",")); hand = p.Controls(a.h, False); l.busy(); a.front(); l.slot(int(sys.argv[3]) if len(sys.argv) > 3 else 5); start = l.red()
+x, y = map(float, sys.argv[1].split(",")); hand = p.Controls(gamepad.hwnd(), False); l.busy(); gamepad.front(); l.slot(int(sys.argv[3]) if len(sys.argv) > 3 else 5); start = l.red()
 try:
     hand.aim(x, y); time.sleep(.15); hand.press(); end = time.time() + float(sys.argv[2])
     while time.time() < end and l.red() > start - 250:

@@ -9,7 +9,7 @@ import sys, time
 import numpy as np
 import win32api
 from PIL import Image
-import autoplay as a, bars, probe_hunter as p, terra_io as t
+import gamepad, bars, probe_hunter as p, terra_io as t
 from little_hands import busy, foe_side, lit, red, slot
 
 LOW = "low" in sys.argv                                # standing high: the targets are below me
@@ -18,7 +18,7 @@ CELL = 10                                             # one square of the search
 end = time.time() + (float(sys.argv[1]) if len(sys.argv) > 1 else 30)
 FAR = int(open("weapon.txt").read())                  # slot of the weapon that has ammunition now: the planner writes it
 NEAR = 1 if "sword" in sys.argv else FAR
-busy(); time.sleep(.4); hand = p.Controls(a.h, False)
+busy(); time.sleep(.4); hand = p.Controls(gamepad.hwnd(), False)
 shots = 0; now = red(); side = 1; bored = None; last = (0, 0, 0); looks = 0
 
 
@@ -29,7 +29,7 @@ def take(n):
 
 
 def look():
-    g = t.grab(a.h, BOX).astype(int)
+    g = t.grab(gamepad.hwnd(), BOX).astype(int)
     return g, (g[:, :, 0] > 190) & (g[:, :, 1] > 90) & (g[:, :, 2] < 110)
 
 
@@ -77,7 +77,7 @@ def dance():
     """Death 18: I stood still between a skeleton and a slime and swung on the spot. Who jumps away is bitten once."""
     global side, now, shots
     until = time.time() + 1.6; take(FAR)
-    while time.time() < until and not hand.user_moved() and t.is_foreground(a.h):
+    while time.time() < until and not hand.user_moved() and t.is_foreground(gamepad.hwnd()):
         side = foe_side() or side; away = 0x41 if side > 0 else 0x44
         hand.aim(728 + 90 * side, 415); hand.press()
         press(away, True); press(0x20, True)
@@ -99,7 +99,7 @@ def dance():
 
 try:
     while time.time() < end:
-        if not t.is_foreground(a.h) or hand.user_moved():
+        if not t.is_foreground(gamepad.hwnd()) or hand.user_moved():
             print("not in front, or the mouse was moved"); break
         was, now = now, red()
         if now < 260:

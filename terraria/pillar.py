@@ -5,7 +5,7 @@ Stops when the player takes the mouse, when the game loses focus or when a heart
 """
 import sys, time
 import win32api, win32con
-import autoplay as a, little_hands as l, probe_hunter as p, shot_small, terra_io as t
+import gamepad, little_hands as l, probe_hunter as p, shot_small, terra_io as t
 
 UP = win32con.KEYEVENTF_KEYUP
 
@@ -14,12 +14,12 @@ def jump(down):
     win32api.keybd_event(0x20, win32api.MapVirtualKey(0x20, 0), 0 if down else UP, 0)
 
 
-l.busy(); a.front(); time.sleep(.2); l.slot(int(sys.argv[1]))
-hand = p.Controls(a.h, False); start = l.red(); why = "done"
+l.busy(); gamepad.front(); time.sleep(.2); l.slot(int(sys.argv[1]))
+hand = p.Controls(gamepad.hwnd(), False); start = l.red(); why = "done"
 try:
     hand.aim(728, 437); hand.press()
     for _ in range(int(sys.argv[2])):
-        if not t.is_foreground(a.h) or hand.user_moved():
+        if not t.is_foreground(gamepad.hwnd()) or hand.user_moved():
             why = "the player took over"; break
         if l.red() < start - 100:
             why = "wounded"; break

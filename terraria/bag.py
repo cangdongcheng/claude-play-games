@@ -6,9 +6,9 @@ Firm clicks of 0.16 s: shorter ones get lost while the game, the stream and the 
 """
 import re, sys, time
 import win32api, win32con
-import autoplay as a, probe_hunter as p
+import gamepad, probe_hunter as p
 
-a.front(); time.sleep(.2); hand = p.Controls(a.h, False)
+gamepad.front(); time.sleep(.2); hand = p.Controls(gamepad.hwnd(), False)
 for w in sys.argv[1:]:
     m = re.fullmatch(r"([rs]?)([\d.]+),([\d.]+)(?:\*(\d+))?", w) or sys.exit(f"what is {w}?")
     down, up = (win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP) if m[1] == "r" else (

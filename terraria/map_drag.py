@@ -5,11 +5,11 @@ Usage: map_drag.py DX DY CLICKS X Y      (pointing at a pylon or a chest shows i
 import sys, time
 from PIL import Image
 import win32api, win32con
-import terra_io as t, autoplay as a, probe_hunter as p, windows
+import terra_io as t, gamepad, probe_hunter as p, windows
 
 dx, dy, n, x, y = map(int, sys.argv[1:])
-a.front()
-hand = p.Controls(a.h, False)
+gamepad.front()
+hand = p.Controls(gamepad.hwnd(), False)
 try:
     if dx or dy:
         hand.aim(728 - dx / 2, 410 - dy / 2); time.sleep(.2); hand.press()
@@ -22,5 +22,5 @@ time.sleep(.2)
 for _ in range(abs(n)):
     win32api.mouse_event(win32con.MOUSEEVENTF_WHEEL, 0, 0, 120 if n > 0 else -120, 0); time.sleep(.08)
 hand.aim(x, y); time.sleep(.6)
-Image.fromarray(t.grab(a.h, (0, 0, 1456, 819))).save("map.png")
+Image.fromarray(t.grab(gamepad.hwnd(), (0, 0, 1456, 819))).save("map.png")
 windows.park()

@@ -14,7 +14,7 @@ Stops at once when a heart is lost, unless the first word is "brave".
 import os, re, sys, time
 import numpy as np
 import win32api, win32con
-import autoplay as a, probe_hunter as p, shot_small, terra_io as t
+import gamepad, probe_hunter as p, shot_small, terra_io as t
 from little_hands import busy, foe_side, red, slot
 
 UP = win32con.KEYEVENTF_KEYUP
@@ -27,7 +27,7 @@ if homes > seen and words[1:2] != ["7"]:                                        
     sys.exit("STOP: the guard took me home meanwhile. Look first, then repeat.")
 if "7" in words and os.path.exists(HERE + "/last_place.txt"):
     os.remove(HERE + "/last_place.txt")                                               # the mirror: the runner must not go on counting from far away
-hand = p.Controls(a.h, False)
+hand = p.Controls(gamepad.hwnd(), False)
 held = set()
 
 
@@ -41,7 +41,7 @@ def hold(keys):
 def spend(seconds):
     end = time.time() + seconds
     while time.time() < end:
-        if not t.is_foreground(a.h):
+        if not t.is_foreground(gamepad.hwnd()):
             raise SystemExit("another window came in front")
         if hand.user_moved():
             raise SystemExit("the player moved the mouse")
@@ -50,7 +50,7 @@ def spend(seconds):
         time.sleep(.03)
 
 
-busy(); a.front(); time.sleep(.15); start = red()
+busy(); gamepad.front(); time.sleep(.15); start = red()
 try:
     for w in words[brave:]:
         if w[0] == "N":

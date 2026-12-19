@@ -10,13 +10,13 @@ Does nothing when the game is not in front or the bag is open. Prints one line f
 """
 import os, subprocess, sys, time
 import win32api, win32con
-import autoplay as a, copilot as c, probe_hunter as p, terra_io as t
+import gamepad, copilot as c, probe_hunter as p, terra_io as t
 from little_hands import Lungs, air, is_busy, job, red, slot, snatch
 
 UP = win32con.KEYEVENTF_KEYUP
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "guard.pid"), "w").write(str(os.getpid()))
 end = float("inf"); taxi = "taxi" in sys.argv
-view = c.View(a.h); seen = []; drink = wound = home = 0; safe = 999
+view = c.View(gamepad.hwnd()); seen = []; drink = wound = home = 0; safe = 999
 diary = []                                                # (time, health) of the last two seconds
 
 
@@ -55,7 +55,7 @@ def flee(health):
     global home, safe
     if is_busy():
         snatch(); time.sleep(.05)
-    before = t.grab(a.h, (300, 100, 1200, 800))[::20, ::20].astype(int)
+    before = t.grab(gamepad.hwnd(), (300, 100, 1200, 800))[::20, ::20].astype(int)
     say(f"going home at {health}"); home = time.time() + 20
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
     try:
@@ -66,7 +66,7 @@ def flee(health):
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(.06)
         win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.06)
     time.sleep(.9)
-    if abs(t.grab(a.h, (300, 100, 1200, 800))[::20, ::20].astype(int) - before).mean() < 25:
+    if abs(t.grab(gamepad.hwnd(), (300, 100, 1200, 800))[::20, ::20].astype(int) - before).mean() < 25:
         say("the mirror did not work: again"); home = 0
     safe = red()  # at home: the next potion only once wounded again there, not just for being weak
 
@@ -86,7 +86,7 @@ lungs = Lungs(); gulp = 0
 say("on duty")
 while time.time() < end:
     time.sleep(.1)
-    if not t.is_foreground(a.h):
+    if not t.is_foreground(gamepad.hwnd()):
         seen = []; continue
     health = red(); seen = (seen + [health])[-8:]
     if health < 15 or view.inventory_open():

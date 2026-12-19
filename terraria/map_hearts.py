@@ -2,9 +2,9 @@
 A spot is shown in the 1456x819 coordinates of my hands; hover there and the game writes its name."""
 import numpy as np
 from PIL import Image
-import autoplay as a, terra_io as t
+import gamepad, terra_io as t
 
-im = t.grab(a.h, (0, 0, 1456, 819)).astype(float)
+im = t.grab(gamepad.hwnd(), (0, 0, 1456, 819)).astype(float)
 k = im.shape[1] / 1456
 r, g, b = im[..., 0], im[..., 1], im[..., 2]
 want = np.array([174, 24, 69]) / 174

@@ -7,7 +7,7 @@ tiles from both ends. The button stays down and sweeps (0.2 s a tile; build.py n
 "check" only moves the mouse over the four corners. Why: seven messages of looking and clicking for one room, 17 Dec.
 """
 import sys, time
-import autoplay as a, copilot as c, little_hands as l, probe_hunter as p, shot_small, terra_io as t
+import gamepad, copilot as c, little_hands as l, probe_hunter as p, shot_small, terra_io as t
 
 TILE = 12.14; GROUND = 433.6                              # the middle of the tile row under my feet when I stand
 lines = open(sys.argv[1]).read().splitlines(); x0 = float(sys.argv[2])
@@ -20,13 +20,13 @@ for r, line in enumerate(rows):
 where = lambda q: (x0 + TILE * q[0], GROUND - TILE * q[1])
 
 if __name__ == "__main__":
-    l.busy(); a.front(); time.sleep(.3)
-    if c.View(a.h).inventory_open():
+    l.busy(); gamepad.front(); time.sleep(.3)
+    if c.View(gamepad.hwnd()).inventory_open():
         raise SystemExit("the bag is open")
-    hand = p.Controls(a.h, False); began = time.time(); wide = max(map(len, rows))
+    hand = p.Controls(gamepad.hwnd(), False); began = time.time(); wide = max(map(len, rows))
 
     def go(q, wait):
-        if hand.user_moved() or not t.is_foreground(a.h):
+        if hand.user_moved() or not t.is_foreground(gamepad.hwnd()):
             raise SystemExit("stopped: somebody moved the mouse, or the game is not in front")
         hand.aim(*where(q)); time.sleep(wait)
 

@@ -1,13 +1,13 @@
 """Right-click the merchant wherever he stands near me: find his white beard and yellow hat in the picture.  frank.py"""
 import subprocess, sys, time
 import numpy as np
-import autoplay as a, terra_io as t
+import gamepad, terra_io as t
 
 BOX = (630, 340, 826, 500)
 
 
 def find():
-    g = t.grab(a.h, BOX).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]; k = (BOX[2] - BOX[0]) / g.shape[1]
+    g = t.grab(gamepad.hwnd(), BOX).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]; k = (BOX[2] - BOX[0]) / g.shape[1]
     coat = (r > 120) & (gr > 70) & (gr < r * .75) & (b < 70); beard = (g.min(2) > 130) & (g.max(2) - g.min(2) < 40)
     best = None
     for y in range(0, g.shape[0] - 40, 3):
@@ -19,7 +19,7 @@ def find():
 
 
 def still():
-    g = t.grab(a.h, (300, 100, 1100, 440)).astype(int); time.sleep(.5); return abs(g - t.grab(a.h, (300, 100, 1100, 440)).astype(int)).mean() < .02
+    g = t.grab(gamepad.hwnd(), (300, 100, 1100, 440)).astype(int); time.sleep(.5); return abs(g - t.grab(gamepad.hwnd(), (300, 100, 1100, 440)).astype(int)).mean() < .02
 
 
 if __name__ == "__main__":

@@ -52,7 +52,12 @@ def wheel(notches):
 
 
 def front():
-    return windows.bring_to_front(hwnd())
+    """Raise the game (it runs), hide the old co-pilot's "Paused by Claude" label if it shows, and give the game a moment (as autoplay.front did)."""
+    ok = windows.bring_to_front(hwnd())
+    label = win32gui.FindWindow("Static", "Paused by Claude")
+    if label: win32gui.ShowWindow(label, win32con.SW_HIDE)
+    time.sleep(.3)
+    return ok
 
 
 def park():

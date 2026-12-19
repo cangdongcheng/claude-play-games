@@ -4,7 +4,7 @@ X0,Y0 is the centre of tile 0,0 on the screen; columns count to the right and ro
 Stay still while it runs. Reach is about five tiles from the player. Ends with now.png.
 """
 import sys, time
-import autoplay as a, copilot as c, little_hands as l, probe_hunter as p, shot_small
+import gamepad, copilot as c, little_hands as l, probe_hunter as p, shot_small
 
 TILE = 12.14
 
@@ -14,10 +14,10 @@ def span(s):
     return range(int(lo), int(hi or lo) + 1)
 
 
-l.busy(); a.front(); time.sleep(.5)
-if c.View(a.h).inventory_open():
+l.busy(); gamepad.front(); time.sleep(.5)
+if c.View(gamepad.hwnd()).inventory_open():
     raise SystemExit("the bag is open")
-hand = p.Controls(a.h, False); l.slot(int(sys.argv[1]))
+hand = p.Controls(gamepad.hwnd(), False); l.slot(int(sys.argv[1]))
 x0, y0 = map(float, sys.argv[2].split(","))
 try:
     for job in sys.argv[3:]:

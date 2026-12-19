@@ -4,7 +4,7 @@ then gives the slot back. It does nothing else, so my own moves keep the keys th
 Stops by itself after MINUTES, or when the file sentry.stop exists. Runs only while Terraria is in front."""
 import os, sys, time
 import win32api, win32con, win32gui
-import autoplay as au, little_hands as h, probe_hunter as p
+import gamepad, little_hands as h, probe_hunter as p
 
 HERE = os.path.dirname(os.path.abspath(__file__)); STOP = os.path.join(HERE, "sentry.stop")
 FULL = int(open(os.path.join(HERE, "full.txt")).read())
@@ -20,10 +20,10 @@ def wheel_to(slot):
 
 def main(minutes):
     if os.path.exists(STOP): os.remove(STOP)
-    c = p.Controls(au.h, False); end = time.time() + minutes * 60; last = h.red(); fights = 0
+    c = p.Controls(gamepad.hwnd(), False); end = time.time() + minutes * 60; last = h.red(); fights = 0
     while time.time() < end and not os.path.exists(STOP):
         time.sleep(.1)
-        if win32gui.GetForegroundWindow() != au.h:
+        if win32gui.GetForegroundWindow() != gamepad.hwnd():
             continue
         r = h.red()
         if r == 0 or r > last:                                  # dead, or healed / respawned

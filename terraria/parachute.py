@@ -9,7 +9,7 @@ If a script has the hands I let go again (the fall counts from zero), else I han
 import os, sys, time
 import numpy as np
 import win32api, win32con
-import autoplay as a, probe_hunter as p, terra_io as t
+import gamepad, probe_hunter as p, terra_io as t
 from little_hands import is_busy
 
 DRY = "dry" in sys.argv
@@ -25,7 +25,7 @@ def tap(vk, s):
 
 
 def look():
-    g = t.grab(a.h, BOX)[::2, ::7].astype(np.int16).sum(2); w = g.shape[1]
+    g = t.grab(gamepad.hwnd(), BOX)[::2, ::7].astype(np.int16).sum(2); w = g.shape[1]
     return np.hstack([g[:, : int(w * .4)], g[:, int(w * .62):]]), time.time()
 
 
@@ -41,7 +41,7 @@ def say(text):
 
 
 def brake():
-    hand = p.Controls(a.h, False)
+    hand = p.Controls(gamepad.hwnd(), False)
     for side in (1, -1, 1, -1):
         hand.aim(728 + 74 * side, 445); time.sleep(.03); tap(0x45, .05); time.sleep(.12)
         one, _ = look(); two, _ = look()
@@ -50,10 +50,10 @@ def brake():
     return 0
 
 
-scale = 2 / (t.client_rect(a.h)[3] / 819) / 12.14          # rows of my small picture -> tiles
+scale = 2 / (t.client_rect(gamepad.hwnd())[3] / 819) / 12.14          # rows of my small picture -> tiles
 old, then = look(); deep = fast = 0; say("on duty" + (" (dry)" if DRY else ""))
 while True:
-    if not t.is_foreground(a.h):
+    if not t.is_foreground(gamepad.hwnd()):
         time.sleep(.3); old, then = look(); deep = 0; continue
     new, now = look(); s = shift(old, new) * scale; speed = s / max(.02, now - then); old, then = new, now
     if speed < 9:                                         # tiles a second; full speed is about 37

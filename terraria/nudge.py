@@ -5,7 +5,7 @@ Looks at the ground after every little push instead of guessing seconds. Why: at
 In little.py it is the word N1.3, so tricks.txt can use it too.
 """
 import sys, time
-import autoplay as a, little_hands as l, probe_hunter as p, terra_io as t
+import gamepad, little_hands as l, probe_hunter as p, terra_io as t
 from go import TILE, ground, key, slide
 
 
@@ -16,7 +16,7 @@ def nudge(tiles, hand):
         nonlocal last, x, y
         new = ground()[0]; dx, dy = slide(last, new); last = new; x += dx; y += dy
 
-    while abs(want - x) > 2 and time.time() < end and abs(y) < 14 and t.is_foreground(a.h) and not hand.user_moved():
+    while abs(want - x) > 2 and time.time() < end and abs(y) < 14 and t.is_foreground(gamepad.hwnd()) and not hand.user_moved():
         rest = want - x; vk = ord("D" if rest > 0 else "A"); key(vk, True)
         try:
             if abs(rest) > 40:                             # far: keep running, stop early enough to slide in
@@ -31,5 +31,5 @@ def nudge(tiles, hand):
 
 
 if __name__ == "__main__":
-    l.busy(); a.front(); time.sleep(.1)
-    print("wanted %.1f, went %.1f tiles (%.1f down)" % (float(sys.argv[1]), *nudge(float(sys.argv[1]), p.Controls(a.h, False))))
+    l.busy(); gamepad.front(); time.sleep(.1)
+    print("wanted %.1f, went %.1f tiles (%.1f down)" % (float(sys.argv[1]), *nudge(float(sys.argv[1]), p.Controls(gamepad.hwnd(), False))))

@@ -1,10 +1,10 @@
 """Shift + click in an open shop or chest:  shift_click.py X,Y[*TIMES] ...    moves, sells or buys without carrying it on the pointer. Saves the bag's picture."""
 import sys, time, os
 import win32api
-import autoplay as a, films, probe_hunter as p, terra_io as t
+import gamepad, films, probe_hunter as p, terra_io as t
 from PIL import Image
 
-h = p.Controls(a.h, False); a.front()
+h = p.Controls(gamepad.hwnd(), False); gamepad.front()
 shift = lambda up: win32api.keybd_event(0x10, win32api.MapVirtualKey(0x10, 0), up, 0)
 try:
     for w in sys.argv[1:]:
@@ -14,4 +14,4 @@ try:
 finally:
     shift(2)
 h.aim(728, 330); time.sleep(.3)
-path = os.path.join(films.folder("ground"), "bag_now.png"); g = t.grab(a.h, (0, 0, 760, 420)); Image.fromarray(g.copy()).resize((1520, 840)).save(path); print(path)
+path = os.path.join(films.folder("ground"), "bag_now.png"); g = t.grab(gamepad.hwnd(), (0, 0, 760, 420)); Image.fromarray(g.copy()).resize((1520, 840)).save(path); print(path)

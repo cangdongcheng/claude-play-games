@@ -1,5 +1,8 @@
 # Notes for Claude
 
+> Scripts of the Martian, Empress and first-character days (`autoplay.py`, `empress.py`, `radar.py`, `collect.py`, `sleep.py`, `forage.py`, ...)
+> were moved to `terraria/retired/` on 19 Dec 2026 (its README lists them). Window, keys and mouse for new work: `terraria/gamepad.py`.
+
 ## Rules
 - Never leave the player unattended in danger. Pause the game, or be high up, before thinking.
 - The player can always interrupt. If they move the mouse or switch windows, freeze the game and let go.

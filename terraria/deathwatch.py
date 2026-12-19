@@ -4,7 +4,7 @@ after the last one, with the time; a picture of the screen is kept in deaths/. T
 import os, re, sys, time
 import numpy as np
 from PIL import Image
-import autoplay as au, terra_io as t, win32gui, little_hands
+import gamepad, terra_io as t, win32gui, little_hands
 # 18 Dec: pink afternoon mountains passed the text test twice (false 47 and 49). A death also needs empty hearts.
 
 HERE = os.path.dirname(os.path.abspath(__file__)); DEATHS = os.path.join(HERE, "deaths.md"); PICS = os.path.join(HERE, "deaths")
@@ -24,9 +24,9 @@ def main(minutes):
     os.makedirs(PICS, exist_ok=True); end = time.time() + minutes * 60; was = 0; alive = True   # a new death needs living hearts seen since the last (a frozen death screen was counted twice)
     while time.time() < end:
         time.sleep(1)
-        if win32gui.GetForegroundWindow() != au.h:
+        if win32gui.GetForegroundWindow() != gamepad.hwnd():
             continue
-        g = np.asarray(t.grab(au.h, (0, 0, 1456, 819))); life = little_hands.red()
+        g = np.asarray(t.grab(gamepad.hwnd(), (0, 0, 1456, 819))); life = little_hands.red()
         if life > 300: alive = True
         if alive and slain(g) and time.time() - was > 20 and life < 40:
             was = time.time(); alive = False; n = last_number() + 1; stamp = time.strftime("%H:%M:%S")

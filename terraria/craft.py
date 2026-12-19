@@ -4,12 +4,12 @@
 Look at the window first: recipes move when wood runs out.
 """
 import re, sys, time
-import autoplay as a, copilot as c, probe_hunter as p, shot_small
+import gamepad, copilot as c, probe_hunter as p, shot_small
 
-a.front(); time.sleep(.2)
-if not c.View(a.h).inventory_open():
+gamepad.front(); time.sleep(.2)
+if not c.View(gamepad.hwnd()).inventory_open():
     raise SystemExit("the bag is not open")
-hand = p.Controls(a.h, False)
+hand = p.Controls(gamepad.hwnd(), False)
 
 
 def click(x, y, wait=.25):

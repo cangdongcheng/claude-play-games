@@ -9,7 +9,7 @@ Prints how far we got, as tiles to the side and tiles down. The quick reflexes (
 import os, subprocess, sys, time
 import numpy as np
 import win32api, win32con
-import autoplay as a, little_hands as l, probe_hunter as p, shot_small, terra_io as t
+import gamepad, little_hands as l, probe_hunter as p, shot_small, terra_io as t
 
 UP = win32con.KEYEVENTF_KEYUP; TILE = 12.14
 
@@ -17,7 +17,7 @@ UP = win32con.KEYEVENTF_KEYUP; TILE = 12.14
 def ground():
     """The land around us, flat and with soft borders; we ourselves (in the middle) are left out. And the raw picture."""
     global SCALE
-    raw = t.grab(a.h, (472, 280, 984, 600)).astype(np.int32).sum(2); r = raw.shape[1] / 512; SCALE = 2 / r
+    raw = t.grab(gamepad.hwnd(), (472, 280, 984, 600)).astype(np.int32).sum(2); r = raw.shape[1] / 512; SCALE = 2 / r
     g = raw[::2, ::2]; g = np.log(g[:g.shape[0] // 16 * 16, :g.shape[1] // 16 * 16] + 12.0)     # every second pixel, and a size the FFT likes
     q = r / 2                                            # at night the dark ground counts as much as a torch (log)
     g[int(95 * q):int(170 * q), int(225 * q):int(310 * q)] = g.mean()
@@ -63,7 +63,7 @@ def key(vk, down):
 
 def tiptoe(way, tiles):
     """Short and exact: tap, let the legs come to rest, measure, tap again."""
-    side = 1 if way == "D" else -1; hand = p.Controls(a.h, False); l.busy(); a.front(); time.sleep(.15)
+    side = 1 if way == "D" else -1; hand = p.Controls(gamepad.hwnd(), False); l.busy(); gamepad.front(); time.sleep(.15)
     last = ground()[0]; x = y = 0; log = []
     while side * x < (tiles - .4) * TILE and len(log) < 14 and not hand.user_moved():
         left = tiles - side * x / TILE
@@ -75,8 +75,8 @@ def tiptoe(way, tiles):
 
 
 def go(way, tiles, bridge=False, fights=0):
-    side = 1 if way == "D" else -1; vk = ord(way); hand = p.Controls(a.h, False)
-    l.busy(); a.front(); time.sleep(.15)
+    side = 1 if way == "D" else -1; vk = ord(way); hand = p.Controls(gamepad.hwnd(), False)
+    l.busy(); gamepad.front(); time.sleep(.15)
     if bridge:
         l.slot(10); hand.aim(728 + 15 * side, 433); hand.press()
     start = l.red(); x = y = 0; last, raw = ground(); steps = []; hops = 0; near = None; log = []; why = "there"; end = time.time() + 4 + tiles * (1.1 if bridge else .5)
@@ -87,7 +87,7 @@ def go(way, tiles, bridge=False, fights=0):
                 key(vk, False); time.sleep(.1); key(vk, True); time.sleep(.14)
             else:
                 time.sleep(.17)
-            if not t.is_foreground(a.h) or hand.user_moved():
+            if not t.is_foreground(gamepad.hwnd()) or hand.user_moved():
                 why = "the player took over"; break
             if l.red() < start - 70:
                 why = "wounded"; break

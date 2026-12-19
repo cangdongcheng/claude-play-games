@@ -7,7 +7,7 @@ import os, time
 from collections import deque
 import numpy as np
 from PIL import Image
-import autoplay as a, terra_io as t
+import gamepad, terra_io as t
 from little_hands import red
 
 HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "near_misses"); os.makedirs(HERE, exist_ok=True)
@@ -15,12 +15,12 @@ film = deque(maxlen=11); hearts = deque(maxlen=6); quiet = 0
 
 
 def look():
-    return Image.fromarray(np.asarray(t.grab(a.h, (478, 259, 978, 559)))[:, :, :3].astype("uint8")).resize((400, 240))
+    return Image.fromarray(np.asarray(t.grab(gamepad.hwnd(), (478, 259, 978, 559)))[:, :, :3].astype("uint8")).resize((400, 240))
 
 
 while True:
     time.sleep(.33)
-    if not t.is_foreground(a.h):
+    if not t.is_foreground(gamepad.hwnd()):
         film.clear(); hearts.clear(); continue
     film.append(look()); hearts.append(red())
     lost = max(hearts) - hearts[-1]

@@ -5,11 +5,11 @@ the other; I step on as soon as the next ones lie there. Stops when the pieces r
 """
 import sys, time
 import numpy as np
-import autoplay as a, little_hands as l, probe_hunter as p, terra_io as t
+import gamepad, little_hands as l, probe_hunter as p, terra_io as t
 from go import TILE, ground, key, slide
 
 way, tiles, n = sys.argv[1], float(sys.argv[2]), int(sys.argv[3]); side = 1 if way == "D" else -1; vk = ord(way)
-l.busy(); a.front(); time.sleep(.2); l.slot(n); hand = p.Controls(a.h, False)
+l.busy(); gamepad.front(); time.sleep(.2); l.slot(n); hand = p.Controls(gamepad.hwnd(), False)
 last = ground()[0]; x = y = 0; still = 0; why = "done"
 FEET = 433                                                # the row of tiles under my feet
 try:
@@ -20,7 +20,7 @@ try:
             hand.aim(728 + side * (6 + TILE * far), FEET); time.sleep(.045)
             if far == 4:
                 key(vk, False)
-            if hand.user_moved() or not t.is_foreground(a.h):
+            if hand.user_moved() or not t.is_foreground(gamepad.hwnd()):
                 raise SystemExit("the player took over")
         new = ground()[0]; dx, dy = slide(last, new); last = new; x += dx; y += dy
         still = still + 1 if abs(dx) < 3 else 0

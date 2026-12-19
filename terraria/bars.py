@@ -36,8 +36,8 @@ def bars(g, x0=0, y0=0):
 
 
 def look():
-    import autoplay as a, terra_io as t
-    g = t.grab(a.h, BOX)[:, :, :3]
+    import gamepad, terra_io as t
+    g = t.grab(gamepad.hwnd(), BOX)[:, :, :3]
     return bars(np.asarray(Image.fromarray(g).resize((BOX[2] - BOX[0], BOX[3] - BOX[1]), Image.BOX)), BOX[0], BOX[1])
 
 

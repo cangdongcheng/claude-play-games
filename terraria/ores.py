@@ -28,7 +28,7 @@ if __name__ == "__main__":
     if len(sys.argv) > 1:
         im = Image.open(sys.argv[1]).convert("RGB")
     else:
-        import autoplay as a, terra_io as t
-        im = Image.fromarray(t.grab(a.h, (0, 0, 1456, 819)).copy()); im.save("map_now.png")
+        import gamepad, terra_io as t
+        im = Image.fromarray(t.grab(gamepad.hwnd(), (0, 0, 1456, 819)).copy()); im.save("map_now.png")
     for o in look(im):
         print(*o)

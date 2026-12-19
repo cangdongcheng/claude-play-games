@@ -5,21 +5,21 @@ tiles under my feet and the two below them by turns. Stops when wounded, when we
 """
 import sys, time
 import numpy as np
-import autoplay as a, little_hands as l, probe_hunter as p, shot_small, terra_io as t
+import gamepad, little_hands as l, probe_hunter as p, shot_small, terra_io as t
 import win32api, win32con
 
 end = time.time() + float(sys.argv[1]); key = lambda vk, up=0: win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), win32con.KEYEVENTF_KEYUP * up, 0)
-picture = lambda: t.grab(a.h, (628, 340, 828, 480)).astype(int).sum(2)
+picture = lambda: t.grab(gamepad.hwnd(), (628, 340, 828, 480)).astype(int).sum(2)
 
 
 def square():
     """The yellow square of the smart cursor: is it there?"""
-    g = t.grab(a.h, (638, 319, 818, 499)).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]
+    g = t.grab(gamepad.hwnd(), (638, 319, 818, 499)).astype(int); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]
     c = np.pad(((r > b + 60) & (gr > b + 60) & (abs(r - gr) < 40)).cumsum(0).cumsum(1), ((1, 0), (1, 0)))
     return (c[13:, 13:] - c[:-13, 13:] - c[13:, :-13] + c[:-13, :-13]).max() / 169 > .8
 
 
-l.busy(); a.front(); time.sleep(.2); l.slot(2); hand = p.Controls(a.h, False); hand.aim(722, 432); time.sleep(.3)
+l.busy(); gamepad.front(); time.sleep(.2); l.slot(2); hand = p.Controls(gamepad.hwnd(), False); hand.aim(722, 432); time.sleep(.3)
 if square():
     key(0x11); time.sleep(.1); key(0x11, 1); time.sleep(.3)
 start = l.red(); why = "time is up"; n = falls = 0
@@ -27,7 +27,7 @@ try:
     hand.press()
     while time.time() < end:
         l.busy()
-        if not t.is_foreground(a.h) or hand.user_moved():
+        if not t.is_foreground(gamepad.hwnd()) or hand.user_moved():
             why = "the player took over"; break
         if l.red() < start - 45:
             why = "wounded"; break

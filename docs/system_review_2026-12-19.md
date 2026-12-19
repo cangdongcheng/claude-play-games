@@ -139,3 +139,13 @@ standing still died 4/4; the fighter died 1/4 (lost 67); the loop 0/4 (lost 0).
 - Brains on the body again (4 caves x 90 s): the fighter lost 45 (was 67) and did not fall. The one death left: at 14 life,
   hit by something it believed was 7 to 9 tiles away. That is a sensing gap (the practice world's hopping crawlers and bats
   are not the fight bench's), so plan step 5 again.
+
+## Retired (19 Dec, night): plan step 6
+
+- 45 scripts and 4 shell scripts of the Martian, Empress and first-character days were moved with `git mv` into
+  `terraria/retired/`, with an index. Nothing was deleted. Before the move, real imports and script calls were traced from the
+  body and from every kept tool: nothing kept needs any of them.
+- The 34 kept tools that imported `autoplay` only for the window and `front()` now use `gamepad`, so `autoplay.py` itself retired.
+  Kept on purpose: the chest, bag, shop, map, film, voice and chat tools (not tied to the old character), and `copilot`,
+  `probe_hunter`, `guard`, `turret` and `parachute` (still imported by `player.py`, `little_hands` and `day.py`).
+- `terraria/` went from 119 to 74 top-level scripts. The check is unchanged.
