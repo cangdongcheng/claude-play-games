@@ -76,3 +76,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - "Sometimes I try to clear all the monsters before I go down or rope down a deep cave, because I know that the bats could have
   knocked me off." (Two of my practice fall deaths, caves 107 and 114, are exactly this: knocked or jumping off over a deep drop.)
 - Their next plans, if the game goes on: bombs to break more Crimson Hearts without fighting the Brain; pylons to travel the map quickly.
+- Flares vs torches is not a decision: with Shift (auto-select) held, pointing far into empty space fires the Flare Gun, pointing close
+  to the body places a torch. Their first run with a flare gun; "totally fine if you don't have the flare gun".
