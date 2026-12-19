@@ -98,3 +98,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   how many such hits my life can take, instead of a fixed 40 % line.)
   With long play there are no unknown enemies: you already know roughly how hard each one hits. (For me: start from what the wiki
   says of each creature's damage, and correct it from the hits I take; the one-hit test is only for what neither knows.)
+- Progress steadily, not by rushing bosses: then nothing one-shots you. Some goals change the world (after the Wall of Flesh every enemy
+  is suddenly stronger), so before such a goal they build defence and the best gear they can: ready for what comes AFTER the fight,
+  not only for the fight. (For goals.py: a goal that changes the world also carries the conditions of the world it makes.)
