@@ -1,4 +1,4 @@
-"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 60]    watch_player.py test
+"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 120 (the player, 19 Dec: from a new character to the Eye of Cthulhu, maybe 2 hours)]    watch_player.py test
 
 Agreed with the player (18 December 2026): they start it themselves. Only while Terraria is in front. Only the game's own keys in the list below and the mouse:
 no other key is ever asked for, so nothing typed elsewhere can get in; while the chat line is open nothing is written either. No microphone, no sound.
@@ -8,7 +8,7 @@ earlier: F8, or close this window. Nobody else reads it, and the player may dele
 import json, os, sys, threading, time
 from fractions import Fraction
 
-KEYS = {"left": 0x41, "right": 0x44, "up": 0x57, "down": 0x53, "jump": 0x20, "hook": 0x45, "smart": 0xA0, "cursor": 0xA2, "mount": 0x52, "heal": 0x48, "buff": 0x42, "use": 1, "use2": 2,
+KEYS = {"left": 0x41, "right": 0x44, "up": 0x57, "down": 0x53, "jump": 0x20, "hook": 0x45, "smart": 0xA0, "cursor": 0xA2, "mount": 0x52, "heal": 0x48, "buff": 0x42, "use": 1, "use2": 2, "bag": 0x49, "map": 0x4D,
         **{f"key{n}": 0x30 + n for n in range(10)}, "side1": 5, "side2": 6}            # from input profiles.json, Custom; careful: key 1 takes slot 10, key 2 slot 9, the mouse's side keys 1 and 2
 STOP, ENTER, ESCAPE, T = 0x77, 0x0D, 0x1B, 0x54
 FPS = 30
@@ -95,4 +95,4 @@ def test():
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["test"]: test()
-    else: watch(min(60, float(a[0]) if a else 5))
+    else: watch(min(120, float(a[0]) if a else 5))

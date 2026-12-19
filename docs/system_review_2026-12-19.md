@@ -178,3 +178,28 @@ Both are the same three steps, all zombies, all in the dark (light at me 0.00-0.
 
 What could have caught each: 1 = the body (a descent check for creatures, seen or on the radar, below the landing) or a two-dimensional mind;
 2 = the body (place a torch where a fight starts); 3 = a plain bug in flee(): with no mirror, fall back to the blind reflex or back up the way I came.
+
+## Progress: the three body faults fixed (body.py, OLD_DARKFIGHT=1 for the old way)
+
+1. Down a rope with the torch in hand (only when the skill holds no tool), and back up from a creature under the rope. At an edge over a
+   fall, one creature where I would land is enough to stop; and before going down I look with the torch, **only when the radar counts
+   creatures I have not located** (a look must be able to tell me something; ALWAYS_PEEK=1 looks at every edge, OLD_PEEK=1 never).
+2. A torch at my feet when a fight starts in the dark and the creature is still more than 2.5 tiles away; a creature seen near me less than
+   a second ago is still fought (sword or sight, not both).
+3. Fleeing with no mirror: fight what is remembered near, strike toward a blow from the dark, else hold the light. Never stand still.
+
+Two regressions found and fixed on the way: the look took the rope out of a climbing skill's hand (two deadly falls), and it zeroed the legs
+the edge was braking (a 55-tile slide).
+
+36 caves never used for tuning (seeds 100-135, 300 s), died / hearts per 10 minutes:
+
+| | few creatures (2) | many creatures (20) |
+|---|---|---|
+| old body | 42 % / 1.36 | 53 % / 0.71 |
+| new, look at every edge | 22 % / 0.88 | 19 % / 1.17 |
+| new, never look | 8 % / 0.96 | 31 % / 1.38 |
+| **new, look when the radar warns (kept)** | **11 % / 0.78** | **19 % / 1.09** |
+
+Left: falls in caves 107 and 114 are old (the same with the old body: a bat's knockback off a ledge, a jump from a rope ledge); the player's
+rule for them is "clear the monsters before going down a deep cave". Hearts in calm caves came slower; with so few hearts per run that is
+within noise, not yet shown. Replays of old vs new: `terraria/web_replay/` (data: `limbs/replay_export.py all`).

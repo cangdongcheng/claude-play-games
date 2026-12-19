@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Practice caves: old body vs new</title>
+<style>
+  body { background: #111418; color: #d8dde3; font: 14px/1.45 system-ui, sans-serif; margin: 16px; }
+  h1 { font-size: 18px; margin: 0 0 4px; }
+  p.lead { margin: 0 0 12px; color: #9aa4ae; max-width: 1300px; }
+  .bar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  select, button { background: #222831; color: #d8dde3; border: 1px solid #3a434e; border-radius: 6px; padding: 4px 10px; font: inherit; cursor: pointer; }
+  button.on { background: #3b5b86; border-color: #5a82b8; }
+  input[type=range] { width: 520px; }
+  .runs { display: flex; gap: 16px; flex-wrap: wrap; }
+  .run h2 { font-size: 15px; margin: 0 0 4px; }
+  .run h2 span { font-weight: normal; color: #9aa4ae; }
+  canvas { background: #000; border: 1px solid #2c333c; image-rendering: pixelated; display: block; }
+  .hud { display: grid; grid-template-columns: 160px 1fr; gap: 2px 10px; margin-top: 6px; font-size: 13px; }
+  .life { height: 10px; background: #2b2f35; border-radius: 3px; overflow: hidden; margin-top: 4px; }
+  .life div { height: 100%; background: #c74b4b; }
+  .said { margin-top: 6px; font-size: 12.5px; color: #b9c2cb; min-height: 74px; width: 640px; }
+  .said div { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .end { color: #f0b84f; font-weight: 600; }
+  .key { font-size: 12.5px; color: #9aa4ae; margin-top: 12px; max-width: 1300px; }
+  .key b { color: #d8dde3; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Practice caves: the body before and after the fixes of 19 Dec</h1>
+<p class="lead">Each cave is the same world twice: on the left the old body, on the right the new one (it looks below before going down, lights the spot where a fight starts, keeps swinging at a creature that just left its light, and fights back when it has nowhere to flee). You see the truth: every creature where it really is. A filled creature is one my eyes had at that moment; a hollow ring is one I could not see.</p>
+<div class="bar">
+  <label>Cave <select id="cave"></select></label>
+  <button id="play">Play</button>
+  <span>Speed</span><span id="speeds"></span>
+  <input id="time" type="range" min="0" max="300" step="0.04" value="0">
+  <span id="clock">0.0 s</span>
+</div>
+<div class="runs" id="runs"></div>
+<div class="key"><b>Key.</b> Brown: rock. Thin brown: platform. Yellow line: rope. Blue: water. Pink: a heart. The darker a tile, the less light it has: what is near black was dark to me. Blue box: me. Red: bat (B), zombie (Z), crawler (C), filled if seen. Underneath: life, what is in my hand, and the last things the body said.</div>
+<script>
+const COLORS = ["#1a1f27", "#7a6650", "#9a7842", "#2d5f9a", "#1a1f27", "#d9c25a", "#e06a9a"];   // EMPTY SOLID PLATFORM WATER DARK ROPE HEART
+const VW = 64, VH = 40, PX = 10;
+let runs = [], cave = null, shown = [], t = 0, playing = false, speed = 1, last = 0;
+
+function build(r) {
+  const k = new Uint8Array(r.w * r.h), l = new Uint8Array(r.w * r.h);
+  for (let i = 0; i < r.w * r.h; i++) { k[i] = r.tiles.charCodeAt(i) - 48; l[i] = r.light.charCodeAt(i) - 48; }
+  return { r, k, l, i: -1, said: [] };
+}
+function seek(s, time) {
+  const f = s.r.frames;
+  if (s.i >= 0 && f[s.i].t > time) { const n = build(s.r); Object.assign(s, n); }
+  while (s.i + 1 < f.length && f[s.i + 1].t <= time) {
+    s.i++; const fr = f[s.i];
+    for (const [c, r, v] of fr.dk) s.k[r * s.r.w + c] = v;
+    for (const [c, r, v] of fr.dl) s.l[r * s.r.w + c] = v;
+    for (const line of fr.say) s.said.push(`${fr.t.toFixed(1)} s  ${line}`);
+  }
+}
+function draw(s, cv, hud) {
+  const g = cv.getContext("2d"), f = s.r.frames, fr = f[Math.max(0, s.i)], W = s.r.w, H = s.r.h;
+  const x0 = Math.round(fr.x - VW / 2), y0 = Math.round(fr.y - VH / 2 - 2);
+  g.fillStyle = "#000"; g.fillRect(0, 0, cv.width, cv.height);
+  for (let r = 0; r < VH; r++) for (let c = 0; c < VW; c++) {
+    const X = x0 + c, Y = y0 + r; if (X < 0 || Y < 0 || X >= W || Y >= H) continue;
+    const v = s.k[Y * W + X], li = s.l[Y * W + X];
+    if (v === 2) { g.fillStyle = COLORS[0]; g.fillRect(c * PX, r * PX, PX, PX); g.fillStyle = COLORS[2]; g.fillRect(c * PX, r * PX, PX, 3); }
+    else if (v === 5) { g.fillStyle = COLORS[0]; g.fillRect(c * PX, r * PX, PX, PX); g.fillStyle = COLORS[5]; g.fillRect(c * PX + 4, r * PX, 2, PX); }
+    else { g.fillStyle = COLORS[v] || "#444"; g.fillRect(c * PX, r * PX, PX, PX); }
+    g.fillStyle = `rgba(0,0,0,${(0.62 * (1 - Math.min(1, li / 3))).toFixed(2)})`; g.fillRect(c * PX, r * PX, PX, PX);
+  }
+  for (const [fx, fy, kind, seen] of fr.foes) {
+    const cx = (fx - x0) * PX, cy = (fy - y0 - 1) * PX; if (cx < -20 || cy < -20 || cx > cv.width + 20 || cy > cv.height + 20) continue;
+    g.beginPath(); g.arc(cx, cy, 7, 0, 7);
+    if (seen) { g.fillStyle = "#e04848"; g.fill(); } else { g.strokeStyle = "#e04848"; g.lineWidth = 2; g.stroke(); }
+    g.fillStyle = seen ? "#fff" : "#e04848"; g.font = "bold 9px system-ui"; g.fillText(kind[0].toUpperCase(), cx - 3, cy + 3);
+  }
+  g.fillStyle = "#4d8fe0"; g.fillRect((fr.x - x0 - 1) * PX, (fr.y - y0 - 3) * PX, 2 * PX, 3 * PX);
+  g.strokeStyle = "#cfe3ff"; g.lineWidth = 1; g.strokeRect((fr.x - x0 - 1) * PX, (fr.y - y0 - 3) * PX, 2 * PX, 3 * PX);
+  const end = s.i === f.length - 1 && t >= fr.t;
+  hud.querySelector(".info").innerHTML = `${fr.t.toFixed(1)} s &nbsp; life ${fr.life} &nbsp; in hand: ${fr.slot}`;
+  hud.querySelector(".life div").style.width = Math.max(0, Math.min(100, fr.life / 180 * 100)) + "%";
+  hud.querySelector(".said").innerHTML = s.said.slice(-4).map(x => `<div>${x.replace(/&/g, "&amp;").replace(/</g, "&lt;")}</div>`).join("") +
+    (end ? `<div class="end">End: ${s.r.end}${s.r.dead ? " (killed by " + s.r.dead + ")" : ""}</div>` : "");
+}
+function show() {
+  const box = document.getElementById("runs"); box.innerHTML = ""; shown = [];
+  for (const v of ["old", "new"]) {
+    const r = runs.find(q => q.seed === cave && q.variant === v); if (!r) continue;
+    const d = document.createElement("div"); d.className = "run";
+    const last = r.frames[r.frames.length - 1];
+    d.innerHTML = `<h2>${v === "old" ? "Old body" : "New body"} <span>— ${r.dead ? "dies at " + last.t.toFixed(0) + " s (" + r.dead + ")" : "alive at the end (" + last.t.toFixed(0) + " s)"}</span></h2>
+      <canvas width="${VW * PX}" height="${VH * PX}"></canvas><div class="info"></div><div class="life"><div></div></div><div class="said"></div>`;
+    box.appendChild(d); shown.push({ s: build(r), cv: d.querySelector("canvas"), hud: d });
+  }
+  const max = Math.max(...shown.map(q => q.s.r.frames[q.s.r.frames.length - 1].t));
+  const slider = document.getElementById("time"); slider.max = max; t = 0; slider.value = 0; render();
+}
+function render() {
+  document.getElementById("clock").textContent = t.toFixed(1) + " s";
+  for (const q of shown) { seek(q.s, t); draw(q.s, q.cv, q.hud); }
+}
+function loop(now) {
+  if (playing) {
+    const dt = last ? (now - last) / 1000 : 0; const slider = document.getElementById("time");
+    t = Math.min(+slider.max, t + dt * speed); slider.value = t; render();
+    if (t >= +slider.max) { playing = false; document.getElementById("play").textContent = "Play"; }
+  }
+  last = now; requestAnimationFrame(loop);
+}
+document.getElementById("play").onclick = () => { playing = !playing; document.getElementById("play").textContent = playing ? "Pause" : "Play"; };
+document.getElementById("time").oninput = e => { t = +e.target.value; render(); };
+const sp = document.getElementById("speeds");
+for (const v of [1, 2, 4, 8]) {
+  const b = document.createElement("button"); b.textContent = v + "×"; if (v === 1) b.className = "on";
+  b.onclick = () => { speed = v; sp.querySelectorAll("button").forEach(x => x.className = ""); b.className = "on"; }; sp.appendChild(b);
+}
+fetch("runs.json").then(r => r.json()).then(list => {
+  runs = list; const sel = document.getElementById("cave");
+  for (const s of [...new Set(list.map(r => r.seed))]) {
+    const o = list.filter(r => r.seed === s).map(r => `${r.variant}: ${r.dead ? "dies (" + r.dead + ")" : "lives"}`).join(", ");
+    const op = document.createElement("option"); op.value = s; op.textContent = `Cave ${s} — ${o}`; sel.appendChild(op);
+  }
+  sel.onchange = () => { cave = +sel.value; show(); }; cave = +sel.value; show(); requestAnimationFrame(loop);
+});
+</script>
+</body>
+</html>
