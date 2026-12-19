@@ -148,4 +148,4 @@ standing still died 4/4; the fighter died 1/4 (lost 67); the loop 0/4 (lost 0).
 - The 34 kept tools that imported `autoplay` only for the window and `front()` now use `gamepad`, so `autoplay.py` itself retired.
   Kept on purpose: the chest, bag, shop, map, film, voice and chat tools (not tied to the old character), and `copilot`,
   `probe_hunter`, `guard`, `turret` and `parachute` (still imported by `player.py`, `little_hands` and `day.py`).
-- `terraria/` went from 119 to 74 top-level scripts. The check is unchanged.
+- `terraria/` went from 119 to 75 top-level scripts (gamepad.py is new). The check is unchanged.
