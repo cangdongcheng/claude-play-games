@@ -37,6 +37,10 @@ class Film:
         kx, ky = self.w / 1456, self.h / 819; return self.all[int(box[1] * ky):int(box[3] * ky), int(box[0] * kx):int(box[2] * kx)]
 
 
+class Away(Exception):
+    """Game(leave=True): the player has the game (another window in front, the mouse moved, the bag open)."""
+
+
 class Keys(gamepad.Held):
     """Only changes are sent (gamepad.Held). down: what is pressed now."""
 
@@ -51,7 +55,7 @@ def hearts_life(s):
 
 
 class Game:
-    def __init__(self, dry=True, source=None, life=180, ropes=160, torches=90):
+    def __init__(self, dry=True, source=None, life=180, ropes=160, torches=90, leave=False):
         import player as pl, little_hands as hands, ground, finds, terra_io, place
         if source is None and not gamepad.hwnd():
             raise SystemExit("the game is not open")
@@ -62,6 +66,7 @@ class Game:
         self.full = int(open(os.path.join(UP, "full.txt")).read()); self.most = life if life is not None else hearts_life(self.s); self.full = self.hands.red() if self.film else self.full; self.ropes, self.torches = ropes, torches; self.n = 0; self.slot = 0; self.notch = 0; self.off = 0.0; self.home = False; self.mirror = 0; self.dead = 0; self.drunk = 0; self.sip = 0; self.harmless = []; self.struck = {}; self.aimed = None; self.heart = 0; self.was = None
         f = os.path.join(HERE, "delay.json"); self.late = tuple(json.load(open(f))) if os.path.exists(f) else (.14, .045)
         self.offer = self.seen = None; self.lock = threading.Lock(); self.fails = 0
+        self.leave = leave; self.foe_bars = []              # leave: mine() raises Away instead of waiting (core/live.py); foe_bars: a health bar per thing in the last foes()
         from wheel import Wheel
         self.turner = Wheel()
         import hotbar
@@ -127,7 +132,7 @@ class Game:
 
     def foes(self, now):
         """What lives and is worth an arrow: it has a health bar, or it moves and comes. What I shot at for nothing is left alone for 20 s."""
-        out = []; T = self.pl.TILE; self.harmless = [h for h in self.harmless if h[2] > now]
+        out = []; T = self.pl.TILE; self.harmless = [h for h in self.harmless if h[2] > now]; self.foe_bars = []
         for q in self.eyes.look(self.s, self.feel):
             x, y = q.at(now); far = np.hypot(x - self.feel.x, y - self.feel.y)
             if not q.bar and (q.size < 24 or now - q.born < .4 or far > 300) or far > 420:
@@ -144,6 +149,7 @@ class Game:
                 if now - first > .8:
                     self.harmless.append([x, y, now + 120]); print(time.strftime("%H:%M:%S"), f"friendly or harmless at {far / T:.1f} tiles (struck, no bar): left alone 2 min", flush=True); continue
             out.append((x / T + self.cx, y / T + self.cy + .7, q.vx / T, q.vy / T))
+            self.foe_bars.append(bool(q.bar))
         return out
 
     def sky(self):
@@ -198,6 +204,9 @@ class Game:
             away = not self.io.is_foreground(gamepad.hwnd()) or self.n % 8 == 0 and self.pl.copilot.bag_shows(self.s.crop(0, (0, 0, 400, 240)))
             if not (away or moved or said and time.time() < calm):
                 break
+            if self.leave:                                                  # (core/live.py) the verb ends: keys up, nothing waits
+                self.keys.hold(set()); self.keeper and self.keeper.beat()
+                raise Away("not in front" if not self.io.is_foreground(gamepad.hwnd()) else "mouse moved" if moved else "bag open")
             if not said:
                 said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(gamepad.hwnd()) else "mouse moved" if moved else "bag open") + ")", flush=True)
             if moved:
