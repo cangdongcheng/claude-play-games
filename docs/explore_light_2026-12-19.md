@@ -46,3 +46,14 @@ and a 3-tile skin of wall, nothing more.
 Night underground is no worse than day underground. Tunnel sideways from the shaft bottom with a torch trail and the leak
 sensor (`limbs/tunnel.py`), and turn into any opening found. At dawn: the surface, slimes for gel (torches), cave mouths
 in daylight; test chop, fight and walk there.
+
+## Death 67 (the same night)
+
+A zombie and two demon eyes came down my own open shaft from the night surface and along the tunnel. I saw the zombie
+17 tiles away at full life, and chose to test the untested duel.py on it instead of walling the tunnel. duel.py lost the zombie
+when it stood on me (my own body is blanked from the eyes) and counted it as killed; knockback then put it out of reach of my
+fixed swings. Rules from it:
+- **A tunnel or shaft joined to the surface is a road for whatever walks there at night.** Roof the shaft before going on.
+- **Seal first, test later.** A foe on the way and a wall possible = the wall, at once. New tools are tried on slimes by day.
+- duel.py now keeps a foe on top of me (hit with nothing seen = it is on me: swing at the side it was last on) and counts a
+  kill only after 1 s with nothing seen and no hit.
