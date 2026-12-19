@@ -106,3 +106,7 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - Structures (pyramid, living tree, sky islands, Dungeon, cabins) seen on the map or surface are good signs of treasure, especially early.
   A promising cave and a structure are not a choice: do one, remember the other, come back to it. (For the planner: a list of known places
   to return to, not a single best target.)
+- Scouting the surface (east to the ocean, west to the Dungeon) came after the big cave was used up: looking for the next places to
+  explore; the cave's upgrades made the jungle feel safe; and still looking for boots. Something they always do.
+- Healing against the Eye: at full 20 hearts it only feels dangerous below about 25 %. Below 5 hearts: dodge first instead of killing
+  fast, and drink a healing potion. Above that: just fight.
