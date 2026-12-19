@@ -112,3 +112,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   fast, and drink a healing potion. Above that: just fight.
 - Big caves, where something good is likely below, are also where falls, traps and hits come from (they were hit many times). There
   getting information matters most: look before going down even when nothing is known to be there.
+- A chest with enemies near it is not now-or-never: remember where it is, find a safe place, fight them off from far away, then come
+  back for the chest. (For me: a seen treasure goes on the list of places to return to; the skill may leave it, and the fight is
+  chosen by place, not taken where the chest happens to be.)
