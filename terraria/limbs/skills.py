@@ -13,6 +13,8 @@ from world import DARK, EMPTY, HEART, PICK, PLANK, PLATFORM, SOLID, STRAND, TORC
 LATE = .16                                                 # my eyes and my keys together
 
 
+MOMENTUM = float(os.environ.get("MOMENTUM", .5))      # a place behind my heading is worth this much (the player, 20 Dec: turning back breaks momentum)
+
 def steer(s, x, near=.18):
     """-1, 0, 1: the push that brings me to rest at x. I slide on for v*v/90 tiles after letting go (half as well in the air)."""
     off = x - (s.px + np.sign(s.pv) * s.pv ** 2 / (90 if s.ground else 45))
@@ -77,7 +79,7 @@ def hack(b, side, rows=(1, 2, 3)):
     s = b.s; x0, y0 = s.x, round(s.y); free = b.free; b.free = False; col = int(np.floor(s.x + side * 1.1)); s = yield from hold_slot(b, PICK, (side * 1.5, -1.5))
     for r in rows:
         for _ in range(15):
-            s = yield Intent(slot=PICK, aim=(col + .5 - s.x, y0 - r + .5 - s.y), use=True, side=side)
+            s = yield Intent(slot=PICK, aim=__import__("body").dig_aim(b.io, (col + .5 - s.x, y0 - r + .5 - s.y)), use=True, side=side)
             if abs(s.x - x0) > .6 or abs(s.y - y0) > 1.6:
                 b.free = free; return True
     b.free = free; return False
@@ -349,7 +351,7 @@ def carve(b, at, side, up, count):
             return "done"
         t = s.t - begin; some = todo if t < 2 * first and todo else tiles; q = some[int(t / .55) % len(some)]            # the first pass takes what I see, then everything my body needs; I push all the time
         push = steer(s, c + side, .2) if abs(s.x - c - side) < .5 else side
-        s = yield Intent(slot=PICK, aim=(q[0] + .5 - s.x, q[1] + .5 - s.y), use=True, side=push if t > first * .6 else 0, up=up > 0 and t > first and (t - first) % .9 > .7)
+        s = yield Intent(slot=PICK, aim=__import__("body").dig_aim(b.io, (q[0] + .5 - s.x, q[1] + .5 - s.y)), use=True, side=push if t > first * .6 else 0, up=up > 0 and t > first and (t - first) % .9 > .7)
     return "blocked: digging too slow"
 
 
@@ -360,7 +362,7 @@ def dig(b, at, side, n):
         if abs(s.x - x) < .6 and s.ground:
             return "done"
         k += 1; col = np.floor(s.x + side * 1.15) + .5; row = round(s.y) - (.5, 1.5, 2.5)[k // 14 % 3]
-        s = yield Intent(slot=PICK, aim=(col - s.x, row - s.y), use=s.slot == PICK, side=side if k % 10 < 5 else 0)
+        s = yield Intent(slot=PICK, aim=__import__("body").dig_aim(b.io, (col - s.x, row - s.y)), use=s.slot == PICK, side=side if k % 10 < 5 else 0)
     return "blocked: digging too slow"
 
 
@@ -517,12 +519,14 @@ def corners(b, s):
 
 def torch(b):
     """Hangs up a light and looks whether it got lighter. First on the floor beside me: that always holds."""
-    s = b.s; begin, life = s.t, s.life; before = readable(b); b.free = False; x, y = round(s.x), round(s.y); end = s.t + 2
+    s = b.s; begin, life = s.t, s.life; b.free = False; x, y = round(s.x), round(s.y); end = s.t + 2
     while s.slot != TORCH and s.t < end:
         s = yield Intent(slot=TORCH, aim=(0, -2))
-    for c, r in corners(b, s):
+    s = yield from wait(.3); before = readable(b)                    # with the torch in hand: its own light is no success (20 Dec: 0 of 5 "failed" in a lit shaft)
+    far = b.spot(s) if hasattr(b, "spot") else None                  # first where it tells me most, up to 4 tiles off (the player: point further, not beside me)
+    for c, r in ([far] if far else []) + list(corners(b, s)):
         dx, dy = c + .5 - s.x, r + .5 - s.y
-        s = yield from wait(.25, Intent(slot=TORCH, aim=(dx, dy), use=True)); s = yield from wait(.8); now = readable(b)
+        s = yield from wait(.25, Intent(slot=TORCH, aim=__import__("body").far_aim(b.io, (dx, dy)), use=True)); s = yield from wait(.8); now = readable(b)
         if now > before + 25 or now > 420:
             b.atlas.torches.append((s.x, s.y)); b.free = True; return note(b, "torch", begin, life, "done")
     b.free = True; return note(b, "torch", begin, life, "blocked: no place for a torch")
@@ -542,7 +546,7 @@ def shaft(b, n=25):
         elif s.t - low[1] > 7: break                                     # seven seconds and no tile deeper: something holds
         if s.y > y0 + 3 and s.vy > 12: break                             # I fall: there is air below
         x += .1 * (s.x - x); cols = range(int(np.floor(x - .62)), int(np.floor(x + .62)) + 1); row = round(s.y); c = cols[k // 14 % len(cols)]; k += 1      # two blows each, in turn, whatever my map says: my eyes are unsure about the ground right at my feet
-        s = yield Intent(slot=PICK, aim=(c + .5 - s.x, row + .5 - s.y), use=True)
+        s = yield Intent(slot=PICK, aim=__import__("body").dig_aim(b.io, (c + .5 - s.x, row + .5 - s.y)), use=True)
     b.free = True; s = yield from wait(1.2); return note(b, "shaft", begin, life, how=round(s.y - y0), end="done" if s.y > y0 + 2 else "blocked: hard ground")
 
 
@@ -605,6 +609,8 @@ def hearts(b, seconds=600, want=1):
                 if g < 3 or tired.get((q[0] // 4, q[1] // 4), 0) > 1:
                     continue
                 worth = g / (cost + 5) * (1 / (1 + .04 * max(0, q[1] - mine - 2)) if HIGH else 1 + .02 * np.clip(q[1] - mine, -20, 30))     # HIGH: the player explores the high ways first, down last (a drop is one way)
+                dx = q[0] - b.s.x
+                if getattr(b, "heading", 0) and dx * b.heading < 0 and abs(dx) > 3: worth *= MOMENTUM   # behind me: turning back breaks my momentum (the player, 20 Dec)
                 if UP and q[1] < mine - 2 and cost < 25: worth *= 1.5       # UP (the player, 01:20): "going high is only meaningful if high is unexplored ... it can be hard to go back higher later". Every frontier is unexplored; a near one above me is worth taking now. Down keeps no penalty.
                 if top is None or worth > top[0]:
                     top = worth, q
@@ -616,6 +622,7 @@ def hearts(b, seconds=600, want=1):
                 key = chosen[0][0] // 4, chosen[0][1] // 4; tired[key] = tired.get(key, 0) + .7; chosen.clear(); b.fails = 0
             if not chosen or chosen[0] not in found:
                 chosen[:] = [best(found)]
+                if chosen[0] is not None and abs(chosen[0][0] - b.s.x) > 3: b.heading = 1 if chosen[0][0] > b.s.x else -1
             return chosen[0]
         ok = yield from go(b, once, 25 + 30 * dry, far=(45, 120, 250, 250, 250)[dry], dig_=dry > 1, until=fresh); spot = chosen[0] if chosen else None
         if spot is None:

@@ -13,7 +13,7 @@ Nothing happens on import: the window is found on first use, and found again if 
     Held(dry)               holds a SET of keys and the mouse, and sends only changes (as game.Keys and day.Hands did)
 Escape is never pressed: while Claude controls the screen it is Claude's own emergency stop (CLAUDE.md).
 """
-import time
+import os, time
 import win32api, win32con, win32gui
 import terra_io as t, windows
 
@@ -27,8 +27,21 @@ def hwnd():
     return _hwnd
 
 
+_FLAG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentinel.flag")
+
+
+def _wait_for_sentinel():
+    """While the sentinel fights (limbs/sentinel.py), every other script's keys and clicks wait (at most 20 s), and are let go first."""
+    if os.environ.get("SENTINEL_CHILD") or not os.path.exists(_FLAG):
+        return
+    end = time.time() + 20
+    while os.path.exists(_FLAG) and time.time() < end:
+        time.sleep(.05)
+
+
 def key(vk, down):
     if vk == ESC: raise ValueError("never press Escape from a script")
+    if down: _wait_for_sentinel()
     win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if down else win32con.KEYEVENTF_KEYUP, 0)
 
 
@@ -37,10 +50,12 @@ def tap(vk, s=.1):
 
 
 def mouse(down):
+    if down: _wait_for_sentinel()
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN if down else win32con.MOUSEEVENTF_LEFTUP, 0, 0)
 
 
 def point(x, y):
+    _wait_for_sentinel()
     l, u, w, h = t.client_rect(hwnd())
     at = int(l + x / t.REF_W * w), int(u + y / t.REF_H * h)
     win32api.SetCursorPos(at)

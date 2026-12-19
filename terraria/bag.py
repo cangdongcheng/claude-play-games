@@ -13,7 +13,7 @@ for w in sys.argv[1:]:
     m = re.fullmatch(r"([rs]?)([\d.]+),([\d.]+)(?:\*(\d+))?", w) or sys.exit(f"what is {w}?")
     down, up = (win32con.MOUSEEVENTF_RIGHTDOWN, win32con.MOUSEEVENTF_RIGHTUP) if m[1] == "r" else (
         win32con.MOUSEEVENTF_LEFTDOWN, win32con.MOUSEEVENTF_LEFTUP)
-    hand.aim(float(m[2]), float(m[3])); time.sleep(.3)
+    gamepad._wait_for_sentinel(); hand.aim(float(m[2]), float(m[3])); time.sleep(.3)        # a fight first (limbs/sentinel.py)
     if m[1] == "s":
         win32api.keybd_event(0x10, win32api.MapVirtualKey(0x10, 0), 0, 0); time.sleep(.08)
     for _ in range(int(m[4] or 1)):

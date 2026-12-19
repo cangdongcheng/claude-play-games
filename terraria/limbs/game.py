@@ -41,6 +41,15 @@ class Keys(gamepad.Held):
     """Only changes are sent (gamepad.Held). down: what is pressed now."""
 
 
+def hearts_life(s):
+    """Max life from the hearts on the screen: 20 a heart up to 20 hearts (Claude 4: 5 hearts, 100). Read once at the start."""
+    import day
+    g = s.crop(0, (1225, 8, 1425, 54)).astype(np.int16)
+    heart = (g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120) | (g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)
+    cells = sum(1 for a, b in day.runs(heart.any(1)) for c, d in day.runs(heart[a:b + 1].any(0)))
+    return 20.0 * cells if cells else 100.0
+
+
 class Game:
     def __init__(self, dry=True, source=None, life=180, ropes=160, torches=90):
         import player as pl, little_hands as hands, ground, finds, terra_io, place
@@ -50,7 +59,7 @@ class Game:
         self.dry = dry or source is not None; self.film = source is not None; self.s = source or pl.Screen(); self.feel, self.eyes, self.map = pl.Feel(), pl.Tracker(), pl.Map(); self.ground = ground.Ground()
         self.s.look(); terra_io.grab = self.s.crop; self.keys = Keys(self.dry); self.lungs = hands.Lungs(); self.place = place.Place(); self.ask = 0
         self.cx = self.cy = None                          # land pixels -> my tiles; set by the first reading
-        self.full = int(open(os.path.join(UP, "full.txt")).read()); self.most = life; self.full = self.hands.red() if self.film else self.full; self.ropes, self.torches = ropes, torches; self.n = 0; self.slot = 0; self.notch = 0; self.off = 0.0; self.home = False; self.mirror = 0; self.dead = 0; self.drunk = 0; self.sip = 0; self.harmless = []; self.aimed = None; self.heart = 0; self.was = None
+        self.full = int(open(os.path.join(UP, "full.txt")).read()); self.most = life if life is not None else hearts_life(self.s); self.full = self.hands.red() if self.film else self.full; self.ropes, self.torches = ropes, torches; self.n = 0; self.slot = 0; self.notch = 0; self.off = 0.0; self.home = False; self.mirror = 0; self.dead = 0; self.drunk = 0; self.sip = 0; self.harmless = []; self.struck = {}; self.aimed = None; self.heart = 0; self.was = None
         f = os.path.join(HERE, "delay.json"); self.late = tuple(json.load(open(f))) if os.path.exists(f) else (.14, .045)
         self.offer = self.seen = None; self.lock = threading.Lock(); self.fails = 0
         from wheel import Wheel
@@ -126,6 +135,14 @@ class Game:
             mark = next((h for h in self.harmless if abs(h[0] - x) < 45 and abs(h[1] - y) < 45), None)
             if mark and not q.bar:
                 mark[:2] = [x, y]; continue
+            dx, dy = self.feel.x - x, self.feel.y - y
+            coming = dx * q.vx > 0 and abs(q.vx) > 20 or dy * q.vy > 0 and abs(q.vy) > 20
+            if not (q.bar or coming or far < 1.5 * T):                    # evidence of an enemy, or it is on me; a townsperson strolling
+                continue                                                  # about is neither (the player, 20 Dec: "you keep swinging at the Guide")
+            if not q.bar and far < 2.5 * T and now - getattr(self, "swing_t", -9) < .3:      # one blow test: struck within reach, no bar after .8 s
+                first = self.struck.setdefault(id(q), now)                                   # = it cannot be hurt by me: a townsperson, a critter
+                if now - first > .8:
+                    self.harmless.append([x, y, now + 120]); print(time.strftime("%H:%M:%S"), f"friendly or harmless at {far / T:.1f} tiles (struck, no bar): left alone 2 min", flush=True); continue
             out.append((x / T + self.cx, y / T + self.cy + .7, q.vx / T, q.vy / T))
         return out
 
@@ -195,6 +212,7 @@ class Game:
         if self.keeper and not self.keeper.beat():
             self.keys.hold(set()); raise SystemExit("my keeper is gone: I do not play without it")
         now = time.time(); want = set()
+        if i.use and self.slot == WHIP: self.swing_t = now
         if i.side: want.add(D if i.side > 0 else A)
         if i.climb: want.add(S if i.climb > 0 else W)
         if i.up: want.add(SPACE)

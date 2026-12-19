@@ -14,7 +14,8 @@ from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, STRAND, TORCH, WHIP, In
 from atlas import Atlas, MID
 HITS_LEFT, PRIOR_HIT = 3, 20         # I go home when my life holds fewer than 3 of the biggest creature blows of the last minute (the player: "take a hit;
                                      # if it is not so painful, neglect it"); 20 = the blow I expect before I have felt one (practice creatures 13-22)
-DEEP_LOOK = 12                       # a way down this deep (tiles) is looked at first even when the radar is quiet (the player: "very important to get information")
+DEEP_LOOK = 12
+CREEP, CREEP_OFF, CREEP_PUSH, CREEP_LOOK = not os.environ.get("NOCREEP"), .25, .08, .17     # see the edge guard                       # a way down this deep (tiles) is looked at first even when the radar is quiet (the player: "very important to get information")
 PATCHMAX = 30                        # a patch I never stood on this big counts as a real floor (forward.patch)
 # The switches of 18-19 Dec are gone (22 of them): what was kept is the code now (PATCH WALL JUMPS UP FLOW, the evening's dark-fight fixes,
 # clear-first, hits-left), what was rejected is deleted (REST FELT MOVE SPARE NEW_REFLEX and the OLD_ ways back). Evidence: docs/experiments.md;
@@ -42,6 +43,24 @@ class Book:
             if q["end"] != "done":
                 a[4][q["end"]] = a[4].get(q["end"], 0) + 1
         return out
+
+
+def far_aim(io, aim, far=9.0):
+    """With smart cursor on (live, set by play.preflight) point far along the way to the tile: the game finds the tile itself.
+    Torches: about 9 tiles out (the player, 20 Dec: "you can place further down instead of placing the cursor so close to you and it
+    gives you error"). Digging: dig_aim, a quarter screen. Practice has no smart cursor: exact."""
+    if not getattr(io, "smart", False): return aim
+    n = math.hypot(*aim)
+    if n < .1: return aim
+    k = far / n
+    if aim[1]: k = min(k, 17.0 / abs(aim[1]))                              # inside the screen: 17 tiles up or down is a quarter of it
+    return aim[0] * k, aim[1] * k
+
+
+def dig_aim(io, aim):
+    """Digging with smart cursor: point at least a quarter screen away in that direction (the player, 20 Dec: "I typically at least point
+    1/4 screen away"): 30 tiles across, 17 up or down."""
+    return far_aim(io, aim, 30.0)
 
 
 class Body:
@@ -149,6 +168,12 @@ class Body:
             why = self.below(s, out)
         if why is None:
             return i
+        if CREEP and why == "nothing I know below" and out["off"] > CREEP_OFF and not i.climb:      # only unknown ahead, and the floor holds me
+            if s.t < getattr(self, "creep_go", -9): return i                                    # a while yet: creep. Push, stop and let my light
+            if s.t >= getattr(self, "creep_stop", -9):                                          # show the floor, push again. Live 20 Dec: the torch in
+                self.creep_go, self.creep_stop = s.t + CREEP_PUSH, s.t + CREEP_PUSH + CREEP_LOOK   # hand lights 2 tiles, the model looks 3-4 ahead, so
+                self.creeps = getattr(self, "creeps", 0) + 1; return i                        # underground every step was refused, 5 times, then banned
+            i.side = 0; i.climb = 0; i.deep = False; return i
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
             if side and not i.side: continue
             if self.fwd.look(s.t, self.atlas, side, False, False, .6)["off"] is None:
@@ -356,8 +381,19 @@ class Body:
         if best is not None:
             x, y, vx, vy = best; d = math.hypot(x - s.x, y - s.y); lead = .12 + d / 36; i.slot = BOW; i.use = s.slot == BOW; i.aim = x + vx * lead - s.x, y - .7 + vy * lead - s.y - .18 * max(0, d / 36 - .25) ** 2 * 100
 
+    def surface(self, s):
+        """On the surface (the minimap shows sky above me), read once a second; False where I cannot tell (practice)."""
+        if s.t - getattr(self, "sky_t", -9) > 1:
+            sky = getattr(self.io, "sky", None); self.sky_t = s.t
+            try: self.on_sky = bool(sky and sky())
+            except Exception: self.on_sky = False
+        return getattr(self, "on_sky", False)
+
     def lamp(self, s, i):
-        """A torch on the floor I walk over, without stopping (the player: one every 5 to 7 tiles, feet never still). Earth below always holds it."""
+        """A torch on the floor I walk over, without stopping (the player: one every 5 to 7 tiles, feet never still). Earth below always holds it.
+        Never on the surface: the dark earth under the grass is no darkness to clear (the player, 20 Dec: "it's daytime, why torches all over")."""
+        if self.lit is None and self.surface(s):
+            return
         if self.lit is None:
             if i.use or i.slot != TORCH or s.slot != TORCH or i.climb or self.rope or s.torches < 1 or s.t < self.next:
                 return
@@ -369,7 +405,7 @@ class Body:
             self.lit = None; self.next = s.t + 1.2
             if s.t > end: self.atlas.torches.append((c + .5, y))                         # (a torch that did not stick still blocks the spot: no second try there)
             return
-        i.use = True; i.aim = (c + .5 - s.px, y - .5 - s.y)
+        i.use = True; i.aim = far_aim(self.io, (c + .5 - s.px, y - .5 - s.y))
 
     def spot(self, s):
         """Where a torch tells me most (the player: torches in bursts while moving; "you take out torches but fail to place them").

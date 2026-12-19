@@ -140,6 +140,28 @@ def delay(b, tries=12):
     json.dump([round(max(.02, d - .045), 3), .045], open(DELAY, "w")); b.say(f"delay {d * 1000:.0f} ms, single pushes {min(best) * 1000:.0f} to {max(best) * 1000:.0f}; written"); return "done"
 
 
+def preflight(io, torches, ropes):
+    """Before a live order: the bar reader must know what I carry, or the body plans with nothing (20 Dec: it knew no torch, no pick,
+    no wood, and stopped at every dark step). None, or what is wrong."""
+    import hotbar
+    roles = {}
+    for _ in range(20):
+        io.sense(); names = dict(WHIP=1, PICK=2, TORCH=3, BOW=4, STRAND=5, MIRROR=7, PLANK=9); back = {v: k for k, v in names.items()}
+        roles = {back.get(k, k): n for k, n in (getattr(io, "roles", {}) or {}).items()}
+        if roles: break
+        io.wait(.1)
+    need = ["PICK", "WHIP"] + (["TORCH"] if torches else []) + (["STRAND"] if ropes else [])
+    miss = [r for r in need if r not in roles]
+    report(f"preflight: life {io.most:.0f} (from the hearts), torches {torches}, ropes {ropes}, bar {roles}" + (f", MISSING {miss}" if miss else ""))
+    if not miss:                                                         # smart cursor ON, read from its yellow box with the pick in hand (day.smart_set):
+        import day                                                       # the body did not know the switch at all and aimed torches at exact tiles, which
+        h = day.Hands(); h.slot(roles["PICK"]); io.wait(.2); h.aim(day.ME[0], day.ME[1] + 28 * day.TILE); io.wait(.1)   # the game refused (the player, 20 Dec:
+        io.smart = day.smart_set(io.s, h, True) is not None; h.free()                       # "this annoyed me the most")
+        report(f"preflight: smart cursor {'on' if io.smart else 'UNKNOWN (no yellow box seen)'}")
+        if not io.smart: return "smart cursor state unknown: look at the screen"
+    return f"the bar reader does not know my {', '.join(m.lower() for m in miss)}: hotbar.py learn SLOT NAME" if miss else None
+
+
 def run(o, io, where="live", say=report):
     b = Body(io, Book(BOOK if where == "live" else None, where), say); goal = o["goal"]
     if goal == "hearts":
@@ -192,7 +214,12 @@ if __name__ == "__main__":
     o = give(a[0], seconds=float(kv.get("minutes", 10)) * 60, want=int(kv.get("want", 1)), below=float(kv.get("below", 15)), tries=int(kv.get("tries", 10)), **({"x": int(a[1]), "y": int(a[2])} if a[0] == "goto" else {}))
     from game import Game
     import little_hands
-    io = Game(dry=dry, ropes=int(kv.get("ropes", 160)), torches=int(kv.get("torches", 90)), life=int(kv.get("life", 180)))
+    if not dry and not ("torches" in kv and "ropes" in kv):            # 20 Dec: the defaults (180 life, 160 ropes, 90 torches) were an old character's,
+        raise SystemExit("say what I carry: torches=N ropes=N (read the bar; life comes from the hearts)")   # and the body planned with ropes it did not own
+    io = Game(dry=dry, ropes=int(kv.get("ropes", 160)), torches=int(kv.get("torches", 90)), life=int(kv["life"]) if "life" in kv else None)
+    if not dry:
+        bad = preflight(io, int(kv["torches"]), int(kv["ropes"]))
+        if bad: io.close(); raise SystemExit("PREFLIGHT: " + bad)
     if not dry:
         little_hands.busy()                                   # one program has the hands (little_hands.py); my old reflexes stay off, this body has its own
     try:

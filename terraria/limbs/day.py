@@ -274,15 +274,17 @@ def main(mode, seconds, side=1):
             def coming(f):                                                           # moving my way (a slime hopping past or away is left alone)
                 q = f[3]; return (ME[0] - f[1]) * getattr(q, "vx", 0) > 0 and abs(getattr(q, "vx", 0)) > 20
             if now < engaged and foes and foes[0][0] < 9: engaged = now + 2             # committed: the fight goes on while it is near
-            start = foes and (foes[0][0] < 3.5 or foes[0][0] < 6 and (coming(foes[0]) or getattr(foes[0][3], "bar", 0)))
+            q0 = foes[0][3] if foes else None                                     # a fight starts on evidence of an enemy: it comes at me, shows a bar, or just
+            start = foes and foes[0][0] < 6 and (coming(foes[0]) or getattr(q0, "bar", 0) or type(q0).__name__ in ("Mark", "Ghost") or now - hurt_t < 1.5)   # hurt me.
+            # A townsperson walks about near me and is none of these (the player, 20 Dec: "you keep swinging your sword at the Guide")
             if mode != "hide" and (start or now < engaged and foes): engaged = max(engaged, now + 2)
             if foes and (mode == "hide" and roofed < 4 and foes[0][0] < 2.5 or mode != "hide" and now < engaged):   # FIGHT (while digging in: only what touches me): sword in hand, aim from this picture, stand
                 if want_slot != SWORD or n % 40 == 0 and lit_slot(s) != SWORD:
                     h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
                     say(f"fight: {type(foes[0][3]).__name__} at {foes[0][0]:.1f} tiles, bar {getattr(foes[0][3], 'bar', None)}, size {getattr(foes[0][3], 'size', 0):.0f}, {len(foes)} in sight")
                 d, x, y, q = foes[0]; first = swung.setdefault(id(q), now)
-                if not q.bar and d < 2.5 and now - first > 1.5:                       # within reach 1.5 s and no bar: it cannot be hurt, or is no creature
-                    lx, ly = q.at(now); harmless.append([lx, ly, now + 20]); say(f"harmless at {d:.1f} tiles: left alone"); continue
+                if not q.bar and d < 2.5 and now - first > .7:                       # within reach 1.5 s and no bar: it cannot be hurt, or is no creature
+                    lx, ly = q.at(now); harmless.append([lx, ly, now + 120]); say(f"friendly or harmless at {d:.1f} tiles (struck, no bar): left alone 2 min"); continue
                 h.keys(set()); h.stab(x, y - 4); h.use(True); continue
             if mode == "fight" or mode == "hide" and roofed >= 4 or now < engaged:      # committed to a fight with nothing in sight now: sword
                 h.free(); continue                                                   # in hand, wait for it (the player, 20 Dec: "be determined to do one thing")
