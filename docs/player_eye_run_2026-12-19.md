@@ -96,3 +96,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   Early on it hardly matters; later (the Dungeon, attacks out of nowhere) keep a healthy line of life. The easiest test: take one hit.
   Not painful: ignore it. Very painful: be very careful. (For the body: learn each kind's hit from the first one, and set caution by
   how many such hits my life can take, instead of a fixed 40 % line.)
+  With long play there are no unknown enemies: you already know roughly how hard each one hits. (For me: start from what the wiki
+  says of each creature's damage, and correct it from the hits I take; the one-hit test is only for what neither knows.)
