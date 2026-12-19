@@ -1,0 +1,58 @@
+# The player's Eye of Cthulhu run (19 Dec 2026)
+
+A new character ("demo", Classic) in a new world, from the menus to "Eye of Cthulhu has been defeated!" in 2 h 11 min, **no deaths**.
+Film with keys: `WD_BLACK\Claude Play Games\videos\player_08` (2 h) and `player_09` (11 min), made with `terraria/watch_player.py`.
+Read from 395 frames (one every 20 s), the key log (60 lines a second), an automatic heart count, and the player's own comments.
+Three readers took 45 minutes each; I checked the fight frames myself.
+
+## Their plan, and what it turned into
+
+Before playing they said: 15 hearts, defence above 10, hook and platforms, potions, bow and arrows: "95% confidence".
+Afterwards: "I could have done it in 1 hour, right after I got over 15 hearts ... with a bow and some good arrows, and a good platform.
+I didn't, because I wasn't optimizing for that goal. I've been using my habits to explore the world."
+
+| Goal | What happened |
+|---|---|
+| 15 hearts | 7 at 13 min, 12 at 27, 17 at 31, 18 at 36, 20 (the most crystals give) at 81 |
+| Defence > 10 | defence 5 until 64 min, 9 with iron armour at 70, 9 at the fight (+4 from an accessory near the end, by their account) |
+| Hook | dropped: "too troublesome to look for more gems" (some were thrown away by accident) |
+| Mobility | boots searched for, none found, dropped. Balloon, Cloud in a Bottle, Flying Carpet and a Lucky Horseshoe came by luck; "didn't help too much" |
+| Platforms | arena built at 43-46 min, at night in the rain: two long lit rows joined by stairs, a campfire, over the base |
+| Potions | 18 Healing Potions by 85 min; the heal key was pressed twice in the whole run. Buffs at the fight |
+| Bow and arrows | Flaming Arrows found at 10 min, gold ore by 22, Gold Bow at about 70; 1,279 arrows plus Flaming Arrows at the fight |
+
+The four conditions that decided the fight (15+ hearts, bow, good arrows, platform) were all reachable by about minute 40.
+
+## Timeline
+
+- **0-4** menus and world. **4-5** a little wood. No house.
+- **5-15** straight into the cave next to spawn: cabin chests (Mace, Strong Mace, Flaming Arrows, rope), the only dangerous stretch (2 of 5 hearts, poisoned, 7-9 min), the mushroom biome, 2 crystals, a workbench placed underground.
+- **15-37** long cavern sweep: gold ore, crystals (13 in all by 36 min), a Skeleton Merchant (lantern pet), a Gold Chest dug out to keep. Flare Gun fired ahead to light caves. Magic Mirror home at 36.
+- **37-46** surface base: chests, crafting, Recall Potions. Gravitation Potion to a sky island (harpies, balloon). Living tree chest. **The arena, at night.**
+- **48-70** pyramid (Flying Carpet), store loot, scout east to the ocean (Radar) and west to the Dungeon in single runs, NPC rooms, Demonic Flaming Mace, iron armour (defence 9), Gold Bow.
+- **71-90** underground jungle: 2 crystals (20 hearts), Ivy Chest, hornet and poison chip damage (lowest 10 of 20). Mirror home. Second sky island (horseshoe). Potions and arrows from the chests.
+- **90-116** caves and ore, a Blood Moon at the base (down to 7 hearts, partly with menus open), an underground desert trip at 7-14 hearts, then the crimson: the Suspicious Looking Eye crafted at an altar (115).
+- **117-129** a long run west to the beach, a palm-wood room, an NPC moves in. Chests, buffs.
+- **129:30-131:20 the Eye**: summoned at night at full life, on the lower platform row; Gold Bow only, firing 96% of the time, left and right about equally, a jump every few seconds, no heal key, no hook. 2800 life gone in about 1 min 40 s; phase 2 under 40 s. Lowest sampled life 16 of 20 hearts.
+
+## How their hands work (key log, 127 minutes in front)
+
+- Moving sideways 41 % of the time, using an item 28 %; 3 nearly idle minutes in 127. Nothing waits.
+- Jump 1,529, Shift auto-select 310, map 31, hook 5, heal 2. The bag key (I) was never pressed: they open the bag with Escape, which the recorder does not log.
+- Use aimed sideways 65 %, down 18 %, up 17 %.
+
+## What I take from it
+
+1. **Goals are conditions, not activities.** The fight needed four states; everything else was habit, luck or optional. A planner should name the conditions that decide the goal, measure them, and go when they hold.
+2. **Drop a goal when it costs more than it gives.** Hook and boots were dropped after a try. My planner keeps a goal until it fails.
+3. **Keep luck and decisions apart.** Big early cave, many chests, a Gravitation Potion: luck. Going into the cave at minute 5, looting every structure, lighting everything, mirroring home: decisions. Copy the decisions.
+4. **Risk is spent away from the boss and never at it.** Chip damage down to half life while exploring, healed by regeneration; the fight at full life, buffed, at home, on a prepared arena, with the summon chosen by them.
+5. **Light and information first.** Torches every few tiles, flares fired ahead, a lantern pet, the Radar, one scouting run each way across the surface before going deep.
+6. **Underground from minute 5, house late.** Nothing was built for 37 minutes. The surface base came when there was loot to store.
+7. **Ranged for the boss.** A melee weapon all run; the bow only for the Eye, which flies and charges.
+
+## Not explained by the frames (asked the player with clips)
+
+- 103:00: the bag and crafting open while zombies stood on them in the Blood Moon.
+- 104-110: an underground desert trip at 7-8 hearts, at night, without healing.
+- 117-127: a long run to the beach and a palm-wood room just before the fight.
