@@ -74,14 +74,12 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
 <body>
 <header>
   <h1>Play the situations that beat me on 19 Dec</h1>
-  <div class="sub">You get only what my senses get. At every step, tick <b>every</b> explanation you think still fits (several can),
-    then choose an action. The action plays out and brings new information. At the end you see what was really there, your trail,
-    and how my versions did: <b>Old</b> = how I reasoned on 19 Dec, <b>New</b> = first redesign, <b>Revised</b> = the latest.</div>
+  <div class="sub">Each situation starts from what I set out to do, then something happens. You get only what my senses get. Choose what to do; if you like, tick what might be going on and write your thought. At the end you see what really happened and how my versions did. Every step is saved for me.</div>
 </header>
 <div class="tabs"><button data-tab="play" class="on">Play (17 simulated)</button><button data-tab="real">Real failures (8)</button>
   <button data-tab="runs">My runs, replayed</button><button data-tab="board">Scoreboard</button><button id="xCopy">Copy my plays for Claude</button></div>
 <div class="card hidden" id="xCard" style="margin:8px 16px"><div class="small" id="xState"></div>
-  <textarea id="xText" readonly rows="8" style="width:100%;margin-top:6px;font:13px/1.4 ui-monospace,Consolas,monospace;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px"></textarea>
+  <textarea id="xText" rows="10" style="width:100%;margin-top:6px;font:13px/1.4 ui-monospace,Consolas,monospace;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px"></textarea>
   <div class="controls"><button id="xClose">Close</button></div></div>
 
 <div id="play" class="wrap">
@@ -96,17 +94,14 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
     <div class="card" id="pTurn">
       <h3>What my senses reported (newest first)</h3>
       <div class="senses mono" id="pSenses"></div>
-      <h3 style="margin-top:12px">Which explanations still fit? (tick all you hold possible)</h3>
-      <div class="small" id="pChanged" style="color:#f2a600;margin-bottom:6px"></div>
-      <div class="grid" id="pHyp"></div>
-      <h3 style="margin-top:8px">How does it feel? (optional, tick any)</h3>
-      <div class="grid" id="pFeel"></div>
-      <h3 style="margin-top:8px">Your thought at this moment (optional)</h3>
-      <textarea id="pNote" rows="2" style="width:100%;font:16px/1.4 system-ui,sans-serif;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px" placeholder="What you think is going on, or why you choose your next move"></textarea>
-      <h3 style="margin-top:8px">Find out more</h3>
-      <div class="grid" id="pLook"></div>
-      <h3 style="margin-top:8px">Or act</h3>
+      <div class="small" id="pChanged" style="color:#f2a600;margin:10px 0 0"></div>
+      <h3 style="margin-top:10px">What do you do?</h3>
       <div class="grid" id="pActs"></div>
+      <h3 style="margin-top:12px">What might be going on? (optional, tick any that fit)</h3>
+      <div class="grid" id="pHyp"></div>
+      <h3 style="margin-top:8px">Your thought (optional)</h3>
+      <textarea id="pNote" rows="2" style="width:100%;font:16px/1.4 system-ui,sans-serif;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px" placeholder="What you think is going on, or why you do it"></textarea>
+      <div class="controls"><span class="small">Feeling:</span><span id="pFeel" style="display:flex;gap:6px;flex-wrap:wrap"></span></div>
       <div class="controls"><button id="pEnd">End here</button><span class="small" id="pHint"></span><span class="small" id="pSave"></span></div>
     </div>
     <div class="card hidden" id="pDone"></div>
@@ -191,10 +186,20 @@ const HYP = [["none","Nothing is wrong"],["false reading","The life reading is w
   ["remote shooter","Something far off is shooting"],["environment","The place itself hurts"],["tool fault","My tool or task is broken"],
   ["road from surface","They can reach me from the surface"],["too many: shelter","Too many for me: shelter"],["harmless","It is harmless"]];
 const HN = Object.fromEntries(HYP);
+const G = [["none", "Nothing is wrong", ["none", "harmless"]], ["seen foe", "A creature I can see", ["seen foe"]],
+  ["unseen", "Maybe something I can't see (in the dark, or on me)", ["unseen in the dark", "on me / hidden near"]],
+  ["remote shooter", "Something far off is shooting", ["remote shooter"]],
+  ["not creature", "Not a creature: the ground, the reading or my tool", ["environment", "false reading", "tool fault"]],
+  ["more", "More are coming, or too many", ["road from surface", "too many: shelter"]]];
+const GN = Object.fromEntries(G.map(g => [g[0], g[1]])), fitsG = (g, truth) => (G.find(x => x[0] === g)?.[2] || [g]).some(m => truth.includes(m));
+const truthG = truth => G.filter(g => g[2].some(m => truth.includes(m))).map(g => g[1]);
 const LEVELS = [["reflex","Reflex: under a second"],["skill","Skill: seconds"],["plan","Plan: tens of seconds"],["goal","Goal: minutes to an hour"]];
-let store; try { store = JSON.parse(localStorage.getItem("cpg-play-1219") || "null"); } catch (e) {} store = store || {plays: {}, real: {}};
-store.cur = store.cur || {}; store.rdraft = store.rdraft || {};
-const save = () => { try { localStorage.setItem("cpg-play-1219", JSON.stringify(store)); } catch (e) {} };
+const KEY = window.PLAY_KEY || "cpg-play-1219";   // my test copies set their own key, so a test never touches the player's plays
+let store; try { store = JSON.parse(localStorage.getItem(KEY) || "null"); } catch (e) {} store = store || {plays: {}, real: {}};
+if (store.v !== 2){ store.old = Object.assign(store.old || {}, store.cur || {}); store.cur = {}; store.v = 2; }   // plays made with the old move list are kept, never deleted
+const OLD_ACTS = ["light a torch here", "hold a torch up and look", "look closely at the hearts", "open the map", "pull back 3 tiles and watch", "look at the tool and the spot",
+  "wait and watch", "move west", "move east", "swing west", "swing east", "wall the west", "wall the east", "dig in (surface)", "fix what I saw", "keep working"]; store.cur = store.cur || {}; store.rdraft = store.rdraft || {};
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch (e) {} };
 const drafts = store.drafts || (store.drafts = {});   // unsent text, one per situation and box
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({drafts}));
 const noteKey = () => "note|" + (P ? P.S.name : ""), cKey = () => { const a = about(); return "c|" + a.tab + "|" + a.situation; };
@@ -338,15 +343,23 @@ const REALS = []; for (const [lv] of LEVELS) D.real.forEach((s, i) => { if (s.le
 
 // ===== PLAY =====
 const FEEL = ["fine", "uneasy", "scared", "confused", "bored"];
-const LOOKS = [["light a torch here",["torch"],0],["hold a torch up and look",["hold_torch"],10],["look closely at the hearts",["hearts"],0],
-  ["open the map",["map"],0],["pull back 3 tiles and watch",["probe"],0],["look at the tool and the spot",["inspect"],0],["wait and watch",["wait"],10]];
-const ACTS0 = [["move west",["move",-1],5],["move east",["move",1],5],["swing west",["swing",-1.5,0],5],["swing east",["swing",1.5,0],5],
-  ["wait and watch",["wait"],10],["light a torch here",["torch"],0],["hold a torch up",["hold_torch"],10],["wall the west",["seal",-1],0],["wall the east",["seal",1],0],
-  ["dig in (surface)",["dig_in"],0],["look at the tool and the spot",["inspect"],0],["fix what I saw",["fix"],0],["keep working",["task"],10]];
-const ACTS = [...LOOKS, ...ACTS0.filter(a => !LOOKS.some(l => l[0] === a[0] || (l[1][0] === a[1][0] && a[1][0] !== "wait")))];
+const ACTS = [["Fight", ["fight"], 10], ["Back off and watch", ["probe"], 0], ["Carry on with the goal", ["task"], 10], ["Wait and watch", ["wait"], 10],
+  ["Light a torch", ["torch"], 0], ["Hold up a torch", ["hold_torch"], 10], ["Check the map, hearts and tool", ["check"], 0], ["Take shelter", ["shelter"], 0],
+  ["Fix what I found", ["fix"], 0]];
 let P = null, pCur = 0, pView = "sensed", pFi = 0, pTimer = null;
 function playMark(it){ const r = store.plays[it.name]; return r ? (r.died ? "died" : `−${r.lost.toFixed(0)}`) : ""; }
-function playList(){ makeList($("playList"), $("playPick"), SIMS, pCur, playMark, i => { pCur = i; newPlay(); }); }
+// each situation is shown as what I set out to do; what goes wrong is only named once it is played
+const GOALS = {"slime on me (day)": "Walk east to the copper seen from the hill", "slime hopping (day)": "Walk east to the trees and chop wood",
+  "zombie from behind, night tunnel": "Dig the tunnel east toward the cave I heard", "zombie from behind, link unknown": "Dig the tunnel east toward the iron ore",
+  "zombie knocked out of reach": "Walk the tunnel east back to my mine", "bat in a dark cave": "Explore the cave east for a Life Crystal",
+  "bat in the dark, no torches": "Explore the cave east for chests", "false hit reading": "Dig the tunnel east to the gold vein",
+  "archer out of sight": "Dig the tunnel east toward the underground lake", "hot floor": "Dig the tunnel east toward the deep caves",
+  "bunny near, night surface": "Walk east to my house before it gets late", "three zombies, night surface": "Walk east across the field to home, at night",
+  "dig gives nothing": "Dig the tunnel east for stone to build with", "kill claimed, still hurt": "Walk the tunnel east to the chest I found",
+  "still shape far off, cave": "Explore the cave east for ore", "pull out into a second foe": "Walk the tunnel east to the mine shaft",
+  "pincer in a tunnel": "Walk the tunnel east to my camp"};
+const goalOf = name => GOALS[name] || "Head east";
+function playList(){ makeList($("playList"), $("playPick"), SIMS.map(it => ({...it, orig: it.name, name: goalOf(it.name) + (store.plays[it.name] ? ` (${it.name})` : "")})), pCur, it => playMark({name: it.orig}), i => { pCur = i; newPlay(); }); }
 function newPlay(again){
   const S0 = D.scenarios[SIMS[pCur].i], saved = !again && store.cur[S0.name];
   if (saved) return resume(S0, saved);
@@ -360,14 +373,19 @@ function resume(S, saved){ const draft = drafts["note|" + S.name] || ""; freshPl
 function remember(ai){ const c = store.cur[P.S.name]; if (!c || P.replaying) return;
   if (ai !== undefined) c.rec.push({ai, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note});
   c.ticks = [...P.ticks]; c.feel = [...P.feel]; c.log = P.log.map(l => l[0].toFixed(1) + " s  " + l[1].replace(/\s+/g, " ")); c.done = P.done; save(); }
-function pushPlay(){ if (P.replaying) return; if (!DB){ $("pSave").textContent = "Not connected: this play is kept in this browser only."; return; } const S = P.S, w = P.w;
+// one way to reach Claude: the page's database on claude.ai, or the small server on this computer (serve_play.py)
+const LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+function send(path, data){ const jobs = [];
+  if (LOCAL) jobs.push(fetch("save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path, data})}).then(r => { if (!r.ok) throw new Error("server said " + r.status); return "on this computer"; }));
+  if (DB) jobs.push(DB.doc(path).set(data).then(() => DB.doc(path).get()).then(s => { if (!(s.exists && !s.metadata?.fromCache)) throw new Error("not confirmed"); return "confirmed"; }));
+  return jobs.length ? Promise.any(jobs).catch(e => { throw new Error((e.errors || [e]).map(x => x.message).join("; ")); }) : Promise.reject(new Error("no connection here")); }
+function pushPlay(){ if (P.replaying) return; const S = P.S, w = P.w;
   const data = {situation: S.name, play: P.k + 1, done: P.done, died: w.life <= 0, lost: +(100 - Math.max(w.life, 0)).toFixed(0), t: +w.t.toFixed(1),
     truth: P.done ? S.truth : [], holding_now: [...P.ticks], at: new Date().toLocaleString(), ts: Date.now(),
     steps: JSON.stringify(P.steps.map(s1 => ({t: +s1.t.toFixed(1), held: s1.ticks, feel: s1.feel, note: s1.note, act: s1.act,
       then: (P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act)) || [0, ""])[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")})))};
-  const id = P.id; P.wq = (P.wq || Promise.resolve()).then(() => DB.doc("plays/" + id).set(data)).then(() => DB.doc("plays/" + id).get())
-    .then(snap => { $("pSave").textContent = snap.exists && !snap.metadata?.fromCache ? "Saved for Claude (confirmed) " + new Date().toLocaleTimeString()
-      : "Written in this page only, NOT confirmed: use 'Copy my plays for Claude'"; }, e => { $("pSave").textContent = "NOT saved for Claude: " + (e && e.message || e); }); }
+  const id = P.id; P.wq = (P.wq || Promise.resolve()).then(() => send("plays/" + id, data))
+    .then(how => { $("pSave").textContent = `Saved for Claude (${how}) ` + new Date().toLocaleTimeString(); }, e => { $("pSave").textContent = "NOT saved for Claude (" + e.message + "): use 'Copy my plays for Claude'"; }); }
 function freshPlay(k, id){
   const S = D.scenarios[SIMS[pCur].i];
   const spec = S.specs[k % S.specs.length]; const w = new World(spec, rng(1000 + k * 7919 + pCur)); const v = viewOf(spec);
@@ -378,26 +396,24 @@ function freshPlay(k, id){
 const lightWord = ln => ln >= .8 ? "lit" : ln >= .4 ? "partly lit" : ln > 0 ? "mostly dark" : "dark";
 const seenText = o => o.seen.length ? "\n         see: " + o.seen.map(g => `${g[3] === "unknown" ? "something unnamed" : g[3]} at ${g[1] > 0 ? "+" : ""}${g[1].toFixed(1)}`).join(", ") : "";
 function describeStart(s, o){ const bits = [`life ${o.life.toFixed(0)}`, `light around me: ${lightWord(o.ln)}`];
-  bits.push(s.task && s.task !== "none" ? (s.task === "tunnel" ? "I am digging a tunnel east" : "I am exploring east") : "standing");
+  bits.unshift("Goal: " + goalOf(P ? P.S.name : "")); bits.push(s.task === "tunnel" ? "digging east" : s.task === "explore" ? "exploring east" : "walking east");
   if (s.entrance) bits.push(s.linked === true ? "this tunnel joins the surface to the west" : s.linked === null ? "this tunnel may join the surface (never checked)" : "closed tunnel");
   bits.push(s.night ? "night" : "day"); bits.push(`${s.torch_n ?? 7} torches`); return bits.join("; ") + seenText(o); }
 function renderPlay(){
   const S = P.S, f = P.frames.at(-1), shown = P.done ? P.frames[pFi] : f, prev = P.done ? P.frames[Math.max(0, pFi - 1)] : P.frames.at(-2);
-  $("pTitle").textContent = `${pCur + 1}. ${S.name}`;
-  $("pChips").innerHTML = [`level: ${S.level}`, P.spec.place, P.spec.night ? "night" : "day", `play ${P.k + 1}`].map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  $("pTitle").textContent = `${pCur + 1}. ${goalOf(S.name)}` + (P.done ? ` (what happened: ${S.name})` : "");
+  $("pChips").innerHTML = [P.spec.place, P.spec.night ? "night" : "day", `play ${P.k + 1}`].map(c => `<span class="chip">${esc(c)}</span>`).join("");
   drawFrame($("pCv"), P.v, shown, prev, P.done && pView === "truth");
   $("pStatus").innerHTML = `<span>life ${shown.read.toFixed(0)}</span><span>light: ${lightWord(shown.ln)}</span><span>torches ${shown.torch_n}</span>${P.spec.task && P.spec.task !== "none" ? `<span>task ${shown.prog} tiles</span>` : ""}<span>${shown.t.toFixed(1)} s</span>`;
   if (P.done) return;
   $("pSenses").innerHTML = P.log.slice().reverse().map((l, i) => `<div class="${i === 0 ? "new" : "old"}">${l[0].toFixed(1).padStart(5)} s  ${esc(l[1])}</div>`).join("");
-  $("pHyp").innerHTML = HYP.map(([k, txt]) => `<button class="tick${P.ticks.has(k) ? " sel" : ""}" data-h="${esc(k)}">${esc(txt)}</button>`).join("");
+  $("pHyp").innerHTML = G.map(([k, txt]) => `<button class="tick${P.ticks.has(k) ? " sel" : ""}" data-h="${esc(k)}">${esc(txt)}</button>`).join("");
   $("pHyp").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.h; P.ticks.has(k) ? P.ticks.delete(k) : P.ticks.add(k); remember(); b.classList.toggle("sel"); hint(); });
-  $("pFeel").innerHTML = FEEL.map(k => `<button class="tick${P.feel.has(k) ? " sel" : ""}" data-f="${k}">${k}</button>`).join("");
+  $("pFeel").innerHTML = FEEL.map(k => `<button style="min-height:34px;padding:4px 10px" class="tick${P.feel.has(k) ? " sel" : ""}" data-f="${k}">${k}</button>`).join("");
   $("pFeel").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.f; P.feel.has(k) ? P.feel.delete(k) : P.feel.add(k); remember(); b.classList.toggle("sel"); });
-  $("pLook").innerHTML = ACTS.map(([txt], i) => i < LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
-  $("pActs").innerHTML = ACTS.map(([txt], i) => i >= LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
-  $("pLook").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a));
+  $("pActs").innerHTML = ACTS.map(([txt, a], i) => a[0] !== "fix" || P.w.fault_seen ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
   $("pActs").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a)); hint();  renderComments(); }
-function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hold possible before acting: your trail is part of the result.";
+function hint(){ $("pHint").textContent = "";
   $("pChanged").textContent = P.changed && !P.ticks.size ? `Something changed (${P.changed}) Your ticks were cleared: think again.` : ""; }
 function doAct(ai){
   if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
@@ -405,7 +421,10 @@ function doAct(ai){
   const events = []; let n = 0; const prog0 = w.progress, t0 = w.t, maxN = a[0] === "probe" ? 25 : (len || 60);
   const probeDir = P.lastKnock ? P.lastKnock : -1;   // pushed east = hit from the west: pull back east
   const litAt = x => w.light(x) ? 1 : 0, lit0 = []; for (let x = -10; x <= 10; x += .5) lit0.push(litAt(w.me + x)); const me0 = w.me;
-  let hitsAfter = 0;
+  let hitsAfter = 0, aimed = "";
+  const q = a[0] === "check" ? [["inspect"], ["hearts"], ["map"]] : null, hp0 = new Map(w.foes.map(f => [f.id, f.hp]));
+  const sideOf = () => { const s1 = P.lastObs.seen.filter(g => Math.abs(g[1]) < 6).sort((x, y) => Math.abs(x[1]) - Math.abs(y[1]))[0];
+    return s1 ? Math.sign(s1[1]) || 1 : P.lastKnock ? -P.lastKnock : 0; };   // pushed east = it came from the west
   while (true){
     if (n > 0){ const o = w.obs(), pf = P.frames.at(-1); P.frames.push(frameOf(w, o, P.v, txt)); P.lastObs = o;
       if (o.number) events.push(`HIT: red number −${Math.max(0, pf.read - o.life).toFixed(0)}, ${o.knock === null ? "push not felt" : o.knock === 0 ? "no push" : "pushed " + (o.knock > 0 ? "east" : "west")}`);
@@ -414,10 +433,20 @@ function doAct(ai){
       if (w.life <= 0 || ended()) break;
       if (o.number && o.knock) P.lastKnock = o.knock;
       if (a[0] === "probe"){ if (o.number && n > 10) hitsAfter++; if (n >= maxN) break; }
+      else if (a[0] === "fight"){ if (n >= 10) break; }
+      else if (q){ if (o.number || events.length || (w.busy <= 0 && !q.length) || n >= 40) break; }
       else if (o.number || events.length || (len === 0 && w.busy <= 0) || (len && n >= len) || n >= maxN) break; }
-    const aa = a[0] === "probe" ? (n < 10 ? ["move", probeDir] : ["wait"]) : a;
+    let aa = a[0] === "probe" ? (n < 10 ? ["move", probeDir] : ["wait"]) : a;
+    if (a[0] === "fight"){ const tg = P.lastObs.seen.filter(g => Math.abs(g[1]) < 6).sort((x, y) => Math.abs(x[1]) - Math.abs(y[1]))[0];
+      if (tg){ aa = Math.abs(tg[1]) > 2 ? ["move", Math.sign(tg[1])] : ["swing", tg[1], tg[2]]; if (!aimed) aimed = `went for the ${tg[3] === "unknown" ? "thing" : tg[3]} at ${tg[1].toFixed(1)}`; }
+      else { const d = sideOf() || 1; aa = ["swing", d * 1.5, 0]; if (!aimed) aimed = `nothing in sight: swung blind to the ${d > 0 ? "east" : "west"}${P.lastKnock ? " (where the hit came from)" : ""}`; } }
+    if (q) aa = w.busy <= 0 && q.length ? q.shift() : ["wait"];
+    if (a[0] === "shelter") aa = w.place === "surface" ? ["dig_in"] : ["seal", sideOf() || -1];
     w.act(aa[0] === "wait" ? ["wait"] : aa); w.stepWorld(); w.t += DT; n++; }
   const o = P.lastObs, lines = [...events, ...w.log.slice(logN)];
+  if (a[0] === "fight"){ const struck = w.foes.reduce((s, f) => s + Math.max(0, (hp0.get(f.id) ?? f.hp) - f.hp), 0) / SWORD,
+      kills = w.foes.filter(f => (hp0.get(f.id) ?? 0) > 0 && f.hp <= 0).length;
+    lines.unshift(`fought 1 s: ${aimed}; ` + (struck ? `struck something ${Math.round(struck)} time(s)${kills ? `, killed ${kills}` : ""}` : "struck nothing")); }
   if (a[0] === "task") lines.push(w.progress > prog0 + .01 ? `task +${(w.progress - prog0).toFixed(1)} tiles` : "task: NO progress");
   if (a[0] === "probe") lines.unshift(`pulled back ${Math.abs(w.me - me0).toFixed(1)} tiles ${w.me > me0 ? "east" : "west"}, then watched 1.5 s: ` +
     (hitsAfter ? `hit again ${hitsAfter} time(s) after pulling back: it followed me or reaches me here` : "no hits after pulling back") +
@@ -429,8 +458,8 @@ function doAct(ai){
     const inNew = o.seen.filter(g => g[1] >= lo - .3 && g[1] <= hi + .3);
     lines.push(`new light from ${lo.toFixed(1)} to ${hi > 0 ? "+" : ""}${hi.toFixed(1)}: ` + (inNew.length ? "in it " + inNew.map(g => `${g[3] === "unknown" ? "something" : g[3]} at ${g[1].toFixed(1)}`).join(", ") : "nothing there")); }
   else if (a[0] === "torch" || a[0] === "hold_torch") lines.push("no new light: it was already lit here");
-  const learned = events.length || w.log.length > logN || newly.length || a[0] === "probe";
-  if (events.length){ const before = [...P.ticks].map(k => HN[k]); P.changed = events.join("; ") + (before.length ? `. Before this you held: ${before.join(", ")}.` : ".");
+  const learned = events.length || w.log.length > logN || newly.length || a[0] === "probe" || a[0] === "fight";
+  if (events.length){ const before = [...P.ticks].map(k => GN[k] || k); P.changed = events.join("; ") + (before.length ? `. Before this you held: ${before.join(", ")}.` : ".");
     P.ticks.clear(); P.feel.clear(); } else P.changed = "";
   P.steps.at(-1).dur = w.t - t0; P.steps.at(-1).idle = !learned && !(w.progress > prog0 + .01);
   lines.push(`life ${o.life.toFixed(0)}, light around me: ${lightWord(o.ln)}` + (o.seen.length ? seenText(o) : "; see nothing" + (o.ln < .5 ? " (but it is dark)" : "")));
@@ -447,21 +476,21 @@ $("pEnd").onclick = () => { finishPlay(); };
 function finishPlay(){
   if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: "(end)"}); $("pNote").value = ""; keep(noteKey(), "");
   const S = P.S, w = P.w, truth = S.truth, died = w.life <= 0, lost = 100 - Math.max(w.life, 0);
-  const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
-  const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
+  const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => fitsG(k, truth))).length;
+  const last = P.steps.at(-1).ticks, lastOk = last.some(k => fitsG(k, truth));
   pushPlay();
   { const c = store.cur[S.name]; if (c && !P.replaying){ c.done = true; c.log = P.log.map(l => l[0].toFixed(1) + " s  " + l[1].replace(/\s+/g, " ")); c.rec.push({ai: -1, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note}); } }
   if (!P.replaying) store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
   const st = S.stats;
   const idle = P.steps.filter(s1 => s1.idle).reduce((s, s1) => s + s1.dur, 0), bored = P.steps.filter(s1 => (s1.feel || []).includes("bored"));
   let h = `<h3>Result</h3><p>${died ? '<b class="no">Died</b>' : `Survived, lost <b>${lost.toFixed(0)}</b> life`} in ${w.t.toFixed(1)} s.
-    Your explanations held a true one at <b>${held} of ${counted.length}</b> steps where you ticked any; at the end you held ${last.length ? last.map(k => `<b>${esc(HN[k])}</b>`).join(", ") : "nothing"}
+    Your explanations held a true one at <b>${held} of ${counted.length}</b> steps where you ticked any; at the end you held ${last.length ? last.map(k => `<b>${esc(GN[k] || HN[k] || k)}</b>`).join(", ") : "nothing"}
     ${last.length ? (lastOk ? '<span class="ok">(a true cause is among them)</span>' : '<span class="no">(no true cause among them)</span>') : ""}.</p>
     <p>Time spent with no progress and nothing new learned: <b>${idle.toFixed(1)} s</b> of ${w.t.toFixed(1)} s${bored.length ? `; you felt bored at ${bored.map(s1 => s1.t.toFixed(1) + " s").join(", ")}` : ""}.</p>
-    <p>True causes here: <b>${truth.map(k => esc(HN[k])).join("</b>, <b>")}</b>. ${esc(S.note || "")}</p>
+    <p>What was really going on: <b>${truthG(truth).map(esc).join("</b>, <b>")}</b>. ${esc(S.note || "")}</p>
     <table><tr><th>Time</th><th>You held possible</th><th>Felt</th><th>Your note</th><th>You did</th><th>Then</th></tr>`;
   P.steps.forEach(s1 => { const nxt = P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act));
-    h += `<tr><td class="mono">${s1.t.toFixed(1)}</td><td>${s1.ticks.map(k => `<span class="tag ${truth.includes(k) ? "fits" : "out"}">${esc(HN[k])}</span>`).join(" ") || '<span class="small">nothing ticked</span>'}</td>
+    h += `<tr><td class="mono">${s1.t.toFixed(1)}</td><td>${s1.ticks.map(k => `<span class="tag ${fitsG(k, truth) ? "fits" : "out"}">${esc(GN[k] || HN[k] || k)}</span>`).join(" ") || '<span class="small">nothing ticked</span>'}</td>
       <td class="small">${esc((s1.feel || []).join(", "))}</td><td class="small">${esc(s1.note || "")}</td><td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
   h += `</table><h3 style="margin-top:14px">My versions on this situation (100 runs, random details)</h3>
     <table><tr><th>Reasoner</th><th>Died</th><th>Life lost</th><th>Ended with a true picture</th></tr>` +
@@ -495,7 +524,7 @@ function openReal(){ realList(); const s = D.real[REALS[rCur].i], r = store.real
     const q1 = s.q1.filter((o, k) => sel1.has(k) ? o[1] !== "out" : o[1] !== "fits").length;
     const q2 = s2.length > 0 && s2.every(k => s.q2[k][1] !== "poor");
     store.real[s.name] = {s1, s2, q1, n1: s.q1.length, q2}; delete store.rdraft[s.name]; save();
-    if (DB) DB.doc("answers/" + s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60) + "-" + Date.now().toString(36)).set({situation: s.name,
+    send("answers/" + s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60) + "-" + Date.now().toString(36)).set({situation: s.name,
       explanations: s1.map(k => s.q1[k][0]), moves: s2.map(k => s.q2[k][0]), judged_right: q1, of: s.q1.length, moves_ok: q2, at: new Date().toLocaleString(), ts: Date.now()}).catch(() => {});
     openReal(); };
   $("rReveal").innerHTML = r ? `<p>Explanations judged right: <b>${r.q1} of ${s.q1.length}</b> (ticking a "weak" one or not is both fine). Your moves: ${r.q2 ? '<span class="ok">all acceptable</span>' : '<span class="no">include a poor one, or none chosen</span>'}.</p>
@@ -584,7 +613,7 @@ function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.
   return {tab: curTab, situation: "(general)", trail: ""}; }
 function placeComments(){ const host = {play: "pTurn", real: "rReveal", runs: "mStats", board: "bStats"}[curTab]; const el = $(host);
   const col = curTab === "board" ? $("board") : el.closest(".wrap > div"); col.appendChild($("cCard")); renderComments(); }
-function renderComments(){ const a = about(), d = drafts[cKey()] || ""; if ($("cText").value !== d) $("cText").value = d; $("cAbout").textContent = `About: ${a.situation} (${a.tab})` + (a.trail && a.tab === "play" && P && P.steps.length ? " — your moves so far are attached." : "");
+function renderComments(){ const a = about(), d = drafts[cKey()] || ""; if ($("cText").value !== d) $("cText").value = d; $("cAbout").textContent = `About: ${a.tab === "play" && P && !P.done ? goalOf(a.situation) : a.situation} (${a.tab})` + (a.trail && a.tab === "play" && P && P.steps.length ? " — your moves so far are attached." : "");
   const rows = ALL.filter(c => $("cAll").checked || c.situation === a.situation).sort((x, y) => y.ts - x.ts);
   const box = $("cList"); box.textContent = "";
   for (const c of rows){ const d = document.createElement("div"); d.style.cssText = "border-top:1px solid #333;padding:8px 0";
@@ -596,26 +625,26 @@ $("cAll").onchange = renderComments;
 $("cText").oninput = () => keep(cKey(), $("cText").value); $("pNote").oninput = () => keep(noteKey(), $("pNote").value);
 hot?.ready?.(d => { if (d && d.drafts){ Object.assign(drafts, d.drafts); $("pNote").value = drafts[noteKey()] || ""; renderComments(); } });
 $("cSend").onclick = async () => { const text = $("cText").value.trim(); if (!text) return;
-  if (!DB){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
   const a = about(), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   $("cSend").disabled = true; $("cState").textContent = "saving…";
-  try { await DB.doc("comments/" + id).set({...a, text, at: new Date().toLocaleString(), ts: Date.now()}); $("cText").value = ""; keep(cKey(), ""); $("cState").textContent = "saved: I will read it."; }
+  try { const how = await send("comments/" + id, {...a, text, at: new Date().toLocaleString(), ts: Date.now()}); $("cText").value = ""; keep(cKey(), ""); $("cState").textContent = `saved (${how}): I will read it.`; }
   catch (e){ $("cState").textContent = "not saved: " + (e && e.message || e); }
   $("cSend").disabled = false; };
 const origTab = tab; tab = name => { curTab = name; origTab(name); placeComments(); };
 $("cState").textContent = "connecting…";
-const timer = setTimeout(() => { if (!DB) $("cState").textContent = "Comments are saved only on the claude.ai page."; }, 10000);
+const timer = setTimeout(() => { if (!DB) $("cState").textContent = LOCAL ? "" : "Comments are saved only on the claude.ai page."; }, 10000);
 (window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).then(db => { clearTimeout(timer); DB = db;
-  if (!db){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
+  if (!db){ $("cState").textContent = LOCAL ? "" : "Comments are saved only on the claude.ai page."; return; }
   $("cState").textContent = "";
   db.collection("comments").onSnapshot(snap => { ALL = snap.docs.map(d => ({id: d.id, ...d.data()})); renderComments();
     $("cState").textContent = `connected: ${ALL.length} comment(s) here${snap.metadata?.fromCache ? " (from cache)" : ""}`; }, e => { $("cState").textContent = "could not load comments: " + (e && e.message || e); });
-}).catch(() => { clearTimeout(timer); $("cState").textContent = "Comments are saved only on the claude.ai page."; });
+}).catch(() => { clearTimeout(timer); $("cState").textContent = LOCAL ? "" : "Comments are saved only on the claude.ai page."; });
 $("xClose").onclick = () => $("xCard").classList.add("hidden");
-$("xCopy").onclick = () => { const L = [], hn = k => HN[k] || k;
-  for (const [name, c] of Object.entries(store.cur)){ if (!c.rec.length && !c.ticks.length) continue;
-    L.push(`== ${name} (play ${c.k + 1}${c.done ? ", finished" : ", in progress"})`);
-    c.rec.forEach(r => L.push(`  held: ${r.ticks.map(hn).join(", ") || "-"}${r.feel.length ? " | felt: " + r.feel.join(", ") : ""}${r.note ? ' | note: "' + r.note + '"' : ""} | did: ${r.ai < 0 ? "(end)" : ACTS[r.ai][0]}`));
+$("xCopy").onclick = () => { const L = [], hn = k => GN[k] || HN[k] || k;
+  for (const [old, plays] of [[true, store.old || {}], [false, store.cur]]) for (const [name, c] of Object.entries(plays)){ if (!c.rec.length && !(c.ticks || []).length) continue;
+    L.push(`== ${name} (play ${c.k + 1}${c.done ? ", finished" : ", in progress"}${old ? ", earlier page version" : ""})`);
+    c.rec.forEach(r => L.push(`  held: ${r.ticks.map(hn).join(", ") || "-"}${(r.feel || []).length ? " | felt: " + r.feel.join(", ") : ""}${r.note ? ' | note: "' + r.note + '"' : ""} | did: ${r.ai < 0 ? "(end)" : old ? OLD_ACTS[r.ai] : ACTS[r.ai][0]}`));
+    c.ticks = c.ticks || []; c.feel = c.feel || [];
     if (!c.done && (c.ticks.length || c.feel.length)) L.push(`  holding now: ${c.ticks.map(hn).join(", ")}${c.feel.length ? " | felt: " + c.feel.join(", ") : ""}`);
     if (drafts["note|" + name]) L.push(`  unsent note: "${drafts["note|" + name]}"`);
     (c.log || []).forEach(l => L.push("    " + l)); }
@@ -624,7 +653,8 @@ $("xCopy").onclick = () => { const L = [], hn = k => HN[k] || k;
   for (const [k, v] of Object.entries(drafts)) if (k.startsWith("c|")) L.push(`== comment draft on ${k.slice(2)}`, "  " + v);
   const text = L.length ? L.join("\n") : "Nothing played yet in this browser.";
   $("xText").value = text; $("xCard").classList.remove("hidden");
-  const done = ok => { $("xState").textContent = ok ? "Copied. Paste it into the chat with Claude." : "Select all the text below (Ctrl+A in the box), copy it, and paste it into the chat with Claude."; if (!ok){ $("xText").focus(); $("xText").select(); } };
+  const done = ok => { $("xState").textContent = (ok ? "Copied, I think. " : "") + "If pasting gives nothing: click in the box below, press Ctrl+A, then Ctrl+C, and paste into the chat with Claude.";
+    $("xText").focus(); $("xText").select(); $("xCard").scrollIntoView({block: "start"}); };
   try { navigator.clipboard.writeText(text).then(() => done(true), () => done(false)); } catch (e) { done(false); } };
 newPlay(); placeComments();
 }
