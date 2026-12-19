@@ -28,7 +28,7 @@ import av
 import numpy as np
 import win32api, win32con, win32gui, win32ui
 from PIL import Image, ImageDraw
-import autoplay as a, bars, copilot, finds, land, little_hands as l, place, probe_hunter as p, terra_io as t
+import gamepad, bars, copilot, finds, land, little_hands as l, place, probe_hunter as p, terra_io as t
 
 DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
 HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
@@ -44,7 +44,7 @@ class Screen:
     """One picture per look. t.grab is replaced, so red(), air(), bars and lit() all read this picture for free.
     The window handles are kept and the colours are turned round only where somebody looks: 71 ms became a fraction."""
     def __init__(self):
-        x, y, self.w, self.h = t.client_rect(a.h); self.place = (x, y); self.dc = win32gui.GetDC(0)
+        x, y, self.w, self.h = t.client_rect(gamepad.hwnd()); self.place = (x, y); self.dc = win32gui.GetDC(0)
         self.src = win32ui.CreateDCFromHandle(self.dc); self.mem = self.src.CreateCompatibleDC(); self.bmp = win32ui.CreateBitmap()
         self.bmp.CreateCompatibleBitmap(self.src, self.w, self.h); self.mem.SelectObject(self.bmp)
         self.graph = self.film(); say("camera:", "graphics card" if self.graph else "old one"); self.new = None; self.ready = threading.Event(); threading.Thread(target=self.camera, daemon=True).start()
@@ -57,7 +57,7 @@ class Screen:
                 p1.link_to(p2)
             g.configure(); return g
         try:
-            l, u, r, b = win32api.GetMonitorInfo(win32api.MonitorFromWindow(a.h))["Monitor"]; fits = []
+            l, u, r, b = win32api.GetMonitorInfo(win32api.MonitorFromWindow(gamepad.hwnd()))["Monitor"]; fits = []
             for k in range(3):
                 try:
                     f = grabber(f"output_idx={k}:framerate=30").pull(); fits += [k] * ((f.width, f.height) == (r - l, b - u)); del f
@@ -392,7 +392,7 @@ def dodge(f, foes, want, low, high, floor, grounded, rising, now, left=-1e9, rig
 class Player:
     def __init__(self):
         here = os.path.join(HERE, "bridges.txt"); self.built = [tuple(map(float, line.split())) for line in open(here)] if os.path.exists(here) else []
-        self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(a.h, DRY)
+        self.s, self.feel, self.eyes, self.legs, self.map = Screen(), Feel(), Tracker(), Legs(), Map(); self.hand = p.Controls(gamepad.hwnd(), DRY)
         self.s.look(); t.grab = self.s.crop; self.land = land.Land(self.s, self.feel); self.told = 0
         self.lastly = lastly(); self.trail = self.gaff = self.tugs = 0
         self.place = place.Place(); self.known = False; self.ask = 0; self.wait = 2
@@ -504,7 +504,7 @@ class Player:
         say(f"brake after {self.feel.deep / TILE:.0f} tiles")
         for side in (1, -1):
             self.hand.aim(728 + 74 * side, 445); time.sleep(.03); tap(0x45, .05); time.sleep(.12)
-            one = real_grab(a.h, BOX)[::6, ::6].astype(int); time.sleep(.06); two = real_grab(a.h, BOX)[::6, ::6].astype(int)
+            one = real_grab(gamepad.hwnd(), BOX)[::6, ::6].astype(int); time.sleep(.06); two = real_grab(gamepad.hwnd(), BOX)[::6, ::6].astype(int)
             if np.abs(one - two).mean() < 6:
                 break
         tap(0x20, .2); self.feel.deep = 0
@@ -784,7 +784,7 @@ def main():
     checked = 0; end = time.time() + next((float(x) for x in sys.argv[1:] if x.isdigit()), 1e9)
     try:
         while time.time() < end or q.skill:
-            if not t.is_foreground(a.h):
+            if not t.is_foreground(gamepad.hwnd()):
                 q.pause(); time.sleep(.2)
                 if q.orders()[-1:] == ["stop"]:                # the game is in the background: "stop" counts here too
                     break
@@ -794,7 +794,7 @@ def main():
                 while time.time() - calm < 3:
                     time.sleep(.1); pos = win32api.GetCursorPos(); calm = time.time() if pos != last else calm; last = pos
             if time.time() - checked > .3 and not q.skill:
-                checked = time.time(); t.grab = real_grab; open_bag = copilot.View(a.h).inventory_open(); t.grab = q.s.crop
+                checked = time.time(); t.grab = real_grab; open_bag = copilot.View(gamepad.hwnd()).inventory_open(); t.grab = q.s.crop
                 if open_bag:
                     q.pause(); time.sleep(.2); continue
             q.step()

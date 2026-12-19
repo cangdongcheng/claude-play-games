@@ -56,7 +56,7 @@ def read(a):
 def count(hwnd=None):
     import terra_io as t
     if hwnd is None:
-        import autoplay as au; hwnd = au.h
+        import gamepad; hwnd = gamepad.hwnd()
     return read(t.grab(hwnd, BOX_REF))
 
 

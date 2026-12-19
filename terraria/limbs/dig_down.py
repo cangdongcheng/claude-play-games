@@ -5,13 +5,13 @@ feet at about 427; a tile is about 12 frame points. Each tile is held until it b
 import os, sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
 import numpy as np, terra_io as t
-import autoplay as au, little_hands as h, windows as w, probe_hunter as p
+import gamepad, little_hands as h, windows as w, probe_hunter as p
 
 UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FULL = int(open(os.path.join(UP, "full.txt")).read())
 CX, FEET = 728, 427
 HOLD = float(os.environ.get("DIGHOLD", "1.0"))   # stone needs about 1.8 s with the copper pickaxe
-c = p.Controls(au.h, False)
+c = p.Controls(gamepad.hwnd(), False)
 
 def pick(slot):
     for _ in range(14):
@@ -41,10 +41,10 @@ TORCH = int(os.environ.get("TORCH", "9"))            # torch slot; 0 = none
 
 def look():
     """The ground round my feet; it scrolls up as I go down, so it changes every row I really dig."""
-    return t.grab(au.h, (CX - 60, FEET - 30, CX + 60, FEET + 60)).astype(float)
+    return t.grab(gamepad.hwnd(), (CX - 60, FEET - 30, CX + 60, FEET + 60)).astype(float)
 
 def main(tiles, roof=5, at=3):
-    w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red(); before = look(); same = 0
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.15); pick(2); last = h.red(); before = look(); same = 0
     for n in range(tiles):
         if n:                                            # deaths 59, 61: it printed "life 100 %" row after row while nothing broke
             now = look(); same = same + 1 if np.abs(now - before).mean() < 4 else 0; before = now

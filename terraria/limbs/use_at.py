@@ -2,8 +2,8 @@
 For chopping and mining by hand. The game runs on afterwards (no freeze): call freeze.py when needed."""
 import os, sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
-import autoplay as au, little_hands as h, windows as w, probe_hunter as p
-args = sys.argv[1:]; want = int(args.pop(0)); w.bring_to_front(au.h); time.sleep(.15); c = p.Controls(au.h, False)
+import gamepad, little_hands as h, windows as w, probe_hunter as p
+args = sys.argv[1:]; want = int(args.pop(0)); w.bring_to_front(gamepad.hwnd()); time.sleep(.15); c = p.Controls(gamepad.hwnd(), False)
 if args and args[0] in ("a", "d"):
     k = ord(args[0].upper()); win32api.keybd_event(k, 0, 0, 0); time.sleep(float(args[1])); win32api.keybd_event(k, 0, 2, 0); args = args[2:]; time.sleep(.25)
 for _ in range(14):

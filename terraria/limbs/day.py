@@ -13,7 +13,7 @@ import os, sys, threading, time
 import numpy as np
 import win32api, win32con
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path[:0] = [HERE, UP]
-import autoplay as au, player as pl, probe_hunter as ph, terra_io as t, windows as w
+import gamepad, player as pl, probe_hunter as ph, terra_io as t, windows as w
 
 A, D, CTRL = 0x41, 0x44, 0xA2
 TILE = pl.TILE                                            # 12.14 reference points
@@ -28,13 +28,12 @@ def say(*a):
     print(time.strftime("%H:%M:%S"), *a, flush=True)
 
 
-def key(k, down):
-    win32api.keybd_event(k, win32api.MapVirtualKey(k, 0), 0 if down else 2, 0)
+key = gamepad.key                                       # one key down or up (gamepad.py)
 
 
 class Hands:
     def __init__(self):
-        self.c = ph.Controls(au.h, False); self.down = set(); self.mouse = False
+        self.c = ph.Controls(gamepad.hwnd(), False); self.down = set(); self.mouse = False
 
     def keys(self, want):
         for k in self.down - want: key(k, False)
@@ -43,7 +42,7 @@ class Hands:
 
     def use(self, on):
         if on != self.mouse:
-            win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN if on else win32con.MOUSEEVENTF_LEFTUP, 0, 0); self.mouse = on
+            gamepad.mouse(on); self.mouse = on
 
     def stab(self, x, y):
         """Point past the creature, on the same line from me: the eyes blank 2 tiles round the pointer (player.Tracker hides my own
@@ -203,7 +202,7 @@ class Sense:
 
 
 def main(mode, seconds, side=1):
-    w.bring_to_front(au.h); time.sleep(.2)
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.2)
     import danger
     s, h, dz = pl.Screen(), Hands(), danger.Danger(); feel = dz.feel; t.grab = s.crop   # what can hurt me: danger.py (docs/danger_design.md)
     harmless = dz.sense.harmless                                                  # [x, y, until] in land points: swung at, never showed a bar (the Guide, a bunny)
@@ -218,7 +217,7 @@ def main(mode, seconds, side=1):
     try:
         while time.time() < end:
             s.look(); dz.look(s); now = s.time; n += 1; xs.append((now, feel.x)); del xs[:-90]
-            if not t.is_foreground(au.h):
+            if not t.is_foreground(gamepad.hwnd()):
                 h.free(); say("the game is not in front: I stop"); break
             if n % 8 == 0: ring.append((now, s.crop(0, (328, 160, 1128, 640)).copy())); del ring[:-6]     # full size: half size hid the bars (19 Dec)
             L = life(s)

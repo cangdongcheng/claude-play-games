@@ -11,7 +11,7 @@ picture-based foe detector is blind in the dark; and I react only after the firs
 import os, sys, time
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
 sys.path.insert(0, UP); sys.path.insert(0, HERE)
-import autoplay as au, little_hands as h, windows as w, terra_io as t
+import gamepad, little_hands as h, windows as w, terra_io as t
 import radar_line
 
 MAX_LIFE = 100                                    # Claude Two, from the player select screen; red() reads 680 for full
@@ -23,12 +23,12 @@ def dark(box=(0, 60, 1456, 819), cut=18):
     """Unknown, by sight: the share of the view (below the hotbar) that is near black. My eyes and the body's foe
     detector see nothing there (deaths 55, 59). dark(box) of a small box round a spot = what a torch there would reveal."""
     import numpy as np
-    return float((t.grab(au.h, box).max(2) < cut).mean())
+    return float((t.grab(gamepad.hwnd(), box).max(2) < cut).mean())
 
 
 def sense():
     life = round(MAX_LIFE * h.red() / FULL)
-    return {"life": life, "enemies": radar_line.count(au.h), "slot": h.lit(), "dark": dark()}
+    return {"life": life, "enemies": radar_line.count(gamepad.hwnd()), "slot": h.lit(), "dark": dark()}
 
 
 def line(s):
@@ -42,7 +42,7 @@ def watch(minutes):
     say = lambda m: (print(time.strftime("%H:%M:%S"), m, flush=True), log.write(time.strftime("%H:%M:%S ") + m + "\n"), log.flush())
     while time.time() < end and not os.path.exists(STOP):
         time.sleep(.2)
-        if not t.is_foreground(au.h): last = None; continue          # frozen already, or the player is busy
+        if not t.is_foreground(gamepad.hwnd()): last = None; continue          # frozen already, or the player is busy
         s = sense()
         why = None
         if last:

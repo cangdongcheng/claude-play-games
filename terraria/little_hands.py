@@ -2,13 +2,13 @@
 import atexit, os, sys, time
 import numpy as np
 import pywintypes, win32api, win32con, win32process
-import autoplay as a, terra_io as t
+import gamepad, terra_io as t
 
 
 def lit():
     """The selected hotbar slot, 1-10: its square is yellow."""
     for n in range(10):
-        r, g, b = t.grab(a.h, (19 + 32.3 * n, 18, 27 + 32.3 * n, 23)).reshape(-1, 3).mean(0)
+        r, g, b = t.grab(gamepad.hwnd(), (19 + 32.3 * n, 18, 27 + 32.3 * n, 23)).reshape(-1, 3).mean(0)
         if r > 170 and g > 140 and b < 130:
             return n + 1
 
@@ -16,7 +16,7 @@ def lit():
 def slot(n):
     """By the mouse wheel: some number keys are bound to other things in this game. The wheel reaches only the window
     under the pointer, and the player may have left it on the other screen."""
-    l, u, w, h = t.client_rect(a.h); x, y = win32api.GetCursorPos()
+    l, u, w, h = t.client_rect(gamepad.hwnd()); x, y = win32api.GetCursorPos()
     if not (l < x < l + w and u < y < u + h):
         win32api.SetCursorPos((l + w // 2 + 60, u + h // 2)); time.sleep(.15)
     for _ in range(30):
@@ -31,7 +31,7 @@ def slot(n):
 def red():
     """How much heart red shows at the top right; a lost heart turns dark.
     Green stays under 68, for a pink evening sky shines through beside the hearts."""
-    g = t.grab(a.h, (1225, 8, 1425, 54)).astype(int)
+    g = t.grab(gamepad.hwnd(), (1225, 8, 1425, 54)).astype(int)
     return int(((g[:, :, 0] > 170) & (g[:, :, 1] < 68) & (g[:, :, 2] < 120)).sum())
 
 
@@ -131,7 +131,7 @@ def is_busy():
 def foe_side():
     """Where something moves near us while we stand: 1 right, -1 left, 0 nothing. Our own swing is left out."""
     box = (560, 290, 896, 470)
-    one = t.grab(a.h, box).astype(int).sum(2); time.sleep(.05); two = t.grab(a.h, box).astype(int).sum(2)
+    one = t.grab(gamepad.hwnd(), box).astype(int).sum(2); time.sleep(.05); two = t.grab(gamepad.hwnd(), box).astype(int).sum(2)
     move = np.abs(one - two) > 45; w = move.shape[1]
     left, right = int(move[:, :int(w * .33)].sum()), int(move[:, int(w * .67):].sum())
     return 0 if max(left, right) < 12 else 1 if right > left else -1
@@ -145,11 +145,11 @@ def air(picture=None):
     Knows the shape of a full bubble (bubble.npy, from my dashcam); empty ones cannot be seen against bright water."""
     global BUBBLE
     import os
-    import autoplay as a, numpy as np, terra_io as t
+    import gamepad, numpy as np, terra_io as t
     from PIL import Image
     if BUBBLE is None:
         BUBBLE = np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), "bubble.npy")); BUBBLE = BUBBLE - BUBBLE.mean()
-    g = picture if picture is not None else np.asarray(Image.fromarray(t.grab(a.h, (618, 334, 848, 369))).resize((184, 28))).astype(float).sum(2)
+    g = picture if picture is not None else np.asarray(Image.fromarray(t.grab(gamepad.hwnd(), (618, 334, 848, 369))).resize((184, 28))).astype(float).sum(2)
     full = []
     for n in range(10):
         x, y = round((641 + 19.7 * n - 618) * .8), 13; best = 0

@@ -117,9 +117,9 @@ class Bar:
 
 if __name__ == "__main__":
     sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-    import autoplay as au, terra_io as t, little_hands as hands
+    import gamepad, terra_io as t, little_hands as hands
     from PIL import Image
-    crop = lambda h, box: np.asarray(t.grab(au.h, box)); lit = hands.lit()
+    crop = lambda h, box: np.asarray(t.grab(gamepad.hwnd(), box)); lit = hands.lit()
     if sys.argv[1:2] == ["learn"]:
         learn(crop, lit, int(sys.argv[2]), " ".join(sys.argv[3:])); print("learned", sys.argv[3:])
     out, roles = read(crop, lit); print("lit", lit, out, roles)

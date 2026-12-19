@@ -3,10 +3,10 @@ Daylight forest only. Stops when life drops below 60 % (then the sword is in han
 import os, sys, time, win32api, win32con
 import numpy as np
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
-import autoplay as au, little_hands as h, windows as w, probe_hunter as p, terra_io as t
+import gamepad, little_hands as h, windows as w, probe_hunter as p, terra_io as t
 
 UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FULL = int(open(os.path.join(UP, "full.txt")).read())
-c = p.Controls(au.h, False); K = 1456 / 1920                        # real pixels -> frame points
+c = p.Controls(gamepad.hwnd(), False); K = 1456 / 1920                        # real pixels -> frame points
 PX, PY = 960, 540                                                     # the player, real pixels (the camera is on me)
 
 
@@ -23,7 +23,7 @@ def pick(slot):
 
 def trunks():
     """Trunk columns (real x) and the foot of each: bark brown in most rows between canopy and ground."""
-    g = np.asarray(t.grab(au.h, (0, 0, 1456, 819))).astype(int); band = g[300:680]
+    g = np.asarray(t.grab(gamepad.hwnd(), (0, 0, 1456, 819))).astype(int); band = g[300:680]
     bark = (band[..., 0] > 110) & (band[..., 0] < 185) & (band[..., 1] > 75) & (band[..., 1] < 130) & (band[..., 2] > 45) & (band[..., 2] < 100) & (band[..., 0] - band[..., 2] > 45)
     col = bark.mean(0) > .35; out = []; x = 0
     while x < len(col):
@@ -42,7 +42,7 @@ def trunks():
 
 
 def main(side, n):
-    w.bring_to_front(au.h); time.sleep(.15); felled = 0; sign = -1 if side == "a" else 1; k = ord(side.upper())
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.15); felled = 0; sign = -1 if side == "a" else 1; k = ord(side.upper())
     def run(sec):                                                     # slimes are slow and not worth killing (the player): run on, hopping
         key(k, True)
         for _ in range(int(sec / .45)):

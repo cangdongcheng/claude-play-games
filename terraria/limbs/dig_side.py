@@ -3,11 +3,11 @@ Each step: mine the three tiles in front (feet, middle, head), then walk one til
 freezing the game. Sword swings when life drops. Player at the screen centre (728, 408), feet 427, a tile about 12 points."""
 import os, sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
-import autoplay as au, little_hands as h, windows as w, probe_hunter as p
+import gamepad, little_hands as h, windows as w, probe_hunter as p
 from dig_down import pick, hold, fight, FULL, UP
 
 def main(way, tiles, sec):
-    d = 1 if way == "d" else -1; key = ord(way.upper()); w.bring_to_front(au.h); time.sleep(.15); pick(2); last = h.red()
+    d = 1 if way == "d" else -1; key = ord(way.upper()); w.bring_to_front(gamepad.hwnd()); time.sleep(.15); pick(2); last = h.red()
     for n in range(tiles):
         r = h.red()
         if h.air() is not None: print(n, "water: stopped", flush=True); return

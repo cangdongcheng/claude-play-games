@@ -2,10 +2,10 @@
 (over steps and small foes). Stops early below about 35% of the red count (the count reads low by day). Freezes the game at the end and prints life."""
 import sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
-import autoplay as au, little_hands as h, windows as w
+import gamepad, little_hands as h, windows as w
 full = int(open("full.txt" if __import__("os").path.exists("full.txt") else "../full.txt").read())
 def key(k, d): win32api.keybd_event(k, 0, 0, 0); time.sleep(d); win32api.keybd_event(k, 0, 2, 0)
-w.bring_to_front(au.h); time.sleep(.15)
+w.bring_to_front(gamepad.hwnd()); time.sleep(.15)
 if sys.argv[1] == "mirror":
     for _ in range(12):
         s = h.lit()

@@ -11,7 +11,7 @@ is already light (under 25 % dark), it places nothing ("light enough") - the pla
 import os, sys, time, win32api, win32con
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.dirname(HERE)); sys.path.insert(0, HERE)
 from dig_down import c, pick, CX, FEET
-import autoplay as au, terra_io as t
+import gamepad, terra_io as t
 import numpy as np
 
 SHIFT = 0xA0
@@ -19,7 +19,7 @@ SIDES = {"left": (CX - 150, FEET - 110, CX - 10, FEET + 30), "right": (CX + 10, 
 
 
 def dark(box):
-    return float((t.grab(au.h, box).max(2) < 18).mean())
+    return float((t.grab(gamepad.hwnd(), box).max(2) < 18).mean())
 
 
 def place(slot=9):

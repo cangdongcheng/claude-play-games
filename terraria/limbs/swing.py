@@ -2,9 +2,9 @@
 Swings left and right in turns; when life drops it jumps and keeps swinging; below 30% it runs right with jumps for 3 s."""
 import os, sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
-import autoplay as au, little_hands as h, windows as w, probe_hunter as p
+import gamepad, little_hands as h, windows as w, probe_hunter as p
 UP = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); FULL = int(open(os.path.join(UP, "full.txt")).read())
-c = p.Controls(au.h, False); w.bring_to_front(au.h); time.sleep(.15)
+c = p.Controls(gamepad.hwnd(), False); w.bring_to_front(gamepad.hwnd()); time.sleep(.15)
 for _ in range(14):
     s = h.lit()
     if s == 1: break

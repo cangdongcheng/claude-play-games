@@ -2,7 +2,7 @@
 laid at full size on the first one. Brings the game forward first and freezes it again at the end. Units: screen points; a tile is 12.14."""
 import sys, time, importlib.util, numpy as np
 import game
-import player as pl, windows as w, autoplay as a
+import player as pl, windows as w, gamepad
 old = None
 if len(sys.argv) > 2:
     spec = importlib.util.spec_from_file_location("before", sys.argv[2]); old = importlib.util.module_from_spec(spec); spec.loader.exec_module(old)
@@ -10,7 +10,7 @@ s = pl.Screen(); A = pl.Feel(); B = old.Feel() if old else None; kx = None
 def full():
     g = s.crop(0, (300, 260, 1150, 634))[::2, ::2].astype(np.int32).sum(2); g = np.log(g[:g.shape[0] // 8 * 8, :g.shape[1] // 8 * 8] + 12.0); n, m = g.shape
     return np.fft.rfft2((g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m)), (n, m), 850 / m
-print("in front:", w.bring_to_front(a.h)); time.sleep(.3)
+print("in front:", w.bring_to_front(gamepad.hwnd())); time.sleep(.3)
 s.look(); key, nm, kx = full(); A.look(s); B and B.look(s); rows = []; t = time.time(); same = 0; last = None
 try:
     while time.time() < t + float(sys.argv[1]):

@@ -8,13 +8,13 @@ Outcome: I go down (the land slides up) or blocks come onto the bar. Budget 1.5 
 for 4 s = check once (pickaxe lit, smart cursor), then stop with exit 3. A hit stops it at once. Logged in skills.log."""
 import sys, time
 a = sys.argv[1:]; sys.argv = ["x"]
-import day, autoplay as au, windows as w, player as pl, skill as k
+import day, gamepad, windows as w, player as pl, skill as k
 from day import ME, TILE
 ROWS = float(a[0]) if a else 8; PER = 2.0
 
 
 def main():
-    w.bring_to_front(au.h); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel()
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel()
     if not k.hold(h, day.PICK, s): print("shaft: the pickaxe will not light"); return 3
     sm = k.smart(h, s, True, 0, 1)
     if sm is None: sm = True                                            # cannot tell in this light: try far aim; the outcome check flips it if wrong

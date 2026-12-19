@@ -9,13 +9,13 @@
 Every run is logged in skills.log (skill.py)."""
 import sys, time
 a = sys.argv[1:]; sys.argv = ["x"]
-import day, autoplay as au, windows as w, player as pl, skill as k
+import day, gamepad, windows as w, player as pl, skill as k
 from day import ME, TILE, A, D
 X = float(a[0]) / 1.3187; CHOP = float(a[1]) if len(a) > 1 else 5
 
 
 def main():
-    w.bring_to_front(au.h); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel(); s.look(); f.look(s)
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel(); s.look(); f.look(s)
     trunk = f.x + (X - ME[0])
     why = k.walk(h, s, f, trunk, 1.8, "walk to tree")
     if why: print(f"tree: stopped on the way ({why})"); return 3

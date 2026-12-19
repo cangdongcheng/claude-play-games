@@ -10,7 +10,7 @@ Prints one line per variant: "A changed 41 %" etc. A variant that changes under 
 import os, subprocess, sys, time, win32api, win32con
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path.insert(0, UP); sys.path.insert(0, HERE)
 from dig_down import c, pick, CX, FEET
-import autoplay as au, terra_io as t, windows as w
+import gamepad, terra_io as t, windows as w
 import numpy as np
 import radar_line
 
@@ -18,7 +18,7 @@ TILES = {"A": (CX - 24, FEET + 6), "B": (CX + 24, FEET + 6), "C": (CX - 24, FEET
 
 
 def tile(x, y):
-    return t.grab(au.h, (x - 5, y - 5, x + 5, y + 5)).astype(float)
+    return t.grab(gamepad.hwnd(), (x - 5, y - 5, x + 5, y + 5)).astype(float)
 
 
 def mine(x, y, reaim=False, sec=1.2):
@@ -30,9 +30,9 @@ def mine(x, y, reaim=False, sec=1.2):
 
 
 def run():
-    if radar_line.count(au.h) != 0:
+    if radar_line.count(gamepad.hwnd()) != 0:
         print("not safe: enemies on the radar, no test"); return
-    w.bring_to_front(au.h); time.sleep(.2)
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.2)
     if not pick(2): print("pickaxe not selected, no test"); return
     for k, (x, y) in TILES.items():
         if k == "C":

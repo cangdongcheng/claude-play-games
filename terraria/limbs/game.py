@@ -10,6 +10,7 @@ My place: x, y in tiles from my bed if place.py knows it, else from where I star
 import json, os, sys, threading, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); sys.path[:0] = [HERE, UP]
+import gamepad
 from world import DARK, State, Intent, WHIP, PICK, TORCH, BOW, STRAND, MIRROR, PLANK
 
 ME, FEET = 60.0, 35.06                                    # I stand in the middle of the picture; from its top down to my feet (tiles; measured on films: 33.75 + 1.31)
@@ -36,33 +37,14 @@ class Film:
         kx, ky = self.w / 1456, self.h / 819; return self.all[int(box[1] * ky):int(box[3] * ky), int(box[0] * kx):int(box[2] * kx)]
 
 
-class Keys:
-    """Only changes are sent. down: what is pressed now."""
-    def __init__(self, dry):
-        self.dry = dry; self.down = set(); self.log = []
-
-    def send(self, what, on):
-        self.log = self.log[-400:] + [(time.time(), what, on)]
-        if self.dry:
-            return
-        import win32api
-        if what == "mouse":
-            win32api.mouse_event(2 if on else 4, 0, 0)
-        else:
-            win32api.keybd_event(what, win32api.MapVirtualKey(what, 0), 0 if on else 2, 0)
-
-    def hold(self, wanted):
-        for k in self.down - wanted:
-            self.send(k, False)
-        for k in wanted - self.down:
-            self.send(k, True)
-        self.down = set(wanted)
+class Keys(gamepad.Held):
+    """Only changes are sent (gamepad.Held). down: what is pressed now."""
 
 
 class Game:
     def __init__(self, dry=True, source=None, life=180, ropes=160, torches=90):
         import player as pl, little_hands as hands, ground, finds, terra_io, place
-        if source is None and not pl.a.h:
+        if source is None and not gamepad.hwnd():
             raise SystemExit("the game is not open")
         self.pl, self.hands, self.G, self.finds, self.io, self.Place = pl, hands, ground, finds, terra_io, place
         self.dry = dry or source is not None; self.film = source is not None; self.s = source or pl.Screen(); self.feel, self.eyes, self.map = pl.Feel(), pl.Tracker(), pl.Map(); self.ground = ground.Ground()
@@ -184,7 +166,7 @@ class Game:
         st.moved = self.home or n <= 14; st.ropes, st.torches = (self.ropes if STRAND in self.roles or self.film else 0), (self.torches if TORCH in self.roles or self.film else 0); st.planks = 99 if PLANK in self.roles or self.film else 0
         if not self.film and self.n % 4 == 0:                             # the radar line: enemies lit or not (18 Dec reflection); a small grab
             try:
-                import radar_line; self.radar = radar_line.count(self.pl.a.h)
+                import radar_line; self.radar = radar_line.count(self.gamepad.hwnd())
             except Exception:
                 self.radar = -1
         st.radar = getattr(self, "radar", -1)
@@ -196,11 +178,11 @@ class Game:
         begin = time.time(); calm = 0; said = False
         while True:
             x, y = win32api.GetCursorPos(); moved = self.was is not None and np.hypot(x - self.was[0], y - self.was[1]) > 60
-            away = not self.io.is_foreground(self.pl.a.h) or self.n % 8 == 0 and self.pl.copilot.bag_shows(self.s.crop(0, (0, 0, 400, 240)))
+            away = not self.io.is_foreground(self.gamepad.hwnd()) or self.n % 8 == 0 and self.pl.copilot.bag_shows(self.s.crop(0, (0, 0, 400, 240)))
             if not (away or moved or said and time.time() < calm):
                 break
             if not said:
-                said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(self.pl.a.h) else "mouse moved" if moved else "bag open") + ")", flush=True)
+                said = True; self.keys.hold(set()); print("the player has the game: I wait (" + ("not in front" if not self.io.is_foreground(self.gamepad.hwnd()) else "mouse moved" if moved else "bag open") + ")", flush=True)
             if moved:
                 calm = time.time() + 3
             self.was = (x, y); self.keeper and self.keeper.beat(); time.sleep(.1); self.s.look(); self.n += 1
@@ -233,7 +215,7 @@ class Game:
     def point(self, x, y):
         if self.dry: return
         import win32api
-        l, u, w, h = self.io.client_rect(self.pl.a.h); self.was = int(l + x / 1456 * w), int(u + y / 819 * h); win32api.SetCursorPos(self.was)
+        l, u, w, h = self.io.client_rect(self.gamepad.hwnd()); self.was = int(l + x / 1456 * w), int(u + y / 819 * h); win32api.SetCursorPos(self.was)
 
     def wheel(self, n):
         self.keys.log.append((time.time(), "wheel", n))

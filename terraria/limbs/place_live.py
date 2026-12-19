@@ -2,8 +2,8 @@
 every picture laid at full size on the first. Game forward first, frozen at the end. Tiles."""
 import sys, time, numpy as np
 from game import Game
-import player as pl, windows as w, autoplay as a
-print("in front:", w.bring_to_front(a.h)); time.sleep(.3)
+import player as pl, windows as w, gamepad
+print("in front:", w.bring_to_front(gamepad.hwnd())); time.sleep(.3)
 g = Game(dry=True); s = g.s
 def full():
     q = s.crop(0, (300, 260, 1150, 634))[::2, ::2].astype(np.int32).sum(2); q = np.log(q[:q.shape[0] // 8 * 8, :q.shape[1] // 8 * 8] + 12.0); n, m = q.shape

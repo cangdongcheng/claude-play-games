@@ -12,7 +12,7 @@ A hit stops at once. Exit 0 = leak found or all columns done (both said)."""
 import os, sys, time
 a = sys.argv[1:]; sys.argv = ["x"]
 import numpy as np
-import day, autoplay as au, windows as w, player as pl, skill as k, light as L
+import day, gamepad, windows as w, player as pl, skill as k, light as L
 from day import ME, TILE
 TORCH = 6
 D = 1 if (a[0] if a else "d") == "d" else -1; COLS = int(a[1]) if len(a) > 1 else 10
@@ -56,7 +56,7 @@ def mine(h, s, f, loot, y):
 
 
 def main():
-    w.bring_to_front(au.h); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel()
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel()
     if not k.hold(h, day.PICK, s): print("tunnel: the pickaxe will not light"); return 3
     k.smart(h, s, False, D, 0); s.look(); f.look(s)
     s.look(); f.look(s); loot = k.Loot(s); L0 = k.hearts(s) or 0; base = ahead(s); placed = 0; cols = 0; checked = 0

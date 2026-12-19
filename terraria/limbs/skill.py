@@ -15,7 +15,7 @@
 import json, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
-import day, autoplay as au, windows as w, player as pl, terra_io as t
+import day, gamepad, windows as w, player as pl, terra_io as t
 from day import ME, TILE, say
 LOG = os.path.join(HERE, "skills.log")
 
@@ -80,7 +80,7 @@ class Loot:
 
 
 def front():
-    return t.is_foreground(au.h)
+    return t.is_foreground(gamepad.hwnd())
 
 
 def hold(h, n, s, tries=3):

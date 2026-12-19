@@ -8,7 +8,7 @@ reachable at all), then stop and say why: the planner changes the strategy. Ends
 import sys, time, math
 a = sys.argv[1:]; sys.argv = ["x"]
 import numpy as np
-import day, autoplay as au, windows as w, player as pl, skill as k
+import day, gamepad, windows as w, player as pl, skill as k
 from day import ME, TILE, A, D
 FAR = float(a[0]) if a else 10; PER = float(a[1]) if len(a) > 1 else 30
 
@@ -23,7 +23,7 @@ def health(s, x, y):
 
 
 def main():
-    w.bring_to_front(au.h); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel(); eye = pl.Tracker()
+    w.bring_to_front(gamepad.hwnd()); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel(); eye = pl.Tracker()
     if not k.hold(h, day.SWORD, s): print("duel: the sword will not light"); return 3
     s.look(); f.look(s); L0 = k.hearts(s) or 0
     b = k.Budget("kill", PER, 10, "damage to the target"); kills = 0; quiet = time.time(); low = 9.0; had_bar = None; checked = False; tgt = None
