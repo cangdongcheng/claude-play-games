@@ -84,3 +84,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   and Claude 3 days spent the first night building or hiding, and got nothing for it).
 - At a fork: sideways before down, "because in caves it can be quite hard to get back up" (going down has an opportunity cost: the way
   back). A preference, "you shouldn't make it a hard rule": in a planner it is a cost on the climb back, not a ban.
+- When to go home: the area is used up ("bored", "this cave is explored already"), a supply that keeps the trip going runs out (bombs,
+  and the like), or the bag is full: then home, dump everything, restock. (My play.py already calls me on 'nothing new for 45 s' and low
+  torches or rope; a full bag is not yet a reason.)
