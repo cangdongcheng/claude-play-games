@@ -47,7 +47,7 @@ Three reasoners: `Old` (how I reasoned today), `New` (the design above), `Revise
 
 | | Old | New | Revised |
 | --- | --- | --- | --- |
-| deaths (archer, dark bat no torch, hot floor, night zombies) | 95-100 % in 3 of them | 100 % archer | 0-6 % |
+| deaths: dark bat without torch, hot floor, night zombies, archer | 95 %, 100 %, 47 %, 0 % (84 life lost) | 7 %, 0, 0, 100 % | 6 %, 0, 0, 0 (28 lost) |
 | right first diagnosis, of 17 | 7 | 15 | 15 |
 | night tunnel, foes from my open shaft | 32 life lost | 0 (sealed the road) | 0 |
 | tool gives nothing | 26 s of retry and guessing | 7 s (looked first) | 7 s |
