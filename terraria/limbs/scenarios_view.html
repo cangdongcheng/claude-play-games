@@ -343,7 +343,7 @@ const REALS = []; for (const [lv] of LEVELS) D.real.forEach((s, i) => { if (s.le
 
 // ===== PLAY =====
 const FEEL = ["fine", "uneasy", "scared", "confused", "bored"];
-const ACTS = [["Fight", ["fight"], 10], ["Back off and watch", ["probe"], 0], ["Carry on with the goal", ["task"], 10], ["Wait and watch", ["wait"], 10],
+const ACTS = [["Fight", ["fight"], 10], ["Back off and watch", ["probe"], 0], ["Carry on with the goal", ["task"], 150], ["Wait and watch", ["wait"], 10],
   ["Light a torch", ["torch"], 0], ["Hold up a torch", ["hold_torch"], 10], ["Check the map, hearts and tool", ["check"], 0], ["Take shelter", ["shelter"], 0],
   ["Fix what I found", ["fix"], 0]];
 let P = null, pCur = 0, pView = "sensed", pFi = 0, pTimer = null;
