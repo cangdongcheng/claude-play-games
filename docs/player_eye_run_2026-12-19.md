@@ -117,3 +117,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   chosen by place, not taken where the chest happens to be.)
 - Or the opposite, when clearing them all would be hard: don't fight. Knock them back, open the chest, Loot All in one click (if the
   bag has room), and escape. Grab and run is a plan of its own, chosen when the loot is quick and the fight is long.
+- Not fighting often saves a lot of time: if their way of moving means they can't hurt you, or would take a long time to reach you,
+  ignore them. (For me: judge a creature by its time to reach me (a walker below a ledge, a slow crawler far off), not by distance alone;
+  my clear-first rule and the fight reflex both count every creature within a few tiles.)
