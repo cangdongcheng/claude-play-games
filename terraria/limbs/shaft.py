@@ -16,7 +16,9 @@ ROWS = float(a[0]) if a else 8; PER = 2.0
 def main():
     w.bring_to_front(au.h); time.sleep(.1); h = day.Hands(); s = pl.Screen(); f = pl.Feel()
     if not k.hold(h, day.PICK, s): print("shaft: the pickaxe will not light"); return 3
-    sm = k.smart(h, s, True, 0, 1); s.look(); f.look(s); loot = k.Loot(s); L0 = k.hearts(s) or 0
+    sm = k.smart(h, s, True, 0, 1)
+    if sm is None: sm = True                                            # cannot tell in this light: try far aim; the outcome check flips it if wrong
+    s.look(); f.look(s); loot = k.Loot(s); L0 = k.hearts(s) or 0
     budget = float(a[1]) if len(a) > 1 else ROWS * PER + 3
     b = k.Budget("dig shaft", budget, 4, "depth or blocks"); y0 = best = f.y; blocks = 0; checked = 0; t0 = time.time()
     while True:
@@ -29,11 +31,13 @@ def main():
         rows = max((best - y0) / TILE, blocks / 2)
         if rows >= ROWS: h.free(); b.end(f"down {rows:.1f} rows", True, smart=sm, blocks=blocks); return 0
         late = b.late()
-        if late and checked < 1:
+        if late and checked < 2:
+            # deduce: pointing FAR mines only with smart cursor on (a far pointer is out of reach otherwise), so far aim + nothing
+            # mined + the pickaxe lit = smart cursor is off: flip it. If that does not help either, aim at the tiles myself.
             checked += 1; h.use(False); s.look(); lit = day.lit_slot(s)
-            if lit != day.PICK: k.hold(h, day.PICK, s); fix = "pickaxe was not lit"
-            elif sm: sm = None; fix = "smart cursor gave nothing: aiming at the tiles myself"
-            else: sm = k.smart(h, s, True, 0, 1); fix = f"smart cursor set again ({sm})"
+            if lit != day.PICK: k.hold(h, day.PICK, s); fix = "pickaxe was not lit"; checked -= 1
+            elif sm is not False and checked == 1: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); sm = True; fix = "far aim mined nothing: smart cursor must be off, flipped it"
+            else: sm = False; fix = "still nothing: aiming at the tiles myself"
             day.say("shaft late, checked: " + fix); b.seconds = b.used() + 6; b.progress(); continue
         if late:
             from PIL import Image

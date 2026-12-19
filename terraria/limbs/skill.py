@@ -84,7 +84,10 @@ def front():
 
 
 def hold(h, n, s, tries=3):
-    """Take item n in hand and check it is lit. False if it will not light."""
+    """Take item n in hand and check it is lit. False if it will not light. An open bag is closed first (I key), and said."""
+    s.look()
+    if bag_open(s):
+        say("the bag is open: closing it"); day.key(0x49, True); time.sleep(.1); day.key(0x49, False); time.sleep(.3)
     for i in range(tries):
         h.slot(n); time.sleep(.18); s.look()
         if day.lit_slot(s) == n: return True
@@ -102,15 +105,20 @@ def yellowness(s):
 def smart(h, s, on=True, dx=0, dy=1):
     """Smart cursor to the wanted state (Ctrl toggles it here). Needs the tool in hand already (the box shows only with a tool).
     Point FAR toward the work first: the box only shows when the pointer is in the world, not on the bar where choosing the slot
-    left it. Flip Ctrl and see whether the yellow box came or went; flip back when the state cannot be told, so it is never
-    changed blindly. Returns True/False for the state now, None if it could not tell (then the caller aims at tiles itself)."""
-    h.use(False); far(h, dx, dy); time.sleep(.2); s.look(); a = yellowness(s)
-    day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.2); s.look(); b = yellowness(s)
-    came, went = int((b - a > 18).sum()), int((a - b > 18).sum())
-    say(f"smart cursor: yellow came {came}, went {went}")
-    if max(came, went) < 15:
-        day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1); return None
-    now_on = came > went
+    left it. The box is there or not at once after a tap (measured 19 Dec: 128 yellow points / 0, at 0.15 s, four taps in a row;
+    I had guessed a lighting delay, the player: "its immediate to me"). So: box seen = on. No box = off, or nothing to target:
+    tap and look again; a box now = on. Neither time a box: cannot tell, tap back so nothing changed blindly, return None
+    (the skill's outcome then decides: pointing far only mines with smart cursor on)."""
+    h.use(False); far(h, dx, dy); time.sleep(.2)
+    def box(): s.look(); return int((yellowness(s) > 15).sum())
+    a = box()
+    if a < 40:
+        day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.15); b = box()
+        say(f"smart cursor: no box, tapped: box {b}")
+        if b < 40: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1); return None
+        now_on = True
+    else:
+        now_on = True; say(f"smart cursor: box {a}, on")
     if now_on != on: day.key(day.CTRL, True); time.sleep(.1); day.key(day.CTRL, False); time.sleep(.1)
     return on
 
@@ -168,3 +176,10 @@ def daytime(s):
         left = (1 - frac) * (15 if half == "day" else 9) * 60
         return round(hour, 1), half, round(left)
     return None
+
+
+def bag_open(s):
+    """The bag (inventory) is open: the white word "Settings" shows at the bottom right. Everything is frozen then and slots
+    look different, so "the pickaxe will not light" (19 Dec) really meant "the bag is open"."""
+    g = s.crop(0, (1330, 790, 1420, 815)).astype(np.int16)
+    return int(((g[..., 0] > 200) & (g[..., 1] > 200) & (g[..., 2] > 200)).sum()) > 40
