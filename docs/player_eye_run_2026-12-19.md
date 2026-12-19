@@ -82,3 +82,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   night where zombies come, nothing is going to give you any progress"; early wood is precious; caves give chests and upgrades. Or, if not
   the cave, "explore widely and know about the map". Every action is weighed by the PROGRESS it brings, not the safety alone (my Claude Two
   and Claude 3 days spent the first night building or hiding, and got nothing for it).
+- At a fork: sideways before down, "because in caves it can be quite hard to get back up" (going down has an opportunity cost: the way
+  back). A preference, "you shouldn't make it a hard rule": in a planner it is a cost on the climb back, not a ban.
