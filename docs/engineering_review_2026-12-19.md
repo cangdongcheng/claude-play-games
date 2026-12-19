@@ -13,7 +13,7 @@ without the player supervising each step.
 
 | | Target | Today | Source of "today" |
 |---|---|---|---|
-| R1 Eye of Cthulhu beaten from a new character | within 3 h of play (player: 2 h 11 min, "1 h if optimised") | never reached; live sessions end in quiz failure | quizzes 1-3 |
+| R1 Eye of Cthulhu beaten from a new character | within 5 h of play (the player's limit; they expect more than 3 h) (player: 2 h 11 min, "1 h if optimised") | never reached; live sessions end in quiz failure | quizzes 1-3 |
 | R2 Deaths before the Eye | at most 3 (player: 0) | 6 deaths in the first ~2 h of Claude 3 (62-67) | deaths.md |
 | R3 Life Crystals | 10 by the 1-hour mark (player: 12 hearts at 27 min) | 0 live with Claude 3; practice 0.5-1.1 per 10 min in a heart-rich world | benches |
 | R4 Supervision | the player intervenes at most once an hour | the player steered most decisions on 18-19 Dec | transcripts |
@@ -110,3 +110,6 @@ today's mistake one level up.
 2. **The target.** Is R1-R4 the right yardstick (the Eye within 3 h, at most 3 deaths, 10 crystals in the first hour, one intervention an
    hour), or a different first milestone?
 3. **Time.** The list above is about 15 hours of work before S5 is live. Should S5 (the planner) come earlier, accepting a less measured body?
+
+**Answers (the player, 19 Dec):** live tests with a new character in a new world made for testing (deaths there cost nothing; Claude 3
+stays sealed). The yardstick: the Eye within 5 hours at most. The order is mine: body measured first (S1-S4, S8), then the planner (S5).
