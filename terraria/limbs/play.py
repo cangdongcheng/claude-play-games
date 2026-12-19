@@ -58,7 +58,7 @@ def report(*text):
 class Watch:
     """Looks at the skill from outside. A skill that only believes it makes progress is the commonest way to lose an hour."""
     def __init__(self, body, o):
-        self.b, self.o = body, o; self.t0 = self.fresh = body.s.t; self.land = 0; self.checked = 0; self.rows = 0; self.bad = {}; self.met = 0
+        self.b, self.o = body, o; self.t0 = self.fresh = body.s.t; self.land = 0; self.checked = 0; self.rows = 0; self.bad = {}; self.met = 0; self.had = (body.s.torches, body.s.ropes)   # what I set out with
 
     def why(self):
         """None, or why the brain must be asked."""
@@ -82,9 +82,9 @@ class Watch:
                 if self.bad[k] >= CALL["same"]:
                     return f"call: {k[0]} failed {self.bad[k]} times here: {k[1]}"
         self.rows = len(b.book.rows)
-        if s.torches < CALL["torches"]:
-            return "call: few torches left"
-        if s.ropes < CALL["ropes"]:
+        if s.torches < CALL["torches"] <= self.had[0]:                                   # ran low on the way; setting out with few is the plan's
+            return "call: few torches left"                                              # business, not news (Claude 4, 20 Dec: 0 ropes, ended in 1 s)
+        if s.ropes < CALL["ropes"] <= self.had[1]:
             return "call: little rope left"
 
 
