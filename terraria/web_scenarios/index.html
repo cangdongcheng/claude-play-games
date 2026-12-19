@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Play my situations (19 Dec)</title>
+<meta name="claude:search" content="A practice page for checking how a game-playing agent reasons when something goes wrong. You play short side-view situations from a cave and surface game, tick every explanation that still fits, choose actions that reveal more, then compare your trail with the truth and with the agent's own replayed runs. It also has multiple-choice questions on real failures and a comment box.">
+<style>
+:root{color-scheme:dark;--bg:#111;--surface-1:#191919;--surface-2:#222;--line:#333;--text-primary:#efefef;--text-secondary:#9c9c9c;
+  --old:#338ced;--new:#e76624;--rev:#00a888;--good:#0aac23;--bad:#eb6263;--warn:#d28e05}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 20px 6px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--text-secondary);max-width:960px}
+.tabs{display:flex;gap:6px;padding:8px 20px;flex-wrap:wrap}
+button{font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:#555}
+button.on{background:#2c3a46;border-color:#8ab}
+button:disabled{opacity:.45;cursor:default}
+.wrap{display:grid;grid-template-columns:250px 1fr;gap:16px;padding:8px 20px 40px}
+.wrap>div{min-width:0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}.list{display:none}.pickrow{display:flex!important}}
+.list{display:flex;flex-direction:column;gap:4px}
+.list button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.list .mark{color:var(--text-secondary);white-space:nowrap}
+.lvl{font-size:12px;color:var(--text-secondary);margin:10px 0 2px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.stick{position:sticky;top:0;z-index:5;box-shadow:0 6px 12px #000a}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 10px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--text-secondary);font-size:12px}
+h2{font-size:17px;margin:0}
+h3{font-size:13px;margin:0 0 8px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+canvas{width:100%;display:block;border-radius:6px;background:#000}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.senses{background:#0c0c0c;border-radius:6px;padding:8px 10px;max-height:220px;overflow:auto;white-space:pre-wrap;color:#d6d6d6}
+.senses .new{color:#fff}
+.senses .old{color:#8a8a8a}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px;margin:8px 0}
+.grid button{text-align:left}
+.tick.sel{background:#2c3a46;border-color:#8ab}
+.tick.sel::before{content:"✓ "}
+.fits{border-color:var(--good)!important;box-shadow:inset 3px 0 0 var(--good)}
+.out{border-color:var(--bad)!important;box-shadow:inset 3px 0 0 var(--bad)}
+.weak{border-color:var(--warn)!important;box-shadow:inset 3px 0 0 var(--warn)}
+.good{border-color:var(--good)!important;box-shadow:inset 3px 0 0 var(--good)}
+.poor{border-color:var(--bad)!important;box-shadow:inset 3px 0 0 var(--bad)}
+.ok{color:var(--good)} .no{color:var(--bad)}
+.tag{font-size:11px;border-radius:4px;padding:0 5px;margin-left:4px;border:1px solid;display:inline-block}
+.tag.fits,.tag.good{color:var(--good);border-color:var(--good);box-shadow:none} .tag.out,.tag.poor{color:var(--bad);border-color:var(--bad);box-shadow:none}
+.tag.weak,.tag.okay{color:var(--warn);border-color:var(--warn);box-shadow:none}
+table{border-collapse:collapse;width:100%}
+td,th{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--text-secondary);font-weight:600;font-size:12px}
+.who{display:inline-flex;align-items:center;gap:6px;font-weight:600}
+.dot{width:10px;height:10px;border-radius:50%;display:inline-block}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:8px 0}
+input[type=range]{flex:1;min-width:200px}
+.now{background:#0c0c0c;border-radius:6px;padding:8px 10px;margin-top:8px;min-height:58px}
+.log{max-height:260px;overflow:auto;background:#0c0c0c;border-radius:6px;padding:4px 0}
+.log div{padding:2px 10px;cursor:pointer;white-space:nowrap}
+.log div:hover{background:#1f1f1f}
+.log div.cur{background:#26323d}
+.tip{position:fixed;pointer-events:none;background:#222;border:1px solid #555;border-radius:6px;padding:6px 8px;font-size:12px;display:none;z-index:9}
+.bar{height:10px;border-radius:0 4px 4px 0;display:inline-block;vertical-align:middle}
+.small{font-size:12px;color:var(--text-secondary)}
+.legend{display:flex;gap:14px;font-size:12px;color:var(--text-secondary);margin:4px 0;flex-wrap:wrap}
+.hidden{display:none!important}
+.pickrow{display:none}
+select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;border-radius:6px;padding:6px}
+.status{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Play the situations that beat me on 19 Dec</h1>
+  <div class="sub">You get only what my senses get. At every step, tick <b>every</b> explanation you think still fits (several can),
+    then choose an action. The action plays out and brings new information. At the end you see what was really there, your trail,
+    and how my versions did: <b>Old</b> = how I reasoned on 19 Dec, <b>New</b> = first redesign, <b>Revised</b> = the latest.</div>
+</header>
+<div class="tabs"><button data-tab="play" class="on">Play (17 simulated)</button><button data-tab="real">Real failures (8)</button>
+  <button data-tab="runs">My runs, replayed</button><button data-tab="board">Scoreboard</button></div>
+
+<div id="play" class="wrap">
+  <div class="list" id="playList"></div>
+  <div>
+    <div class="controls pickrow"><select id="playPick"></select></div>
+    <div class="card stick">
+      <h2 id="pTitle"></h2><div class="chips" id="pChips"></div>
+      <canvas id="pCv" width="1100" height="230"></canvas>
+      <div class="status mono" id="pStatus"></div>
+    </div>
+    <div class="card" id="pTurn">
+      <h3>What my senses reported (newest first)</h3>
+      <div class="senses mono" id="pSenses"></div>
+      <h3 style="margin-top:12px">Which explanations still fit? (tick all you hold possible)</h3>
+      <div class="grid" id="pHyp"></div>
+      <h3 style="margin-top:8px">Then: what do you do?</h3>
+      <div class="grid" id="pActs"></div>
+      <div class="controls"><button id="pEnd">End here</button><span class="small" id="pHint"></span></div>
+    </div>
+    <div class="card hidden" id="pDone"></div>
+    <div class="card hidden" id="pReplay">
+      <h3>Your run, replayed</h3>
+      <div class="controls"><button data-pview="sensed" class="on">What you sensed</button><button data-pview="truth">What was true</button>
+        <button id="pPlay">▶ Play</button><input type="range" id="pSlider" min="0" max="0" value="0"><span id="pClock" class="small"></span></div>
+    </div>
+  </div>
+</div>
+
+<div id="real" class="wrap hidden">
+  <div class="list" id="realList"></div>
+  <div>
+    <div class="controls pickrow"><select id="realPick"></select></div>
+    <div class="card"><h2 id="rTitle"></h2><div class="chips" id="rChips"></div><div id="rSitu" style="font-size:15px"></div></div>
+    <div class="card">
+      <h3>Which explanations fit what I knew then? (tick all)</h3><div class="grid" id="rQ1" style="grid-template-columns:1fr"></div>
+      <h3 style="margin-top:10px">What would you check or do first? (tick all you would accept)</h3><div class="grid" id="rQ2" style="grid-template-columns:1fr"></div>
+      <div class="controls"><button id="rCheck">Check</button><button id="rNext">Next →</button></div>
+      <div id="rReveal"></div>
+    </div>
+  </div>
+</div>
+
+<div id="runs" class="wrap hidden">
+  <div class="list" id="runList"></div>
+  <div>
+    <div class="controls pickrow"><select id="runPick"></select></div>
+    <div class="card stick">
+      <h2 id="mTitle"></h2><div class="chips" id="mChips"></div>
+      <canvas id="mCv" width="1100" height="230"></canvas>
+      <div class="legend" id="mLegend"></div>
+    </div>
+    <div class="card">
+      <div class="controls" id="whoRow"><span class="who">Reasoner:</span></div>
+      <div class="controls"><span class="who">View:</span><button data-mview="sensed" class="on">What I sensed</button><button data-mview="truth">What was true</button></div>
+      <div class="controls"><button id="mPlay">▶ Play</button><input type="range" id="mSlider" min="0" max="0" value="0"><span id="mClock" class="small"></span></div>
+      <div class="now" id="mNow"></div>
+      <h3 style="margin-top:14px">Life over time (click to jump)</h3>
+      <div class="legend" id="chartLegend"></div>
+      <svg id="mChart" width="100%" height="150" viewBox="0 0 1000 150" preserveAspectRatio="none" style="display:block"></svg>
+      <h3 style="margin-top:14px">Decision log (click to jump)</h3>
+      <div class="log mono" id="mLog"></div>
+      <h3 style="margin-top:14px">100 runs of this situation</h3>
+      <div id="mStats"></div>
+    </div>
+  </div>
+</div>
+
+<div id="board" class="wrap hidden" style="grid-template-columns:1fr">
+  <div class="card"><h3>Your plays</h3><div id="bYou"></div></div>
+  <div class="card"><h3>Your answers on real failures</h3><div id="bReal"></div></div>
+  <div class="card"><h3>My versions, 100 runs of each situation</h3>
+    <div class="legend" id="boardLegend"></div>
+    <table id="bStats"></table></div>
+</div>
+<div class="card" id="cCard" style="margin:0">
+  <h3>Tell me what you think</h3>
+  <div class="small" id="cAbout"></div>
+  <textarea id="cText" rows="4" style="width:100%;margin-top:6px;font:16px/1.4 system-ui,sans-serif;background:#0c0c0c;color:#eee;border:1px solid #444;border-radius:6px;padding:8px" placeholder="What did I get wrong here, what would you do, what should the control system learn?"></textarea>
+  <div class="controls"><button id="cSend">Send to Claude</button><label class="small"><input type="checkbox" id="cAll"> show comments on every situation</label><span class="small" id="cState"></span></div>
+  <div id="cList"></div>
+</div>
+<div class="tip" id="tip"></div>
+
+<script>
+const INLINE = /*DATA*/null;
+(INLINE ? Promise.resolve(INLINE) : fetch("data.json").then(r => r.json())).then(main).catch(e => { const p = document.createElement("p"); p.style.padding = "20px"; p.textContent = "Could not load the data: " + e; document.body.prepend(p); });
+function main(D){
+const $ = id => document.getElementById(id);
+const esc = t => String(t).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+const pct = v => Math.round(v * 100) + " %";
+const COLS = ["#338ced","#e76624","#00a888","#f2a600"];
+const WHO = D.who.map((w, i) => [w[0], w[1], COLS[i], COLS[i]]);
+const legendHtml = () => WHO.map(([k, name, col]) => `<span><span class="dot" style="background:${col}"></span> ${name}</span>`).join("");
+$("chartLegend").innerHTML = legendHtml(); $("boardLegend").innerHTML = legendHtml() + "<span>Bars: share of runs, 0 to 100 %</span>";
+$("whoRow").innerHTML += WHO.map(([k, name]) => `<button data-who="${k}">${name}</button>`).join("");
+const KINDC = {slime:"#4fa3ff",zombie:"#7fbf6a",eye:"#e9e9e9",bat:"#b38cd9",archer:"#e0c050",bunny:"#f2f2f2",statue:"#9a9a9a",unknown:"#cccccc"};
+const HYP = [["none","Nothing is wrong"],["false reading","The life reading is wrong"],["seen foe","The creature I see is the threat"],
+  ["on me / hidden near","Something on me or hidden close by"],["unseen in the dark","Something in the dark I cannot see"],
+  ["remote shooter","Something far off is shooting"],["environment","The place itself hurts"],["tool fault","My tool or task is broken"],
+  ["road from surface","They can reach me from the surface"],["too many: shelter","Too many for me: shelter"],["harmless","It is harmless"]];
+const HN = Object.fromEntries(HYP);
+const LEVELS = [["reflex","Reflex: under a second"],["skill","Skill: seconds"],["plan","Plan: tens of seconds"],["goal","Goal: minutes to an hour"]];
+const store = JSON.parse(localStorage.getItem("cpg-play-1219") || '{"plays":{},"real":{}}');
+const save = () => localStorage.setItem("cpg-play-1219", JSON.stringify(store));
+
+// ===== the world: a port of terraria/limbs/scenarios.py World (same rules; its own random numbers) =====
+const DT = .1, T_END = 45, REACH = 2.3, SWING = .3, SWORD = 9;
+const KINDS = {slime:{hp:14,dmg:5,speed:2,fly:false,kb:3,hostile:true},zombie:{hp:45,dmg:12,speed:1.6,fly:false,kb:2,hostile:true},
+  eye:{hp:60,dmg:16,speed:2.5,fly:true,kb:4,hostile:true},bat:{hp:16,dmg:12,speed:4,fly:true,kb:3,hostile:true},
+  archer:{hp:50,dmg:14,speed:0,fly:false,kb:.5,hostile:true,ranged:true},bunny:{hp:5,dmg:0,speed:1,fly:false,kb:3,hostile:false},
+  statue:{hp:999,dmg:0,speed:0,fly:false,kb:0,hostile:false}};
+function rng(seed){ let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+class World {
+  constructor(s, r){ this.s = s; this.r = r; this.place = s.place; this.night = !!s.night; [this.lo, this.hi] = s.bounds || [-1e9, 1e9];
+    this.walls = []; this.torches = [...(s.torches || [])]; this.torch_n = s.torch_n ?? 7; this.t = 0; this.me = 0; this.life = 100; this.iframe = 0;
+    this.foes = s.foes.map((f, i) => ({id: i, kind: f[0], x: f[1], y: f[2], born: f[3], hp: KINDS[f[0]].hp, cd: 0}));
+    this.lava = s.lava || null; this.fault = !!s.fault; this.fault_seen = false; this.pointer = [99, 0]; this.busy = 0; this.busy_act = null;
+    this.sheltered = false; this.swing_cd = 0; this.progress = 0; this.log = []; this.hit_now = null; this.held = false; this.misses = 0; }
+  u(a, b){ return a + (b - a) * this.r(); }
+  blocked(a, b){ const lo = Math.min(a, b), hi = Math.max(a, b); return this.walls.some(w => lo < w && w < hi); }
+  clamp(x0, x1){ x1 = Math.min(Math.max(x1, this.lo + .5), this.hi - .5);
+    for (const w of this.walls){ if (x0 < w && w <= x1 + .5) x1 = w - .6; if (x1 - .5 <= w && w < x0) x1 = w + .6; } return x1; }
+  light(x){ if (this.lava && this.lava[0] <= x && x <= this.lava[1]) return 1;
+    if (this.place === "surface") return (!this.night || Math.abs(x - this.me) < 9) ? 1 : 0;
+    return (this.torches.some(tx => Math.abs(x - tx) < 7 && !this.blocked(tx, x)) || (this.held && Math.abs(x - this.me) < 4)) ? 1 : 0; }
+  seen(f){ if (this.t < f.born || f.hp <= 0 || !this.light(f.x)) return false; if (Math.hypot(f.x - this.me, f.y) < .8) return false;
+    if (Math.hypot(f.x - this.pointer[0], f.y - this.pointer[1]) < 2) return false; if (this.blocked(f.x, this.me)) return false; return this.r() > .08; }
+  hurt(dmg, frm){ if (this.iframe > 0 || this.sheltered) return; this.life -= dmg; this.iframe = .67;
+    const side = frm === null ? 0 : (this.me >= frm ? 1 : -1); if (side) this.me = this.clamp(this.me, this.me + side * 1.6); this.hit_now = side; }
+  stepWorld(){ const t = this.t; this.hit_now = null;
+    for (const f of this.foes){ if (t < f.born || f.hp <= 0) continue; const k = KINDS[f.kind], dx = this.me - f.x;
+      if (!k.hostile){ f.x = this.clamp(f.x, f.x + this.u(-1, 1) * k.speed * DT); continue; }
+      if (k.ranged){ f.cd -= DT; if (f.cd <= 0 && Math.abs(dx) < 16 && !this.blocked(f.x, this.me) && !this.sheltered){ f.cd = 2.5; this.hurt(k.dmg, f.x); } continue; }
+      if (this.sheltered && this.place === "surface") continue;
+      const step = k.speed * DT * (1 + (f.kind === "bat" ? this.u(-.8, .8) : 0));
+      const nx = Math.abs(dx) > .3 ? f.x + Math.sign(dx) * Math.min(step, Math.abs(dx)) : f.x; if (!this.blocked(f.x, nx)) f.x = nx;
+      if (k.fly){ const ty = 1 + (f.kind === "bat" ? this.u(-1, 1) : 0); f.y += Math.max(-step, Math.min(step, ty - f.y)); if (this.place !== "surface") f.y = Math.min(Math.max(f.y, 0), 2); }
+      else if (f.kind === "slime") f.y = Math.abs(Math.sin(t * 3)) * 1.2;
+      if (Math.hypot(this.me - f.x, f.y - (k.fly ? 1 : .5)) < 1 && !this.blocked(f.x, this.me)){ this.hurt(k.dmg, f.x); f.x = this.clamp(f.x, f.x - Math.sign(dx || 1) * .8); } }
+    if (this.lava && this.lava[0] <= this.me && this.me <= this.lava[1]) this.hurt(10, null);
+    this.iframe -= DT; this.swing_cd -= DT; }
+  act(a){ if (this.busy > 0){ this.busy -= DT; if (this.busy <= 0) this.finish(this.busy_act); return; }
+    const d = a[0]; this.held = false;
+    if (d === "swing"){ const dx = a[1], dy = a[2], face = dx >= 0 ? 1 : -1; this.pointer = [this.me + dx, dy];
+      if (this.swing_cd <= 0){ this.swing_cd = SWING; let hit = false;
+        for (const f of this.foes) if (f.hp > 0 && this.t >= f.born && -.3 <= (f.x - this.me) * face && (f.x - this.me) * face <= REACH && Math.abs(f.y) <= 2.4 && !this.blocked(f.x, this.me)){
+          f.hp -= SWORD; hit = true; f.x = this.clamp(f.x, f.x + face * KINDS[f.kind].kb); }
+        this.misses += hit ? 0 : 1; } }
+    else if (d === "move") this.me = this.clamp(this.me, this.me + a[1] * 3 * DT);
+    else if (d === "torch"){ if (this.torch_n > 0){ this.busy = .3; this.busy_act = a; } else this.log.push("no torches left"); }
+    else if (d === "hold_torch"){ if (this.torch_n > 0) this.held = true; }
+    else if (d === "seal"){ this.busy = .6; this.busy_act = a; }
+    else if (d === "dig_in"){ if (this.place === "surface"){ this.busy = 4; this.busy_act = a; } else this.log.push("nothing to dig in from here"); }
+    else if (d === "inspect"){ this.busy = .5; this.busy_act = a; }
+    else if (d === "fix"){ this.busy = .3; this.busy_act = a; }
+    else if (d === "task"){ if (!this.fault){ const adv = .33 * DT; if (this.s.task === "tunnel") this.hi = Math.max(this.hi, this.me + adv + .5);
+        this.me = this.clamp(this.me, this.me + adv); this.progress += .33 * DT; } } }
+  finish(a){ const d = a[0];
+    if (d === "torch"){ this.torches.push(this.me); this.torch_n--; this.log.push(`torch placed (${this.torch_n} left)`); }
+    else if (d === "seal"){ const side = a[1];
+      if (this.foes.some(f => f.hp > 0 && this.t >= f.born && (f.x - this.me) * side > 0 && (f.x - this.me) * side < 1.5)) this.log.push("could not wall: something in the way");
+      else { this.walls.push(this.me + side * 1.2); this.log.push(`wall built to the ${side > 0 ? "east" : "west"}`); } }
+    else if (d === "dig_in"){ this.sheltered = true; this.log.push("dug in: a roof and walls round me"); }
+    else if (d === "inspect"){ if (this.fault){ this.fault_seen = true; this.log.push("looked at the tool and the spot: I can see what is wrong (the bag is open)"); }
+      else this.log.push("looked at the tool and the spot: nothing wrong with them"); }
+    else if (d === "fix"){ if (this.fault_seen){ this.fault = false; this.log.push("fixed what I saw"); } else this.log.push("tried a fix without knowing what is wrong: nothing changed"); } }
+  obs(){ const lit = this.light(this.me) || this.held; let knock = null;
+    if (this.hit_now !== null) knock = this.r() < (lit ? .9 : .4) ? this.hit_now : null;
+    const fd = this.s.false_drop; const read = this.life - (fd && fd[0] <= this.t && this.t <= fd[0] + fd[1] ? 13 : 0); const seen = [];
+    for (const f of this.foes) if (this.seen(f)){ const near = Math.abs(f.x - this.me) < 8; seen.push([f.id, +(f.x - this.me).toFixed(2), +f.y.toFixed(2), near ? f.kind : "unknown"]); }
+    const ln = this.held ? 1 : [-3, -1.5, 0, 1.5, 3].reduce((s, d) => s + this.light(this.me + d), 0) / 5;
+    return {t: +this.t.toFixed(2), life: read, number: this.hit_now !== null, knock, seen, ln}; }
+  threatOver(){ return this.foes.filter(f => f.hp > 0 && KINDS[f.kind].hostile).every(f => this.blocked(f.x, this.me) || (this.sheltered && this.place === "surface")); }
+}
+function viewOf(s){ const b = s.bounds || [-1e9, 1e9]; const xs = [0, ...s.foes.filter(f => Math.abs(f[1]) < 30).map(f => f[1]), ...(s.torches || [])];
+  let x0 = Math.max(Math.min(...xs) - 8, b[0] - 1, -32), x1 = Math.min(Math.max(...xs) + 8, b[1] + 1, 32); x0 = Math.min(x0, -14); x1 = Math.max(x1, 14);
+  return {x0, x1, bounds: [Math.max(b[0], x0 - 1), Math.min(b[1], x1 + 1)], place: s.place, night: !!s.night, entrance: s.entrance, linked: s.linked, lava: s.lava}; }
+function frameOf(w, o, v, act){ let cells = ""; for (let i = 0; i <= (v.x1 - v.x0) * 2; i++) cells += w.light(v.x0 + i / 2) ? "1" : "0";
+  return {t: +w.t.toFixed(1), me: +w.me.toFixed(2), life: Math.max(w.life, 0), read: o.life, hit: o.number, knock: o.knock, light: cells, ln: o.ln, held: w.held,
+    shelt: w.sheltered, seen: o.seen, foes: w.foes.filter(f => f.hp > 0 && w.t >= f.born).map(f => [f.id, f.kind, +f.x.toFixed(2), +f.y.toFixed(2), o.seen.some(g => g[0] === f.id) ? 1 : 0]),
+    walls: [...w.walls], torches: [...w.torches], ptr: [w.pointer[0] < 90 ? w.pointer[0] - w.me : 99, w.pointer[1]], prog: +w.progress.toFixed(1), hi: w.hi, act, torch_n: w.torch_n}; }
+
+// ===== drawing (your play and my replays) =====
+function drawFrame(cv, v, f, prev, truth){
+  const g = cv.getContext("2d"), W = cv.width, H = cv.height, pad = 10, sx = (W - 2 * pad) / (v.x1 - v.x0), X = x => pad + (x - v.x0) * sx;
+  const ts = Math.min(sx, 22), ground = H - 50, band = v.place === "cave" ? 6 : v.place === "tunnel" ? 3 : 0, hiB = Math.min(f.hi ?? v.bounds[1], v.x1 + 1);
+  g.clearRect(0, 0, W, H);
+  if (v.place === "surface"){ g.fillStyle = v.night ? "#0b1228" : "#3d6fa8"; g.fillRect(0, 0, W, ground); g.fillStyle = "#4a3726"; g.fillRect(0, ground, W, H - ground); g.fillStyle = "#3f7a33"; g.fillRect(0, ground, W, 4); }
+  else { g.fillStyle = truth ? "#2a231e" : "#000"; g.fillRect(0, 0, W, H); }
+  const top = v.place === "surface" ? 0 : ground - band * ts;
+  for (let i = 0; i < f.light.length; i++){ const wx = v.x0 + i / 2; if (v.place !== "surface" && (wx < v.bounds[0] || wx > hiB)) continue;
+    const lit = f.light[i] === "1", px = X(wx) - sx / 4;
+    if (v.place === "surface"){ if (!lit){ g.fillStyle = truth ? "rgba(0,0,0,.55)" : "#000"; g.fillRect(px, 0, sx / 2 + 1, H); } continue; }
+    if (lit){ g.fillStyle = "#3a2f27"; g.fillRect(px, top - ts * 1.2, sx / 2 + 1, ts * 1.2); g.fillRect(px, ground, sx / 2 + 1, ts); }
+    g.fillStyle = lit ? "#6a5642" : (truth ? "#1b1714" : "#000"); g.fillRect(px, top, sx / 2 + 1, ground - top); }
+  if (v.entrance){ g.fillStyle = "#e9e9e9"; g.font = "13px system-ui"; g.textAlign = "center";
+    g.fillText(v.linked === true ? "↑ to the surface" : v.linked === null ? "↑ surface? (unchecked)" : "", X(v.entrance < 0 ? v.bounds[0] + 1 : hiB - 1) + (v.entrance < 0 ? 50 : -50), Math.max(top - 6, 14)); }
+  if (v.lava && (truth || f.light[Math.round((v.lava[0] - v.x0) * 2)] === "1")){ g.fillStyle = "#d2421c"; g.fillRect(X(v.lava[0]), ground - 4, (v.lava[1] - v.lava[0]) * sx, 7); }
+  for (const t of f.torches){ g.fillStyle = "#ffb43a"; g.beginPath(); g.arc(X(t), v.place === "surface" ? ground - 2.2 * ts : top + ts * .8, 4, 0, 7); g.fill(); }
+  for (const w of f.walls){ g.fillStyle = "#8a6440"; g.fillRect(X(w) - sx * .5, v.place === "surface" ? ground - 3 * ts : top, sx, v.place === "surface" ? 3 * ts : ground - top); }
+  const mx = X(f.me); g.fillStyle = "#f2e6d0"; g.fillRect(mx - ts * .4, ground - 2 * ts, ts * .8, 2 * ts);
+  if (f.shelt){ g.strokeStyle = "#c28a55"; g.lineWidth = 3; g.strokeRect(mx - ts, ground - 2.4 * ts, 2 * ts, 2.4 * ts); }
+  if (f.held){ g.fillStyle = "#ffb43a"; g.beginPath(); g.arc(mx + ts * .6, ground - 1.4 * ts, 3.5, 0, 7); g.fill(); }
+  g.fillStyle = "#bbb"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText("me", mx, ground + 16);
+  if (f.ptr[0] < 90){ const px = X(f.me + f.ptr[0]), py = ground - ts - f.ptr[1] * ts; g.strokeStyle = "#ffe14a"; g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(px - 6, py); g.lineTo(px + 6, py); g.moveTo(px, py - 6); g.lineTo(px, py + 6); g.stroke(); }
+  const one = (wx, wy, kind, dashed, label) => { const cx = X(wx), cy = ground - ts * .7 - wy * ts; g.beginPath(); g.arc(cx, cy, ts * .55, 0, 7);
+    g.setLineDash(dashed ? [4, 3] : []); g.lineWidth = 2;
+    if (dashed){ g.strokeStyle = KINDC[kind] || "#ccc"; g.stroke(); } else { g.fillStyle = KINDC[kind] || "#ccc"; g.fill(); g.strokeStyle = "#000"; g.stroke(); }
+    g.setLineDash([]); g.fillStyle = "#eee"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText(label, cx, cy - ts * .8 - 2); };
+  if (truth) for (const q of f.foes) one(q[2], q[3], q[1], !q[4], q[1] + (q[4] ? "" : " (unseen)"));
+  else for (const q of f.seen) one(f.me + q[1], q[2], q[3], false, q[3] === "unknown" ? "?" : q[3]);
+  if (f.hit && prev){ g.fillStyle = "#ff4b4b"; g.font = "bold 16px system-ui"; g.textAlign = "center"; g.fillText(`-${Math.max(0, prev.read - f.read).toFixed(0)}`, mx, ground - 2 * ts - 8);
+    if (f.knock){ g.strokeStyle = "#ff4b4b"; g.lineWidth = 2; g.beginPath(); g.moveTo(mx, ground - 2.6 * ts); g.lineTo(mx + f.knock * 30, ground - 2.6 * ts); g.stroke(); } }
+  else if (prev && f.read < prev.read - 3){ g.fillStyle = "#ffa0a0"; g.font = "13px system-ui"; g.textAlign = "center"; g.fillText("life reading fell", mx, ground - 2 * ts - 8); }
+  g.textAlign = "left"; g.fillStyle = "#ddd"; g.font = "13px ui-monospace,Consolas,monospace";
+  g.fillText(`${f.t.toFixed(1)} s   life ${f.read.toFixed(0)}${truth && f.read !== f.life ? " (true " + f.life.toFixed(0) + ")" : ""}`, 10, 18);
+  g.textAlign = "right"; g.fillText(truth ? "WHAT WAS TRUE" : "WHAT I SENSE", W - 10, 18); }
+
+// ===== lists =====
+function makeList(el, pick, items, cur, mark, go){
+  el.innerHTML = ""; let lv = "";
+  items.forEach((it, i) => { if (it.level !== lv){ lv = it.level; const h = document.createElement("div"); h.className = "lvl"; h.textContent = LEVELS.find(l => l[0] === lv)[1]; el.appendChild(h); }
+    const b = document.createElement("button"); b.innerHTML = `<span>${i + 1}. ${esc(it.name)}</span><span class="mark">${mark(it) || ""}</span>`;
+    if (i === cur) b.classList.add("on"); b.onclick = () => go(i); el.appendChild(b); });
+  pick.innerHTML = items.map((it, i) => `<option value="${i}"${i === cur ? " selected" : ""}>${i + 1}. [${it.level}] ${esc(it.name)} ${mark(it) || ""}</option>`).join("");
+  pick.onchange = e => go(+e.target.value); }
+const SIMS = []; for (const [lv] of LEVELS) D.scenarios.forEach((s, i) => { if (s.level === lv) SIMS.push({i, level: lv, name: s.name}); });
+const REALS = []; for (const [lv] of LEVELS) D.real.forEach((s, i) => { if (s.level === lv) REALS.push({i, level: lv, name: s.name}); });
+
+// ===== PLAY =====
+const ACTS = [["move west",["move",-1],5],["move east",["move",1],5],["swing west",["swing",-1.5,0],5],["swing east",["swing",1.5,0],5],
+  ["wait and watch",["wait"],10],["light a torch here",["torch"],0],["hold a torch up",["hold_torch"],10],["wall the west",["seal",-1],0],["wall the east",["seal",1],0],
+  ["dig in (surface)",["dig_in"],0],["look at the tool and the spot",["inspect"],0],["fix what I saw",["fix"],0],["keep working",["task"],10]];
+let P = null, pCur = 0, pView = "sensed", pFi = 0, pTimer = null;
+function playMark(it){ const r = store.plays[it.name]; return r ? (r.died ? "died" : `−${r.lost.toFixed(0)}`) : ""; }
+function playList(){ makeList($("playList"), $("playPick"), SIMS, pCur, playMark, i => { pCur = i; newPlay(); }); }
+function newPlay(again){
+  const S = D.scenarios[SIMS[pCur].i]; const k = again ? P.k + 1 : (store.plays[S.name]?.k ?? -1) + 1;
+  const spec = S.specs[k % S.specs.length]; const w = new World(spec, rng(1000 + k * 7919 + pCur)); const v = viewOf(spec);
+  P = {S, spec, w, v, k, frames: [], steps: [], ticks: new Set(), log: [], done: false, calm: 0};
+  const o = w.obs(); P.frames.push(frameOf(w, o, v, "")); P.lastObs = o; P.log.push([0, describeStart(spec, o)]); pFi = 0;
+  $("pDone").classList.add("hidden"); $("pReplay").classList.add("hidden"); $("pTurn").classList.remove("hidden");
+  playList(); renderPlay(); }
+const lightWord = ln => ln >= .8 ? "lit" : ln >= .4 ? "partly lit" : ln > 0 ? "mostly dark" : "dark";
+const seenText = o => o.seen.length ? "\n         see: " + o.seen.map(g => `${g[3] === "unknown" ? "something unnamed" : g[3]} at ${g[1] > 0 ? "+" : ""}${g[1].toFixed(1)}`).join(", ") : "";
+function describeStart(s, o){ const bits = [`life ${o.life.toFixed(0)}`, `light around me: ${lightWord(o.ln)}`];
+  bits.push(s.task && s.task !== "none" ? (s.task === "tunnel" ? "I am digging a tunnel east" : "I am exploring east") : "standing");
+  if (s.entrance) bits.push(s.linked === true ? "this tunnel joins the surface to the west" : s.linked === null ? "this tunnel may join the surface (never checked)" : "closed tunnel");
+  bits.push(s.night ? "night" : "day"); bits.push(`${s.torch_n ?? 7} torches`); return bits.join("; ") + seenText(o); }
+function renderPlay(){
+  const S = P.S, f = P.frames.at(-1), shown = P.done ? P.frames[pFi] : f, prev = P.done ? P.frames[Math.max(0, pFi - 1)] : P.frames.at(-2);
+  $("pTitle").textContent = `${pCur + 1}. ${S.name}`;
+  $("pChips").innerHTML = [`level: ${S.level}`, P.spec.place, P.spec.night ? "night" : "day", `play ${P.k + 1}`].map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  drawFrame($("pCv"), P.v, shown, prev, P.done && pView === "truth");
+  $("pStatus").innerHTML = `<span>life ${shown.read.toFixed(0)}</span><span>light: ${lightWord(shown.ln)}</span><span>torches ${shown.torch_n}</span>${P.spec.task && P.spec.task !== "none" ? `<span>task ${shown.prog} tiles</span>` : ""}<span>${shown.t.toFixed(1)} s</span>`;
+  if (P.done) return;
+  $("pSenses").innerHTML = P.log.slice().reverse().map((l, i) => `<div class="${i === 0 ? "new" : "old"}">${l[0].toFixed(1).padStart(5)} s  ${esc(l[1])}</div>`).join("");
+  $("pHyp").innerHTML = HYP.map(([k, txt]) => `<button class="tick${P.ticks.has(k) ? " sel" : ""}" data-h="${esc(k)}">${esc(txt)}</button>`).join("");
+  $("pHyp").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.h; P.ticks.has(k) ? P.ticks.delete(k) : P.ticks.add(k); b.classList.toggle("sel"); hint(); });
+  $("pActs").innerHTML = ACTS.map(([txt], i) => `<button data-a="${i}">${esc(txt)}</button>`).join("");
+  $("pActs").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a)); hint();  renderComments(); }
+function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hold possible before acting: your trail is part of the result."; }
+function doAct(ai){
+  if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
+  P.steps.push({t: w.t, ticks: [...P.ticks], act: txt}); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
+  const events = []; let n = 0; const prog0 = w.progress, maxN = len || 60;
+  while (true){
+    if (n > 0){ const o = w.obs(), pf = P.frames.at(-1); P.frames.push(frameOf(w, o, P.v, txt)); P.lastObs = o;
+      if (o.number) events.push(`HIT: red number −${Math.max(0, pf.read - o.life).toFixed(0)}, ${o.knock === null ? "push not felt" : o.knock === 0 ? "no push" : "pushed " + (o.knock > 0 ? "east" : "west")}`);
+      else if (o.life < pf.read - 3) events.push(`life reading ${pf.read.toFixed(0)} → ${o.life.toFixed(0)}, no red number, no push`);
+      if (o.seen.some(g => !seen0.has(g[0]))){ o.seen.forEach(g => seen0.add(g[0])); events.push("something new in sight"); }
+      if (w.life <= 0 || ended()) break;
+      if (o.number || events.length || (len === 0 && w.busy <= 0) || (len && n >= len) || n >= maxN) break; }
+    w.act(a[0] === "wait" ? ["wait"] : a); w.stepWorld(); w.t += DT; n++; }
+  const o = P.lastObs, lines = [...events, ...w.log.slice(logN)];
+  if (a[0] === "task") lines.push(w.progress > prog0 + .01 ? `task +${(w.progress - prog0).toFixed(1)} tiles` : "task: NO progress");
+  lines.push(`life ${o.life.toFixed(0)}, light around me: ${lightWord(o.ln)}` + (o.seen.length ? seenText(o) : "; see nothing" + (o.ln < .5 ? " (but it is dark)" : "")));
+  P.log.push([w.t, `${txt} →\n         ` + lines.join("\n         ")]);
+  if (w.life <= 0 || ended()) return finishPlay(); renderPlay(); }
+function ended(){ const s = P.spec, w = P.w; if (w.life <= 0 || w.t >= T_END) return true;
+  if (s.task !== "none" && !s.fault && !s.foes.length && !s.lava && w.t > 12) return true;
+  if (s.fault && !w.fault && w.progress > 1) return true;
+  if (s.lava && w.t > 12 && !(w.lava[0] <= w.me && w.me <= w.lava[1])) return true;
+  if (s.foes.length && !s.foes.some(f => KINDS[f[0]].hostile)) return w.t > (s.task !== "none" ? 20 : 10);
+  if (s.foes.length && w.threatOver()){ P.calm += DT; return P.calm > 1; } P.calm = 0; return false; }
+$("pEnd").onclick = () => finishPlay();
+function finishPlay(){
+  if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], act: "(end)"});
+  const S = P.S, w = P.w, truth = S.truth, died = w.life <= 0, lost = 100 - Math.max(w.life, 0);
+  const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
+  const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
+  store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
+  const st = S.stats;
+  let h = `<h3>Result</h3><p>${died ? '<b class="no">Died</b>' : `Survived, lost <b>${lost.toFixed(0)}</b> life`} in ${w.t.toFixed(1)} s.
+    Your explanations held a true one at <b>${held} of ${counted.length}</b> steps where you ticked any; at the end you held ${last.length ? last.map(k => `<b>${esc(HN[k])}</b>`).join(", ") : "nothing"}
+    ${last.length ? (lastOk ? '<span class="ok">(a true cause is among them)</span>' : '<span class="no">(no true cause among them)</span>') : ""}.</p>
+    <p>True causes here: <b>${truth.map(k => esc(HN[k])).join("</b>, <b>")}</b>. ${esc(S.note || "")}</p>
+    <table><tr><th>Time</th><th>You held possible</th><th>You did</th><th>Then</th></tr>`;
+  P.steps.forEach(s1 => { const nxt = P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act));
+    h += `<tr><td class="mono">${s1.t.toFixed(1)}</td><td>${s1.ticks.map(k => `<span class="tag ${truth.includes(k) ? "fits" : "out"}">${esc(HN[k])}</span>`).join(" ") || '<span class="small">nothing ticked</span>'}</td>
+      <td>${esc(s1.act)}</td><td class="small">${nxt ? esc(nxt[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")) : ""}</td></tr>`; });
+  h += `</table><h3 style="margin-top:14px">My versions on this situation (100 runs, random details)</h3>
+    <table><tr><th>Reasoner</th><th>Died</th><th>Life lost</th><th>Ended with a true picture</th></tr>` +
+    WHO.map(([k, name, col]) => `<tr><td><span class="who"><span class="dot" style="background:${col}"></span>${name}</span></td><td>${pct(st[k].died)}</td><td>${st[k].lost.toFixed(0)}</td><td>${pct(st[k].settled)}</td></tr>`).join("") +
+    `</table><div class="controls"><button id="pAgain">Play again (new details)</button><button id="pSee">See how I played it</button><button id="pNext">Next situation →</button></div>`;
+  $("pDone").innerHTML = h; $("pDone").classList.remove("hidden"); $("pTurn").classList.add("hidden");
+  $("pAgain").onclick = () => newPlay(true); $("pNext").onclick = () => { pCur = (pCur + 1) % SIMS.length; newPlay(); window.scrollTo(0, 0); };
+  $("pSee").onclick = () => { mCur = pCur; tab("runs"); };
+  renderComments(); $("pReplay").classList.remove("hidden"); $("pSlider").max = P.frames.length - 1; pFi = P.frames.length - 1; $("pSlider").value = pFi; playList(); renderPlay(); pClock(); }
+function pClock(){ $("pClock").textContent = `${P.frames[pFi].t.toFixed(1)} / ${P.frames.at(-1).t.toFixed(1)} s`; }
+$("pSlider").oninput = e => { pFi = +e.target.value; renderPlay(); pClock(); };
+document.querySelectorAll("[data-pview]").forEach(b => b.onclick = () => { pView = b.dataset.pview; document.querySelectorAll("[data-pview]").forEach(c => c.classList.toggle("on", c === b)); renderPlay(); });
+$("pPlay").onclick = () => { if (pTimer){ clearInterval(pTimer); pTimer = null; $("pPlay").textContent = "▶ Play"; return; } if (pFi >= P.frames.length - 1) pFi = 0;
+  $("pPlay").textContent = "❚❚ Pause"; pTimer = setInterval(() => { if (pFi >= P.frames.length - 1){ clearInterval(pTimer); pTimer = null; $("pPlay").textContent = "▶ Play"; return; } pFi++; $("pSlider").value = pFi; renderPlay(); pClock(); }, 100); };
+
+// ===== REAL =====
+let rCur = 0;
+function realMark(it){ const r = store.real[it.name]; return r ? `${r.q1}/${r.n1}${r.q2 ? " ✓" : " ✗"}` : ""; }
+function realList(){ makeList($("realList"), $("realPick"), REALS, rCur, realMark, i => { rCur = i; openReal(); }); }
+function openReal(){ realList(); const s = D.real[REALS[rCur].i], r = store.real[s.name];
+  $("rTitle").textContent = `${rCur + 1}. ${s.name}`; $("rChips").innerHTML = [`level: ${s.level}`, s.when].map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  $("rSitu").textContent = s.situation;
+  const sel1 = new Set(r ? r.s1 : []), sel2 = new Set(r ? r.s2 : []);
+  const word = st => ({out: "ruled out", fits: "fits", weak: "weak", good: "good", ok: "acceptable", poor: "poor"})[st];
+  const build = (el, opts, sel, done) => { el.innerHTML = opts.map((o, k) => `<button class="tick${sel.has(k) ? " sel" : ""}${done ? " " + (o[1] === "ok" ? "weak" : o[1]) : ""}" data-k="${k}" ${done ? "disabled" : ""}>${esc(o[0])}${done ? ` <span class="tag ${o[1] === "ok" ? "okay" : o[1]}">${word(o[1])}</span><div class="small">${esc(o[2])}</div>` : ""}</button>`).join("");
+    if (!done) el.querySelectorAll("button").forEach(b => b.onclick = () => { const k = +b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle("sel"); }); };
+  build($("rQ1"), s.q1, sel1, !!r); build($("rQ2"), s.q2, sel2, !!r);
+  $("rCheck").disabled = !!r;
+  $("rCheck").onclick = () => { const s1 = [...sel1], s2 = [...sel2];
+    const q1 = s.q1.filter((o, k) => sel1.has(k) ? o[1] !== "out" : o[1] !== "fits").length;
+    const q2 = s2.length > 0 && s2.every(k => s.q2[k][1] !== "poor");
+    store.real[s.name] = {s1, s2, q1, n1: s.q1.length, q2}; save(); openReal(); };
+  $("rReveal").innerHTML = r ? `<p>Explanations judged right: <b>${r.q1} of ${s.q1.length}</b> (ticking a "weak" one or not is both fine). Your moves: ${r.q2 ? '<span class="ok">all acceptable</span>' : '<span class="no">include a poor one, or none chosen</span>'}.</p>
+    <table><tr><th style="width:190px">What I concluded then</th><td>${esc(s.then)}</td></tr><tr><th>How the cause was found</th><td>${esc(s.found)}</td></tr><tr><th>Cure</th><td>${esc(s.cure)}</td></tr></table>` : ""; }
+$("rNext").onclick = () => { rCur = (rCur + 1) % REALS.length; openReal(); window.scrollTo(0, 0); };
+
+// ===== MY RUNS =====
+let mCur = 0, mWho = WHO.at(-1)[0], mView = "sensed", mFi = 0, mTimer = null, CH = null, LOGI = [];
+const mS = () => D.scenarios[SIMS[mCur].i], mF = w => mS().runs[w || mWho].frames;
+function runList(){ makeList($("runList"), $("runPick"), SIMS, mCur, () => "", i => { mCur = i; openRun(); }); }
+function openRun(){ runList(); const s = mS(); mFi = 0; stopM();
+  $("mTitle").textContent = `${mCur + 1}. ${s.name}`;
+  $("mChips").innerHTML = [`level: ${s.level}`, s.place, s.night ? "night" : "day", `seed ${s.seed}`, "true causes: " + s.truth.map(k => HN[k]).join(" / ")].map(c => `<span class="chip">${esc(c)}</span>`).join("");
+  $("mStats").innerHTML = `<table><tr><th>Reasoner</th><th>Died</th><th>Life lost</th><th>Ended with a true picture</th><th>Most common first guess</th></tr>` +
+    WHO.map(([k, name, col]) => `<tr><td><span class="who"><span class="dot" style="background:${col}"></span>${name}</span></td><td>${pct(s.stats[k].died)}</td><td>${s.stats[k].lost.toFixed(0)}</td><td>${pct(s.stats[k].settled)}</td><td class="small">${s.stats[k].firsts.map(([a, n]) => `${esc(a)} ${n}`).join(", ")}</td></tr>`).join("") + "</table>";
+  setWho(mWho); chart(); }
+function setWho(w){ mWho = w; document.querySelectorAll("[data-who]").forEach(b => b.classList.toggle("on", b.dataset.who === w)); $("mSlider").max = mF().length - 1; if (mFi > mF().length - 1) mFi = mF().length - 1; logList(); drawM(); }
+document.querySelectorAll("[data-who]").forEach(b => b.onclick = () => setWho(b.dataset.who));
+document.querySelectorAll("[data-mview]").forEach(b => b.onclick = () => { mView = b.dataset.mview; document.querySelectorAll("[data-mview]").forEach(c => c.classList.toggle("on", c === b)); drawM(); });
+function drawM(){ const s = mS(), f = mF(), x = f[mFi];
+  drawFrame($("mCv"), s, x, f[Math.max(0, mFi - 1)], mView === "truth");
+  $("mLegend").textContent = mView === "truth" ? "Dashed circle = there but not seen. Dim brown = dark to me." : "Black = too dark to read. Circles = creatures seen (? = too far to name). Yellow cross = my pointer (it hides what is under it).";
+  $("mSlider").value = mFi; $("mClock").textContent = `${x.t.toFixed(1)} / ${f.at(-1).t.toFixed(1)} s`;
+  const open = (x.open || []).map(([k, st, why]) => `<span class="tag ${st}" title="${esc(why)}">${esc(HN[k] || k)}${st === "weak" ? "?" : ""}</span>`).join(" ");
+  $("mNow").innerHTML = `<b>${esc(x.belief)}</b> → ${esc(x.act)}<br><span class="small">${esc(x.why || "")}</span>` +
+    ((x.open || []).length ? `<div style="margin-top:6px"><span class="small">Held possible: </span>${open}</div>` : "");
+  chartCursor(); logCursor(); }
+$("mSlider").oninput = e => { mFi = +e.target.value; drawM(); };
+function stopM(){ if (mTimer){ clearInterval(mTimer); mTimer = null; } $("mPlay").textContent = "▶ Play"; }
+$("mPlay").onclick = () => { if (mTimer) return stopM(); if (mFi >= mF().length - 1) mFi = 0; $("mPlay").textContent = "❚❚ Pause";
+  mTimer = setInterval(() => { if (mFi >= mF().length - 1) return stopM(); mFi++; drawM(); }, 100); };
+function chart(){ const s = mS(), svg = $("mChart"), L = 40, R = 80, T = 8, B = 22, Wd = 1000, Hd = 150;
+  const tmax = Math.max(...WHO.map(([w]) => s.runs[w].frames.at(-1).t), 1), X = t => L + t / tmax * (Wd - L - R), Y = v => T + (1 - v / 100) * (Hd - T - B);
+  CH = {X}; let h = "";
+  for (const v of [0, 50, 100]) h += `<line x1="${L}" x2="${Wd - R}" y1="${Y(v)}" y2="${Y(v)}" stroke="#2c2c2c"/><text x="${L - 6}" y="${Y(v) + 4}" fill="#9c9c9c" font-size="11" text-anchor="end">${v}</text>`;
+  for (let t = 0; t <= tmax; t += tmax > 20 ? 10 : 5) h += `<text x="${X(t)}" y="${Hd - 6}" fill="#9c9c9c" font-size="11" text-anchor="middle">${t} s</text>`;
+  const ends = [];
+  for (const [w, name, , col] of WHO){ const f = s.runs[w].frames; h += `<polyline fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" points="${f.map(x => X(x.t).toFixed(1) + "," + Y(x.life).toFixed(1)).join(" ")}"/>`;
+    ends.push([Y(f.at(-1).life), name, col, X(f.at(-1).t)]); }
+  ends.sort((a, b) => a[0] - b[0]); for (let i = 1; i < ends.length; i++) if (ends[i][0] - ends[i - 1][0] < 13) ends[i][0] = ends[i - 1][0] + 13;
+  for (const [y, name, col, ex] of ends) h += `<circle cx="${ex}" cy="${y}" r="3" fill="${col}"/><text x="${ex + 6}" y="${y + 4}" fill="#efefef" font-size="11">${name}</text>`;
+  h += `<line id="cur" y1="${T}" y2="${Hd - B}" stroke="#ddd" stroke-dasharray="3 3"/><rect id="hit" x="${L}" y="0" width="${Wd - L - R}" height="${Hd}" fill="transparent"/>`;
+  svg.innerHTML = h; const hit = svg.querySelector("#hit"), tip = $("tip");
+  const tAt = ev => { const r = svg.getBoundingClientRect(); return Math.max(0, Math.min(tmax, ((ev.clientX - r.left) / r.width * Wd - L) / (Wd - L - R) * tmax)); };
+  hit.onmousemove = ev => { const t = tAt(ev); let h2 = `<b>${t.toFixed(1)} s</b>`;
+    for (const [w, name, col] of WHO){ const f = s.runs[w].frames, x = f.find(y => y.t >= t - 1e-6) || f.at(-1); h2 += `<br><span class="dot" style="background:${col}"></span> ${name}: life ${x.life.toFixed(0)}, ${esc(x.belief)}${x.t < t - .15 ? " (ended)" : ""}`; }
+    tip.innerHTML = h2; tip.style.display = "block"; tip.style.left = (ev.clientX + 14) + "px"; tip.style.top = (ev.clientY + 10) + "px"; };
+  hit.onmouseleave = () => tip.style.display = "none";
+  hit.onclick = ev => { const t = tAt(ev), f = mF(); mFi = f.findIndex(x => x.t >= t - 1e-6); if (mFi < 0) mFi = f.length - 1; drawM(); }; }
+function chartCursor(){ const c = $("mChart").querySelector("#cur"); if (c && CH){ const x = CH.X(mF()[mFi].t); c.setAttribute("x1", x); c.setAttribute("x2", x); } }
+function logList(){ const f = mF(); LOGI = []; let last = "";
+  $("mLog").innerHTML = f.map((x, i) => { const key = x.belief + "|" + x.act.split(" ")[0] + "|" + x.hit + "|" + (x.open || []).map(o => o[0] + o[1]).join(); if (key === last && !x.hit) return ""; last = key; LOGI.push(i);
+    const open = (x.open || []).length ? "  [" + x.open.map(o => (HN[o[0]] || o[0]) + (o[1] === "weak" ? "?" : "")).join(", ") + "]" : "";
+    return `<div data-i="${i}">${x.t.toFixed(1).padStart(5)} s  life ${x.read.toFixed(0).padStart(3)} ${x.hit ? "HIT" : "   "} | ${esc(x.belief.padEnd(20))} → ${esc(x.act)}  <span class="small">${esc(x.why || "")}${esc(open)}</span></div>`; }).join("");
+  $("mLog").querySelectorAll("div").forEach(d => d.onclick = () => { mFi = +d.dataset.i; drawM(); }); }
+function logCursor(){ let k = 0; for (const i of LOGI) if (i <= mFi) k = i; $("mLog").querySelectorAll("div").forEach(d => d.classList.toggle("cur", +d.dataset.i === k)); }
+
+// ===== BOARD =====
+function board(){
+  const played = SIMS.filter(it => store.plays[it.name]);
+  $("bYou").innerHTML = played.length ? `<table><tr><th>Situation</th><th>Outcome</th><th>Held a true cause</th><th>Ended holding</th></tr>` + played.map(it => { const r = store.plays[it.name];
+    return `<tr><td>${esc(it.name)} <span class="small">(${it.level})</span></td><td>${r.died ? '<span class="no">died</span>' : `lost ${r.lost.toFixed(0)}`}, ${r.t.toFixed(1)} s</td><td>${pct(r.held)} of steps</td><td>${r.narrow} explanation${r.narrow === 1 ? "" : "s"} ${r.lastOk ? '<span class="ok">true one in</span>' : '<span class="no">no true one</span>'}</td></tr>`; }).join("") + "</table>"
+    : '<p class="small">Nothing played yet.</p>';
+  const rd = REALS.filter(it => store.real[it.name]);
+  $("bReal").innerHTML = (rd.length ? LEVELS.map(([lv, txt]) => { const its = rd.filter(it => it.level === lv); if (!its.length) return "";
+    const a = its.reduce((s, it) => s + store.real[it.name].q1, 0), n = its.reduce((s, it) => s + store.real[it.name].n1, 0);
+    return `<p>${txt}: explanations judged right ${a} / ${n}; moves acceptable in ${its.filter(it => store.real[it.name].q2).length} / ${its.length}</p>`; }).join("") : '<p class="small">Nothing answered yet.</p>') +
+    ((rd.length || played.length) ? `<button id="bClear">Clear all my answers and plays</button>` : "");
+  if ($("bClear")) $("bClear").onclick = () => { store.plays = {}; store.real = {}; save(); board(); };
+  const bars = (s, key) => WHO.map(([w, name, col]) => { const v = s.stats[w][key]; return `<div data-tip="${name}: ${pct(v)}"><span class="bar" style="width:${Math.max(v * 120, v > 0 ? 3 : 0)}px;background:${col}"></span> <span class="small">${pct(v)}</span></div>`; }).join("");
+  $("bStats").innerHTML = `<tr><th>Situation</th><th>Died</th><th>Ended with a true picture</th><th>Life lost (of 100)</th></tr>` +
+    SIMS.map(it => { const s = D.scenarios[it.i]; return `<tr><td>${esc(s.name)}<div class="small">${it.level}${s.held_out ? " · held out: never used to tune" : ""}</div></td><td>${bars(s, "died")}</td><td>${bars(s, "settled")}</td><td class="small">${WHO.map(([w, name]) => `${name} ${s.stats[w].lost.toFixed(0)}`).join("<br>")}</td></tr>`; }).join("");
+  $("bStats").querySelectorAll("[data-tip]").forEach(e => { e.onmousemove = ev => { $("tip").textContent = e.dataset.tip; $("tip").style.display = "block"; $("tip").style.left = (ev.clientX + 12) + "px"; $("tip").style.top = (ev.clientY + 10) + "px"; }; e.onmouseleave = () => $("tip").style.display = "none"; }); }
+
+// ===== tabs =====
+let tab = function(name){ for (const t of ["play", "real", "runs", "board"]) $(t).classList.toggle("hidden", t !== name);
+  document.querySelectorAll("[data-tab]").forEach(b => b.classList.toggle("on", b.dataset.tab === name));
+  if (name === "board") board(); if (name === "real") openReal(); if (name === "runs") openRun(); };
+document.querySelectorAll("[data-tab]").forEach(b => b.onclick = () => tab(b.dataset.tab));
+
+// ===== comments (saved in the page's database; Claude reads them and may write a reply) =====
+let DB = null, ALL = [], curTab = "play";
+function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.S.name, trail: P.steps.map(s => `${s.t.toFixed(1)}s [${s.ticks.join(", ")}] ${s.act}`).join(" | ") + (P.done ? ` | result: ${store.plays[P.S.name] ? (store.plays[P.S.name].died ? "died" : "lost " + store.plays[P.S.name].lost.toFixed(0)) : ""}` : "")};
+  if (curTab === "real") return {tab: "real", situation: D.real[REALS[rCur].i].name, trail: JSON.stringify(store.real[D.real[REALS[rCur].i].name] || {})};
+  if (curTab === "runs") return {tab: "runs", situation: mS().name, trail: `${mWho} at ${mF()[mFi].t.toFixed(1)} s: ${mF()[mFi].belief} -> ${mF()[mFi].act}`};
+  return {tab: curTab, situation: "(general)", trail: ""}; }
+function placeComments(){ const host = {play: "pTurn", real: "rReveal", runs: "mStats", board: "bStats"}[curTab]; const el = $(host);
+  const col = curTab === "board" ? $("board") : el.closest(".wrap > div"); col.appendChild($("cCard")); renderComments(); }
+function renderComments(){ const a = about(); $("cAbout").textContent = `About: ${a.situation} (${a.tab})` + (a.trail && a.tab === "play" && P && P.steps.length ? " — your moves so far are attached." : "");
+  const rows = ALL.filter(c => $("cAll").checked || c.situation === a.situation).sort((x, y) => y.ts - x.ts);
+  const box = $("cList"); box.textContent = "";
+  for (const c of rows){ const d = document.createElement("div"); d.style.cssText = "border-top:1px solid #333;padding:8px 0";
+    const h = document.createElement("div"); h.className = "small"; h.textContent = `${c.at || ""} · ${c.situation} (${c.tab})`; d.appendChild(h);
+    const b = document.createElement("div"); b.style.whiteSpace = "pre-wrap"; b.textContent = c.text; d.appendChild(b);
+    if (c.reply){ const r = document.createElement("div"); r.style.cssText = "margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--rev);white-space:pre-wrap"; r.textContent = "Claude: " + c.reply; d.appendChild(r); }
+    box.appendChild(d); } }
+$("cAll").onchange = renderComments;
+$("cSend").onclick = async () => { const text = $("cText").value.trim(); if (!text) return;
+  if (!DB){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
+  const a = about(), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  $("cSend").disabled = true; $("cState").textContent = "saving…";
+  try { await DB.doc("comments/" + id).set({...a, text, at: new Date().toLocaleString(), ts: Date.now()}); $("cText").value = ""; $("cState").textContent = "saved: I will read it."; }
+  catch (e){ $("cState").textContent = "not saved: " + (e && e.message || e); }
+  $("cSend").disabled = false; };
+const origTab = tab; tab = name => { curTab = name; origTab(name); placeComments(); };
+$("cState").textContent = "connecting…";
+const timer = setTimeout(() => { if (!DB) $("cState").textContent = "Comments are saved only on the claude.ai page."; }, 10000);
+(window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).then(db => { clearTimeout(timer); DB = db;
+  if (!db){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
+  $("cState").textContent = "";
+  db.collection("comments").onSnapshot(snap => { ALL = snap.docs.map(d => ({id: d.id, ...d.data()})); renderComments(); }, e => { $("cState").textContent = "could not load comments: " + (e && e.message || e); });
+}).catch(() => { clearTimeout(timer); $("cState").textContent = "Comments are saved only on the claude.ai page."; });
+newPlay(); placeComments();
+}
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>

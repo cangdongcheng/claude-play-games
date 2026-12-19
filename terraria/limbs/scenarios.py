@@ -232,7 +232,8 @@ class World:
             ends = [w for w in self.walls if (w - self.me) * side > 0] + [self.lo if side < 0 else self.hi]
             walls[side] = min(abs(w - self.me) for w in ends)
         near_light = sum(self.light(self.me + d) for d in (-3, -1.5, 0, 1.5, 3)) / 5 if not self.held else 1.0
-        return dict(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), life=read, number=self.hit_now is not None, knock=knock, seen=seen, light_near=near_light,
+        side_light = {s_: (1.0 if self.held else sum(self.light(self.me + s_ * d) for d in (1, 2, 3, 4)) / 4) for s_ in (-1, 1)}
+        return dict(t=round(self.t, 2), pos=round(self.me + self.r.gauss(0, .05), 2), life=read, number=self.hit_now is not None, knock=knock, seen=seen, light_near=near_light, side_light=side_light,
                     place=self.place, night=self.night, linked=self.s.get("linked", False), entrance=self.s.get("entrance"),
                     torch_n=self.torch_n, walls=walls, task=self.s.get("task"), progress=self.progress, fault_seen=self.fault_seen,
                     busy=self.busy > 0)
@@ -244,11 +245,12 @@ class World:
 
 def run(s, Reasoner, seed, trace=False, rec=None):
     rng = random.Random(seed); w = World(s, rng); me = Reasoner(); first = None; first_t = None; evidence_t = None
-    task_dir = 1; lines = []; last = None; calm = 0.0
+    task_dir = 1; lines = []; last = None; calm = 0.0; settled = "none"
     while w.t < T_END:
         o = w.obs(); a = me.step(o)
         if first is None and me.belief not in ("none", ""):
             first, first_t = me.belief, w.t
+        if me.belief not in ("none", "", "killed"): settled = me.belief
         if rec is not None: rec(w, o, a, me)
         if trace:
             key = (me.belief, a[0], o["number"], len(o["seen"]))
@@ -271,7 +273,7 @@ def run(s, Reasoner, seed, trace=False, rec=None):
         else: calm = 0.0
     died = w.life <= 0; first = first or "none"
     res = dict(died=died, life_lost=round(100 - max(w.life, 0), 1), t=round(w.t, 1), resolved=(not died) and (w.threat_over() if s["foes"] else True),
-               first=first, first_t=first_t, right=first in s["truth"], misses=w.misses, harmless=w.harmless, torches=w.torches_used,
+               first=first, first_t=first_t, right=first in s["truth"], settled=settled, settled_right=settled in s["truth"] or (settled == "seen foe" and any(KINDS[f[0]]["hostile"] for f in s["foes"])), misses=w.misses, harmless=w.harmless, torches=w.torches_used,
                progress=round(w.progress, 1), final=me.belief)
     return (res, lines) if trace else res
 

@@ -274,7 +274,11 @@ class Revised(New):
                 self.pull_dir = 0; self.tested_pull_t = t
                 return self.say(self.belief, "pulled out: look whether anything follows", ("wait",))
             if self.tested_pull_t is not None:
-                if real:                                                   # hit again after the test, still nothing there
+                src = -o["knock"] if o["knock"] else 0
+                if real and (not src or o["side_light"][src] < .75):      # hit again, but from a dark side: the test proves nothing
+                    self.tested_pull_t = None; self.pull_dir, self.pulled = (-TASK_DIR if o["walls"][-TASK_DIR] > 1.4 else TASK_DIR), 0.0
+                    return self.say("unseen in the dark", "hit again from a dark side: it may be close; keep pulling toward light", ("move", self.pull_dir))
+                if real:                                                   # hit again after the test, from a lit side, still nothing there
                     self.refuted["on me"] = t + 20; self.tested_pull_t = None
                     return self.say("remote shooter", "hit again after pulling out, nothing followed: not on me; something far", ("wait",))
                 return self.say(self.belief, "pulled out: watching", ("wait",))
@@ -293,3 +297,97 @@ class Revised(New):
         self.tested_pull_t = None
         ids = {k for k in self.tracks}
         return super().step(dict(o, seen=[f for f in o["seen"] if f[0] in ids or f[3] in HARMLESS]))
+
+
+class Doubt:
+    """The explanations that still fit what my senses reported, each with the evidence for or against it.
+    Kept beside the decision, never collapsed into one label: an action is chosen to stay safe AND to split what is open
+    (pull out: on me vs from afar; light: dark vs nothing; look at the tool: fault vs not). Status: fits / weak / out."""
+    RECENT = 6.0
+
+    def __init__(self):
+        self.hits = []; self.drops = []; self.prev = None; self.seen_t = {}; self.harmless_t = -9; self.unknown_t = -9
+        self.prog = None; self.prog_t = 0.0; self.pulled_test = None; self.t = 0.0; self.o = None
+
+    def update(self, o, last_act=None):
+        t = self.t = o["t"]; self.o = o
+        host = [f for f in o["seen"] if f[3] not in HARMLESS and f[3] != "unknown"]
+        for f in host: self.seen_t[f[0]] = (t, f[1], f[3])
+        if any(f[3] in HARMLESS for f in o["seen"]): self.harmless_t = t
+        if any(f[3] == "unknown" for f in o["seen"]): self.unknown_t = t
+        if o["number"]:
+            near = any(t - v[0] < 1.0 and abs(v[1]) < 3 for v in self.seen_t.values())     # seen near in the last second
+            src = -o["knock"] if o["knock"] else 0
+            h = dict(t=t, knock=o["knock"], ln=o["light_near"], near=near, pos=o["pos"], src_lit=o["side_light"][src] >= .75 if src else False)
+            for p in reversed(self.hits):                              # the pull-out test: I moved away, nothing came, still hit
+                if t - p["t"] < 8 and not p["near"] and not near and abs(o["pos"] - p["pos"]) > 2.8 and p["knock"] and h["src_lit"]:
+                    self.pulled_test = t; break
+            self.hits.append(h)
+        elif self.prev is not None and o["life"] < self.prev - 3: self.drops.append(t)
+        self.prev = o["life"]
+        if o["task"] not in (None, "none"):
+            if self.prog is None or o["progress"] > self.prog: self.prog, self.prog_t, self.stall = o["progress"], t, False
+            elif last_act != "task" or o["busy"]: self.prog_t = t if not getattr(self, "stall", False) else self.prog_t
+            elif t - self.prog_t > 1.5: self.stall = True
+        return self.status()
+
+    def status(self):
+        o, t = self.o, self.t
+        hits = [h for h in self.hits if t - h["t"] < self.RECENT]; hit = bool(hits)
+        pushed = [h for h in hits if h["knock"]]; nopush = [h for h in hits if h["knock"] == 0]
+        unseen = [h for h in hits if not h["near"]]
+        dark = (hits[-1]["ln"] if hits else o["light_near"]) < .5
+        seen = {k: v for k, v in self.seen_t.items() if t - v[0] < 2}
+        drop = any(t - d < self.RECENT for d in self.drops)
+        stalled = getattr(self, "stall", False)
+        tested = self.pulled_test is not None and t - self.pulled_test < 12
+        lit_side = [h for h in unseen if h["knock"] and h["src_lit"]]
+        if len(lit_side) >= 3 and len({h["knock"] for h in lit_side}) == 1: tested = True    # 3 lit hits from one side, nothing near
+        S = {}
+        S["none"] = ("out", "something happened: " + ", ".join(x for x, c in (("a hit", hit), ("a drop", drop), ("a stall", stalled), ("a creature", bool(seen))) if c)) \
+            if (hit or drop or stalled or seen) else ("fits", "no hit, no drop, nothing hostile in sight")
+        S["false reading"] = ("fits", "life fell with no red number and no push") if drop and not hit else \
+            ("out", "a red number came: a real hit") if hit else ("out", "no drop to explain")
+        if seen:
+            v = min(seen.values(), key=lambda v: abs(v[1])); S["seen foe"] = ("fits", f"{v[2]} at {v[1]:+.1f}")
+        else:
+            S["seen foe"] = ("weak", "something unnamed in sight") if t - self.unknown_t < 2 else ("out", "nothing hostile in sight")
+        if not hit: S["on me / hidden near"] = ("out", "no hit")
+        elif tested: S["on me / hidden near"] = ("weak", "hits keep coming from one side with nothing near, also after moving")
+        elif unseen and pushed: S["on me / hidden near"] = ("fits", "hit and pushed, nothing seen near: my body or the dark may hide it")
+        elif nopush and not pushed: S["on me / hidden near"] = ("weak", "no push: a body usually pushes")
+        else: S["on me / hidden near"] = ("weak", "something seen near may be what hit")
+        S["unseen in the dark"] = ("fits", "dark around me: anything could be there") if (hit or t - self.unknown_t < 2) and dark else \
+            ("out", "lit around me") if hit else ("out", "no hit, nothing unnamed")
+        if not hit: S["remote shooter"] = ("out", "no hit")
+        elif tested: S["remote shooter"] = ("fits", "hits keep coming from one side, lit, nothing near, also after moving")
+        elif unseen and pushed and not any(h["src_lit"] for h in unseen): S["remote shooter"] = ("weak", "possible, but the side it came from is dark: anything could be close there")
+        elif unseen and pushed: S["remote shooter"] = ("weak", "possible; pulling out splits it from 'on me'")
+        else: S["remote shooter"] = ("out", "something near explains it")
+        S["environment"] = ("fits", "hit with no push") if nopush else ("weak", "push not sensed") if hit and not pushed else \
+            ("out", "pushed: a body hit me") if hit else ("out", "no hit")
+        S["tool fault"] = ("fits", "working gave no progress, and nothing has moved it since") if stalled else \
+            ("out", "the task is moving") if self.prog is not None else ("out", "no task running")
+        if o["night"] and o["place"] != "surface" and o["linked"] is not False and o["entrance"]:
+            S["road from surface"] = ("fits", "night, and this tunnel joins the surface" + (" (never checked)" if o["linked"] is None else ""))
+        else:
+            S["road from surface"] = ("out", "day" if not o["night"] else "on the surface" if o["place"] == "surface" else "closed tunnel")
+        n = len(seen)
+        S["too many: shelter"] = ("fits", f"{n} in sight") if n >= 2 else ("weak", "night on the surface: more come") if o["night"] and o["place"] == "surface" and (n or t - self.unknown_t < 2) \
+            else ("out", "one or none in sight")
+        S["harmless"] = ("fits", "a creature known not to attack") if t - self.harmless_t < 2 else \
+            ("weak", "unnamed and not coming: cannot tell yet") if t - self.unknown_t < 2 and not hit else ("out", "nothing harmless in sight")
+        return S
+
+
+_RevStep = Revised.step
+
+
+def _rev_step(self, o):
+    if not hasattr(self, "doubt"): self.doubt = Doubt()
+    self.open = self.doubt.update(o, getattr(self, "_last", None))
+    a = _RevStep(self, o); self._last = a[0]
+    return a
+
+
+Revised.step = _rev_step
