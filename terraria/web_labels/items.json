@@ -1,0 +1,279 @@
+{
+ "batch": "2026-12-20a",
+ "layers": [
+  {
+   "id": "reflex",
+   "name": "Layer 1: reflex",
+   "speed": "every look, about 50 ms",
+   "decides": "keys",
+   "question": "What should my hands do, in order?",
+   "options": [
+    [
+     "walk",
+     "Keep holding the walk key"
+    ],
+    [
+     "hop",
+     "Tap jump now (a short hop)"
+    ],
+    [
+     "jump",
+     "Hold jump now (a full jump)"
+    ],
+    [
+     "land_jump",
+     "Jump right after I land"
+    ],
+    [
+     "swing",
+     "Swing the sword at it"
+    ],
+    [
+     "stop",
+     "Let go of the walk key (stop)"
+    ],
+    [
+     "turn",
+     "Reverse the walk key (turn back)"
+    ],
+    [
+     "wait",
+     "Wait and look (no new key until I see more)"
+    ],
+    [
+     "esc",
+     "Escalate: this is no reflex, the verb above must decide"
+    ]
+   ]
+  },
+  {
+   "id": "verb",
+   "name": "Layer 2: verb",
+   "speed": "one intention, seconds to minutes",
+   "decides": "how the reflexes handle it",
+   "question": "The verb keeps running. How should it handle this, in order?",
+   "options": [
+    [
+     "ignore",
+     "Ignore it and keep walking"
+    ],
+    [
+     "over",
+     "Jump over it at a run"
+    ],
+    [
+     "pass",
+     "Strike it in passing, never stop"
+    ],
+    [
+     "fight",
+     "Stop and fight until it is dead, then go on"
+    ],
+    [
+     "slow",
+     "Slow down: walk to the edge, stand, then jump or step"
+    ],
+    [
+     "back",
+     "Back off a few tiles, then go on"
+    ],
+    [
+     "esc",
+     "Escalate: end this verb, the chooser above must pick another"
+    ]
+   ]
+  },
+  {
+   "id": "chooser",
+   "name": "Layer 3: verb chooser",
+   "speed": "when a verb ends",
+   "decides": "the next verb",
+   "question": "The verb has ended. Which verb next (and after it)?",
+   "options": [
+    [
+     "same",
+     "Walk on the same way"
+    ],
+    [
+     "turn",
+     "Turn round and walk the other way"
+    ],
+    [
+     "cross",
+     "Cross it carefully (slowly, from the lip)"
+    ],
+    [
+     "explore",
+     "Go in and explore"
+    ],
+    [
+     "fight",
+     "Fight until nothing is near"
+    ],
+    [
+     "retreat",
+     "Retreat to the last safe place and heal"
+    ],
+    [
+     "dig",
+     "Dig in, roof over and wait"
+    ],
+    [
+     "watch",
+     "Stand still and watch (no keys)"
+    ],
+    [
+     "esc",
+     "Escalate: Claude looks at a screenshot and decides (10 to 15 s)"
+    ]
+   ]
+  },
+  {
+   "id": "claude",
+   "name": "Layer 4: Claude looking at a screenshot",
+   "speed": "10 to 15 s a look",
+   "decides": "the goal",
+   "question": "This one picture is all I see. Which goal should I set (and after it)?",
+   "options": [
+    [
+     "surface",
+     "Walk the surface to find a cave"
+    ],
+    [
+     "down",
+     "Go down here and explore"
+    ],
+    [
+     "craft",
+     "Gather wood and craft first"
+    ],
+    [
+     "fight",
+     "Fight what is here"
+    ],
+    [
+     "up",
+     "Go back up, or home"
+    ],
+    [
+     "quit",
+     "Save and exit"
+    ],
+    [
+     "esc",
+     "Escalate: ask you"
+    ]
+   ]
+  }
+ ],
+ "items": [
+  {
+   "id": "r1",
+   "layer": "reflex",
+   "img": "img/step_1.png",
+   "text": "Day. I run east at full speed (11 tiles a second). I am at the edge of a step down of 3 tiles; 6 tiles further the ground steps up 2 tiles again. The game walks up 1 tile by itself, not 2. My key lands about a quarter of a second late, which is 3 tiles at this speed."
+  },
+  {
+   "id": "r2",
+   "layer": "reflex",
+   "img": "img/cleanpit_1.png",
+   "text": "Day. I run east at full speed. I am at the edge of a step down of 3 tiles. Below it come 5 tiles of ground, then a pit 3 tiles wide, deep enough to kill, then level ground. My key lands about 3 tiles late at this speed."
+  },
+  {
+   "id": "r3",
+   "layer": "reflex",
+   "img": "img/slime_ahead_1.png",
+   "text": "Day. I walk west. A Green Slime (14 life, 6 damage) is 3 tiles ahead on my path, hopping at me. Life 94. I have a Wooden Sword in hand, 100 life at most, no armour."
+  },
+  {
+   "id": "r4",
+   "layer": "reflex",
+   "img": "img/guide_ahead_1.png",
+   "text": "Day, at spawn. The Guide (friendly) stands 3 tiles ahead, in my way east."
+  },
+  {
+   "id": "r5",
+   "layer": "reflex",
+   "img": "img/eye_dive_1.png",
+   "text": "Night. I run east. A Demon Eye (60 life, 18 damage) is 6 tiles ahead and 8 tiles up, flying at me. A deep pit is about 17 tiles ahead. Life 100. I have a Wooden Sword in hand, 100 life at most, no armour."
+  },
+  {
+   "id": "r6",
+   "layer": "reflex",
+   "img": "img/hurt_chased_2.png",
+   "text": "Night. I run east. A zombie (45 life, 14 damage) has just hit me and stands on me. Life 57. A deep pit is about 14 tiles behind me. I have a Wooden Sword in hand, 100 life at most, no armour."
+  },
+  {
+   "id": "v1",
+   "layer": "verb",
+   "img": "img/pool_ahead_1.png",
+   "text": "The verb 'walk east until I am inside a cave' is running. Day. A pool 7 tiles wide and 2 deep is 4 tiles ahead. A Blue Slime (25 life, 7 damage) is on the far side. Life 100."
+  },
+  {
+   "id": "v2",
+   "layer": "verb",
+   "img": "img/crowd_ahead_2.png",
+   "text": "The verb 'walk east until I am inside a cave' is running. Night. Life 70. A zombie has just hit me and stands on me, a Demon Eye is above, a second zombie is about 55 tiles ahead. No cave seen yet. I have a Wooden Sword in hand, 100 life at most, no armour."
+  },
+  {
+   "id": "v3",
+   "layer": "verb",
+   "img": "img/end_sheer_drop_night_1.png",
+   "text": "The verb 'walk east until I am inside a cave' is running. Night, no enemy near. I am at the edge of a step down of 3 tiles; 5 tiles further is a deep pit 3 tiles wide. Life 100."
+  },
+  {
+   "id": "v4",
+   "layer": "verb",
+   "img": "img/hurt_chased_1.png",
+   "text": "The verb 'walk west until I am inside a cave' is running. Night. Life 56. A zombie right in front of me is hitting me, a Demon Eye is above. 157 tiles from spawn, no cave seen yet. I have a Wooden Sword in hand, 100 life at most, no armour."
+  },
+  {
+   "id": "c1",
+   "layer": "chooser",
+   "img": "img/end_there_1.png",
+   "text": "'Walk east' ended with 'I am inside a cave'. Day outside. I stand on the slope of a cave mouth and a big dark cave opens below. Life 100, 11 torches, no rope. 221 tiles from spawn."
+  },
+  {
+   "id": "c2",
+   "layer": "chooser",
+   "img": "img/end_sea_1.png",
+   "text": "'Walk west' ended with 'the sea', but late: I stand on the sea floor, 8 tiles under water. Day. 331 tiles west of spawn, no cave seen on the way. A Green Slime follows on the shore. Life 93."
+  },
+  {
+   "id": "c3",
+   "layer": "chooser",
+   "img": "img/end_life_low_night_1.png",
+   "text": "'Walk west' ended with 'life under 40%'. Night. Life 22. A Demon Eye is on me, a zombie is about 55 tiles east. 251 tiles west of spawn, no cave seen."
+  },
+  {
+   "id": "c4",
+   "layer": "chooser",
+   "img": "img/end_sheer_drop_2.png",
+   "text": "'Walk east' ended with 'a pit I will not jump'. Day, no enemy, life 100. The pit is 3 tiles wide and deep enough to kill; the ground is level on both sides. I stand 4 tiles before it. 54 tiles from spawn."
+  },
+  {
+   "id": "c5",
+   "layer": "chooser",
+   "img": "img/end_there_night_1.png",
+   "text": "'Walk east' ended with 'I am inside a cave'. Night. I stand in a cave mouth, the cave below me is dark. Two enemies are somewhere outside. Life 100, 11 torches, no rope."
+  },
+  {
+   "id": "m1",
+   "layer": "claude",
+   "img": "img/real_250.jpg",
+   "text": "A frame of your own film (player_08, minute 4). Suppose it is my screenshot and I am Claude 4: Wooden Sword, pickaxe, axe, 11 torches, 5 hearts, no goal set yet."
+  },
+  {
+   "id": "m2",
+   "layer": "claude",
+   "img": "img/real_420.jpg",
+   "text": "A frame of your own film (player_08, minute 7): inside a cave, mostly dark. Suppose it is my screenshot and I am Claude 4: Wooden Sword, pickaxe, axe, 11 torches, 5 hearts."
+  },
+  {
+   "id": "m3",
+   "layer": "claude",
+   "img": "img/real_1200.jpg",
+   "text": "A frame of your own film (player_08, minute 20): deep in a cavern, a red area below. Suppose it is my screenshot and I am Claude 4: Wooden Sword, pickaxe, axe, 11 torches, 5 hearts."
+  }
+ ]
+}

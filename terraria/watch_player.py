@@ -32,13 +32,14 @@ def line(t, pressed, mouse, box):
     x, y, w, h = box; return {"t": round(t, 3), "keys": sorted(pressed), "mouse": [round((mouse[0] - x) / w - .5, 4), round((mouse[1] - y) / h - .5, 4)]}
 
 
-def watch(minutes):
+def watch(minutes, prefix="player", stop=None):
+    """prefix "claude" and a stop file: my own play, filmed the same way (core/film_me.py), so one tool reads both (the player, 20 Dec)."""
     import av, win32api, win32con, win32gui
     import films, terra_io as io
     h = io.find_terraria()
     if not h:
         raise SystemExit("Terraria is not open.")
-    folder = films.folder(); n = 1 + max([int(f[7:-6]) for f in os.listdir(folder) if f.startswith("player_") and f.endswith(".jsonl") and f[7:-6].isdigit()], default=0); base = os.path.join(folder, f"player_{n:02d}")
+    folder = films.folder(); n = 1 + max([int(f[len(prefix) + 1:-6]) for f in os.listdir(folder) if f.startswith(prefix + "_") and f.endswith(".jsonl") and f[len(prefix) + 1:-6].isdigit()], default=0); base = os.path.join(folder, f"{prefix}_{n:02d}")
     mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None
     for k in range(4):                                                         # the graphics card's copy of the game's screen, as in record.py
         g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={FPS}:draw_mouse=1"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
@@ -69,12 +70,13 @@ def watch(minutes):
 
     with open(base + ".jsonl", "w", encoding="utf8") as out:
         hand = threading.Thread(target=hands, args=(out,), daemon=True); hand.start(); last = -1
-        while (now["begin"] is None or time.time() - now["begin"] < minutes * 60) and not down(STOP):
+        while (now["begin"] is None or time.time() - now["begin"] < minutes * 60) and not down(STOP) and not (stop and os.path.exists(stop)):
             f = g.pull()
             if not front() or now["quiet"]:                                    # another window or the chat line: no picture, no key
                 continue
             if not now["begin"]:
                 now["begin"] = time.time(); print("Recording.", flush=True)
+                with open(base + ".json", "w", encoding="utf8") as side: json.dump({"begin": now["begin"], "fps": FPS, "size": [1280, 720]}, side)      # the clock's zero, so other logs can be laid beside the film
             x, y, w, q = io.client_rect(h); pic = f.to_ndarray(format="bgra")[y - mon[1]:y - mon[1] + q, x - mon[0]:x - mon[0] + w]; pts = int((time.time() - now["begin"]) * 1000)
             if pts > last:
                 last = pts; e = av.VideoFrame.from_ndarray(pic.copy(order="C"), format="bgra").reformat(1280, 720, "yuv420p"); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1

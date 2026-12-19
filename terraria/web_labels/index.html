@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Label my decisions (20 Dec)</title>
+<meta name="claude:search" content="A multiple-choice labelling survey for a game-playing agent. Each card shows one picture of a side-view cave and surface game, says which decision layer has to act, and lists that layer's possible actions plus an option to escalate to the layer above. You pick one, add a note if you like, and the answer is saved. Also called a decision survey or action labelling page.">
+<style>
+  :root { --bg:#f6f5f1; --card:#ffffff; --ink:#1d1c1a; --soft:#6b6860; --line:#d9d6cd; --pick:#1f5fbf; --pickbg:#e8f0fc; --esc:#9a5b00; --escbg:#fff4de; --ok:#1c7a3d; --bad:#b3261e; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#21201d; --ink:#eceae4; --soft:#a09c92; --line:#3a3833; --pick:#8ab4ff; --pickbg:#1d2a40; --esc:#f0b860; --escbg:#35290f; --ok:#6fd08c; --bad:#ff8a80; } }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  main { max-width: 860px; margin: 0 auto; padding: 16px 14px 60px; }
+  h1 { font-size: 20px; margin: 4px 0 2px; }
+  .sub { color:var(--soft); font-size:14px; margin:0 0 12px; }
+  .bar { display:flex; gap:6px; flex-wrap:wrap; margin: 10px 0 12px; }
+  .dot { min-width:34px; height:30px; padding:0 6px; border:1px solid var(--line); border-radius:6px; background:var(--card); color:var(--soft); font-size:13px; cursor:pointer; }
+  .dot.done { border-color:var(--ok); color:var(--ok); }
+  .dot.cur { outline:2px solid var(--pick); color:var(--ink); }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:14px; }
+  .layer { display:flex; flex-wrap:wrap; gap:6px 14px; align-items:baseline; margin-bottom:8px; }
+  .layer b { font-size:17px; }
+  .layer span { color:var(--soft); font-size:13px; }
+  img.pic { width:100%; height:auto; border-radius:6px; border:1px solid var(--line); image-rendering: pixelated; background:#000; display:block; }
+  img.pic.photo { image-rendering:auto; }
+  .legend { color:var(--soft); font-size:12.5px; margin:6px 0 0; }
+  .sw { display:inline-block; width:10px; height:10px; border-radius:2px; margin:0 3px 0 8px; vertical-align:baseline; }
+  p.sit { margin:12px 0 6px; }
+  p.q { font-weight:600; margin:10px 0 8px; }
+  label.opt { display:flex; gap:10px; align-items:flex-start; padding:9px 10px; border:1px solid var(--line); border-radius:8px; margin:6px 0; cursor:pointer; }
+  label.opt:has(input:checked) { border-color:var(--pick); background:var(--pickbg); }
+  label.opt.esc { border-style:dashed; }
+  label.opt.esc:has(input:checked) { border-color:var(--esc); background:var(--escbg); border-style:solid; }
+  label.opt input { margin-top:4px; }
+  .num { min-width:22px; height:22px; border-radius:11px; background:var(--pick); color:var(--card); font-size:13px; font-weight:600; display:inline-flex; align-items:center; justify-content:center; visibility:hidden; }
+  label.opt:has(input:checked) .num { visibility:visible; }
+  label.opt.esc .num { background:var(--esc); }
+  p.hint { color:var(--soft); font-size:13.5px; margin:-4px 0 8px; }
+  textarea { width:100%; min-height:58px; margin-top:8px; padding:8px; border:1px solid var(--line); border-radius:8px; background:var(--card); color:var(--ink); font:inherit; }
+  .row { display:flex; gap:10px; align-items:center; flex-wrap:wrap; margin-top:12px; }
+  button.go { padding:9px 16px; border-radius:8px; border:1px solid var(--pick); background:var(--pick); color:#fff; font:inherit; cursor:pointer; }
+  @media (prefers-color-scheme: dark) { button.go { color:#10131a; } }
+  button.plain { padding:9px 14px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); font:inherit; cursor:pointer; }
+  button:disabled { opacity:.5; cursor:default; }
+  #state { font-size:13.5px; color:var(--soft); }
+  #state.ok { color:var(--ok); } #state.bad { color:var(--bad); }
+  #copyBox { width:100%; min-height:120px; margin-top:10px; display:none; font:12.5px/1.4 ui-monospace, Consolas, monospace; }
+  .hidden { display:none; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Label my decisions</h1>
+  <p class="sub">Each card is one moment where one of my layers has to decide. Tick what that layer should do, one thing or several in order, or escalate to the layer above. Notes are optional. Practice pictures are from my simulator, not the game.</p>
+  <div class="bar" id="bar"></div>
+  <div class="card" id="card">
+    <div class="layer"><b id="lName"></b><span id="lInfo"></span></div>
+    <img class="pic" id="pic" alt="">
+    <p class="legend" id="legend"><span class="sw" style="background:#fa781e;margin-left:0"></span>me<span class="sw" style="background:#3cc846"></span>Green Slime<span class="sw" style="background:#466ef0"></span>Blue Slime<span class="sw" style="background:#78a06e"></span>zombie<span class="sw" style="background:#f0f0f0;border:1px solid #888"></span>Demon Eye<span class="sw" style="background:#f0c878"></span>Guide<span class="sw" style="background:#e62828"></span>me, just hit</p>
+    <p class="sit" id="sit"></p>
+    <p class="q" id="q"></p>
+    <p class="hint">Tick one or more, in the order to do them. The number shows the order. Escalate can be combined with the others: what to do meanwhile.</p>
+    <form id="opts"></form>
+    <textarea id="note" placeholder="Why? (optional)"></textarea>
+    <div class="row">
+      <button class="go" id="save" type="button">Save and next</button>
+      <button class="plain" id="prev" type="button">Back</button>
+      <span id="state"></span>
+    </div>
+  </div>
+  <div class="row">
+    <button class="plain" id="copy" type="button">Show my answers as text (to paste to Claude)</button>
+  </div>
+  <textarea id="copyBox" readonly></textarea>
+</main>
+<script>
+const $ = id => document.getElementById(id);
+const LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost";
+const KEY = "label_my_decisions_v1";
+let D = null, cur = 0, DB = null, picked = [], answers = {};          // answers[item id] = {choice, note, ...}
+try { answers = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { answers = {}; }
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch (e) {} };
+
+function layerOf(it){ return D.layers.find(l => l.id === it.layer); }
+function bar(){ const b = $("bar"); b.textContent = "";
+  D.items.forEach((it, n) => { const d = document.createElement("button"); d.type = "button"; d.className = "dot" + (answers[it.id] ? " done" : "") + (n === cur ? " cur" : "");
+    d.textContent = it.id.toUpperCase(); d.title = layerOf(it).name; d.onclick = () => { cur = n; show(); }; b.appendChild(d); }); }
+function show(){ const it = D.items[cur], L = layerOf(it), a = answers[it.id];
+  $("lName").textContent = L.name; $("lInfo").textContent = `${L.speed} · it chooses ${L.decides}`;
+  const p = $("pic"); p.src = it.img; p.className = "pic" + (it.img.endsWith(".jpg") ? " photo" : ""); p.alt = it.text;
+  $("legend").classList.toggle("hidden", it.img.endsWith(".jpg"));
+  $("sit").textContent = it.text; $("q").textContent = L.question;
+  picked = a ? (a.choices || [a.choice]).filter(x => L.options.some(o => o[0] === x)) : [];
+  const f = $("opts"); f.textContent = "";
+  L.options.forEach(([id, text]) => { const lab = document.createElement("label"); lab.className = "opt" + (id === "esc" ? " esc" : "");
+    const r = document.createElement("input"); r.type = "checkbox"; r.value = id; r.checked = picked.includes(id);
+    const n = document.createElement("span"); n.className = "num"; n.dataset.id = id;
+    r.onchange = () => { picked = picked.filter(x => x !== id); if (r.checked) picked.push(id); numbers(); };
+    const s = document.createElement("span"); s.textContent = text; lab.append(r, n, s); f.appendChild(lab); });
+  numbers();
+  $("note").value = a ? (a.note || "") : ""; $("prev").disabled = cur === 0;
+  $("save").textContent = cur === D.items.length - 1 ? "Save" : "Save and next";
+  bar(); }
+function numbers(){ document.querySelectorAll('#opts .num').forEach(n => { const k = picked.indexOf(n.dataset.id); n.textContent = k < 0 ? "" : k + 1; }); }
+function setState(text, cls){ const s = $("state"); s.textContent = text; s.className = cls || ""; }
+
+function send(path, data){ const jobs = [];
+  if (LOCAL) jobs.push(fetch("save", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({path, data})}).then(r => { if (!r.ok) throw new Error("server said " + r.status); return "on this computer"; }));
+  if (DB) jobs.push(DB.doc(path).set(data).then(() => "in the page's database"));
+  return jobs.length ? Promise.any(jobs).catch(e => { throw new Error((e.errors || [e]).map(x => x.message).join("; ")); }) : Promise.reject(new Error("no connection to Claude here")); }
+
+$("save").onclick = () => { const it = D.items[cur], L = layerOf(it);
+  if (!picked.length){ setState("Tick at least one option first.", "bad"); return; }
+  const data = {item: it.id, layer: it.layer, batch: D.batch, choice: picked[0], choices: picked.slice(), choice_text: picked.map(p => L.options.find(o => o[0] === p)[1]).join(" THEN "), note: $("note").value.trim(), situation: it.text, at: new Date().toLocaleString(), ts: Date.now()};
+  answers[it.id] = data; keep(); $("save").disabled = true; setState("saving…");
+  send("labels/" + D.batch + "_" + it.id, data).then(how => setState(`Saved for Claude (${how}).`, "ok"), e => setState(`Kept in this browser only (${e.message}). Use the button below to paste them to Claude.`, "bad"))
+    .finally(() => { $("save").disabled = false; if (cur < D.items.length - 1){ cur++; show(); window.scrollTo({top: 0}); } else bar(); }); };
+$("prev").onclick = () => { if (cur > 0){ cur--; show(); } };
+$("copy").onclick = () => { const b = $("copyBox"); b.style.display = "block";
+  b.value = D.items.filter(it => answers[it.id]).map(it => { const a = answers[it.id]; return `${it.id} [${it.layer}] ${(a.choices || [a.choice]).join(" > ")}: ${a.choice_text}${a.note ? " | note: " + a.note : ""}`; }).join("\n") || "No answers yet."; b.focus(); b.select(); };
+
+fetch("items.json").then(r => r.json()).then(d => { D = d; cur = Math.max(0, D.items.findIndex(it => !answers[it.id])); show(); })
+  .catch(e => { $("card").textContent = "Could not load the questions: " + (e && e.message || e); });
+
+// the page's database on claude.ai: answers reach Claude there, and earlier answers come back on another device
+const timer = setTimeout(() => { if (!DB && !LOCAL) setState("Not connected to the database yet: answers stay in this browser until it connects."); }, 10000);
+(window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).then(db => { clearTimeout(timer); DB = db; if (!db) return;
+  db.collection("labels").get().then(snap => { let n = 0;
+    snap.docs.forEach(doc => { const a = doc.data(); if (a && a.item && (!answers[a.item] || (a.ts || 0) > (answers[a.item].ts || 0))){ answers[a.item] = {...a}; n++; } });
+    keep(); if (D){ show(); if (n) setState(`Loaded ${n} earlier answer(s).`, "ok"); } }).catch(() => {});
+}).catch(() => { clearTimeout(timer); });
+</script>
+</body>
+</html>

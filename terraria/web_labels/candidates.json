@@ -1,0 +1,692 @@
+{
+ "guide_ahead": [
+  {
+   "img": "guide_ahead_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 0,
+   "walked": 0,
+   "side": "east",
+   "seed": 0
+  },
+  {
+   "img": "guide_ahead_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 0,
+   "walked": 0,
+   "side": "east",
+   "seed": 1
+  },
+  {
+   "img": "guide_ahead_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 0,
+   "walked": 1,
+   "side": "east",
+   "seed": 2
+  }
+ ],
+ "step": [
+  {
+   "img": "step_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 4,
+   "walked": 39,
+   "side": "east",
+   "seed": 0,
+   "high": false
+  },
+  {
+   "img": "step_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 5,
+   "walked": 47,
+   "side": "west",
+   "seed": 0,
+   "high": true
+  },
+  {
+   "img": "step_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 2,
+   "walked": 21,
+   "side": "east",
+   "seed": 1,
+   "high": false
+  }
+ ],
+ "cleanpit": [
+  {
+   "img": "cleanpit_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 6,
+   "walked": 59,
+   "side": "east",
+   "seed": 0
+  },
+  {
+   "img": "cleanpit_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 6,
+   "walked": 62,
+   "side": "east",
+   "seed": 1
+  },
+  {
+   "img": "cleanpit_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 8,
+   "walked": 66,
+   "side": "east",
+   "seed": 4
+  }
+ ],
+ "back": [
+  {
+   "img": "back_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 6,
+   "walked": 60,
+   "side": "east",
+   "seed": 0
+  },
+  {
+   "img": "back_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 6,
+   "walked": 67,
+   "side": "east",
+   "seed": 1
+  },
+  {
+   "img": "back_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 8,
+   "walked": 69,
+   "side": "east",
+   "seed": 4
+  }
+ ],
+ "pool_ahead": [
+  {
+   "img": "pool_ahead_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 17,
+   "walked": 128,
+   "side": "east",
+   "seed": 0
+  },
+  {
+   "img": "pool_ahead_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 12,
+   "walked": 131,
+   "side": "east",
+   "seed": 1
+  },
+  {
+   "img": "pool_ahead_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 12,
+   "walked": 113,
+   "side": "east",
+   "seed": 4
+  }
+ ],
+ "end_there": [
+  {
+   "img": "end_there_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 26,
+   "walked": 221,
+   "side": "east",
+   "seed": 0,
+   "where": "mouth",
+   "foes": 1
+  },
+  {
+   "img": "end_there_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 19,
+   "walked": 204,
+   "side": "east",
+   "seed": 1,
+   "where": "mouth",
+   "foes": 2
+  },
+  {
+   "img": "end_there_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 22,
+   "walked": 211,
+   "side": "east",
+   "seed": 4,
+   "where": "mouth",
+   "foes": 1
+  }
+ ],
+ "end_sheer_drop": [
+  {
+   "img": "end_sheer_drop_1.png",
+   "part": "day",
+   "life": 100,
+   "t": 32,
+   "walked": 314,
+   "side": "west",
+   "seed": 0,
+   "where": "surface",
+   "foes": 2,
+   "far": 8,
+   "pit": 7,
+   "flat": false,
+   "wall": false,
+   "vx": -11.4,
+   "prof": "[0, 0, 0, 0, 3, 0, 0, 99, 0, 99, 99, 99]"
+  },
+  {
+   "img": "end_sheer_drop_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 5,
+   "walked": 54,
+   "side": "east",
+   "seed": 2,
+   "where": "surface",
+   "foes": 0,
+   "far": 7,
+   "pit": 5,
+   "flat": true,
+   "wall": true,
+   "vx": 10.8,
+   "prof": "[0, 0, 0, 0, 0, 99, 99, 5, -5, 0, 0, 0]"
+  },
+  {
+   "img": "end_sheer_drop_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 6,
+   "walked": 62,
+   "side": "east",
+   "seed": 3,
+   "where": "surface",
+   "foes": 0,
+   "far": 9,
+   "pit": 7,
+   "flat": true,
+   "wall": true,
+   "vx": 11.6,
+   "prof": "[2, 0, 0, 0, 0, 0, 0, 99, 99, 3, -3, -1]"
+  }
+ ],
+ "end_sea": [
+  {
+   "img": "end_sea_1.png",
+   "part": "day",
+   "life": 93,
+   "t": 32,
+   "walked": 331,
+   "side": "west",
+   "seed": 8,
+   "where": "sea",
+   "foes": 1
+  },
+  {
+   "img": "end_sea_2.png",
+   "part": "day",
+   "life": 99,
+   "t": 31,
+   "walked": 326,
+   "side": "west",
+   "seed": 16,
+   "where": "sea",
+   "foes": 2
+  },
+  {
+   "img": "end_sea_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 30,
+   "walked": 319,
+   "side": "west",
+   "seed": 28,
+   "where": "surface",
+   "foes": 1
+  }
+ ],
+ "end_life_low": [
+  {
+   "img": "end_life_low_1.png",
+   "part": "day",
+   "life": 10,
+   "t": 7,
+   "walked": 64,
+   "side": "east",
+   "seed": 9,
+   "where": "pit",
+   "foes": 0
+  },
+  {
+   "img": "end_life_low_2.png",
+   "part": "day",
+   "life": 10,
+   "t": 6,
+   "walked": 57,
+   "side": "east",
+   "seed": 11,
+   "where": "pit",
+   "foes": 0
+  },
+  {
+   "img": "end_life_low_3.png",
+   "part": "dusk",
+   "life": 10,
+   "t": 7,
+   "walked": 64,
+   "side": "east",
+   "seed": 9,
+   "where": "pit",
+   "foes": 0
+  }
+ ],
+ "end_dead": [
+  {
+   "img": "end_dead_1.png",
+   "part": "day",
+   "life": -42,
+   "t": 7,
+   "walked": 54,
+   "side": "east",
+   "seed": 20,
+   "where": "pit",
+   "foes": 1
+  },
+  {
+   "img": "end_dead_2.png",
+   "part": "dusk",
+   "life": -42,
+   "t": 7,
+   "walked": 54,
+   "side": "east",
+   "seed": 20,
+   "where": "pit",
+   "foes": 1
+  }
+ ],
+ "slime_ahead": [
+  {
+   "img": "slime_ahead_1.png",
+   "part": "day",
+   "life": 94,
+   "t": 26,
+   "walked": 268,
+   "side": "west",
+   "seed": 20,
+   "kind": "green"
+  },
+  {
+   "img": "slime_ahead_2.png",
+   "part": "day",
+   "life": 100,
+   "t": 7,
+   "walked": 61,
+   "side": "east",
+   "seed": 26,
+   "kind": "blue"
+  },
+  {
+   "img": "slime_ahead_3.png",
+   "part": "day",
+   "life": 100,
+   "t": 15,
+   "walked": 155,
+   "side": "east",
+   "seed": 27,
+   "kind": "green"
+  }
+ ],
+ "end_sheer_drop_night": [
+  {
+   "img": "end_sheer_drop_night_1.png",
+   "part": "night",
+   "life": 100,
+   "t": 6,
+   "walked": 58,
+   "side": "east",
+   "seed": 0,
+   "where": "surface",
+   "foes": 0,
+   "far": 9,
+   "pit": 6,
+   "flat": false,
+   "wall": false,
+   "vx": 11.2,
+   "prof": "[0, 3, 0, 0, -1, 1, 99, 99, 99, 0, 0, 0]"
+  },
+  {
+   "img": "end_sheer_drop_night_2.png",
+   "part": "night",
+   "life": 85,
+   "t": 17,
+   "walked": 178,
+   "side": "east",
+   "seed": 1,
+   "where": "surface",
+   "foes": 4,
+   "far": 3,
+   "pit": 0,
+   "flat": true,
+   "wall": false,
+   "vx": -5.3,
+   "prof": "[99, 99, 99, 1, 6, 0, 0, 0, 0, 0, 0, 0]"
+  },
+  {
+   "img": "end_sheer_drop_night_3.png",
+   "part": "night",
+   "life": 100,
+   "t": 5,
+   "walked": 54,
+   "side": "east",
+   "seed": 2,
+   "where": "surface",
+   "foes": 0,
+   "far": 7,
+   "pit": 5,
+   "flat": true,
+   "wall": true,
+   "vx": 10.8,
+   "prof": "[0, 0, 0, 0, 0, 99, 99, 5, -5, 0, 0, 0]"
+  }
+ ],
+ "hurt_chased": [
+  {
+   "img": "hurt_chased_1.png",
+   "part": "night",
+   "life": 56,
+   "t": 20,
+   "walked": 157,
+   "side": "west",
+   "seed": 0,
+   "n": 4
+  },
+  {
+   "img": "hurt_chased_2.png",
+   "part": "night",
+   "life": 57,
+   "t": 12,
+   "walked": 84,
+   "side": "east",
+   "seed": 4,
+   "n": 1
+  },
+  {
+   "img": "hurt_chased_3.png",
+   "part": "night",
+   "life": 55,
+   "t": 14,
+   "walked": 133,
+   "side": "east",
+   "seed": 6,
+   "n": 2
+  }
+ ],
+ "end_life_low_night": [
+  {
+   "img": "end_life_low_night_1.png",
+   "part": "night",
+   "life": 22,
+   "t": 29,
+   "walked": 251,
+   "side": "west",
+   "seed": 0,
+   "where": "surface",
+   "foes": 5
+  },
+  {
+   "img": "end_life_low_night_2.png",
+   "part": "night",
+   "life": 28,
+   "t": 14,
+   "walked": 93,
+   "side": "east",
+   "seed": 4,
+   "where": "surface",
+   "foes": 0
+  },
+  {
+   "img": "end_life_low_night_3.png",
+   "part": "night",
+   "life": 39,
+   "t": 15,
+   "walked": 134,
+   "side": "east",
+   "seed": 6,
+   "where": "surface",
+   "foes": 2
+  }
+ ],
+ "crowd_ahead": [
+  {
+   "img": "crowd_ahead_1.png",
+   "part": "night",
+   "life": 69,
+   "t": 39,
+   "walked": 266,
+   "side": "east",
+   "seed": 5,
+   "n": 2
+  },
+  {
+   "img": "crowd_ahead_2.png",
+   "part": "night",
+   "life": 70,
+   "t": 12,
+   "walked": 114,
+   "side": "east",
+   "seed": 8,
+   "n": 3
+  },
+  {
+   "img": "crowd_ahead_3.png",
+   "part": "night",
+   "life": 44,
+   "t": 27,
+   "walked": 259,
+   "side": "west",
+   "seed": 28,
+   "n": 4
+  }
+ ],
+ "end_blocked_night": [
+  {
+   "img": "end_blocked_night_1.png",
+   "part": "night",
+   "life": 73,
+   "t": 44,
+   "walked": 266,
+   "side": "east",
+   "seed": 5,
+   "where": "surface",
+   "foes": 2
+  },
+  {
+   "img": "end_blocked_night_2.png",
+   "part": "night",
+   "life": 100,
+   "t": 33,
+   "walked": 261,
+   "side": "east",
+   "seed": 7,
+   "where": "surface",
+   "foes": 6
+  },
+  {
+   "img": "end_blocked_night_3.png",
+   "part": "night",
+   "life": 100,
+   "t": 35,
+   "walked": 272,
+   "side": "east",
+   "seed": 31,
+   "where": "surface",
+   "foes": 6
+  }
+ ],
+ "eye_dive": [
+  {
+   "img": "eye_dive_1.png",
+   "part": "night",
+   "life": 100,
+   "t": 4,
+   "walked": 34,
+   "side": "east",
+   "seed": 8
+  },
+  {
+   "img": "eye_dive_2.png",
+   "part": "night",
+   "life": 100,
+   "t": 17,
+   "walked": 182,
+   "side": "east",
+   "seed": 32
+  },
+  {
+   "img": "eye_dive_3.png",
+   "part": "night",
+   "life": 100,
+   "t": 16,
+   "walked": 178,
+   "side": "west",
+   "seed": 36
+  }
+ ],
+ "end_dead_night": [
+  {
+   "img": "end_dead_night_1.png",
+   "part": "night",
+   "life": -42,
+   "t": 7,
+   "walked": 54,
+   "side": "east",
+   "seed": 20,
+   "where": "pit",
+   "foes": 1
+  }
+ ],
+ "end_there_night": [
+  {
+   "img": "end_there_night_1.png",
+   "part": "night",
+   "life": 100,
+   "t": 21,
+   "walked": 206,
+   "side": "east",
+   "seed": 28,
+   "where": "mouth",
+   "foes": 2
+  },
+  {
+   "img": "end_there_night_2.png",
+   "part": "night",
+   "life": 80,
+   "t": 20,
+   "walked": 197,
+   "side": "east",
+   "seed": 32,
+   "where": "mouth",
+   "foes": 1
+  },
+  {
+   "img": "end_there_night_3.png",
+   "part": "night",
+   "life": 100,
+   "t": 19,
+   "walked": 198,
+   "side": "east",
+   "seed": 35,
+   "where": "mouth",
+   "foes": 2
+  }
+ ],
+ "dusk_far": [
+  {
+   "img": "dusk_far_1.png",
+   "part": "dusk",
+   "life": 100,
+   "t": 14,
+   "walked": 150,
+   "side": "east",
+   "seed": 8
+  },
+  {
+   "img": "dusk_far_2.png",
+   "part": "dusk",
+   "life": 100,
+   "t": 14,
+   "walked": 141,
+   "side": "west",
+   "seed": 20
+  },
+  {
+   "img": "dusk_far_3.png",
+   "part": "dusk",
+   "life": 100,
+   "t": 14,
+   "walked": 150,
+   "side": "east",
+   "seed": 21
+  }
+ ],
+ "end_sea_night": [
+  {
+   "img": "end_sea_night_1.png",
+   "part": "night",
+   "life": 93,
+   "t": 32,
+   "walked": 329,
+   "side": "west",
+   "seed": 8,
+   "where": "sea",
+   "foes": 5
+  },
+  {
+   "img": "end_sea_night_2.png",
+   "part": "night",
+   "life": 100,
+   "t": 34,
+   "walked": 331,
+   "side": "west",
+   "seed": 12,
+   "where": "sea",
+   "foes": 4
+  },
+  {
+   "img": "end_sea_night_3.png",
+   "part": "night",
+   "life": 99,
+   "t": 31,
+   "walked": 326,
+   "side": "west",
+   "seed": 16,
+   "where": "sea",
+   "foes": 2
+  }
+ ]
+}
