@@ -14,6 +14,11 @@ from world import BOW, DARK, EMPTY, MIRROR, SAFE, SOLID, STRAND, TORCH, WHIP, In
 from atlas import Atlas, MID
 OLD_LAMP = bool(os.environ.get("OLD_LAMP"))              # 1: torches only on flat floor 3 wide, 8 apart (before 19 Dec: 0-13 torches a run in deep caves)
 OLD_DARKFIGHT = bool(os.environ.get("OLD_DARKFIGHT"))    # 1: as before 19 Dec evening (practice deaths, caves 1 and 4): no look below a descent, no torch where a fight starts, no blade on a foe the moment it leaves my light, and no mirror = stand still when fleeing
+OLD_LEAP = bool(os.environ.get("OLD_LEAP"))              # 1: a jump is stopped only toward a misread ledge, not toward nothing I know below
+OLD_CLEAR = bool(os.environ.get("OLD_CLEAR"))            # 1: go down a deep way with creatures beside me (the player: "I try to clear all the monsters before I go down or rope down a deep cave, because I know that the bats could have knocked me off")
+OLD_HITS = bool(os.environ.get("OLD_HITS"))              # 1: run home below 40 % of full life, whatever hits me; else when my life holds fewer than HITS_LEFT of the biggest recent blows (the player: "take a hit; if it is not so painful, neglect it")
+HITS_LEFT, PRIOR_HIT = 3, 20                              # blows I keep in hand; a blow I expect before I have felt one (practice creatures hit 13-22; the wiki for the real ones)
+DEEP_LOOK = float(os.environ.get("DEEP_LOOK", 12))     # a way down this deep (tiles) gets a look first even when the radar is quiet
 ALWAYS_PEEK = bool(os.environ.get("ALWAYS_PEEK"))        # 1: the look below at every unchecked edge, not only when the radar counts creatures I have not located
 OLD_PEEK = bool(os.environ.get("OLD_PEEK"))              # 1: no "dark below: a look first" stop at an edge (the rest of the 19 Dec evening fixes stay)
 BELOW = bool(os.environ.get("BELOW"))                    # 1: the guard also weighs what waits where I would land (the player: "too dangerous for us: 100 health and only a copper sword")
@@ -73,7 +78,9 @@ class Body:
         if not hasattr(self.io, "w"):                            # the game does not tell: I count what I used
             s.ropes = self.io.ropes - self.atlas.hung; s.torches = self.io.torches - len(self.atlas.torches)
         self.calm = self.calm + 1 if abs(s.vy) < 2.5 else 0; s.ground = not self.hooked and not self.clung and (self.calm > 2 or self.calm > 1 and self.under(s)); self.atlas.see(s); self.look(s); self.atlas.feel(s, self.line if self.hangs(s) else None)
-        if s.life < getattr(self, 'life_was', s.life) - .5: self.hurt_t = s.t
+        if s.life < getattr(self, 'life_was', s.life) - .5:
+            self.hurt_t = s.t
+            if getattr(self, 'life_was', s.life) - s.life > 3 and s.t - getattr(self, 'foe_mem', (-9,))[0] < 1.5: self.blows = [b for b in getattr(self, 'blows', []) if s.t - b[0] < 60] + [(s.t, getattr(self, 'life_was', s.life) - s.life)]
         self.life_was = s.life; self.fwd.see(s.t, s.x, s.y, self.atlas, free=not (self.rope or self.hooked or self.want.climb or self.want.hook or s.t - self.hurt_t < .8))
         near = [f for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 7]
         if near: f = min(near, key=lambda f: math.hypot(f[0] - s.x, f[1] - s.y)); self.foe_mem = (s.t, f[0], f[1])
@@ -130,7 +137,8 @@ class Body:
         now = self.fwd.now(s.t, self.atlas); on = s.ground or bool(now and now[4].feet)        # my model knows I stand before my eyes do (19 Dec: 7258, 7279 walked off unchecked)
         if JUMPS and on and i.up and not self.rope and s.t - getattr(self, "jump_ok", -9) > .5:
             out = self.fwd.look(s.t, self.atlas, i.side, True, False, backup=True); self.jump_ok = s.t      # once at the take-off: the arc itself is the jump skill's
-            if out and out["land"] is not None and not out["sure"] and self.cost(out.get("backup"), s) >= 1 and self.cost(out, s) < 1:
+            blind = not OLD_LEAP and out is not None and self.cost(out, s) >= 1 and not NOW.soft                      # a jump toward nothing I know below, or a deadly fall: walking there is stopped, so is jumping (cave 114: 297 life)
+            if out and (blind or out["land"] is not None and not out["sure"] and self.cost(out.get("backup"), s) >= 1 and self.cost(out, s) < 1):
                 self.veto = s.t; self.vetoes = getattr(self, "vetoes", 0) + 1; self.vetolog = getattr(self, "vetolog", []) + [(round(s.t, 2), round(s.x, 1), round(s.y, 1), i.side, "jump", "a ledge I never stood on, over a deep fall")]
                 self.next = min(self.next, s.t); self.close_torch = s.t + 3; self.keep = TORCH         # 19 Dec: 7 of 25 fall deaths began with a jump to a misread ledge
                 i.up = False; i.side = 0; return i
@@ -160,7 +168,11 @@ class Body:
             if there >= 2 or there and (s.life < .7 * s.full or not OLD_DARKFIGHT):
                 why = "enemies where I would land"                                             # one is enough: practice cave 1, a zombie in the dark under my drop
             elif not OLD_DARKFIGHT and not OLD_PEEK and s.torches > 0 and not self.peeked(s) and (ALWAYS_PEEK or s.radar < 0 or s.radar > len(s.foes)):   # only when the radar counts something I have not located: a look must be able to tell me something (in calm caves every look was a stop, and the stops pushed the skills into riskier ways down)
-                why = "dark below: a look first"; self.peek_want = s.t + .4                                             # down is one way: I would fight them from below, maybe more than one at once
+                why = "dark below: a look first"; self.peek_want = s.t + .4
+            elif not OLD_DARKFIGHT and not OLD_PEEK and s.torches > 0 and not self.peeked(s) and out["fall"] >= DEEP_LOOK:
+                why = "a deep way down: a look first"; self.peek_want = s.t + .4                                # the player: in big caves the treasure and the falls are both below, "very important to get information"                                             # down is one way: I would fight them from below, maybe more than one at once
+        if why is None and not OLD_CLEAR and out["land"] is not None and out["fall"] > 6 and any(self.reaches(s, f, 1 + out["fall"] / 13) for f in s.foes):
+            why = "creatures beside me: clear them before going down"
         if why is None:
             return i
         for side in (0, -i.side):                                                       # let go, or push back: whichever keeps me up there
@@ -180,6 +192,8 @@ class Body:
         if not self.rope or i.climb <= 0 and s.t > getattr(self, "rope_back", -9):
             return i
         below = [f for f in s.foes if abs(f[0] - s.x) < 3 and 0 < f[1] - s.y < 15]
+        if not below and not OLD_CLEAR and i.climb > 0 and any(self.reaches(s, f, 2) for f in s.foes):
+            below = [f for f in s.foes if self.reaches(s, f, 2)]                 # beside the rope: a bat knocks me off it
         if below:
             if s.t > getattr(self, "rope_back", -9): self.say(f"something {below[0][1] - s.y:.0f} tiles under my rope: back up")
             self.rope_back = s.t + 1.5; self.veto = s.t
@@ -187,6 +201,19 @@ class Body:
             i.climb = -1; i.side = 0
         if not i.use and i.slot in (0, TORCH) and s.torches > 0: i.slot = TORCH          # what waits below shows only in a light (never instead of the skill's tool: a rope half laid is a fall, 41 tiles in practice)
         return i
+
+    def reaches(self, s, f, T):
+        """Would this creature get to me within T seconds, judged from how it moves (the player: ignore what can't hurt you or would take long to come)?"""
+        dx, dy = s.x - f[0], s.y - f[1]; d = math.hypot(dx, dy) or .1
+        if d < 2.5: return True
+        if dy < -3 and f[3] > -1: return False                                          # well below me and not rising: a walker or hopper can't come up
+        closing = (f[2] * dx + f[3] * dy) / d                                           # tiles a second toward me
+        return closing > .5 and d / closing < T
+
+    def big_hit(self, s):
+        """The biggest blow of the last minute, or what I expect before any (a blow felt twice in one tick counts once: the regen is slow)."""
+        b = [x[1] for x in getattr(self, "blows", []) if s.t - x[0] < 60]
+        return max(b) if b else PRIOR_HIT
 
     def peeked(self, s):
         """Did I hold the light here just now? Then what waits below would be in my foe list."""
@@ -290,7 +317,7 @@ class Body:
             if i is not None: return i
         if s.life < s.full * .6 and s.t > self.potion:
             self.potion = s.t + 61 if self.io.potion() else s.t + 5
-        if s.life < s.full * .4 and s.t < self.potion - 1 or s.air < 2.5:
+        if (s.life < s.full * .4 if OLD_HITS else s.life < HITS_LEFT * self.big_hit(s)) and s.t < self.potion - 1 or s.air < 2.5:
             self.say(f"home: life {s.life:.0f}, air {s.air:.0f}"); self.fleeing = s.t; return self.flee(s)
         if s.air < 8 and self.hush < s.t:                                                        # up for air; the skill plans anew afterwards
             return Intent(up=self.ticks % 12 < 9, side=self.want.side)
