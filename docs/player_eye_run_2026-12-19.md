@@ -127,3 +127,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   readjusting. Escalate and find out which; don't drop it by rule. (goals.py: a needed source over its time asks me with those causes.)
 - A long search in a cave with no heart: check the simple mistakes first. Is the cave already explored (old ground again)? Am I in
   the wrong place? Am I doing the wrong thing (no torches, so nothing is seen; parts not explored fully)? Then luck or the goal.
+- Hearts are a byproduct of exploration: really gather new information (light the space, see new ground) and by probability the
+  hearts come. So the measure is new ground seen and lit per minute; hearts are the check on it.
