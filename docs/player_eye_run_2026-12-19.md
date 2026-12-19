@@ -115,3 +115,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - A chest with enemies near it is not now-or-never: remember where it is, find a safe place, fight them off from far away, then come
   back for the chest. (For me: a seen treasure goes on the list of places to return to; the skill may leave it, and the fight is
   chosen by place, not taken where the chest happens to be.)
+- Or the opposite, when clearing them all would be hard: don't fight. Knock them back, open the chest, Loot All in one click (if the
+  bag has room), and escape. Grab and run is a plan of its own, chosen when the loot is quick and the fight is long.
