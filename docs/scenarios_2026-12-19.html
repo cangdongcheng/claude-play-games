@@ -443,7 +443,8 @@ function doAct(ai){
     if (q) aa = w.busy <= 0 && q.length ? q.shift() : ["wait"];
     if (a[0] === "shelter") aa = w.place === "surface" ? ["dig_in"] : ["seal", sideOf() || -1];
     w.act(aa[0] === "wait" ? ["wait"] : aa); w.stepWorld(); w.t += DT; n++; }
-  const o = P.lastObs, lines = [...events, ...w.log.slice(logN)];
+  const cut = w.busy > 0 || (q && q.length); if (cut){ w.busy = 0; w.busy_act = null; }   // an interrupted look or build does not finish later
+  const o = P.lastObs, lines = [...events, ...w.log.slice(logN)]; if (cut) lines.push("(interrupted before it finished)");
   if (a[0] === "fight"){ const struck = w.foes.reduce((s, f) => s + Math.max(0, (hp0.get(f.id) ?? f.hp) - f.hp), 0) / SWORD,
       kills = w.foes.filter(f => (hp0.get(f.id) ?? 0) > 0 && f.hp <= 0).length;
     lines.unshift(`fought 1 s: ${aimed}; ` + (struck ? `struck something ${Math.round(struck)} time(s)${kills ? `, killed ${kills}` : ""}` : "struck nothing")); }
