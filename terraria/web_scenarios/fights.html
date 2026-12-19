@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My fights, simulated (19 Dec)</title>
+<style>
+:root{color-scheme:dark;--bg:#111;--surface-1:#191919;--surface-2:#222;--line:#333;--text-primary:#efefef;--text-secondary:#9c9c9c;
+  --me:#338ced;--good:#0aac23;--bad:#eb6263;--warn:#d28e05}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text-primary);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 20px 6px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--text-secondary);max-width:980px}
+button{font:inherit;color:inherit;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:5px 11px;cursor:pointer}
+button:hover{border-color:#555}
+button.on{background:#2c3a46;border-color:#8ab}
+button:disabled{opacity:.35;cursor:default}
+.wrap{display:grid;grid-template-columns:260px 1fr;gap:16px;padding:8px 20px 40px}
+.wrap>div{min-width:0}
+@media (max-width:900px){.wrap{grid-template-columns:1fr}}
+.list{display:flex;flex-direction:column;gap:4px}
+.list button{text-align:left;display:flex;justify-content:space-between;gap:8px}
+.mark{white-space:nowrap;font-size:12px}
+.lvl{font-size:12px;color:var(--text-secondary);margin:10px 0 2px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 4px}
+.chip{background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:2px 10px;color:var(--text-secondary);font-size:12px}
+h2{font-size:17px;margin:0}
+h3{font-size:13px;margin:0 0 8px;color:var(--text-secondary);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+canvas{width:100%;display:block;border-radius:6px;background:#000}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:6px 0}
+.row .lab{color:var(--text-secondary);font-size:12px;min-width:62px}
+input[type=range]{flex:1;min-width:200px}
+.now{background:#0c0c0c;border-radius:6px;padding:8px 10px;margin-top:8px;min-height:64px;font-family:ui-monospace,Consolas,monospace;font-size:12.5px}
+.ok{color:var(--good)} .no{color:var(--bad)} .meh{color:var(--warn)}
+table{border-collapse:collapse;width:100%}
+td,th{padding:5px 8px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--text-secondary);font-weight:600;font-size:12px}
+tr.sel td{background:#1e2830}
+tr.click{cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;color:var(--text-secondary);font-size:12px;margin-top:6px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+</style>
+</head>
+<body>
+<header>
+  <h1>My fights, simulated</h1>
+  <div class="sub">The fights from my death log, and creatures with random stats that no rule was written for. Each one played by my new
+  fighter with five weapons and three goals, and by what I had before. Black is what I could not see; a dashed creature is one my eyes
+  missed. The line under the picture says what the fighter was thinking.</div>
+</header>
+<div class="wrap">
+  <div class="list" id="list"></div>
+  <div>
+    <div class="card">
+      <h2 id="title">Loading…</h2>
+      <div class="chips" id="chips"></div>
+      <div class="row"><span class="lab">Who</span><span id="pWho"></span></div>
+      <div class="row"><span class="lab">Weapon</span><span id="pWpn"></span></div>
+      <div class="row"><span class="lab">Goal</span><span id="pMode"></span></div>
+      <div class="row"><span class="lab">View</span><span id="pView"></span></div>
+      <canvas id="cv" width="1100" height="330"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="background:#338ced"></span>me</span>
+        <span><span class="sw" style="background:#e8c34a"></span>my pointer (it hides what is under it)</span>
+        <span><span class="sw" style="background:#ff7a1a"></span>lava</span>
+        <span><span class="sw" style="background:#ffd75e;border-radius:50%"></span>torch</span>
+        <span><span class="sw" style="background:#000;border:1px solid #555"></span>too dark to see</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="play">▶ Play</button>
+        <button id="slow">½×</button><button id="norm" class="on">1×</button><button id="fast">2×</button>
+        <input type="range" id="tl" min="0" max="0" value="0">
+        <span id="tm" style="min-width:90px;text-align:right;color:var(--text-secondary)"></span>
+      </div>
+      <div class="now" id="now"></div>
+    </div>
+    <div class="card">
+      <h3>Life over time (click to jump)</h3>
+      <canvas id="lc" width="1100" height="150"></canvas>
+    </div>
+    <div class="card">
+      <h3>All runs of this fight</h3>
+      <table id="tbl"></table>
+    </div>
+  </div>
+</div>
+<script>
+const COL = {"slime":"#4fc36b","zombie":"#7ea05a","demon eye":"#e05a5a","cave bat":"#a57de0","skeleton":"#d8d2c0","ghost":"#9fd8e8",
+  "antlion charger":"#d09a3c","archer":"#c8b07a","bunny":"#f0a7c8","unknown creature":"#e06fb8"};
+const WHO = {fighter:"New fighter", naive:"What I had"};
+const MODE = {hunt:"hunt (kill them)", hold:"hold this spot", pass:"get 25 tiles east"};
+let D, F, R, fi = 0, k = 0, playing = false, speed = 1, last = 0, view = "true", sel = {who:"fighter", weapon:"broadsword", mode:"hunt"};
+const $ = id => document.getElementById(id);
+
+fetch("fights.json").then(r => r.json()).then(d => { D = d; list(); pick(0); });
+
+function outcome(res){ return res.died ? ["died","no"] : res.ok ? ["done, lost " + Math.round(res.lost),"ok"] : ["not done, lost " + Math.round(res.lost),"meh"]; }
+
+function list(){
+  const L = $("list"); L.innerHTML = "";
+  let held = null;
+  D.fights.forEach((f, i) => {
+    if (f.held !== held){ held = f.held; const h = document.createElement("div"); h.className = "lvl"; h.textContent = held ? "Held out: random creatures" : "From my death log"; L.appendChild(h); }
+    const b = document.createElement("button"); b.id = "f" + i;
+    const fr = f.runs.filter(r => r.who === "fighter"); const died = fr.filter(r => r.res.died).length;
+    const nv = f.runs.find(r => r.who === "naive");
+    b.innerHTML = `<span>${i + 1}. ${f.name}</span><span class="mark"><span class="${died ? "no" : "ok"}">${fr.length - died}/${fr.length}</span> · <span class="${nv.res.died ? "no" : "ok"}">${nv.res.died ? "✗" : "✓"}</span></span>`;
+    b.title = "New fighter: runs survived of 7 · What I had: survived?";
+    b.onclick = () => pick(i); L.appendChild(b);
+  });
+}
+
+function btns(el, items, cur, avail, set){
+  el.innerHTML = "";
+  items.forEach(([v, label]) => { const b = document.createElement("button"); b.textContent = label; if (v === cur) b.classList.add("on");
+    if (!avail(v)) b.disabled = true; b.onclick = () => set(v); el.appendChild(b); el.appendChild(document.createTextNode(" ")); });
+}
+
+function pick(i){
+  fi = i; F = D.fights[i];
+  document.querySelectorAll(".list button").forEach(b => b.classList.toggle("on", b.id === "f" + i));
+  $("title").textContent = `${i + 1}. ${F.name}`;
+  const place = {day:"surface, day", night:"surface, night", cave:"cave"}[F.place];
+  $("chips").innerHTML = [place, `torches in the bag: ${F.torch_n}`].concat(F.foes.map(f => `${f.name}${f.name === "unknown creature" ? ` (${f.move}, speed ${f.speed}, hits ${f.dmg}, life ${f.hp})` : ""}`))
+    .map(c => `<span class="chip">${c}</span>`).join("");
+  choose();
+}
+
+function choose(){
+  const has = (w, we, m) => F.runs.some(r => r.who === w && r.weapon === we && r.mode === m);
+  if (!has(sel.who, sel.weapon, sel.mode)){ const r = F.runs.find(r => r.who === sel.who) || F.runs[0]; sel = {who:r.who, weapon:r.weapon, mode:r.mode}; }
+  if (!has(sel.who, sel.weapon, sel.mode)){ const r = F.runs.find(r => r.who === sel.who && r.weapon === sel.weapon) || F.runs.find(r => r.who === sel.who); sel.weapon = r.weapon; sel.mode = r.mode; }
+  btns($("pWho"), [["fighter", WHO.fighter], ["naive", WHO.naive]], sel.who, () => true, v => { sel.who = v; choose(); });
+  btns($("pWpn"), Object.keys(D.meta.weapons).map(w => [w, w]), sel.weapon, w => F.runs.some(r => r.who === sel.who && r.weapon === w), v => { sel.weapon = v; if (!has(sel.who, v, sel.mode)) sel.mode = "hunt"; choose(); });
+  btns($("pMode"), Object.entries(MODE), sel.mode, m => has(sel.who, sel.weapon, m), v => { sel.mode = v; choose(); });
+  btns($("pView"), [["true", "What was true"], ["saw", "What I saw"]], view, () => true, v => { view = v; choose(); });
+  R = F.runs.find(r => r.who === sel.who && r.weapon === sel.weapon && r.mode === sel.mode);
+  let tor = []; R.frames.forEach(f => { if (f.tor) tor = f.tor; f._tor = tor; });
+  $("tl").max = R.frames.length - 1; k = Math.min(k, R.frames.length - 1); if (!playing) k = 0;
+  table(); draw(); life();
+}
+
+function lit(f, x){
+  const lava = F.lava;
+  if (lava && x >= lava[0] - 3 && x <= lava[1] + 3) return true;
+  if (F.place === "day") return true;
+  const blocked = (a, b) => F.walls.some(w => Math.min(a, b) < w && w < Math.max(a, b));
+  if (F.place === "night") return Math.abs(x - f.x) < 7 || f._tor.some(t => Math.abs(x - t) < 6);
+  return f._tor.some(t => Math.abs(x - t) < 6 && !blocked(t, x)) || (f.held && Math.abs(x - f.x) < 4);
+}
+
+function draw(){
+  const cv = $("cv"), g = cv.getContext("2d"), W = cv.width, H = cv.height, f = R.frames[k];
+  const S = 40, cx = f.x, floor = H - 60, X = x => W / 2 + (x - cx) * S, Y = y => floor - y * S;
+  g.clearRect(0, 0, W, H);
+  // sky / cave background and light
+  for (let px = 0; px < W; px += 4){
+    const x = cx + (px - W / 2) / S, l = lit(f, x);
+    g.fillStyle = l ? (F.place === "cave" ? "#2a2219" : F.place === "night" ? "#18233a" : "#5a86b8") : (view === "saw" ? "#000" : "#0b0b10");
+    g.fillRect(px, 0, 4, floor);
+    g.fillStyle = l ? (F.place === "cave" ? "#4a3a2a" : "#3c5a2e") : (view === "saw" ? "#000" : "#141414");
+    g.fillRect(px, floor, 4, H - floor);
+  }
+  // tile grid on the floor
+  g.strokeStyle = "#0004"; for (let x = Math.floor(cx - W / 2 / S); x < cx + W / 2 / S; x++){ g.beginPath(); g.moveTo(X(x), floor); g.lineTo(X(x), H); g.stroke(); }
+  if (F.lava){ g.fillStyle = "#ff7a1a"; g.fillRect(X(F.lava[0]), floor - 4, (F.lava[1] - F.lava[0]) * S, 18); }
+  F.walls.forEach(w => { g.fillStyle = "#6b5a48"; g.fillRect(X(w) - 8, Y(4), 16, 4 * S); });
+  f._tor.forEach(t => { g.fillStyle = "#ffd75e"; g.beginPath(); g.arc(X(t), Y(1.6), 6, 0, 7); g.fill(); g.fillStyle = "#7a5a30"; g.fillRect(X(t) - 2, Y(1.6), 4, 20); });
+  // foes
+  f.f.forEach(([id, x, y, hp, seen]) => {
+    const meta = F.foes.find(q => q.id === id) || {name:"?", hp:1}, c = COL[meta.name] || "#ccc";
+    if (view === "saw" && !seen) return;
+    const r = meta.fly ? 12 : 15, cy = meta.fly ? Y(y) : Y(y + .5);
+    g.save(); if (!seen){ g.setLineDash([4, 4]); g.globalAlpha = .7; }
+    g.strokeStyle = c; g.lineWidth = 2; g.fillStyle = seen ? c + "cc" : "transparent";
+    g.beginPath(); if (meta.fly) g.ellipse(X(x), cy, r + 4, r - 3, 0, 0, 7); else g.arc(X(x), cy, r, 0, 7); g.fill(); g.stroke(); g.restore();
+    g.fillStyle = "#000a"; g.fillRect(X(x) - 18, cy - r - 12, 36, 5); g.fillStyle = "#e05a5a"; g.fillRect(X(x) - 18, cy - r - 12, 36 * hp / meta.hp, 5);
+    g.fillStyle = "#ddd"; g.font = "11px system-ui"; g.textAlign = "center"; g.fillText(meta.name + (seen ? "" : " (not seen)"), X(x), cy - r - 16);
+  });
+  // shots
+  f.s.forEach(([x, y, mine]) => { g.strokeStyle = mine ? "#9fe0ff" : "#ffb070"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(x) - 9, Y(y)); g.lineTo(X(x) + 9, Y(y)); g.stroke(); });
+  // me
+  const mx = X(f.x), my = Y(f.y);
+  if (f.held){ g.fillStyle = "#ffd75e33"; g.beginPath(); g.arc(mx, my - 50, 4 * S, 0, 7); g.fill(); }
+  g.fillStyle = f.h ? "#ff5050" : "#338ced"; g.fillRect(mx - 12, my - 2.6 * S, 24, 2.6 * S);
+  if (f.p){ g.strokeStyle = "#ff5050"; g.lineWidth = 3; g.strokeRect(mx - 14, my - 2.6 * S - 2, 28, 2.6 * S + 4); }
+  if (f.b){ g.fillStyle = "#ffd75e"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText("placing a torch", mx, my - 2.6 * S - 8); }
+  // weapon and pointer
+  if (f.a){
+    const ax = f.x + f.a[0], ay = f.y + 1.3 + f.a[1];
+    if (f.sw){
+      const w = D.meta.weapons[sel.weapon]; g.strokeStyle = "#ffffffcc"; g.lineWidth = 4; g.beginPath();
+      if (w.shape === "arc"){ const s = Math.sign(f.a[0]) || 1; g.arc(mx, Y(f.y + 1.3), w.reach * S, s > 0 ? -1.3 : Math.PI - .2, s > 0 ? .2 : Math.PI + 1.3); }
+      else if (w.shape === "stab"){ const d = Math.hypot(f.a[0], f.a[1]) || 1; g.moveTo(mx, Y(f.y + 1.3)); g.lineTo(mx + f.a[0] / d * w.reach * S, Y(f.y + 1.3 + f.a[1] / d * w.reach)); }
+      g.stroke();
+    }
+    g.strokeStyle = "#e8c34a"; g.lineWidth = 2; const px = X(ax), py = Y(ay);
+    g.beginPath(); g.moveTo(px - 8, py); g.lineTo(px + 8, py); g.moveTo(px, py - 8); g.lineTo(px, py + 8); g.stroke();
+    g.setLineDash([3, 4]); g.strokeStyle = "#e8c34a55"; g.beginPath(); g.arc(px, py, 2 * S, 0, 7); g.stroke(); g.setLineDash([]);
+  }
+  // goal marker
+  if (sel.mode === "pass"){ g.strokeStyle = "#0aac23"; g.lineWidth = 3; g.beginPath(); g.moveTo(X(25), floor); g.lineTo(X(25), Y(4)); g.stroke();
+    g.fillStyle = "#0aac23"; g.font = "12px system-ui"; g.textAlign = "center"; g.fillText("goal", X(25), Y(4.3)); }
+  // life bar
+  g.fillStyle = "#000a"; g.fillRect(14, 12, 204, 16); g.fillStyle = f.l > 50 ? "#0aac23" : f.l > 25 ? "#d28e05" : "#eb6263"; g.fillRect(16, 14, 2 * Math.max(0, f.l), 12);
+  g.fillStyle = "#fff"; g.font = "12px system-ui"; g.textAlign = "left"; g.fillText(`life ${f.l}`, 226, 25);
+  $("tl").value = k; $("tm").textContent = `${f.t.toFixed(1)} / ${R.frames[R.frames.length - 1].t.toFixed(1)} s`;
+  const why = R.whys[f.w] || "", acts = [f.u === "strike" ? "strike" : f.u === "torch" ? "torch" : null, f.j ? "jump" : null, f.p ? "knocked back" : null].filter(Boolean);
+  const [o, cls] = outcome(R.res);
+  $("now").innerHTML = `${f.h ? '<span class="no">HIT </span>' : ""}${acts.length ? "<b>" + acts.join(", ") + "</b> · " : ""}${why.replace(/</g, "&lt;") || "&nbsp;"}<br>` +
+    `<span style="color:var(--text-secondary)">End of this run: <span class="${cls}">${o}</span>, ${R.res.kills} of ${R.res.of} killed in ${R.res.t} s, ` +
+    `${R.res.swings} blows (${R.res.whiffs} at air), ${R.res.torches} torches${R.res.burned ? ", burned " + R.res.burned : ""}${R.res.harmless ? ", hit a harmless one" : ""}</span>`;
+  lifeCursor();
+}
+
+function life(){
+  const cv = $("lc"), g = cv.getContext("2d"), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+  const T = 40, X = t => 30 + t / T * (W - 40), Y = l => 10 + (100 - l) / 100 * (H - 30);
+  g.strokeStyle = "#333"; g.fillStyle = "#777"; g.font = "11px system-ui";
+  [0, 50, 100].forEach(l => { g.beginPath(); g.moveTo(30, Y(l)); g.lineTo(W - 10, Y(l)); g.stroke(); g.fillText(l, 4, Y(l) + 4); });
+  [0, 10, 20, 30, 40].forEach(t => g.fillText(t + " s", X(t) - 8, H - 4));
+  F.runs.forEach(r => { if (r === R) return; g.strokeStyle = r.who === "naive" ? "#eb626355" : "#ffffff22"; g.lineWidth = 1.5; g.beginPath();
+    r.frames.forEach((f, i) => i ? g.lineTo(X(f.t), Y(Math.max(0, f.l))) : g.moveTo(X(f.t), Y(f.l))); g.stroke(); });
+  g.strokeStyle = sel.who === "naive" ? "#eb6263" : "#338ced"; g.lineWidth = 2.5; g.beginPath();
+  R.frames.forEach((f, i) => i ? g.lineTo(X(f.t), Y(Math.max(0, f.l))) : g.moveTo(X(f.t), Y(f.l))); g.stroke();
+  cv._img = g.getImageData(0, 0, W, H); cv._X = X;
+}
+function lifeCursor(){
+  const cv = $("lc"), g = cv.getContext("2d"); if (!cv._img) return; g.putImageData(cv._img, 0, 0);
+  const x = cv._X(R.frames[k].t); g.strokeStyle = "#e8c34a"; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, cv.height - 16); g.stroke();
+}
+$("lc").onclick = e => { const cv = $("lc"), r = cv.getBoundingClientRect(), t = ((e.clientX - r.left) * cv.width / r.width - 30) / (cv.width - 40) * 40;
+  k = R.frames.reduce((b, f, i) => Math.abs(f.t - t) < Math.abs(R.frames[b].t - t) ? i : b, 0); draw(); };
+
+function table(){
+  const rows = F.runs.map((r, i) => { const [o, cls] = outcome(r.res); const on = r === R;
+    return `<tr class="click${on ? " sel" : ""}" data-i="${i}"><td>${WHO[r.who]}</td><td>${r.weapon}</td><td>${MODE[r.mode]}</td><td class="${cls}">${o}</td>` +
+      `<td>${r.res.kills}/${r.res.of}</td><td>${r.res.t} s</td><td>${r.res.swings} (${r.res.whiffs} at air)</td></tr>`; }).join("");
+  $("tbl").innerHTML = `<tr><th>Who</th><th>Weapon</th><th>Goal</th><th>Outcome</th><th>Killed</th><th>Time</th><th>Blows</th></tr>` + rows;
+  $("tbl").querySelectorAll("tr.click").forEach(tr => tr.onclick = () => { const r = F.runs[+tr.dataset.i]; sel = {who:r.who, weapon:r.weapon, mode:r.mode}; playing = false; $("play").textContent = "▶ Play"; choose(); });
+}
+
+$("tl").oninput = e => { k = +e.target.value; draw(); };
+$("play").onclick = () => { playing = !playing; if (playing && k >= R.frames.length - 1) k = 0; $("play").textContent = playing ? "❚❚ Pause" : "▶ Play"; last = performance.now(); if (playing) requestAnimationFrame(tick); };
+[["slow", .5], ["norm", 1], ["fast", 2]].forEach(([id, v]) => $(id).onclick = () => { speed = v; ["slow", "norm", "fast"].forEach(b => $(b).classList.toggle("on", b === id)); });
+let acc = 0;
+function tick(now){
+  if (!playing) return;
+  acc += (now - last) / 1000 * speed; last = now;
+  while (acc > 0 && k < R.frames.length - 1){ const dt = R.frames[k + 1].t - R.frames[k].t || .05; if (acc < dt) break; acc -= dt; k++; }
+  draw();
+  if (k >= R.frames.length - 1){ playing = false; $("play").textContent = "▶ Play"; return; }
+  requestAnimationFrame(tick);
+}
+</script>
+</body>
+</html>
