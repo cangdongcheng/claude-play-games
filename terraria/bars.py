@@ -15,7 +15,7 @@ BOX = (378, 130, 1078, 640)
 def bars(g, x0=0, y0=0):
     """Middle points of the monsters (above their bars) in a picture at reference size, nearest first."""
     g = g.astype(int); top = g[:, :, :2].max(2)
-    m = (top > 38) & (g[:, :, 2] < top * .42) & ((g[:, :, 1] > g[:, :, 0] * .72) | (g[:, :, 1] < g[:, :, 0] * .55)); good = []
+    m = (top > 38) & (g[:, :, 2] < top * .42) & ((g[:, :, 1] > g[:, :, 0] * .72) | (g[:, :, 1] < g[:, :, 0] * .55) | (g[:, :, 2] < top * .12)); good = []   # half-life bars in the dark (118, 84, 0) lie in the dirt gap, but dirt has blue (19 Dec)
     long = np.zeros(m.shape, int); run = np.zeros(m.shape[0], int)
     for x in range(m.shape[1]):                           # length of the run of bar colour that ends here
         run = (run + 1) * m[:, x]; long[:, x] = run

@@ -33,6 +33,7 @@ import autoplay as a, bars, copilot, finds, land, little_hands as l, place, prob
 DRY, TILE, ME = "dry" in sys.argv, 12.14, (728, 405)
 HERE = os.path.dirname(os.path.abspath(__file__)); TODO = os.path.join(HERE, "todo.txt")
 BOX = (328, 60, 1128, 640)                             # where I look for creatures
+BODY = (26, 38)                                         # moving points this near my middle are me (half width, half height); day.py tests smaller
 RUN, PUSH, JUMP, HOLD, FALL = 136, 218, 228, .25, 1092   # my own movement, in reference pixels and seconds (from the game's numbers)
 REACH = {1: 150, 4: 360}                                # how far each slot strikes: the whip, the bow
 ARROW = 437                                            # speed of a flaming arrow
@@ -224,7 +225,7 @@ def health_bars(s):
     points, on two rows, with nothing of that colour just above and below. The exact eye judges only these places.
     (Until 17 Dec every red spot was a candidate and 13 were the limit: in a blood moon the earth used them all up.)"""
     g = s.crop(0, bars.BOX)[::2, ::2].astype(np.int16); r, gr, b = g[:, :, 0], g[:, :, 1], g[:, :, 2]; top = np.maximum(r, gr)
-    m = (top > 38) & (b * 12 < top * 5) & ((gr * 25 > r * 18) | (gr * 20 < r * 11)); k = (bars.BOX[2] - bars.BOX[0]) / m.shape[1]
+    m = (top > 38) & (b * 12 < top * 5) & ((gr * 25 > r * 18) | (gr * 20 < r * 11) | (b * 25 < top * 3)); k = (bars.BOX[2] - bars.BOX[0]) / m.shape[1]
     c = np.cumsum(np.pad(m, ((0, 0), (1, 0))), 1, dtype=np.int32); h, w = m.shape
     run = np.zeros((h, w), bool); run[:, :w - 8] = c[:, 9:] - c[:, :-9] == 9; run[:, 1:] &= ~m[:, :-1]; run[:-1] &= run[1:] | np.roll(run[1:], 1, 1) | np.roll(run[1:], -1, 1)
     y, x = np.nonzero(run); ok = (y > 3) & (y < h - 8); y, x = y[ok], x[ok]; part = lambda q: c[q, x + 9] - c[q, x]
@@ -247,7 +248,7 @@ def health_bars(s):
 class Tracker:
     """Creatures: what differs from the last picture after my own movement is taken out, joined to tracks on the land."""
     def __init__(self):
-        self.old = None; self.tracks = []; self.n = 0; self.loot = []; self.mice = []; self.boss = False
+        self.old = None; self.tracks = []; self.bars = (0, []); self.n = 0; self.loot = []; self.mice = []; self.boss = False
 
     def look(self, s, feel):
         raw = s.crop(0, BOX)[::3, ::3].astype(np.int16); k = (BOX[2] - BOX[0]) / raw.shape[1]
@@ -273,6 +274,7 @@ class Tracker:
         self.mice = [s.mouse]
         self.old = g; self.n += 1
         hurt = health_bars(s) if self.n % 2 == 0 or self.boss else []
+        if self.n % 2 == 0 or self.boss: self.bars = (now, hurt)            # day.py reads them: a bar on me is a creature the motion eye cannot see
         for bx, by in ((x - ME[0], y - ME[1] - 57) for x, y in hurt if self.boss):      # the moving patch is only a piece of the Eye: its bar hangs right below its middle
             near = [q for q in found if np.hypot(q[0] - bx, q[1] - by) < 75]
             if sum(q[2] for q in near) > 60:
@@ -290,7 +292,7 @@ class Tracker:
         """Groups of moving squares of one tile, joined with their neighbours: (x, y from me, number of moving points)."""
         c = max(2, round(TILE / k)); h, w = move.shape; m = move[:h // c * c, :w // c * c].reshape(h // c, c, -1, c).sum((1, 3))
         y, x = np.mgrid[:m.shape[0], :m.shape[1]]; x = (x + .5) * c * k + BOX[0] - ME[0]; y = (y + .5) * c * k + BOX[1] - ME[1]
-        m = np.where((np.abs(x) < 26) & (np.abs(y) < 38), 0, m); left = m >= 3; out = []
+        m = np.where((np.abs(x) < BODY[0]) & (np.abs(y) < BODY[1]), 0, m); left = m >= 3; out = []
         if left.sum() > 260:                               # the whole picture changed: a flash, a door, the map
             return []
         for i in np.argsort(-m, axis=None):
