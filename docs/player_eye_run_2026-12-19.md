@@ -53,6 +53,9 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 
 ## Not explained by the frames (asked the player with clips)
 
-- 103:00: the bag and crafting open while zombies stood on them in the Blood Moon.
+- 103:00: the bag and crafting open while zombies stood on them in the Blood Moon. **Their answer:** fighting zombies with the bag open while
+  asking the Guide where the summon item is crafted. They had tried the Iron Anvil, found no recipe, and went to the Guide to confirm it
+  needs the Crimson altar. "That's all. Very simple." Lesson: when a recipe fails, check the game's own source of knowledge (the Guide)
+  instead of guessing; and at 400 life a few zombie bites are not worth stopping for.
 - 104-110: an underground desert trip at 7-8 hearts, at night, without healing.
 - 117-127: a long run to the beach and a palm-wood room just before the fight.
