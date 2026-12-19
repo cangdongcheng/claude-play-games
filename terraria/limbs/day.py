@@ -226,7 +226,7 @@ def main(mode, seconds, side=1):
     watch = Watch({"hide": "dig down", "chop": "wood", "fight": "fight"}[mode], {"hide": 2.5, "chop": 6.0, "fight": 1e9}[mode])                                   # (until, side, done) of the one strike at an unseen attacker
     swung = {}                                                                     # id of a track -> when I began to swing at it
     past = []; chase = 0; sweep = 0; ring = []; top = None; roofed = 0; os.makedirs(SHOTS, exist_ok=True)
-    end = time.time() + seconds; was = None; hurt_t = 0; away = 0; last_foe = None; want_slot = None; walk_t = time.time(); n = 0; hits = fights = 0
+    end = time.time() + seconds; was = None; hurt_t = 0; away = 0; last_foe = None; want_slot = None; walk_t = time.time(); n = 0; hits = fights = 0; place_n = 0; place_t = -9; side_until = 0; engaged = 0
     if mode in ("chop", "hide"):
         want_slot = AXE if mode == "chop" else PICK; h.slot(want_slot)
         h.aim(ME[0], ME[1] + 28 * TILE); time.sleep(.1); smart_set(s, h, True)
@@ -244,19 +244,23 @@ def main(mode, seconds, side=1):
                 stamp = time.strftime("%H%M%S"); shots = [(f"{stamp}_{now - t0:.1f}s_before.png", g) for t0, g in ring] + [(f"{stamp}_hit.png", s.crop(0, (328, 160, 1128, 640)).copy())]
                 threading.Thread(target=save, args=(shots,), daemon=True).start()           # writing 7 pictures takes longer than a fight can wait
                 hits += 1; hurt_t = now; say(f"hit ({dz.hit_kind}): life {L:.2f}, {len(foes)} threats" + (f", nearest {foes[0][0]:.1f} tiles ({type(foes[0][3]).__name__})" if foes else ""))
-                if dz.hit_kind == "place":                                           # lava, spikes, burning: nothing to fight, go back the way I came
+                place_n = place_n + 1 if dz.hit_kind == "place" and now - place_t < 3 else int(dz.hit_kind == "place"); place_t = now if dz.hit_kind == "place" else place_t
+                if place_n >= 2:                                                     # hit twice in 3 s with nothing seen and no knockback: lava, spikes, burning
                     went = xs[-1][1] - xs[0][1] if len(xs) > 1 else 0; away_dir = -1 if went > 0 else 1 if went < 0 else -side; away = now + 1.2
-                elif dz.hit_kind == "unseen": strike = (now + .9, 0, False); sweep = now + .6   # stab round me until the knockback tells the side
+                elif dz.hit_kind in ("unseen", "place"): strike = (now + .9, 0, False); sweep = now + .67   # most often a slime ON me, hidden by my own body:
+                # stab round me while I cannot be hurt (2/3 s after a hit, the player 20 Dec), until the knockback tells the side
                 elif foes and foes[0][0] >= 6: chase = now + 3                          # it hurts me from afar (a Skunk, 19 Dec): go and strike it, or it goes on
             if now < strike[0] and not strike[2] and dz.hit_side:                        # the side is known (0.25 s after): one strike there, then step away
                 if want_slot != SWORD: h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
-                h.keys(set()); h.aim(ME[0] + dz.hit_side * 3 * TILE, ME[1] - 6); h.use(True); time.sleep(.2); h.use(False)
-                strike = (strike[0], dz.hit_side, True); away_dir = -dz.hit_side; away = now + .8; sweep = 0
-                say(f"unseen hit from the {'right' if dz.hit_side > 0 else 'left'}: struck once, stepping away"); continue
+                h.keys(set()); h.aim(ME[0] + dz.hit_side * 3 * TILE, ME[1] - 6); h.use(True)
+                strike = (strike[0], dz.hit_side, True); side_until = dz.hurt_t + .67
+                sweep = 0; say(f"unseen hit from the {'right' if dz.hit_side > 0 else 'left'}: striking that side while I cannot be hurt"); continue
             was = L
             if foes: last_foe = foes[0][1] - ME[0]
             if L < .35 and now - hurt_t < 2 and (not foes or foes[0][0] > 2.5):         # low AND just hit: leave (low alone: dig in or rest)
                 away = max(away, now + .5); away_dir = 0
+            if now < side_until and not foes:                                        # the side is known and I cannot be hurt: keep stabbing there
+                h.keys(set()); h.aim(ME[0] + strike[1] * 3 * TILE, ME[1] - 6); h.use(True); continue
             if now < sweep and not foes:
                 if want_slot != SWORD: h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
                 k = int((sweep - now) / .27) % 3; h.keys(set())
@@ -267,7 +271,12 @@ def main(mode, seconds, side=1):
             if foes and now < chase and foes[0][0] >= 2 and L >= .35:                # walk at what hurt me from afar, sword ready
                 if want_slot != SWORD: h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
                 d, x, y, q = foes[0]; h.stab(x, y - 4); h.use(True); h.keys({D if x > ME[0] else A}); continue
-            if foes and foes[0][0] < (2.5 if mode == "hide" and roofed < 4 else 6):    # FIGHT (while digging in: only what touches me): sword in hand, aim from this picture, stand
+            def coming(f):                                                           # moving my way (a slime hopping past or away is left alone)
+                q = f[3]; return (ME[0] - f[1]) * getattr(q, "vx", 0) > 0 and abs(getattr(q, "vx", 0)) > 20
+            if now < engaged and foes and foes[0][0] < 9: engaged = now + 2             # committed: the fight goes on while it is near
+            start = foes and (foes[0][0] < 3.5 or foes[0][0] < 6 and (coming(foes[0]) or getattr(foes[0][3], "bar", 0)))
+            if mode != "hide" and (start or now < engaged and foes): engaged = max(engaged, now + 2)
+            if foes and (mode == "hide" and roofed < 4 and foes[0][0] < 2.5 or mode != "hide" and now < engaged):   # FIGHT (while digging in: only what touches me): sword in hand, aim from this picture, stand
                 if want_slot != SWORD or n % 40 == 0 and lit_slot(s) != SWORD:
                     h.keys(set()); h.slot(SWORD); want_slot = SWORD; fights += 1
                     say(f"fight: {type(foes[0][3]).__name__} at {foes[0][0]:.1f} tiles, bar {getattr(foes[0][3], 'bar', None)}, size {getattr(foes[0][3], 'size', 0):.0f}, {len(foes)} in sight")
@@ -275,8 +284,8 @@ def main(mode, seconds, side=1):
                 if not q.bar and d < 2.5 and now - first > 1.5:                       # within reach 1.5 s and no bar: it cannot be hurt, or is no creature
                     lx, ly = q.at(now); harmless.append([lx, ly, now + 20]); say(f"harmless at {d:.1f} tiles: left alone"); continue
                 h.keys(set()); h.stab(x, y - 4); h.use(True); continue
-            if mode == "fight" or mode == "hide" and roofed >= 4:
-                h.free(); continue
+            if mode == "fight" or mode == "hide" and roofed >= 4 or now < engaged:      # committed to a fight with nothing in sight now: sword
+                h.free(); continue                                                   # in hand, wait for it (the player, 20 Dec: "be determined to do one thing")
             watch.gained(s, now, want_slot)
             if watch.stalled(now) and check(watch, s, h, want_slot, side, now): break
             if mode == "hide":                                                       # pickaxe under the feet, left and right half in turn

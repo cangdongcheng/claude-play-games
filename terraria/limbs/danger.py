@@ -18,6 +18,9 @@ TILE, ME, BOX = pl.TILE, pl.ME, pl.BOX
 _a = sys.argv; sys.argv = ["x"]; import day; sys.argv = _a
 
 
+INVULN = .67      # after a hit nothing hurts me for 40 frames (2/3 s): one hit per window, not 2-4 (the player, 20 Dec)
+
+
 class Mark:
     """A threat with no track behind it (a shot, a hit): where it is on the land, for day.py's fight."""
     bar = False; size = 30; vx = vy = 0.0; path = ()
@@ -46,7 +49,7 @@ class Danger:
         dimmed = L is not None and bool(recent) and L < max(recent) - .012        # about 1 life point (680 bright pixels at 100 life)
         hit = hit or red > self.red + 12 and dimmed; self.red = red                 # red alone was a red item falling from a tree (Claude 4, 20 Dec: 6 "hits" at full life)
         self.vx.append((now, self.feel.x)); del self.vx[:-40]               # where I am: the land estimate jitters 15 points a look in the dark,
-        self.hit_now = hit and now - self.hurt_t > .3                        # so knockback is read from the drift over 0.25 s, not one look
+        self.hit_now = hit and now - self.hurt_t > INVULN                        # so knockback is read from the drift over 0.25 s, not one look
         if self.hit_now:
             self.hurt_t = now; self.hit_side = 0; self.hits.append(now); self.side_due = True
         if getattr(self, "side_due", False) and now - self.hurt_t >= .25:
