@@ -57,7 +57,10 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   asking the Guide where the summon item is crafted. They had tried the Iron Anvil, found no recipe, and went to the Guide to confirm it
   needs the Crimson altar. "That's all. Very simple." Lesson: when a recipe fails, check the game's own source of knowledge (the Guide)
   instead of guessing; and at 400 life a few zombie bites are not worth stopping for.
-- 104-110: an underground desert trip at 7-8 hearts, at night, without healing.
+- 104-110: an underground desert trip at 7-8 hearts, at night, without healing. **Their answer:** "based on my own valuation, I thought
+  it's not going to kill me instantly"; they were looking for chests, found no good ones, and gave up. Lesson: the risk test is
+  "can what is here kill me before I can react?" (life against the worst burst around), not a fixed share of full life; and a search
+  that yields nothing is ended, not extended.
 - 117-127: a long run to the beach and a palm-wood room just before the fight. **Their answer:** "convenient for later game after some
   pylons, because I was there anyway. So why not just do it?" Lesson: a cheap investment for later goals, taken because the cost is low
   where you already stand (opportunity), not planned ahead.
