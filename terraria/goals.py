@@ -10,6 +10,10 @@ Learnt from the player's run (19 Dec 2026, no deaths, 2 h 11 min):
 - Each condition has sources (chests, fishing, crafting, a shop). A source that used up its time budget without delivering is
   dropped and the next one is tried (chests gave no mobility -> fishing); a wanted condition with no source left is dropped
   (hook: "too troublesome to look for more gems"); a needed one with no source left is a call to me.
+- A NEEDED source over its time is not dropped by rule: it is escalated to me with the causes to tell apart (the player: "you could
+  have been looking at the wrong places, or very bad luck, or your goal is somewhat wrong and needs readjustment"). I answer with
+  resolve(): place (drop it, try another), luck (go on, budget extended once), estimate (a new time), goal (rethink the condition).
+  Wanted sources are still dropped by budget, as the player dropped boots and the hook.
 - A goal has a deadline. Past it, if a try is affordable and the means to start are there, TRY it, whatever is still unmet: "even if
   I have failed in 2 hours, it gives me real data to reflect upon" (they tried at the 2-hour mark and were more than prepared).
   The try is also how a wrong readiness model gets corrected: the fight measures readiness, my conditions only guess it.
@@ -25,6 +29,7 @@ class Source:
     budget: float = None                # when I give up on it (default 2x the expectation)
     used: float = 0.0
     dropped: bool = False
+    overdue: bool = False               # a needed source over its time, waiting for my verdict
 
     def __post_init__(self):
         self.budget = self.budget or 2 * self.minutes
@@ -60,6 +65,11 @@ class Goal:
             return "TRY: " + self.name, f"past the {self.deadline:.0f}-minute deadline; a try is real data (unmet: {', '.join(missing)})"
         todo = [c for c in self.conds if c.needed and not c.test(state)] + [c for c in self.conds if not c.needed and not c.dropped and not c.test(state)]
         for c in todo:
+            late = [s for s in c.open_sources() if s.overdue]
+            if late:
+                s = late[0]
+                return f"CHECK: {c.name} <- {s.name}", (f"{s.used:.0f} min against {s.minutes:.0f} expected. Wrong place (searched where it is rare?), "
+                        "bad luck (searched enough ground at the expected rate?), wrong estimate, or the goal needs readjusting? resolve() with a verdict")
             srcs = c.open_sources()
             if not srcs:
                 if c.needed:
@@ -73,8 +83,21 @@ class Goal:
         """Minutes spent on a source; a source over its budget that has not delivered is dropped."""
         c = next(c for c in self.conds if c.name == cond_name); s = next(s for s in c.sources if s.name == source_name)
         s.used += minutes
-        if s.used >= s.budget and not c.test(state):
-            s.dropped = True; self.log.append((t, f"dropped the source '{s.name}' for '{c.name}' after {s.used:.0f} min"))
+        if s.used >= s.budget and not c.test(state) and not s.overdue:
+            if c.needed:
+                s.overdue = True; self.log.append((t, f"escalated '{s.name}' for '{c.name}' after {s.used:.0f} min"))
+            else:
+                s.dropped = True; self.log.append((t, f"dropped the source '{s.name}' for '{c.name}' after {s.used:.0f} min"))
+
+    def resolve(self, cond_name, source_name, verdict, t, minutes=None):
+        """My verdict on an escalated source: 'place' (drop it), 'luck' (go on, once more its budget), 'estimate' (new expected minutes),
+        'goal' (the condition was wrong: it stops being needed, and I rethink the goal)."""
+        c = next(c for c in self.conds if c.name == cond_name); s = next(s for s in c.sources if s.name == source_name); s.overdue = False
+        if verdict == "place": s.dropped = True
+        elif verdict == "luck": s.budget = s.used + s.budget / 2
+        elif verdict == "estimate": s.minutes = minutes; s.budget = s.used + 2 * minutes
+        elif verdict == "goal": c.needed = False
+        self.log.append((t, f"verdict on '{s.name}' for '{c.name}': {verdict}"))
 
 
 def eye():
@@ -112,7 +135,8 @@ def test():
     g = eye(); st = dict(hearts=16, bow=True, arrows=300, arena=True)                 # dropping: the hook's gems and both mobility sources run out
     g.spend(st, "mobility", "chests", 60, 50); g.spend(st, "mobility", "fishing", 40, 60); g.spend(st, "a hook", "gems", 40, 60)
     print("after the budgets:", g.next(st, 60), g.log)
-    print("summon with no source left:", (g.spend(st, "the summon", "6 lenses + an altar", 80, 90), g.next(st, 90))[1])
+    g.spend(st, "the summon", "6 lenses + an altar", 80, 90); print("summon over its time:", g.next(st, 90))
+    g.resolve("the summon", "6 lenses + an altar", "place", 91); print("after 'place':", g.next(st, 91))
     g = eye(); st = dict(hearts=16, arena=True, summon=True, arrows=40)                 # the deadline: no bow yet at 2 hours, a summon in hand
     print("minute 119:", g.next(st, 119)); print("minute 120:", g.next(st, 120))
 

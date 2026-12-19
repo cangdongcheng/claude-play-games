@@ -123,3 +123,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - Their principle at every level: no result in the time set = something is wrong. Two seconds of auto-swing without going down: look
   at what is around and find out why. Two hours set for the Eye and not done: do it now, as soon as possible; even a failure is real
   data to reflect on. It turned out they had been more than prepared for a while. Past a goal's deadline, if a try is affordable, try.
+- No fixed cut-off for a needed source like hearts: running late can mean the wrong places, bad luck, or a goal that needs
+  readjusting. Escalate and find out which; don't drop it by rule. (goals.py: a needed source over its time asks me with those causes.)
