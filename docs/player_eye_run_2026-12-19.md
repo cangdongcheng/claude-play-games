@@ -89,3 +89,10 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
   torches or rope; a full bag is not yet a reason.)
   Not hard rules: with a full bag in a largely unexplored cave that may hold good things, they throw away junk and go on. Going home is
   weighed: what this place still promises against what the trip back costs.
+- Potions are used when they help, not saved: a Dangersense Potion found early was drunk right away in the cave "to prevent unnecessary death".
+- The Eye's charge: already running on a platform, jump over it; running across under it is more likely to hurt. Sometimes taking the hit
+  is fine: "you have a lot of budget to spend".
+- An unknown enemy's danger: "a feeling for the damage that you are doing and the amount of damage you can take", from your own situation.
+  Early on it hardly matters; later (the Dungeon, attacks out of nowhere) keep a healthy line of life. The easiest test: take one hit.
+  Not painful: ignore it. Very painful: be very careful. (For the body: learn each kind's hit from the first one, and set caution by
+  how many such hits my life can take, instead of a fixed 40 % line.)
