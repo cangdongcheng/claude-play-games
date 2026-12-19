@@ -46,9 +46,21 @@ def known():
     return out
 
 
+def count_zone(n, w):
+    """The stack count: white digits with a dark rim, lower left of the slot. It changes as I use things, so it is no part of the icon
+    (20 Dec: torches learned at 18 were unknown at 11, and the body set off with no light)."""
+    z = np.zeros((n, w), bool); z[int(n * .55):, :int(w * .8)] = True; return z
+
+
+def item(name):
+    """One item under several learned names ("Torch", "Torch C4": the same thing seen another day): they never compete."""
+    return re.sub(r"\s+C\d+$", "", name or "")
+
+
 def same(icon, k):
     """How unlike: only where the learned item is; shifted by up to 2 points either way, the best."""
     a, m = icon; b, n = k[..., :3], k[..., 3] > .5
+    z = count_zone(*m.shape); m = m & ~z; n = n & ~z
     if m.sum() < 8: return 99                                          # an empty slot
     best = 99
     for dy in (-2, -1, 0, 1, 2):
@@ -65,7 +77,8 @@ def read(crop, lit):
     for n, icon in enumerate(cut(crop, lit), 1):
         if icon[1].sum() < 8: out.append((n, "")); continue
         d = sorted((min(same(icon, k) for k in ks), name) for name, ks in lib.items()) + [(99, None), (99, None)]
-        name = d[0][1] if d[0][0] < 75 and d[1][0] - d[0][0] >= 20 else None; out.append((n, name)); self_best = getattr(read, "best", {}); self_best[n] = d[0][1]; read.best = self_best   # the gap to the next decides: a sky behind the see-through slots raises all
+        other = next((q for q in d[1:] if q[1] is None or item(q[1]) != item(d[0][1])), (99, None))     # the next guess that is another item
+        name = d[0][1] if d[0][0] < 75 and other[0] - d[0][0] >= 12 else None; out.append((n, name)); self_best = getattr(read, "best", {}); self_best[n] = d[0][1]; read.best = self_best   # the gap to the next decides: a sky behind the see-through slots raises all
         for pat, role in ROLES:
             if name and re.search(pat, name, re.I) and role not in roles: roles[role] = n
     return out, roles
