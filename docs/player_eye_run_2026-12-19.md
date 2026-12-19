@@ -78,3 +78,7 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - Their next plans, if the game goes on: bombs to break more Crimson Hearts without fighting the Brain; pylons to travel the map quickly.
 - Flares vs torches is not a decision: with Shift (auto-select) held, pointing far into empty space fires the Flare Gun, pointing close
   to the body places a torch. Their first run with a flare gun; "totally fine if you don't have the flare gun".
+- Why the cave at minute 5, not a base: "setting up at home gives you no advantage at the very beginning ... even if you stay safe in a
+  night where zombies come, nothing is going to give you any progress"; early wood is precious; caves give chests and upgrades. Or, if not
+  the cave, "explore widely and know about the map". Every action is weighed by the PROGRESS it brings, not the safety alone (my Claude Two
+  and Claude 3 days spent the first night building or hiding, and got nothing for it).
