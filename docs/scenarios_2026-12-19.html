@@ -94,6 +94,7 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
       <h3>What my senses reported (newest first)</h3>
       <div class="senses mono" id="pSenses"></div>
       <h3 style="margin-top:12px">Which explanations still fit? (tick all you hold possible)</h3>
+      <div class="small" id="pChanged" style="color:#f2a600;margin-bottom:6px"></div>
       <div class="grid" id="pHyp"></div>
       <h3 style="margin-top:8px">How does it feel? (optional, tick any)</h3>
       <div class="grid" id="pFeel"></div>
@@ -365,7 +366,8 @@ function renderPlay(){
   $("pActs").innerHTML = ACTS.map(([txt], i) => i >= LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
   $("pLook").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a));
   $("pActs").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a)); hint();  renderComments(); }
-function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hold possible before acting: your trail is part of the result."; }
+function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hold possible before acting: your trail is part of the result.";
+  $("pChanged").textContent = P.changed && !P.ticks.size ? `Something changed (${P.changed}) Your ticks were cleared: think again.` : ""; }
 function doAct(ai){
   if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
   P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], act: txt}); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
@@ -397,6 +399,8 @@ function doAct(ai){
     lines.push(`new light from ${lo.toFixed(1)} to ${hi > 0 ? "+" : ""}${hi.toFixed(1)}: ` + (inNew.length ? "in it " + inNew.map(g => `${g[3] === "unknown" ? "something" : g[3]} at ${g[1].toFixed(1)}`).join(", ") : "nothing there")); }
   else if (a[0] === "torch" || a[0] === "hold_torch") lines.push("no new light: it was already lit here");
   const learned = events.length || w.log.length > logN || newly.length || a[0] === "probe";
+  if (events.length){ const before = [...P.ticks].map(k => HN[k]); P.changed = events.join("; ") + (before.length ? `. Before this you held: ${before.join(", ")}.` : ".");
+    P.ticks.clear(); P.feel.clear(); } else P.changed = "";
   P.steps.at(-1).dur = w.t - t0; P.steps.at(-1).idle = !learned && !(w.progress > prog0 + .01);
   lines.push(`life ${o.life.toFixed(0)}, light around me: ${lightWord(o.ln)}` + (o.seen.length ? seenText(o) : "; see nothing" + (o.ln < .5 ? " (but it is dark)" : "")));
   P.log.push([w.t, `${txt} →\n         ` + lines.join("\n         ")]);
