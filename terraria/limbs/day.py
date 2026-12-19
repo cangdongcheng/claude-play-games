@@ -95,6 +95,46 @@ def life(s):
     return None if lit + dark < 30 else lit / (lit + dark)
 
 
+class Watch:
+    """The player's rule (19 Dec, quiz 2, after 25 s of swinging at nothing): "if you dont get outcome for your intended goal after a
+    while, you should check if sth is wrong". Each skill names its outcome and a deadline; with none by then, check in order: a menu or
+    the bag, the slot, smart cursor, a step aside; a third stall freezes the game and keeps a picture for me to look at."""
+    def __init__(self, goal, deadline):
+        self.goal, self.deadline, self.last, self.tries, self.bar = goal, deadline, time.time(), 0, None
+
+    def done(self, now, what=""):
+        if self.tries: say(f"{self.goal}: outcome again ({what}) after {self.tries} check(s)")
+        self.last, self.tries = now, 0
+
+    def gained(self, s, now, lit):
+        """Anything picked up shows on the bar: the bar changes outside the lit slot (whose look changes when chosen)."""
+        g = s.crop(0, (0, 0, 380, 60))[::2, ::2].astype(np.int16); x0 = int((19 + 32.3 * ((lit or 1) - 1) - 6) / 380 * g.shape[1]); x1 = x0 + int(52 / 380 * g.shape[1])
+        g[:, max(0, x0):x1] = 0
+        if self.bar is not None and self.bar.shape == g.shape and np.abs(g - self.bar).mean() > 1.2: self.done(now, "the bar changed")
+        self.bar = g
+
+    def stalled(self, now): return now - self.last > self.deadline
+
+
+def check(watch, s, h, want, side, now):
+    """No outcome by the deadline: what is wrong? Returns True to stop the loop."""
+    watch.tries += 1; watch.last = now; lit = lit_slot(s)
+    if life(s) is None:
+        h.free(); say(f"STUCK ({watch.goal}): no hearts on the screen, a menu or the map is open"); return True
+    if lit != want and watch.tries < 3:                                       # an obvious fix gets two tries; a fix that does not work is a bigger problem
+        say(f"stuck ({watch.goal}): slot {lit} lit, not {want}: choosing it again"); h.slot(want); return False
+    if watch.tries == 1 or watch.tries == 2 and lit != want:
+        key(CTRL, True); time.sleep(.1); key(CTRL, False); say(f"stuck ({watch.goal}): nothing for {watch.deadline} s: flipped smart cursor"); return False
+    # not obvious: the player (19 Dec) "for bigger problems, you can use your brain to think". Freeze and hand it to me with a picture.
+    from PIL import Image
+    pic = os.path.join(SHOTS, time.strftime("%H%M%S") + "_stuck.png"); Image.fromarray(s.crop(0, (0, 0, 1456, 819)).copy()).save(pic)
+    h.free(); w.park(); say(f"STUCK ({watch.goal}): no outcome after the obvious checks (menu, slot, smart cursor); game frozen for thinking: {pic}")
+    global STUCK; STUCK = pic; return True
+
+
+STUCK = None                                                                   # the picture of a stall the script could not explain
+
+
 def lit_slot(s):
     for n in range(10):
         r, g, b = s.crop(0, (19 + 32.3 * n, 18, 27 + 32.3 * n, 23)).reshape(-1, 3).mean(0)
@@ -167,7 +207,8 @@ def main(mode, seconds, side=1):
     import danger
     s, h, dz = pl.Screen(), Hands(), danger.Danger(); feel = dz.feel; t.grab = s.crop   # what can hurt me: danger.py (docs/danger_design.md)
     harmless = dz.sense.harmless                                                  # [x, y, until] in land points: swung at, never showed a bar (the Guide, a bunny)
-    strike, away_dir, xs = (0, 0, False), 0, []                                   # (until, side, done) of the one strike at an unseen attacker
+    strike, away_dir, xs = (0, 0, False), 0, []
+    watch = Watch({"hide": "dig down", "chop": "wood", "fight": "fight"}[mode], {"hide": 2.5, "chop": 6.0, "fight": 1e9}[mode])                                   # (until, side, done) of the one strike at an unseen attacker
     swung = {}                                                                     # id of a track -> when I began to swing at it
     past = []; chase = 0; sweep = 0; ring = []; top = None; roofed = 0; os.makedirs(SHOTS, exist_ok=True)
     end = time.time() + seconds; was = None; hurt_t = 0; away = 0; last_foe = None; want_slot = None; walk_t = time.time(); n = 0; hits = fights = 0
@@ -220,9 +261,12 @@ def main(mode, seconds, side=1):
                 h.keys(set()); h.stab(x, y - 4); h.use(True); continue
             if mode == "fight" or mode == "hide" and roofed >= 4:
                 h.free(); continue
+            watch.gained(s, now, want_slot)
+            if watch.stalled(now) and check(watch, s, h, want_slot, side, now): break
             if mode == "hide":                                                       # pickaxe under the feet, left and right half in turn
-                if top is None: top = feel.y
+                if top is None: top = feel.y; deepest = 0.0
                 down = abs(feel.y - top) / TILE
+                if down > deepest + .5: deepest = down; watch.done(now, f"down {down:.1f} tiles")
                 if down < 6:
                     if want_slot != PICK: h.free(); h.slot(PICK); want_slot = PICK
                     h.aim(ME[0], ME[1] + 28 * TILE); h.keys(set()); h.use(True); continue           # far straight below: smart cursor digs down
@@ -246,3 +290,4 @@ def main(mode, seconds, side=1):
 if __name__ == "__main__":
     a = sys.argv[1:]
     main(a[0], float(a[1]), -1 if len(a) > 2 and a[2] == "a" else 1)
+    sys.exit(3 if STUCK else 0)                                                # 3 = stuck: look at the picture and think
