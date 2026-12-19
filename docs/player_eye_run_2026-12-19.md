@@ -87,3 +87,5 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - When to go home: the area is used up ("bored", "this cave is explored already"), a supply that keeps the trip going runs out (bombs,
   and the like), or the bag is full: then home, dump everything, restock. (My play.py already calls me on 'nothing new for 45 s' and low
   torches or rope; a full bag is not yet a reason.)
+  Not hard rules: with a full bag in a largely unexplored cave that may hold good things, they throw away junk and go on. Going home is
+  weighed: what this place still promises against what the trip back costs.
