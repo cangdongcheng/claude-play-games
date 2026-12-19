@@ -8,7 +8,7 @@ from overworld import Overworld, DAY
 from agent import Run, walk, cross, in_cave
 
 
-def episode(seed, policy, clock, pressure=(1.0, 2.0), budget=400):
+def episode(seed, policy, clock, pressure=(1.0, 1.0), budget=400):
     """policy 'pass+cross': a stop at a pit is followed by the careful crossing, and a crossing by the walk again (at most 3 pits).
     The row returned is the last verb's, with the seconds, keys and life lost of all of them."""
     w = Overworld(seed=seed, clock=clock, pressure=pressure)
