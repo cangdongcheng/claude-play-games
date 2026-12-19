@@ -190,7 +190,11 @@ const HYP = [["none","Nothing is wrong"],["false reading","The life reading is w
 const HN = Object.fromEntries(HYP);
 const LEVELS = [["reflex","Reflex: under a second"],["skill","Skill: seconds"],["plan","Plan: tens of seconds"],["goal","Goal: minutes to an hour"]];
 const store = JSON.parse(localStorage.getItem("cpg-play-1219") || '{"plays":{},"real":{}}');
-const save = () => localStorage.setItem("cpg-play-1219", JSON.stringify(store));
+const save = () => { try { localStorage.setItem("cpg-play-1219", JSON.stringify(store)); } catch (e) {} };
+const drafts = store.drafts || (store.drafts = {});   // unsent text, one per situation and box
+const hot = window.claude?.hot; hot?.snapshot?.(() => ({drafts}));
+const noteKey = () => "note|" + (P ? P.S.name : ""), cKey = () => { const a = about(); return "c|" + a.tab + "|" + a.situation; };
+function keep(k, v){ if (v) drafts[k] = v; else delete drafts[k]; save(); }
 
 // ===== the world: a port of terraria/limbs/scenarios.py World (same rules; its own random numbers) =====
 const DT = .1, T_END = 45, REACH = 2.3, SWING = .3, SWORD = 9;
@@ -345,7 +349,7 @@ function newPlay(again){
   P = {S, spec, w, v, k, frames: [], steps: [], ticks: new Set(), feel: new Set(), log: [], done: false, calm: 0, lastKnock: 0};
   const o = w.obs(); P.frames.push(frameOf(w, o, v, "")); P.lastObs = o; P.log.push([0, describeStart(spec, o)]); pFi = 0;
   $("pDone").classList.add("hidden"); $("pReplay").classList.add("hidden"); $("pTurn").classList.remove("hidden");
-  playList(); renderPlay(); }
+  $("pNote").value = drafts[noteKey()] || ""; playList(); renderPlay(); }
 const lightWord = ln => ln >= .8 ? "lit" : ln >= .4 ? "partly lit" : ln > 0 ? "mostly dark" : "dark";
 const seenText = o => o.seen.length ? "\n         see: " + o.seen.map(g => `${g[3] === "unknown" ? "something unnamed" : g[3]} at ${g[1] > 0 ? "+" : ""}${g[1].toFixed(1)}`).join(", ") : "";
 function describeStart(s, o){ const bits = [`life ${o.life.toFixed(0)}`, `light around me: ${lightWord(o.ln)}`];
@@ -372,7 +376,7 @@ function hint(){ $("pHint").textContent = P.ticks.size ? "" : "Tick what you hol
   $("pChanged").textContent = P.changed && !P.ticks.size ? `Something changed (${P.changed}) Your ticks were cleared: think again.` : ""; }
 function doAct(ai){
   if (P.done) return; const [txt, a, len] = ACTS[ai], w = P.w;
-  P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: txt}); $("pNote").value = ""; const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
+  P.steps.push({t: w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: txt}); $("pNote").value = ""; keep(noteKey(), ""); const logN = w.log.length; const seen0 = new Set(P.lastObs.seen.map(g => g[0]));
   const events = []; let n = 0; const prog0 = w.progress, t0 = w.t, maxN = a[0] === "probe" ? 25 : (len || 60);
   const probeDir = P.lastKnock ? P.lastKnock : -1;   // pushed east = hit from the west: pull back east
   const litAt = x => w.light(x) ? 1 : 0, lit0 = []; for (let x = -10; x <= 10; x += .5) lit0.push(litAt(w.me + x)); const me0 = w.me;
@@ -415,7 +419,7 @@ function ended(){ const s = P.spec, w = P.w; if (w.life <= 0 || w.t >= T_END) re
   if (s.foes.length && w.threatOver()){ P.calm += DT; return P.calm > 1; } P.calm = 0; return false; }
 $("pEnd").onclick = () => finishPlay();
 function finishPlay(){
-  if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: "(end)"}); $("pNote").value = "";
+  if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: "(end)"}); $("pNote").value = ""; keep(noteKey(), "");
   const S = P.S, w = P.w, truth = S.truth, died = w.life <= 0, lost = 100 - Math.max(w.life, 0);
   const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
   const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
@@ -453,7 +457,7 @@ $("pPlay").onclick = () => { if (pTimer){ clearInterval(pTimer); pTimer = null; 
 // ===== REAL =====
 let rCur = 0;
 function realMark(it){ const r = store.real[it.name]; return r ? `${r.q1}/${r.n1}${r.q2 ? " ✓" : " ✗"}` : ""; }
-function realList(){ makeList($("realList"), $("realPick"), REALS, rCur, realMark, i => { rCur = i; openReal(); }); }
+function realList(){ makeList($("realList"), $("realPick"), REALS, rCur, realMark, i => { rCur = i; openReal(); renderComments(); }); }
 function openReal(){ realList(); const s = D.real[REALS[rCur].i], r = store.real[s.name];
   $("rTitle").textContent = `${rCur + 1}. ${s.name}`; $("rChips").innerHTML = [`level: ${s.level}`, s.when].map(c => `<span class="chip">${esc(c)}</span>`).join("");
   $("rSitu").textContent = s.situation;
@@ -469,12 +473,12 @@ function openReal(){ realList(); const s = D.real[REALS[rCur].i], r = store.real
     store.real[s.name] = {s1, s2, q1, n1: s.q1.length, q2}; save(); openReal(); };
   $("rReveal").innerHTML = r ? `<p>Explanations judged right: <b>${r.q1} of ${s.q1.length}</b> (ticking a "weak" one or not is both fine). Your moves: ${r.q2 ? '<span class="ok">all acceptable</span>' : '<span class="no">include a poor one, or none chosen</span>'}.</p>
     <table><tr><th style="width:190px">What I concluded then</th><td>${esc(s.then)}</td></tr><tr><th>How the cause was found</th><td>${esc(s.found)}</td></tr><tr><th>Cure</th><td>${esc(s.cure)}</td></tr></table>` : ""; }
-$("rNext").onclick = () => { rCur = (rCur + 1) % REALS.length; openReal(); window.scrollTo(0, 0); };
+$("rNext").onclick = () => { rCur = (rCur + 1) % REALS.length; openReal(); renderComments(); window.scrollTo(0, 0); };
 
 // ===== MY RUNS =====
 let mCur = 0, mWho = WHO.at(-1)[0], mView = "sensed", mFi = 0, mTimer = null, CH = null, LOGI = [];
 const mS = () => D.scenarios[SIMS[mCur].i], mF = w => mS().runs[w || mWho].frames;
-function runList(){ makeList($("runList"), $("runPick"), SIMS, mCur, () => "", i => { mCur = i; openRun(); }); }
+function runList(){ makeList($("runList"), $("runPick"), SIMS, mCur, () => "", i => { mCur = i; openRun(); renderComments(); }); }
 function openRun(){ runList(); const s = mS(); mFi = 0; stopM();
   $("mTitle").textContent = `${mCur + 1}. ${s.name}`;
   $("mChips").innerHTML = [`level: ${s.level}`, s.place, s.night ? "night" : "day", `seed ${s.seed}`, "true causes: " + s.truth.map(k => HN[k]).join(" / ")].map(c => `<span class="chip">${esc(c)}</span>`).join("");
@@ -553,7 +557,7 @@ function about(){ if (curTab === "play" && P) return {tab: "play", situation: P.
   return {tab: curTab, situation: "(general)", trail: ""}; }
 function placeComments(){ const host = {play: "pTurn", real: "rReveal", runs: "mStats", board: "bStats"}[curTab]; const el = $(host);
   const col = curTab === "board" ? $("board") : el.closest(".wrap > div"); col.appendChild($("cCard")); renderComments(); }
-function renderComments(){ const a = about(); $("cAbout").textContent = `About: ${a.situation} (${a.tab})` + (a.trail && a.tab === "play" && P && P.steps.length ? " — your moves so far are attached." : "");
+function renderComments(){ const a = about(), d = drafts[cKey()] || ""; if ($("cText").value !== d) $("cText").value = d; $("cAbout").textContent = `About: ${a.situation} (${a.tab})` + (a.trail && a.tab === "play" && P && P.steps.length ? " — your moves so far are attached." : "");
   const rows = ALL.filter(c => $("cAll").checked || c.situation === a.situation).sort((x, y) => y.ts - x.ts);
   const box = $("cList"); box.textContent = "";
   for (const c of rows){ const d = document.createElement("div"); d.style.cssText = "border-top:1px solid #333;padding:8px 0";
@@ -562,11 +566,13 @@ function renderComments(){ const a = about(); $("cAbout").textContent = `About: 
     if (c.reply){ const r = document.createElement("div"); r.style.cssText = "margin:6px 0 0 14px;padding-left:8px;border-left:3px solid var(--rev);white-space:pre-wrap"; r.textContent = "Claude: " + c.reply; d.appendChild(r); }
     box.appendChild(d); } }
 $("cAll").onchange = renderComments;
+$("cText").oninput = () => keep(cKey(), $("cText").value); $("pNote").oninput = () => keep(noteKey(), $("pNote").value);
+hot?.ready?.(d => { if (d && d.drafts){ Object.assign(drafts, d.drafts); $("pNote").value = drafts[noteKey()] || ""; renderComments(); } });
 $("cSend").onclick = async () => { const text = $("cText").value.trim(); if (!text) return;
   if (!DB){ $("cState").textContent = "Comments are saved only on the claude.ai page."; return; }
   const a = about(), id = Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   $("cSend").disabled = true; $("cState").textContent = "saving…";
-  try { await DB.doc("comments/" + id).set({...a, text, at: new Date().toLocaleString(), ts: Date.now()}); $("cText").value = ""; $("cState").textContent = "saved: I will read it."; }
+  try { await DB.doc("comments/" + id).set({...a, text, at: new Date().toLocaleString(), ts: Date.now()}); $("cText").value = ""; keep(cKey(), ""); $("cState").textContent = "saved: I will read it."; }
   catch (e){ $("cState").textContent = "not saved: " + (e && e.message || e); }
   $("cSend").disabled = false; };
 const origTab = tab; tab = name => { curTab = name; origTab(name); placeComments(); };
@@ -580,6 +586,5 @@ const timer = setTimeout(() => { if (!DB) $("cState").textContent = "Comments ar
 newPlay(); placeComments();
 }
 </script>
-<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
 </html>
