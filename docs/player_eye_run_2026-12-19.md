@@ -120,3 +120,6 @@ The four conditions that decided the fight (15+ hearts, bow, good arrows, platfo
 - Not fighting often saves a lot of time: if their way of moving means they can't hurt you, or would take a long time to reach you,
   ignore them. (For me: judge a creature by its time to reach me (a walker below a ledge, a slow crawler far off), not by distance alone;
   my clear-first rule and the fight reflex both count every creature within a few tiles.)
+- Their principle at every level: no result in the time set = something is wrong. Two seconds of auto-swing without going down: look
+  at what is around and find out why. Two hours set for the Eye and not done: do it now, as soon as possible; even a failure is real
+  data to reflect on. It turned out they had been more than prepared for a while. Past a goal's deadline, if a try is affordable, try.
