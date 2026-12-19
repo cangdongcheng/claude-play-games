@@ -104,7 +104,7 @@ select{flex:1;font:inherit;background:#222;color:#eee;border:1px solid #444;bord
       <div class="grid" id="pLook"></div>
       <h3 style="margin-top:8px">Or act</h3>
       <div class="grid" id="pActs"></div>
-      <div class="controls"><button id="pEnd">End here</button><span class="small" id="pHint"></span></div>
+      <div class="controls"><button id="pEnd">End here</button><span class="small" id="pHint"></span><span class="small" id="pSave"></span></div>
     </div>
     <div class="card hidden" id="pDone"></div>
     <div class="card hidden" id="pReplay">
@@ -189,7 +189,8 @@ const HYP = [["none","Nothing is wrong"],["false reading","The life reading is w
   ["road from surface","They can reach me from the surface"],["too many: shelter","Too many for me: shelter"],["harmless","It is harmless"]];
 const HN = Object.fromEntries(HYP);
 const LEVELS = [["reflex","Reflex: under a second"],["skill","Skill: seconds"],["plan","Plan: tens of seconds"],["goal","Goal: minutes to an hour"]];
-const store = JSON.parse(localStorage.getItem("cpg-play-1219") || '{"plays":{},"real":{}}');
+let store; try { store = JSON.parse(localStorage.getItem("cpg-play-1219") || "null"); } catch (e) {} store = store || {plays: {}, real: {}};
+store.cur = store.cur || {}; store.rdraft = store.rdraft || {};
 const save = () => { try { localStorage.setItem("cpg-play-1219", JSON.stringify(store)); } catch (e) {} };
 const drafts = store.drafts || (store.drafts = {});   // unsent text, one per situation and box
 const hot = window.claude?.hot; hot?.snapshot?.(() => ({drafts}));
@@ -344,9 +345,29 @@ let P = null, pCur = 0, pView = "sensed", pFi = 0, pTimer = null;
 function playMark(it){ const r = store.plays[it.name]; return r ? (r.died ? "died" : `−${r.lost.toFixed(0)}`) : ""; }
 function playList(){ makeList($("playList"), $("playPick"), SIMS, pCur, playMark, i => { pCur = i; newPlay(); }); }
 function newPlay(again){
-  const S = D.scenarios[SIMS[pCur].i]; const k = again ? P.k + 1 : (store.plays[S.name]?.k ?? -1) + 1;
+  const S0 = D.scenarios[SIMS[pCur].i], saved = !again && store.cur[S0.name];
+  if (saved) return resume(S0, saved);
+  freshPlay(again ? P.k + 1 : (store.plays[S0.name]?.k ?? -1) + 1);
+  store.cur[S0.name] = {k: P.k, id: P.id, rec: [], ticks: [], feel: []}; save(); }
+// a play is kept as its moves; coming back replays them in the same world (same seed), so nothing is lost
+function resume(S, saved){ const draft = drafts["note|" + S.name] || ""; freshPlay(saved.k, saved.id); P.replaying = true;
+  for (const r of saved.rec){ P.ticks = new Set(r.ticks); P.feel = new Set(r.feel); $("pNote").value = r.note || "";
+    if (r.ai < 0){ finishPlay(); break; } doAct(r.ai); if (P.done) break; }
+  P.replaying = false; if (!P.done){ P.ticks = new Set(saved.ticks); P.feel = new Set(saved.feel); keep(noteKey(), draft); $("pNote").value = draft; renderPlay(); } }
+function remember(ai){ const c = store.cur[P.S.name]; if (!c || P.replaying) return;
+  if (ai !== undefined) c.rec.push({ai, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note});
+  c.ticks = [...P.ticks]; c.feel = [...P.feel]; save(); }
+function pushPlay(){ if (P.replaying) return; if (!DB){ $("pSave").textContent = "Not connected: this play is kept in this browser only."; return; } const S = P.S, w = P.w;
+  const data = {situation: S.name, play: P.k + 1, done: P.done, died: w.life <= 0, lost: +(100 - Math.max(w.life, 0)).toFixed(0), t: +w.t.toFixed(1),
+    truth: P.done ? S.truth : [], holding_now: [...P.ticks], at: new Date().toLocaleString(), ts: Date.now(),
+    steps: JSON.stringify(P.steps.map(s1 => ({t: +s1.t.toFixed(1), held: s1.ticks, feel: s1.feel, note: s1.note, act: s1.act,
+      then: (P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act)) || [0, ""])[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")})))};
+  const id = P.id; P.wq = (P.wq || Promise.resolve()).then(() => DB.doc("plays/" + id).set(data))
+    .then(() => { $("pSave").textContent = "Saved for Claude " + new Date().toLocaleTimeString(); }, e => { $("pSave").textContent = "NOT saved for Claude: " + (e && e.message || e); }); }
+function freshPlay(k, id){
+  const S = D.scenarios[SIMS[pCur].i];
   const spec = S.specs[k % S.specs.length]; const w = new World(spec, rng(1000 + k * 7919 + pCur)); const v = viewOf(spec);
-  P = {S, spec, w, v, k, frames: [], steps: [], ticks: new Set(), feel: new Set(), log: [], done: false, calm: 0, lastKnock: 0};
+  P = {S, spec, w, v, k, id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), frames: [], steps: [], ticks: new Set(), feel: new Set(), log: [], done: false, calm: 0, lastKnock: 0};
   const o = w.obs(); P.frames.push(frameOf(w, o, v, "")); P.lastObs = o; P.log.push([0, describeStart(spec, o)]); pFi = 0;
   $("pDone").classList.add("hidden"); $("pReplay").classList.add("hidden"); $("pTurn").classList.remove("hidden");
   $("pNote").value = drafts[noteKey()] || ""; playList(); renderPlay(); }
@@ -365,9 +386,9 @@ function renderPlay(){
   if (P.done) return;
   $("pSenses").innerHTML = P.log.slice().reverse().map((l, i) => `<div class="${i === 0 ? "new" : "old"}">${l[0].toFixed(1).padStart(5)} s  ${esc(l[1])}</div>`).join("");
   $("pHyp").innerHTML = HYP.map(([k, txt]) => `<button class="tick${P.ticks.has(k) ? " sel" : ""}" data-h="${esc(k)}">${esc(txt)}</button>`).join("");
-  $("pHyp").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.h; P.ticks.has(k) ? P.ticks.delete(k) : P.ticks.add(k); b.classList.toggle("sel"); hint(); });
+  $("pHyp").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.h; P.ticks.has(k) ? P.ticks.delete(k) : P.ticks.add(k); remember(); b.classList.toggle("sel"); hint(); });
   $("pFeel").innerHTML = FEEL.map(k => `<button class="tick${P.feel.has(k) ? " sel" : ""}" data-f="${k}">${k}</button>`).join("");
-  $("pFeel").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.f; P.feel.has(k) ? P.feel.delete(k) : P.feel.add(k); b.classList.toggle("sel"); });
+  $("pFeel").querySelectorAll("button").forEach(b => b.onclick = () => { const k = b.dataset.f; P.feel.has(k) ? P.feel.delete(k) : P.feel.add(k); remember(); b.classList.toggle("sel"); });
   $("pLook").innerHTML = ACTS.map(([txt], i) => i < LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
   $("pActs").innerHTML = ACTS.map(([txt], i) => i >= LOOKS.length ? `<button data-a="${i}">${esc(txt)}</button>` : "").join("");
   $("pLook").querySelectorAll("button").forEach(b => b.onclick = () => doAct(+b.dataset.a));
@@ -410,6 +431,7 @@ function doAct(ai){
   P.steps.at(-1).dur = w.t - t0; P.steps.at(-1).idle = !learned && !(w.progress > prog0 + .01);
   lines.push(`life ${o.life.toFixed(0)}, light around me: ${lightWord(o.ln)}` + (o.seen.length ? seenText(o) : "; see nothing" + (o.ln < .5 ? " (but it is dark)" : "")));
   P.log.push([w.t, `${txt} →\n         ` + lines.join("\n         ")]);
+  remember(ai); pushPlay();
   if (w.life <= 0 || ended()) return finishPlay(); renderPlay(); }
 function ended(){ const s = P.spec, w = P.w; if (w.life <= 0 || w.t >= T_END) return true;
   if (s.task !== "none" && !s.fault && !s.foes.length && !s.lava && w.t > 12) return true;
@@ -417,18 +439,15 @@ function ended(){ const s = P.spec, w = P.w; if (w.life <= 0 || w.t >= T_END) re
   if (s.lava && w.t > 12 && !(w.lava[0] <= w.me && w.me <= w.lava[1])) return true;
   if (s.foes.length && !s.foes.some(f => KINDS[f[0]].hostile)) return w.t > (s.task !== "none" ? 20 : 10);
   if (s.foes.length && w.threatOver()){ P.calm += DT; return P.calm > 1; } P.calm = 0; return false; }
-$("pEnd").onclick = () => finishPlay();
+$("pEnd").onclick = () => { finishPlay(); };
 function finishPlay(){
   if (P.done) return; P.done = true; P.steps.push({t: P.w.t, ticks: [...P.ticks], feel: [...P.feel], note: $("pNote").value.trim(), act: "(end)"}); $("pNote").value = ""; keep(noteKey(), "");
   const S = P.S, w = P.w, truth = S.truth, died = w.life <= 0, lost = 100 - Math.max(w.life, 0);
   const counted = P.steps.filter(st => st.ticks.length), held = counted.filter(st => st.ticks.some(k => truth.includes(k))).length;
   const last = P.steps.at(-1).ticks, lastOk = last.some(k => truth.includes(k));
-  if (DB) DB.doc("plays/" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)).set({situation: S.name, play: P.k + 1, died, lost, t: +w.t.toFixed(1),
-    truth, at: new Date().toLocaleString(), ts: Date.now(),
-    steps: JSON.stringify(P.steps.map((s1, i) => ({t: +s1.t.toFixed(1), held: s1.ticks, feel: s1.feel, note: s1.note, act: s1.act,
-      then: (P.log.find(l => l[0] > s1.t + 1e-6 && l[1].startsWith(s1.act)) || [0, ""])[1].split("\n").slice(1).join("; ").replace(/\s+/g, " ")})))})
-    .catch(() => {});
-  store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
+  pushPlay();
+  { const c = store.cur[S.name]; if (c && !P.replaying){ c.rec.push({ai: -1, ticks: P.steps.at(-1).ticks, feel: P.steps.at(-1).feel, note: P.steps.at(-1).note}); } }
+  if (!P.replaying) store.plays[S.name] = {k: P.k, died, lost, held: counted.length ? held / counted.length : 0, narrow: last.length, lastOk, t: w.t}; save();
   const st = S.stats;
   const idle = P.steps.filter(s1 => s1.idle).reduce((s, s1) => s + s1.dur, 0), bored = P.steps.filter(s1 => (s1.feel || []).includes("bored"));
   let h = `<h3>Result</h3><p>${died ? '<b class="no">Died</b>' : `Survived, lost <b>${lost.toFixed(0)}</b> life`} in ${w.t.toFixed(1)} s.
@@ -461,16 +480,20 @@ function realList(){ makeList($("realList"), $("realPick"), REALS, rCur, realMar
 function openReal(){ realList(); const s = D.real[REALS[rCur].i], r = store.real[s.name];
   $("rTitle").textContent = `${rCur + 1}. ${s.name}`; $("rChips").innerHTML = [`level: ${s.level}`, s.when].map(c => `<span class="chip">${esc(c)}</span>`).join("");
   $("rSitu").textContent = s.situation;
-  const sel1 = new Set(r ? r.s1 : []), sel2 = new Set(r ? r.s2 : []);
+  const dr = store.rdraft[s.name] || (store.rdraft[s.name] = {s1: [], s2: []});
+  const sel1 = new Set(r ? r.s1 : dr.s1), sel2 = new Set(r ? r.s2 : dr.s2);
   const word = st => ({out: "ruled out", fits: "fits", weak: "weak", good: "good", ok: "acceptable", poor: "poor"})[st];
   const build = (el, opts, sel, done) => { el.innerHTML = opts.map((o, k) => `<button class="tick${sel.has(k) ? " sel" : ""}${done ? " " + (o[1] === "ok" ? "weak" : o[1]) : ""}" data-k="${k}" ${done ? "disabled" : ""}>${esc(o[0])}${done ? ` <span class="tag ${o[1] === "ok" ? "okay" : o[1]}">${word(o[1])}</span><div class="small">${esc(o[2])}</div>` : ""}</button>`).join("");
-    if (!done) el.querySelectorAll("button").forEach(b => b.onclick = () => { const k = +b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle("sel"); }); };
+    if (!done) el.querySelectorAll("button").forEach(b => b.onclick = () => { const k = +b.dataset.k; sel.has(k) ? sel.delete(k) : sel.add(k); b.classList.toggle("sel"); dr.s1 = [...sel1]; dr.s2 = [...sel2]; save(); }); };
   build($("rQ1"), s.q1, sel1, !!r); build($("rQ2"), s.q2, sel2, !!r);
   $("rCheck").disabled = !!r;
   $("rCheck").onclick = () => { const s1 = [...sel1], s2 = [...sel2];
     const q1 = s.q1.filter((o, k) => sel1.has(k) ? o[1] !== "out" : o[1] !== "fits").length;
     const q2 = s2.length > 0 && s2.every(k => s.q2[k][1] !== "poor");
-    store.real[s.name] = {s1, s2, q1, n1: s.q1.length, q2}; save(); openReal(); };
+    store.real[s.name] = {s1, s2, q1, n1: s.q1.length, q2}; delete store.rdraft[s.name]; save();
+    if (DB) DB.doc("answers/" + s.name.toLowerCase().replace(/[^a-z0-9]+/g, "-").slice(0, 60) + "-" + Date.now().toString(36)).set({situation: s.name,
+      explanations: s1.map(k => s.q1[k][0]), moves: s2.map(k => s.q2[k][0]), judged_right: q1, of: s.q1.length, moves_ok: q2, at: new Date().toLocaleString(), ts: Date.now()}).catch(() => {});
+    openReal(); };
   $("rReveal").innerHTML = r ? `<p>Explanations judged right: <b>${r.q1} of ${s.q1.length}</b> (ticking a "weak" one or not is both fine). Your moves: ${r.q2 ? '<span class="ok">all acceptable</span>' : '<span class="no">include a poor one, or none chosen</span>'}.</p>
     <table><tr><th style="width:190px">What I concluded then</th><td>${esc(s.then)}</td></tr><tr><th>How the cause was found</th><td>${esc(s.found)}</td></tr><tr><th>Cure</th><td>${esc(s.cure)}</td></tr></table>` : ""; }
 $("rNext").onclick = () => { rCur = (rCur + 1) % REALS.length; openReal(); renderComments(); window.scrollTo(0, 0); };
