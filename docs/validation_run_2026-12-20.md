@@ -276,3 +276,8 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - Light recorder at 30 a second, 00:55-01:19, 1400 s of play: median 60 ups, 58+ in 80 % of seconds, under 50 in 7 %, mean speed **0.96**. Agrees with the sword clock on the same film's first minutes (0.96-1.00): two independent clocks, same answer.
 - No recorder, 01:20:56-01:23:54, 137 s, fixed reader, all read: median 60, 58+ in 97 %, never under 50, mean speed **0.996**. Short and one scene only: the baseline is not settled by it.
 - Second film: player_11 from 01:23:57 (light, 60 min), `player_11_ups.jsonl` beside it with the fixed reader.
+
+## 21 Dec 01:24-02:24, the timer's log beside the player's second hour (player_11)
+- Light recorder at 30 a second, 3513 s in front, 92 % of seconds read (the unread 8 % not looked at yet): median 58 ups, 58+ in 56 % of seconds, under 50 in 12 %, mean speed **0.94**.
+- By 5 minutes: 0.87, 0.83, 0.96, 0.93, 0.94, 0.93, 0.98, 0.95, 0.97, 0.96, 0.97, 0.95. The two slow blocks (01:24-01:34) are the time my agent decoded player_10 "at low load" (01:26-01:38, one process, below-normal priority, key pictures mostly). So my throttled film reading still cost the player's game about a tenth of its speed. Rule from it: no film decoding while they play, throttled or not; and any background work of mine is checked against this number, not against a CPU share.
+- Without those ten minutes the hour is at about 0.95, as the first hour (0.96).
