@@ -98,7 +98,13 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
     with open(base + ".jsonl", "w", encoding="utf8") as out:
         hand = threading.Thread(target=hands, args=(out,), daemon=True); hand.start(); last = -1
         while (now["begin"] is None or time.time() - now["begin"] < minutes * 60) and not down(STOP) and not (stop and os.path.exists(stop)):
-            f = g.pull()
+            # 21 Dec 02:53: the player closed the game and the screen copy failed ("Generic error in an external library"): the
+            # recorder died with a traceback and the film was left without its end written. Whatever stops the pictures, the film
+            # and the key log are closed properly, and the last line says why.
+            try: f = g.pull()
+            except Exception as e:
+                now["why"] = ("the game was closed" if not win32gui.IsWindow(h) else f"the screen copy stopped ({type(e).__name__}: {str(e)[:60]})"); break
+            if not win32gui.IsWindow(h): now["why"] = "the game was closed"; break
             if not front() or now["quiet"]:                                    # another window or the chat line: no picture, no key
                 continue
             if not now["begin"]:
@@ -122,7 +128,7 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
         for packet in v.encode(): box.mux(packet)
     box.close()
     if share is not None: print(f"Shared with my loop: {share.sent} pictures.", flush=True); share.close()
-    print(f"Done: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
+    print(f"Done{' (' + now['why'] + ')' if now.get('why') else ''}: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
 
 
 def test():
