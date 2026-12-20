@@ -53,7 +53,9 @@ class Loop:
     """body: apply({channel: command}) (a channel not named is released), vitals() -> dict(life, slain), need(names) -> unknown
     readings, freeze(), and optionally picture() -> path."""
 
-    def __init__(self, body, stances=(), tasks=(), mode="live", board=None, clock=time.time, emit=None, orders=None, window=10.0):
+    def __init__(self, body, stances=(), tasks=(), mode="live", board=None, clock=time.time, emit=None, orders=None, window=10.0,
+                 trace=None, max_dt=None):
+        self.trace, self.max_dt, self.last_tick, self.slow, self.blind = trace, max_dt, None, 0, 0     # see tick(): my own senses and speed are watched
         self.body, self.mode, self.board, self.clock, self.emit, self.window = body, mode, board or Board(), clock, emit, window
         self.S, self.T = {s.name: s for s in stances}, {t.name: t for t in tasks}
         self.orders = dict(orders or {})
@@ -93,10 +95,18 @@ class Loop:
     # ---- one tick ----
     def tick(self):
         now = self.clock()
-        try: v = self.body.vitals()
-        except Exception: v = None
+        try: v, verr = self.body.vitals(), ""
+        except Exception as e: v, verr = None, f"{type(e).__name__}: {e}"
+        dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
+        if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen))
         if v: self._watch(v, now)
         if self.frozen: return {}
+        # 20 Dec, first live run of the loop: I died twice in 60 s and the loop raised neither a hit nor a death, and it ticked about
+        # once a second where ten were meant. A fast layer that cannot feel or is not fast may not act: unknown is not clear.
+        self.blind = 0 if v and (v.get("life") is not None or v.get("slain")) else self.blind + 1
+        self.slow = self.slow + 1 if (self.max_dt and dt is not None and dt > self.max_dt) else 0
+        if self.blind >= 5: self._emit("senses lost", why=verr or "my life could not be read for 5 ticks", owner="the body"); self._apply("senses lost"); return {}
+        if self.slow >= 5: self._emit("too slow", why=f"a tick takes {dt:.2f} s, at most {self.max_dt:.2f} allowed", owner="the body"); self._apply("too slow"); return {}
         claims = []
         for name, h in list(self.held.items()):
             st = self.S[name]
@@ -242,6 +252,12 @@ def selftest():
     L.missed.add("go " + json.dumps({"x": 30})); assert L.set_task("go", x=30)["event"] == REFUSED                     # the caller may not repeat it blind
     for _ in range(200): L.tick()
     assert ev(L, "hit") and ev(L, DONE) and W.x >= 29, L.events[-3:]                                                   # the hit's order ran it all the same
+    W = World(z=500.0); W.vitals = lambda: dict(life=None, slain=False); L = loop(W); L.set_task("go", x=30)             # 6. I cannot feel: I may not act
+    for _ in range(10): L.tick()
+    assert ev(L, "senses lost") and L.frozen and W.frozen and W.x < 3, (L.events[-2:], W.x)
+    W = World(z=500.0); L = loop(W, max_dt=.05, trace=lambda r: None); L.set_task("go", x=30)                            # 7. I am not fast: I may not act
+    for _ in range(10): L.tick()
+    assert ev(L, "too slow") and L.frozen, L.events[-2:]
     print("loop selftest: ALL OK")
 
 
