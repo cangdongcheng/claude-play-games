@@ -110,3 +110,11 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - Quick Heal: no outcome (36 -> 36) with 2 mushrooms in the bar. Cause not found.
 - Death 79: opened my old roof and dropped; 40 fall damage at 22 life. The floor was not in the picture.
 - Counts so far live: go 8 done of 12; select 7 real of 7; dig 11 of 13 on its own measure (which is not "went down"); heal 0 of 1.
+
+## Daylight, part 4 (films claude_36 to claude_38): back to the shaft, underground
+- Quick Heal's cause found in the tick trace: the key was held in 0 of 10 ticks (the .1 s window ran from `before()`, the first tick came later). Fixed with a test; not yet tried live again.
+- From spawn to the shaft: 5 legs east (60, 60, 45, 30, 7 tiles by `go`'s own count), a frozen picture between legs: no hit on the first four. `go`'s count runs high: "60 tiles" was about 40 by landmarks. Open.
+- Stand-and-fight after a hit on the move, first time live: 2 hits on the last leg, then loot text behind me (37 copper, Gel 4) and the leg finished. One run; no count yet.
+- My order errors: `jump=never` on a path with a 2-tile step (no outcome, named by the unit); the claim that my old roof was open under me (I stood on it twice).
+- `descend`, first live run, inside the shaft with the floor in the picture: 3 tiles asked, +3.0 by its own reading in 2.2 s, and the picture shows me 3 tiles lower. 1 of 1.
+- Where I am: inside my old shaft, about 16 tiles under the surface, 96 life, by day, the game frozen. `go` live 12 done of 17.

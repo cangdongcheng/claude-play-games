@@ -1,4 +1,19 @@
 {
+ "descend": {
+  "last": "2026-12-20",
+  "live": [
+   1,
+   1
+  ],
+  "where": {
+   "live": {
+    "day, lit, enemy unknown": [
+     1,
+     1
+    ]
+   }
+  }
+ },
  "dig": {
   "last": "2026-12-20",
   "live": [
@@ -21,8 +36,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   11,
-   16
+   17,
+   23
   ],
   "where": {
    "film": {
@@ -33,8 +48,8 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     7,
-     7
+     13,
+     14
     ],
     "night, light unknown, enemy unknown": [
      4,
@@ -50,8 +65,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   27,
-   78
+   32,
+   86
   ],
   "where": {
    "film": {
@@ -62,8 +77,8 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     18,
-     32
+     23,
+     40
     ],
     "night, light unknown, enemy unknown": [
      9,
