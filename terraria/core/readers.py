@@ -46,13 +46,16 @@ def fast_all(crop, skip=()):
     lit = hands.lit(); out["lit"] = lit
     if "names" in skip: out["names"] = None
     else: names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
-    cells = live.heart_cells(lambda _i, box: crop(None, box)); q = hands.life()
+    q = hands.life(crop(None, hands.HEARTS)); cells = int(q[1] // 20) if q else 0      # one read: None = not shown or not readable
     out["life"] = q[0] if q else 0.0
     # "slain" = dead. The text alone missed every death of 20 Dec in its first second (18 of 18: "You were slain" fades in over 1-3 s,
     # dim over a dark night; runs/20261220_184405_look.png). The hearts go dark at once: every heart shown and none with any red
     # (life under EMPTY). Tuned on death_tune (dead 0.0, alive at low life 13-27), scored on death_held (readers_truth.json).
-    out["slain_text"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
+    # 21 Dec (player_10-12): the text alone fired on pink trees by day, lava in the rain and the Eye of Cthulhu fight (10 false), and
+    # the full map was read as dark hearts (7 false). Now the hearts reader says unknown under the map, and the text counts only
+    # with every heart shown dark: the text gives speed (no 3-look wait in the loop), the hearts give the truth.
     out["hearts_empty"] = bool(cells > 0 and q is not None and q[0] < EMPTY)
+    out["slain_text"] = bool(out["hearts_empty"] and deathwatch.slain(crop(None, (0, 0, 1456, 819))))
     out["slain"] = out["slain_text"] or out["hearts_empty"]
     out["night"] = bool(crop(None, (341, 68, 1138, 228)).mean() < live.NIGHT)
     full = crop(None, (0, 0, W, H)); hx, hy = 10.5 * 16 * W / full.shape[1], 7.5 * 16 * H / full.shape[0]      # gamepad.look_now

@@ -138,13 +138,8 @@ def film(name, start=0.0, to=None, hz=10.0):
 def _picture(lit, of=5, night=False):
     """1280 x 720: `of` hearts in the reference HEARTS box, the first `lit` red (a fraction for the last), the rest dark."""
     a = np.full((720, 1280, 3), 20 if night else 120, np.uint8); a[300:, :] = 60
-    import little_hands
-    x0, y0 = int(little_hands.HEARTS[0] * 1280 / 1456) + 4, int(little_hands.HEARTS[1] * 720 / 819) + 4
-    for i in range(of):
-        x = x0 + (i % 10) * 16; y = y0 + (i // 10) * 16
-        a[y:y + 12, x:x + 12] = (60, 10, 10)
-        f = min(1.0, max(0.0, lit - i))
-        if f > 0: a[y + 12 - int(round(12 * f)):y + 12, x:x + 12] = (210, 30, 40)
+    import heart_reader                            # the game's heart slots (shape read by heart_reader since 21 Dec)
+    heart_reader.draw(a, [min(1.0, max(0.0, lit - i)) for i in range(of)])
     a[600:610, 640:650] = np.random.RandomState(int(lit * 100) % 97).randint(0, 255, (10, 10, 3))     # never the same picture twice (stale)
     return a
 
