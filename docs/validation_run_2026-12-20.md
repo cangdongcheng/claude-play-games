@@ -254,3 +254,12 @@ Both are general (no scenario named) and both are defaults that an explicit orde
 - **bare after a task**: a task ended, no guard is up and there is no order for "idle": freeze, do not stand (the handoff count of 20 Dec: 304 bare seconds after a task had ended, 19 hits in them). A run that never had a task (stances only) is only told, as before.
 My own run scripts had switched the protections off ("idle": carry on; "low": carry on): removed; "low" now heals.
 Verification: loop self-test cases 15 and 16 (task over and bare: frozen; with a guard: not; three hits in 15 s under "carry on": frozen at the third; with an order for "hits": that order; four hits far apart: never "hits"); all other self-tests ALL OK. Not validated live.
+
+## 21 Dec 00:17-00:36, offline: the game's speed on every film of 20 Dec, and the gap tests in game seconds
+Made by an agent (`terraria/core/game_speed.py`, commits 787628f and 86c5ae5); checked by me: its self-test passes, the readings file gives the same numbers, the two speed-test films agree with my own readings of 23:10 (claude_46: periods .41-.49 s against my .430/.446; claude_47: .36-.40 against .398/.366).
+- 368 sword-swing readings on 20 of 52 films: the game ran at a median **0.68** of full speed while I filmed (quartiles 0.54 / 0.68 / 0.85, range 0.50-0.95; none above 1.03). So a second on yesterday's films was about two thirds of a game second.
+- It changes INSIDE a run (claude_27: 0.81 -> 0.55 in about 25 s): a per-run number is weak; only 13 task rows have readings inside the run, 17 more within 60 s, 9 are recorder-off rows at 1.0; 27 of 42 fights.
+- No readings where I did not swing (films 14-23, 26, 31, 40-43, 52).
+- Gap tests in game seconds (observed x speed against simulated; verdicts unchanged, nothing refitted): L0 walks game/sim median 0.75 (0.56-0.91, n 9); L1 digs 0.65 (n 2); L2 fights in band 3 of 3 tune, 4 of 6 held-out (5 of 6 in real time).
+- Reading: the simulation's time numbers (run speed 7.72 tiles/s, lags, dig seconds) were fitted in slowed time, so its world is too slow by about a quarter to a third. The correction is NOT a factor from these weak per-run speeds: it is a direct measurement at true speed. The first such film exists since tonight: the player's own play (player_10, light recorder, game at 0.96-1.00), with running, jumps and a dig in it.
+- One clock so far (the sword). Independent ones to cross-check it, none tried yet: jump air time (already on film, mine and the player's), the game's own frame counter, the sun's travel across the sky.
