@@ -1,3 +1,4 @@
+NOTE (21 Dec): the 3 descend rows of 23:19-23:24 were dug live by the OLD descend unit; they are replayed here with the NEW one (rewritten 20 Dec night, commit 06c28cc). Left as they are: their gap mixes the unit change with the simulator's gap.
 reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): 15 rows {('go', 'tune'): 3, ('dig', 'tune'): 4, ('dig', 'held-out'): 3, ('tunnel', 'held-out'): 3, ('descend', 'held-out'): 2}
    reader fault    16 17:41:44 tune     go      validation doc: the grab returned one frozen picture for 60 s; the film shows me moving
    reader fault   404 18:38:36 tune     go      away from what? the side of the last hit was not read (no hi
@@ -77,3 +78,34 @@ NOTE: every tune row was filmed (recorder on): start_lag .26 s, legs_response .1
    true speed 1320 descend e1_descend4   observed  8.07 s, simulated  7.10 s, obs/sim 1.14
    true speed 1350 descend e2b_descend3  observed  6.57 s, simulated  5.90 s, obs/sim 1.11
    true speed 1360 descend e3b_descend3  observed  3.92 s, simulated  5.30 s, obs/sim 0.74
+
+TIME IN GAME SECONDS (21 Dec; beside the lines above, verdicts unchanged): game seconds = observed seconds x game_speed, game_speed measured on film from my sword's swing (game_speed.py; run_table.py game_speed_by film | near), 1.0 with the recorder off. Rows without a measured speed are left out. ratio = game seconds / simulated seconds, on rows whose outcome matched and both have seconds.
+   game time   608 19:21:51 tune     go      speed 0.55 (film, n=1)  observed 15.75 s real =  8.65 s game; simulated 12.20 s; game/sim 0.71, OFF > 25 %
+   game time   788 19:57:15 tune     dig     speed 0.83 (near, n=6)  observed  2.20 s real =  1.82 s game; simulated  2.50 s; game/sim 0.73, OFF > 25 %
+   game time   792 19:57:19 tune     dig     speed 0.83 (near, n=6)  observed  0.42 s real =  0.35 s game; simulated  0.60 s; game/sim 0.58, OFF > 25 %
+   game time   796 19:57:22 tune     dig     speed 0.83 (near, n=6)  observed  4.51 s real =  3.74 s game; simulated  0.60 s; game/sim - (outcome differs)
+   game time   909 20:24:50 held-out go      speed 0.62 (film, n=1)  observed  2.09 s real =  1.29 s game; simulated  2.10 s; game/sim 0.62, OFF > 25 %
+   game time   919 20:25:25 held-out go      speed 0.65 (film, n=1)  observed  1.41 s real =  0.92 s game; simulated  1.10 s; game/sim 0.84, within 25 %
+   game time  1034 20:49:00 held-out go      speed 0.84 (film, n=2)  observed 10.29 s real =  8.63 s game; simulated  9.50 s; game/sim 0.91, within 25 %
+   game time  1044 20:49:36 held-out go      speed 0.90 (film, n=1)  observed  7.06 s real =  6.38 s game; simulated  8.50 s; game/sim 0.75, OFF > 25 %
+   game time  1054 20:50:15 held-out go      speed 0.89 (film, n=2)  observed  6.36 s real =  5.69 s game; simulated  6.50 s; game/sim 0.87, within 25 %
+   game time  1064 20:50:53 held-out go      speed 0.82 (film, n=1)  observed  3.96 s real =  3.25 s game; simulated  4.60 s; game/sim 0.71, OFF > 25 %
+   game time  1092 20:52:31 held-out go      speed 0.83 (film, n=6)  observed  4.79 s real =  3.99 s game; simulated  4.80 s; game/sim 0.83
+   game time  1242 23:15:26 held-out go      speed 0.81 (film, n=1)  observed  3.69 s real =  3.00 s game; simulated  5.40 s; game/sim 0.56, OFF > 25 %
+   game time  1261 23:16:56 held-out dig     speed 1.00 (reco, n=2)  observed  1.96 s real =  1.96 s game; simulated  2.50 s; game/sim 0.78, OFF > 25 %
+   game time  1270 23:17:23 held-out dig     speed 1.00 (reco, n=2)  observed  1.26 s real =  1.26 s game; simulated  2.50 s; game/sim 0.50, OFF > 25 %
+   game time  1279 23:17:43 held-out dig     speed 1.00 (reco, n=2)  observed  1.88 s real =  1.88 s game; simulated  2.50 s; game/sim 0.75, OFF > 25 %
+   game time  1320 23:19:59 held-out descend speed 1.00 (reco, n=2)  observed  8.07 s real =  8.07 s game; simulated  7.10 s; game/sim 1.14, within 25 %
+   game time  1350 23:23:33 held-out descend speed 1.00 (reco, n=2)  observed  6.57 s real =  6.57 s game; simulated  5.90 s; game/sim 1.11, within 25 %
+   game time  1360 23:24:01 held-out descend speed 1.00 (reco, n=2)  observed  3.92 s real =  3.92 s game; simulated  5.30 s; game/sim 0.74, OFF > 25 %
+L0 tune     recorder on : game/sim ratio median 0.71, range 0.71-0.71, n=1; done-done within 25 % in game time 0 of 1
+L0 tune     recorder off: game/sim ratio n=0; done-done within 25 % in game time 0 of 0
+L0 held-out recorder on : game/sim ratio median 0.79, range 0.56-0.91, n=8; done-done within 25 % in game time 3 of 7
+L0 held-out recorder off: game/sim ratio n=0; done-done within 25 % in game time 0 of 0
+L0 all      recorder on : game/sim ratio median 0.75, range 0.56-0.91, n=9; done-done within 25 % in game time 3 of 8
+L1 tune     recorder on : game/sim ratio median 0.65, range 0.58-0.73, n=2; done-done within 25 % in game time 0 of 2
+L1 tune     recorder off: game/sim ratio n=0; done-done within 25 % in game time 0 of 0
+L1 held-out recorder on : game/sim ratio n=0; done-done within 25 % in game time 0 of 0
+L1 held-out recorder off: game/sim ratio median 0.77, range 0.50-1.14, n=6; done-done within 25 % in game time 2 of 6
+L1 all      recorder on : game/sim ratio median 0.65, range 0.58-0.73, n=2; done-done within 25 % in game time 0 of 2
+FINDING to read: the tune numbers (run_speed 7.72 t/s, start_lag, legs_response, dig_seconds_dirt) were fitted in SLOWED time on filmed rows. A recorder-on game/sim cluster away from 1 is the correction those numbers need (to be applied later, not here; nothing refitted).

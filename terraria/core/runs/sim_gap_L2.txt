@@ -31,7 +31,7 @@ not read: whether a slime ARRIVED during a usable row (guard_runs.json has no co
 
 tuning on 3 tune rows (50 seeds), placeholders only: ['slime_throw_tiles']
    {'slime_throw_tiles': 1.0}: in band 3 of 3, total |obs - median| 2.0
-   {'slime_throw_tiles': 3.0}: in band 1 of 3, total |obs - median| 3.0
+   {'slime_throw_tiles': 3.0}: in band 2 of 3, total |obs - median| 3.0
    {'slime_throw_tiles': 5.0}: in band 3 of 3, total |obs - median| 2.0
    slime_throw_tiles: values in the combinations with the best in-band count (3 of 3 tune rows): [1.0, 5.0] of grid [1.0, 3.0, 5.0]
    chosen: {'slime_throw_tiles': 1.0} (n = 3 tune rows; 2 of 3 combinations tie on the tune score, the tie goes to the one nearest the untuned placeholders; still placeholders, unmeasured)
@@ -39,7 +39,7 @@ tuning on 3 tune rows (50 seeds), placeholders only: ['slime_throw_tiles']
   run set      film      units                  terrain                                enemies (x tiles, air)     | hits obs  sim 10-90% (med) | life lost obs/sim | kills obs/sim | ok
   739 tune     claude_28 guard                  flat                                   +5.2                       |    0    0-2   (0.0)     |  -2.7 /   0.0   |   1 / 1     | IN BAND
         script: timed events of loop 739 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 710)
-  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-4   (2.0)     |   7.3 /  17.0   |   0 / 2     | IN BAND
+  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-3   (2.0)     |   7.3 /  17.0   |   0 / 1     | IN BAND
         script: timed events of loop 803 (1 commands at their offsets, gap 0.19 s before the first tick, reader answers replayed: 1); start item: KNOWN 'pick' (end of loop 783)
   818 tune     claude_29 guard                  flat, one-tile pit to the left         +3.4a                      |    0    0-3   (2.0)     |   1.4 /  13.0   |   1 / 1     | IN BAND
         script: timed events of loop 818 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 803)
@@ -64,6 +64,20 @@ VERDICT L2: NOT USABLE: 2 numbers unmeasured (slime_throw_tiles, slime_throw_s);
 
 largest mismatches (|observed hits - simulated median|): 818 (tune) obs 0 vs sim 2.0; 926 (held-out) obs 1 vs sim 0.0; 936 (held-out) obs 0 vs sim 1.0
 UNEXPLAINED (out of band, not looked into on film yet): 1089 obs 0 vs band 1-2
+
+GAME TIME (21 Dec; beside the verdict above, which is unchanged): each row replayed again for its GAME seconds = film seconds x game_speed (guard_runs.json, measured from my sword's swing on film by game_speed.py; by 'film' = inside the run, 'near' = within 60 s)
+  739 tune     speed 0.87 (film, n=10)  16.2 s real =  14.1 s game | hits obs 0; sim real-time 0-2 (0.0); sim game-time 0-2 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
+  803 tune     speed 0.79 (film, n=12)  24.2 s real =  19.0 s game | hits obs 2; sim real-time 1-3 (2.0); sim game-time 1-3 (2.0) IN BAND | obs/sim-median hits: real 1.00, game 1.00
+  818 tune     speed 0.91 (film, n=15)  20.2 s real =  18.3 s game | hits obs 0; sim real-time 0-3 (2.0); sim game-time 0-2 (2.0) IN BAND | obs/sim-median hits: real 0.00, game 0.00
+  926 held-out speed 0.68 (film, n=7)  10.2 s real =   6.9 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-0 (0.0) OUT | obs/sim-median hits: real nan, game nan
+  936 held-out speed 0.71 (film, n=1)  10.2 s real =   7.2 s game | hits obs 0; sim real-time 0-2 (1.0); sim game-time 0-2 (1.5) IN BAND | obs/sim-median hits: real 0.00, game 0.00
+ 1071 held-out speed 0.88 (film, n=8)  12.2 s real =  10.8 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
+ 1089 held-out speed 0.83 (film, n=7)  11.2 s real =   9.3 s game | hits obs 0; sim real-time 1-2 (1.0); sim game-time 1-2 (1.0) OUT | obs/sim-median hits: real 0.00, game 0.00
+ 1099 held-out speed 0.93 (film, n=1)  11.2 s real =  10.4 s game | hits obs 2; sim real-time 0-2 (1.5); sim game-time 0-2 (1.0) IN BAND | obs/sim-median hits: real 1.33, game 2.00
+ 1197 held-out speed 0.55 (film, n=6)  10.2 s real =   5.6 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
+tune     game time: observed hits inside the band 3 of 3 (real time: 3 of 3)
+held-out game time: observed hits inside the band 4 of 6 (real time: 5 of 6)
+
 rerun after foes_calib.json improves: python -X utf8 sim_gap_L2.py   (in terraria/core)
 
 numbers, source and n:

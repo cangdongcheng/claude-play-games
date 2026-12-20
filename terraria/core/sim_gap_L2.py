@@ -202,7 +202,7 @@ def main():
           "; ".join(f"{k}: {v} ({', '.join(str(r['run']) for r in rows if r['set'] == s and cls[r['run']] == k)})" for k, v in sorted(c.items()) if k != "usable"))
     P("not read: whether a slime ARRIVED during a usable row (guard_runs.json has no column for it); such a row is in the test as if L2")
     P("")
-    with Pool(2) as pool:
+    with Pool(int(os.environ.get("L2_WORKERS", "2"))) as pool:     # L2_WORKERS=1 while someone plays on this machine
         tune = [r for r in use if r["set"] == "tune"]; held = [r for r in use if r["set"] == "held-out"]
         free = [k for k in GRID if k in N.placeholders]; over = {}
         if free and tune:

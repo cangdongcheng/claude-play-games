@@ -4,6 +4,8 @@ Why (20 Dec night): with my recorder on, the game ran at 0.55-0.91 of real time;
 The clock: the Hurtful Wooden Sword under autoswing swings every 0.33 s at full game speed (live, recorder off, two runs .329-.331 s),
 so game_speed = 0.33 / period_on_film. The period comes from speed_probe.period() (changed-pixel centroid, autocorrelation).
 
+    game_speed.py run [NN ...] [--duty K]   --duty K: after each decoded film second, sleep K x its decode time (and below-normal
+                                 priority): keeps the load near 1/(K+1) of one core while someone plays
     game_speed.py run [NN ...]   read windows of 4 s (step 2 s) where 'use' was held over the whole window; writes game_speed.json
     game_speed.py selftest       a made swing of known period through the same window code is read back within 5 %
     game_speed.py apply          guard_runs.json rows get game_speed, game_speed_n, game_speed_by (run_table.measured_speed's rule)
@@ -61,15 +63,28 @@ def windows(begin, keys, L):
     return out
 
 
+DUTY = 0.0
+
+
+def low_priority():
+    try:
+        import ctypes; k = ctypes.windll.kernel32; k.SetPriorityClass(k.GetCurrentProcess(), 0x00004000)     # BELOW_NORMAL_PRIORITY_CLASS
+    except Exception as e: print("priority not lowered:", e)
+
+
 def read_windows(path, wins):
     """period per window from one sequential decode of the film; only the 84 x 84 luma box round my body is kept."""
     import av
     if not wins: return []
     c = av.open(path); s = c.streams.video[0]; s.thread_count = 1
     need_a, need_b = min(w[0] for w in wins), max(w[1] for w in wins)
-    T, F = [], []
+    T, F = [], []; tick = time.perf_counter(); film_sec = None
     for f in c.decode(s):
         t = float(f.pts * s.time_base)
+        if DUTY > 0:                                                                  # throttle: per film second, sleep DUTY x its cost
+            if film_sec is None: film_sec = int(t)
+            elif int(t) != film_sec:
+                film_sec = int(t); cost = time.perf_counter() - tick; time.sleep(DUTY * cost); tick = time.perf_counter()
         if t < need_a: continue
         if t > need_b: break
         if not any(a <= t <= b for a, b, _ in wins): continue
@@ -158,6 +173,8 @@ def selftest():
 if __name__ == "__main__":
     a = sys.argv[1:]
     if not a or a[0] == "selftest": sys.exit(0 if selftest() else 1)
-    if a[0] == "run": run(a[1:] or None)
+    if a[0] == "run":
+        if "--duty" in a: i = a.index("--duty"); DUTY = float(a[i + 1]); del a[i:i + 2]; low_priority()
+        run(a[1:] or None)
     elif a[0] == "show": show()
     elif a[0] == "apply": apply()
