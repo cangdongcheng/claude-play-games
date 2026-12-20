@@ -1,0 +1,19 @@
+{
+ "_how": "Numbers of world.py (levels L0, L1). 'measured' = with n and how; 'unchecked' = from memory or a single rough note, not measured. Units: true tiles and seconds unless the key says feel (the body's own reading, player.Feel).",
+ "tile_px": {"value": 21, "status": "measured", "n": 2, "how": "by eye on runs/20261220_204917_look.png and 20261220_192411_look.png (1920x1080): my body, 3 tiles high, is 63-66 px high; the task brief also says about 21 px"},
+ "feel_per_true_tile": {"value": 1.3125, "status": "measured (geometry)", "n": 2, "how": "units.TILE assumes 16 px a tile (zoom 1); the game draws 21 px (tile_px): 21/16. One leg by landmarks said 60 read = about 40 true (1.5): consistent in direction, rougher. Conflict: descend's 3.0 read matched about 3 tiles on one picture (1.0): one observation, unexplained"},
+ "run_speed_feel": {"value": 7.72, "status": "measured", "n": 49, "how": "calib_player.json run_speed_mine p90 (Feel tiles/s)"},
+ "time_to_full_speed": {"value": 0.62, "status": "measured", "n": 12, "how": "calib_player.json time_to_full_speed median"},
+ "jump_height_feel": {"value": 5.0, "status": "measured", "n": 101, "how": "calib_player.json jump_height median (Feel)"},
+ "jump_length_feel": {"value": 8.83, "status": "measured", "n": 13, "how": "calib_player.json jump_length_at_run median (Feel)"},
+ "fall_damage_measured": {"value": 40, "status": "measured", "n": 1, "how": "death 79 (deaths.md): 40 at the end of a drop into my shaft; the drop's height was NOT measured (floor off the picture)"},
+ "fall_free_tiles": {"value": 25, "status": "unchecked", "how": "from memory (the game: no damage under about 25 tiles)"},
+ "fall_damage_per_tile": {"value": 10, "status": "unchecked", "how": "from memory (10 a tile over the free height); with it the 40 of death 79 means a 29-tile drop, not measured"},
+ "dig_seconds_dirt": {"value": 0.6, "status": "measured (range)", "n": 11, "how": "validation doc: dirt broke in .4-.8 s live (claude_30/31), digs .4-2.4 s each; midpoint of the dirt range. Stone (up to 2.4 s) not modelled: every block is dirt"},
+ "select_seconds": {"value": 0.45, "status": "measured", "n": 7, "how": "validation doc: 7 real slot changes by day, .4-.6 s each (select done events .43-.62 s)"},
+ "smart_confirm_seconds": {"value": 1.0, "status": "unchecked", "how": "holds.Dig comment 'smart cursor confirmed (about 1 s)'; bodies.LoopBody.smart 'blocks about 1 s'"},
+ "reach_down": {"value": 3, "status": "observed", "n": 1, "how": "the brief: pointing straight down digs one column 3 deep, then out of reach"},
+ "unseen_depth": {"value": 30, "status": "assumption", "how": "a shaft whose floor is not in the picture is given a floor this deep; beyond the 12 tiles read each side the ground is extended flat at the last height read"},
+ "which_foot_down": {"value": "east", "status": "unchecked", "how": "down digs the column under ONE foot (film claude_29); which one is not read; down_west = the west foot's column (case 11: a trunk on the block under my west foot gave no box pointing down-west)"},
+ "tunnel_stair": {"value": "12.9 tiles in 30 s", "status": "measured", "n": 1, "how": "live 21:17, up_east while walking east (by its own reading)"}
+}
