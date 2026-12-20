@@ -41,3 +41,22 @@ Not yet found: why live vitals raised nothing. Next: the tick trace on a safe li
 
 Validation still open (live only): the grab at 10 Hz, preflight on a parked game (ddagrab frames of a still screen), the side
 button through the game, the 0.3 s gap.
+
+## Causes found offline (c58ff4b), then two more live runs the same evening
+
+Root cause of the unfelt deaths: preflight swapped the screen grab for its own single picture and never gave it back; the loop
+looked at one frozen picture for 60 s (11 of 12 stored pictures are byte-identical). Ticks cost 0.8 s (now 11-13 ms offline).
+The sword: digit 1 is the player's tenth slot; slots 1 and 2 are on the mouse side buttons (now read from the profile).
+
+Contract changes by me after it: senses lost or too slow = freeze; every tick traced; parts gate live (guard and dig need
+`select`); a miss names the part that owns it; the same break twice drops the stance; no order starts anything while frozen;
+the mind may override the gate for one call with a logged reason.
+
+| Run (film) | Purpose and pass mark | Observed | Verdict |
+|---|---|---|---|
+| select alone (claude_15), 18:01 | 9 of 10 selections light the right slot in 2 s | gap 0.03 s; sword lit: 1 of 1; then a hit 73 -> 61 was FELT and the loop froze as ordered | cut short at 1 try by the hit: conditions (night, graveyard) do not allow 10 tries |
+| guarded retreat east (claude_16), 18:03, mind present, gate overridden once | 20+ tiles in 15 s, at most 2 hits | 145 ticks, median 0.10 s; first key 0.37 s; right held 15 s, swing held, Shift taps .4 s, jumps: several things at once; 3 hits in the first 5 s (62 -> 33), none in the last 10 s; 17.3 tiles by the measure; out of the graveyard, alive | FAILED the mark (3 hits, 17 tiles); first time the body did the player's retreat live |
+
+Still wrong, seen in that run: "no slot lit" read 10 times (the hand refused); the light pulse showed "0% before, 0% during"
+(the look gave no light where I ran); `go` said "blocked" after 17 tiles gained; life readings wobble by 2-5 points.
+Validated live so far (night, enemies near): tick speed, start-up gap, senses (hit felt), one slot selection. Nothing holds at 9 of 10.

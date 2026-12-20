@@ -69,18 +69,22 @@ class Loop:
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
 
-    def _gate(self, u):
-        """In live mode a unit runs only when each part it names holds live. -> a refused event, or None."""
+    def _gate(self, u, override=None):
+        """In live mode a unit runs only when each part it names holds live. -> a refused event, or None.
+        The layer that looks may override for ONE call with its reason (evidence needed scales with what a wrong call costs:
+        standing unarmed beside a zombie costs more than a guard whose part has 1 of 1). The override is an event; the outcome
+        is counted as always."""
         for p in (u.parts if self.mode == "live" else ()):
             if not self.board.holds(p, "live"):
                 g, n = self.board.score(p, "live")
+                if override: self._emit("gate overridden", unit=u.name, why=f"part '{p}' has {g} of {n} live; reason: {override}", owner=CALLER); continue
                 return self._emit(REFUSED, unit=u.name, why=f"its part '{p}' does not hold live ({g} of {n}): validate that first, alone", owner=p)
 
     def set_stance(self, name, **p):
         st = self.S[name]; unknown = self.body.need(st.needs) if st.needs else []
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
         if name in self.failed: return self._emit(REFUSED, unit=name, why=f"it broke twice the same way ({self.failed[name]}): found(why) first", owner=CALLER)
-        g = self._gate(st)
+        g = self._gate(st, p.pop("override", None))
         if g: return g
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
         now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
@@ -96,7 +100,7 @@ class Loop:
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
         if key in self.missed and not _order: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
-        g = self._gate(t)
+        g = self._gate(t, target.pop("override", None))
         if g: return g
         unknown = self.body.need(t.needs) if t.needs else []
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
@@ -299,6 +303,8 @@ def selftest():
     r = L.set_stance("gated"); assert r["event"] == REFUSED and r["owner"] == "select" and "0 of 0" in r["why"], r
     for _ in range(10): bd.count("select", "live", True)
     assert L.set_stance("gated")["event"] == "stance set"
+    bd2 = Board(os.path.join(tempfile.mkdtemp(), "b.json")); L2 = Loop(W, [Gated()], [], mode="live", board=bd2, clock=lambda: W.t)
+    assert L2.set_stance("gated", override="a zombie is on me")["event"] == "stance set" and ev(L2, "gate overridden") and "override" not in L2.held["gated"]["p"]
     L.set_stance("flaky")                                                                                                 # 9. the same break twice: dropped, escalated
     for _ in range(30): L.tick()
     b, f = ev(L, "stance broken"), ev(L, "stance failed"); assert len(b) == 2 and b[0]["owner"] == "select" and len(f) == 1 and L.frozen, (len(b), f)

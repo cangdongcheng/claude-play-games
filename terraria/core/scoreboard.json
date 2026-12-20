@@ -1,9 +1,99 @@
 {
+ "go": {
+  "film": [
+   0,
+   3
+  ],
+  "last": "2026-12-20",
+  "live": [
+   0,
+   2
+  ],
+  "where": {
+   "film": {
+    "night, light unknown, enemy unknown": [
+     0,
+     3
+    ]
+   },
+   "live": {
+    "night, light unknown, enemy unknown": [
+     0,
+     2
+    ]
+   }
+  }
+ },
+ "guard": {
+  "film": [
+   0,
+   47
+  ],
+  "last": "2026-12-20",
+  "live": [
+   1,
+   14
+  ],
+  "where": {
+   "film": {
+    "night, light unknown, enemy unknown": [
+     0,
+     47
+    ]
+   },
+   "live": {
+    "night, light unknown, enemy unknown": [
+     1,
+     14
+    ]
+   }
+  }
+ },
  "key": {
   "last": "2026-12-20",
   "live": [
    7,
    10
   ]
+ },
+ "light_pulse": {
+  "film": [
+   0,
+   3
+  ],
+  "last": "2026-12-20",
+  "live": [
+   5,
+   6
+  ],
+  "where": {
+   "film": {
+    "night, light unknown, enemy unknown": [
+     0,
+     3
+    ]
+   },
+   "live": {
+    "night, light unknown, enemy unknown": [
+     5,
+     6
+    ]
+   }
+  }
+ },
+ "select": {
+  "last": "2026-12-20",
+  "live": [
+   1,
+   1
+  ],
+  "where": {
+   "live": {
+    "night, light unknown, enemy unknown": [
+     1,
+     1
+    ]
+   }
+  }
  }
 }
