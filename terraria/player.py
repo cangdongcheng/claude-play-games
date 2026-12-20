@@ -69,8 +69,8 @@ class Screen:
             say("no graphics card camera:", repr(e)[:90])
 
     def camera(self):
-        """Takes the next picture while the last one is still being judged."""
-        while True:
+        """Takes the next picture while the last one is still being judged. Ends after stop() (game.Game.close)."""
+        while not getattr(self, "stopped", False):
             if self.graph:
                 try:
                     x, y = win32api.GetCursorPos(); mouse = (x - self.place[0]) * t.REF_W / self.w, (y - self.place[1]) * t.REF_H / self.h; f = self.graph.pull()
@@ -80,6 +80,8 @@ class Screen:
             x, y = win32api.GetCursorPos(); mouse = (x - self.place[0]) * t.REF_W / self.w, (y - self.place[1]) * t.REF_H / self.h
             self.mem.BitBlt((0, 0), (self.w, self.h), self.src, self.place, win32con.SRCCOPY); then = time.time()
             self.new = np.frombuffer(self.bmp.GetBitmapBits(True), np.uint8).reshape(self.h, self.w, 4)[:, :, 2::-1], then, mouse; self.ready.set()
+
+    def stop(self): self.stopped = True       # 20 Dec: preflight's camera ran on beside the live loop (a frame converted 40 times a second)
 
     def look(self):
         self.ready.wait(); self.ready.clear(); self.all, self.time, self.mouse = self.new

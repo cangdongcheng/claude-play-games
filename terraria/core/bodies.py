@@ -12,9 +12,9 @@ import readers
 RUNS = os.path.join(HERE, "runs")
 
 
-def save_png(a, tag):
+def save_png(a, tag, path=None):
     from PIL import Image
-    os.makedirs(RUNS, exist_ok=True); path = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{tag}.png")
+    os.makedirs(RUNS, exist_ok=True); path = path or os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{tag}.png")
     Image.fromarray(np.ascontiguousarray(a[..., :3])).save(path); return path
 
 
@@ -136,7 +136,7 @@ class FilmBody:
 # channel no longer names. Keys come from the game's own bindings (input profiles.json, the selected profile), never assumed.
 VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n for n in range(10)}, "Space": 0x20, "Tab": 0x09,
       "LeftShift": 0xA0, "RightShift": 0xA1, "LeftControl": 0xA2, "RightControl": 0xA3, "LeftAlt": 0xA4, "RightAlt": 0xA5,
-      "Mouse1": "L", "Mouse2": "R"}                     # Escape is not here on purpose: a binding to it is refused, never pressed
+      "Mouse1": "L", "Mouse2": "R", "Mouse4": "X1", "Mouse5": "X2"}    # side buttons: the player binds slots 1 and 2 to them (20 Dec)                     # Escape is not here on purpose: a binding to it is refused, never pressed
 WAYX = {"east": 1, "right": 1, "west": -1, "left": -1, "up": 0, "down": 0}
 WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1)}
 NEAR = .09                                              # the pointer near: the user's films, median while use is held (gamepad.FAR note)
@@ -188,18 +188,23 @@ class LiveEyes:
     film = False
     def now(self): return time.time()
     def frame(self):
+        """The screen itself (terra_io.screen_grab), never terra_io.grab: game.Game replaces that with a crop of its own one
+        picture, and after preflight the live loop of 20 Dec read that one picture for 60 s (deaths 73, 74 not felt)."""
         import gamepad, terra_io
-        return terra_io.grab(gamepad.hwnd(), (0, 0, 1456, 819))
+        return getattr(terra_io, "screen_grab", terra_io.grab)(gamepad.hwnd(), (0, 0, 1456, 819))
     def advance(self, dt): pass
 
 
 class FilmEyes:
     """A film as the world: the clock is the film's; advance() lets it run on."""
     film = True
-    def __init__(self, path, start=0.0): self.f = FilmBody(path, start)
+    def __init__(self, path, start=0.0): self.f = FilmBody(path, start); self.goal = self.f.t
     def now(self): return self.f.t
     def frame(self): return self.f.a
-    def advance(self, dt): self.f.wait(dt)
+    def advance(self, dt):
+        """On by dt of film time, kept on an exact clock: frame times are multiples of 1/30 s, and stepping from the frame's own time
+        lost a frame now and then (9 ticks a second of film where 10 were meant)."""
+        self.goal += dt; self.f.seek(self.goal - 1e-3)
 
 
 class LiveHands:
@@ -209,6 +214,7 @@ class LiveHands:
         import gamepad; self.gp = gamepad
     def down(self, k, on):
         if k == "L": self.gp.mouse(on)
+        elif k in ("X1", "X2"): self.gp.xbutton(k, on)
         elif k == "R":
             import win32api, win32con; win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN if on else win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
         else: self.gp.key(k, on)
@@ -262,37 +268,60 @@ class LoopBody:
         self.keymap = None if (keymap == "default" and eyes.film) else (os.path.join(HERE, "keymap.json") if keymap == "default" else keymap)
         self.held, self.taps, self.refusals, self.sent = set(), {}, [], []
         self.feel = player.Feel(); self.hist = []; self.fast = None; self.t_fast = None; self.a = None
+        self.memo, self.sc, self.t_names, self.same, self.sig = {}, {}, -1e9, 0.0, None     # per tick: readings computed once (see look)
+        self.cost = {}                                    # part -> seconds of the last tick (look, sweep, names, feel): the tick trace
         self.bar = dict(names) if names else {}           # slot -> name, from a told "names" (kept for the run: see need())
-        self.last_sel = -9.0; self.pending = None; self.pointer = None; self.last_cmd = {}
+        self.last_sel = -9.0; self.pending = None; self.pointer = None; self.last_cmd = {}; self.bound_failed = set()
         import units; self.km = units.KeyMap(self.keymap)      # one map for the run (None: learned in memory only, a film teaches no key)
 
     # ---- seeing (once per tick)
     def now(self): return self.eyes.now()
+    NAMES_EVERY = 2.0                # s: the bar's names reader (about .3 s) runs at most this often, and never while names are told
+    STALE = 1.0                      # s: the same picture this long while the game runs = I am not seeing (a stale grab): no vitals
+
     def look(self):
-        """A new picture, the fast readers on it, my sideways place. Called by the runner at the start of each tick."""
+        """ONE grab per tick, the fast readers on it once (names on their own cadence), my sideways place. Called by the runner
+        at the start of each tick; every reading of the tick comes from it (memo), the told and score files are read once here."""
         import readers, terra_io, gamepad
-        self.a = self.eyes.frame(); fr = Frame(self.a); old = terra_io.grab, gamepad.hwnd
+        t0 = time.perf_counter(); self.a = self.eyes.frame(); t1 = time.perf_counter(); fr = Frame(self.a); old = terra_io.grab, gamepad.hwnd
         terra_io.grab = fr.crop; gamepad.hwnd = (lambda: 1) if self.eyes.film else old[1]
-        try: self.fast = readers.fast_all(fr.crop)
+        try: self.fast = readers.fast_all(fr.crop, skip=("names",))
         finally: terra_io.grab, gamepad.hwnd = old
-        self.t_fast = self.now()
+        t2 = time.perf_counter(); self.t_fast = self.now(); self.memo = {}; readers._load(); self.sc = readers.scores()
+        sig = self.a[::16, ::16].tobytes()                # a stale grab returns the very same pixels; a running game never does for 1 s
+        self.same = (self.same + (self.t_fast - self.t_sig)) if sig == self.sig else 0.0; self.sig, self.t_sig = sig, self.t_fast
         class S: pass
         s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
         self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
+        self.cost = dict(grab=t1 - t0, sweep=t2 - t1, feel=time.perf_counter() - t2)
         return self.fast
+
+    t_sig = 0.0
+
+    def stale(self): return self.same >= self.STALE
 
     def crop(self, _h, box): return Frame(self.a if self.a is not None else self.eyes.frame()).crop(None, box)
     def grab(self, box): return self.crop(None, box)
 
     def reading(self, name):
-        """A reading by name from this tick's sweep (readers.read rules: known only when the reader holds, or told and fresh)."""
+        """A reading by name from this tick's sweep (readers.read rules: known only when the reader holds, or told and fresh),
+        computed once per tick. "names" (slow) runs on its own cadence: NAMES_EVERY, and not at all while a told bar is held."""
         import readers
         if self.fast is None: self.look()
-        return readers.read(name, crop=self.crop, fast=self.fast)
+        if name in self.memo: return self.memo[name]
+        if name == "names" and self.fast.get("names") is None and self.now() - self.t_names >= self.NAMES_EVERY and "names" not in readers._told \
+                and readers.holds("names", self.sc):           # a reader that does not hold gives "unknown" whatever it reads: not run
+            import hotbar
+            t0 = time.perf_counter(); lit = self.fast.get("lit"); names, _ = hotbar.read(self.crop, lit) if lit else ([], {})
+            self.fast["names"] = {str(n): nm for n, nm in names}; self.t_names = self.now(); self.cost["names"] = time.perf_counter() - t0
+        r = readers.read(name, crop=self.crop, now=time.time(), sc=self.sc, fast=self.fast); self.memo[name] = r; return r
 
     def vitals(self):
-        """life (None when a menu or the map hides the hearts, or the reader does not hold), slain, night."""
-        if self.fast is None or self.t_fast != self.now(): self.look()
+        """life (None when a menu or the map hides the hearts, or the reader does not hold), slain, night. From this tick's look
+        (the runner looks first); a second grab only when there is none yet. Raises when the picture has not changed for STALE s:
+        then I am not seeing, and the loop's "senses lost" must come (20 Dec: one picture for 60 s, two deaths not felt)."""
+        if self.fast is None: self.look()
+        if self.stale(): raise RuntimeError(f"the picture has not changed for {self.same:.1f} s: a stale grab, not the game")
         m, l, d, n = (self.reading(k) for k in ("menu", "life", "slain", "night"))
         life = None if (m.known and m.value) or not l.known else l.value
         return dict(life=life, slain=bool(d.value) if d.known else False, night=n.value if n.known else None)
@@ -355,15 +384,21 @@ class LoopBody:
         self.refusals.append(dict(t=round(self.now(), 2), channel=ch, why=why))
 
     def _select(self, slot, lit, now, wanted):
-        """One step of the key loop on "lit" (units.Key), never blocking: a digit seen to light the slot (keymap.json), else the digit
-        tried once, else one wheel notch. The digit is HELD one tick (a tap of about .1 s); the result is learned on a later tick."""
+        """One step of the key loop on "lit" (units.Key), never blocking. First the game's own binding of that slot (HotbarN in the
+        selected profile: a key or a mouse side button; 20 Dec: the player's "1" is slot 10, slots 1 and 2 are side buttons); only
+        for a slot with no readable binding, or one seen not to light it this run: a digit seen to light the slot (keymap.json),
+        else the digit tried once, else one wheel notch. The key is HELD one tick (a tap of about .1 s); the result is checked on
+        "lit" on a later tick (the closed loop stays: a binding is believed only when the slot is seen lit)."""
         km = self.km
         if now - self.last_sel < self.PAUSE or self.pending: return
+        self.last_sel = now
+        b = self.keys.get(f"Hotbar{slot}")
+        if b is not None and slot not in self.bound_failed:
+            self.taps[b] = now + self.TAP; self.pending = ("bound", lit, now, slot); return
         d = km.key_for(slot)
         if d is None and not km.tried(slot % 10): d = slot % 10
-        self.last_sel = now
         if d is not None:
-            self.taps[0x30 + d] = now + self.TAP; self.pending = (d, lit, now)
+            self.taps[0x30 + d] = now + self.TAP; self.pending = (d, lit, now, slot)
         else:
             self.hands.wheel(1 if (lit - slot) % 10 <= 5 else -1); self.sent.append((round(now, 2), "wheel"))
 
@@ -387,7 +422,11 @@ class LoopBody:
             if hand.get("item"):
                 slot, lit = self.slot_for(hand["item"]), self.reading("lit")
                 if self.pending and lit.known and now - self.pending[2] >= self.PAUSE:          # what the last digit did: learned
-                    d, before, _ = self.pending; self.km.saw(d, before, lit.value); self.pending = None
+                    d, before, _, want = self.pending; self.pending = None
+                    if self.stale(): pass                                        # never learn from a picture that does not change (keymap.json 20 Dec)
+                    elif d == "bound":
+                        if lit.value != want: self.bound_failed.add(want); self.refuse("hand", f"the bound Hotbar{want} key ({self.keys.get(f'Hotbar{want}')}) did not light slot {want} (lit {lit.value}): falling back to the keymap and the wheel")
+                    else: self.km.saw(d, before, lit.value)
                 if slot is None: self.refuse("hand", f"no '{hand['item']}' on the bar by names {self.bar or '(unknown)'}"); ready = False
                 elif not lit.known: self.refuse("hand", f"lit unknown ({lit.why})"); ready = False
                 elif lit.value is None: self.refuse("hand", "no slot lit (the bag or a menu open?): no key pressed"); ready = False
@@ -425,8 +464,11 @@ class LoopBody:
         self.let_go(); ok = self.hands.park(); self.sent.append((round(self.now(), 2), "freeze", why)); return ok
 
     def picture(self, tag="loop"):
-        a = self.a if self.a is not None else self.eyes.frame()
-        return save_png(a, ("film_" if self.eyes.film else "") + tag)
+        """The path at once; the PNG is written beside the loop (a 1920 x 1080 PNG costs about .1 s: never inside a tick)."""
+        import threading
+        a = self.a if self.a is not None else self.eyes.frame(); tag = ("film_" if self.eyes.film else "") + tag
+        path = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{tag}.png")
+        threading.Thread(target=save_png, args=(a, tag, path), daemon=False).start(); return path
 
     def keys_down(self): return sorted(self.held, key=str)
 

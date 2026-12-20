@@ -161,6 +161,7 @@ def _release_all():
         try:
             if k == "L": _orig["me"](win32con.MOUSEEVENTF_LEFTUP, 0, 0)
             elif k == "R": _orig["me"](win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
+            elif k in XBUTTON: _orig["me"](XUP, 0, 0, XBUTTON[k])
             else: _orig["kb"](k, win32api.MapVirtualKey(k, 0), win32con.KEYEVENTF_KEYUP, 0)
         except Exception:
             pass
@@ -198,6 +199,8 @@ def _me(flags, dx=0, dy=0, data=0, extra=0):
     if flags & ~(win32con.MOUSEEVENTF_LEFTUP | win32con.MOUSEEVENTF_RIGHTUP | win32con.MOUSEEVENTF_MIDDLEUP): entry_check(f"mouse 0x{flags:X}", _orig["me"])
     if flags & win32con.MOUSEEVENTF_LEFTDOWN: check("left click", free_if_torch=True); _downs.add("L")
     if flags & win32con.MOUSEEVENTF_RIGHTDOWN: check("right click"); _downs.add("R")
+    if flags & XUP: _downs.discard(next((k for k, v in XBUTTON.items() if v == data), None))
+    if flags & XDOWN and data in XBUTTON.values(): _downs.add(next(k for k, v in XBUTTON.items() if v == data))   # a slot button: free, as slot keys are
     return _orig["me"](flags, dx, dy, data, extra)
 
 
@@ -238,6 +241,16 @@ def point(x, y):
     at = int(l + x / t.REF_W * w), int(u + y / t.REF_H * h)
     win32api.SetCursorPos(at)
     return at
+
+
+XDOWN, XUP = 0x0080, 0x0100                   # MOUSEEVENTF_XDOWN / XUP; data names the button
+XBUTTON = {"X1": 1, "X2": 2}                   # the side buttons (Terraria's Mouse4 = X1, Mouse5 = X2): the player binds hotbar slots to them
+
+
+def xbutton(name, down):
+    """A mouse side button ("X1" | "X2") down or up, through the guarded mouse_event like every other input."""
+    if down: _wait_for_sentinel()
+    win32api.mouse_event(XDOWN if down else XUP, 0, 0, XBUTTON[name])
 
 
 def wheel(notches):

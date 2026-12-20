@@ -6,7 +6,10 @@
                                        and run_loop: commands from an inbox, events up, the stop order on exit, nothing left down.
     loop_test.py film NAME default|player [--hz 10]
                                        (b) the loop on my film NAME (claude_01, claude_02) in mode film; writes a result json
-    loop_test.py table                 the short table from the result jsons: each hit, its owner, what each order commanded"""
+    loop_test.py table                 the short table from the result jsons: each hit, its owner, what each order commanded
+    loop_test.py replay                (c) the first live run (claude_14, deaths 73-74) through the live path at 10 ticks a second:
+                                       both hits and the death raised within 1 s of the film showing them, nothing sent after it
+    loop_test.py timing                (d) one tick (look + vitals + stances + task) on stored live pictures (1920 x 1080): at most .1 s"""
 import json, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
 import bodies, readers
@@ -133,7 +136,91 @@ def stand():
           "a look that showed nothing: no allowance, sword and legs stay blocked, 'stance broken: light_pulse' raised")
     B, L, downs = night_run(False, .3)
     check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs), "no light_pulse held at night: nothing allowed, blocked")
+    # the game's own slot bindings first (20 Dec, the player's profile: slot 1 = mouse side button X2, digit 1 = slot 10)
+    class Bound(Stand):
+        def __init__(self, **kw):
+            super().__init__(keys=dict(KEYS, Hotbar1="X2", Hotbar10=0x31), profile={d: (10 if d == 1 else d or 10) for d in range(10)}, **kw)
+            real = self.hands.down
+            def down(k, on):
+                real(k, on)
+                if on and k == "X2": self.lit = 1
+            self.hands.down = down
+    Bb = Bound(); Bb.lit = 7; held = []
+    for _ in range(5):
+        Bb.apply({"hand": {"item": "sword", "use": True}}); held.append(sorted(Bb.held, key=str)); Bb.e.advance(.1)
+    check(held[0] == ["X2"] and Bb.lit == 1 and any("L" in h for h in held[1:]) and not any(0x31 in h for h in held),
+          f"slot 1 by its binding (side button X2), never digit 1 (bound to slot 10 here): {held}")
+    Bf = Bound(); Bf.lit = 7; Bf.hands.down = lambda k, on, real=bodies.PaperHands.down.__get__(Bf.hands): real(k, on)   # the button does nothing
+    for _ in range(12): Bf.apply({"hand": {"item": "sword", "use": True}}); Bf.e.advance(.1)
+    check(1 in Bf.bound_failed and any("did not light slot 1" in r["why"] for r in Bf.refusals) and any(x[1] == "wheel" or x[2] == 0x31 for x in Bf.hands.log),
+          "a binding seen not to light its slot: said, then the keymap and the wheel (the closed loop on lit decides)")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
+
+
+FILM14 = os.path.join(VIDEOS, "claude_14.mkv")
+SHOWN14 = dict(hits=(1.2, 8.9), dead=11.9)          # film seconds where claude_14 shows them (readers.fast_all at 10 a second, this file's history)
+FIRST14 = [dict(cmd="tell", name="names", value={"1": "Hurtful Wooden Sword", "2": "Heavy Candy Cane Pickaxe", "7": "Torch"}),
+           dict(cmd="set_stance", name="light_pulse", p={}), dict(cmd="set_stance", name="guard", p={"item": "sword", "side": "east"}),
+           dict(cmd="set_task", name="go", p={"way": "west", "tiles": 30})]
+
+
+def replay():
+    """claude_14 (the first live run, deaths 73-74) through run_loop with the live run's first commands and orders, 10 ticks a
+    second, keys on paper. Live, the loop felt nothing (it read preflight's one picture). Here it must feel what the film shows."""
+    import live, spine, holds
+    ok = True
+    def check(good, what):
+        nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
+    d = tempfile.mkdtemp(); ev = []
+    body = bodies.loop_body(film=FILM14, start=0.0, keys=bodies.bindings() or KEYS)
+    body.picture = lambda tag="": f"(film at {body.now():.1f} s)"
+    readers_told = dict(readers._told)
+    try: L = live.run_loop(body, mode="film", hz=10, seconds=20, inbox=os.path.join(d, "none"), orders=holds.PLAYER_ORDER, emit=ev.append,
+                           board=spine.Board(os.path.join(d, "b.json")), keep=True, first=FIRST14)
+    finally: readers._told.clear(); readers._told.update(readers_told)
+    rate = len(L.cmds) / 20.0                       # the film's own frame times jitter (.067 / .133 s, a dropped frame): count ticks
+    check(9.5 <= rate <= 10.5, f"{len(L.cmds)} ticks in 20 s of film: {rate:.1f} a second")
+    hits = [e["t"] for e in ev if e["event"] == "hit"]; dead = [e["t"] for e in ev if e["event"] == "dead"]
+    for h in SHOWN14["hits"]:
+        check(any(abs(t - h) <= 1.0 for t in hits), f"the hit the film shows at {h} s raised within 1 s (hits at {hits})")
+    check(dead and abs(dead[0] - SHOWN14["dead"]) <= 1.0, f"the death the film shows at {SHOWN14['dead']} s raised within 1 s ({dead})")
+    after = [x for x in body.hands.log if dead and x[0] > dead[0] and x[1] in ("down", "point", "wheel", "allow dark", "smart cursor confirm")]
+    check(dead and not after, f"nothing sent after the death ({after[:3]})")
+    check(not [e for e in ev if e["event"] in ("senses lost", "too slow")], "the film's senses and speed were enough (no 'senses lost', no 'too slow')")
+    # the live fault itself: the eyes return one picture (preflight's, 20 Dec) while the film runs on. The loop must stop acting.
+    body2 = bodies.loop_body(film=FILM14, start=0.0, keys=bodies.bindings() or KEYS); body2.picture = lambda tag="": "(stale)"
+    one = body2.eyes.frame().copy(); body2.eyes.frame = lambda: one; ev2 = []
+    try: live.run_loop(body2, mode="film", hz=10, seconds=4, inbox=os.path.join(d, "none"), orders=holds.PLAYER_ORDER, emit=ev2.append,
+                       board=spine.Board(os.path.join(d, "b2.json")), first=FIRST14)
+    finally: readers._told.clear(); readers._told.update(readers_told)
+    lost = [e for e in ev2 if e["event"] == "senses lost"]
+    check(lost and lost[0]["t"] <= 2.0 and "has not changed" in lost[0].get("why", ""), f"one picture for ever (the live fault): 'senses lost' by 2 s ({lost[:1]})")
+    print("loop_test replay: ALL OK" if ok else "loop_test replay: SOMETHING IS WRONG"); return ok
+
+
+LIVE_PICS = ("20261220_173912_look.png", "20261220_174147_loop.png", "20261220_174256_look.png")   # 1920 x 1080, the live game of 20 Dec
+
+
+def timing(limit=.1, n=30):
+    """Ticks (look + the loop's tick: vitals, stances, task) on stored live pictures, after 3 warm-up ticks: each at most `limit` s.
+    The live grab itself (GDI, about 16-30 ms) is not in it: offline it cannot be measured."""
+    import time, loop, holds, spine
+    import numpy as np
+    from PIL import Image
+    pics = [np.asarray(Image.open(os.path.join(HERE, "runs", p)).convert("RGB")) for p in LIVE_PICS]
+    class Pics(Eyes):
+        def frame(self): return pics[int(round(self.t * 10)) % len(pics)]
+    e = Pics(); B = bodies.LoopBody(e, bodies.PaperHands(e.now), keys=KEYS, keymap=None, names={"1": "Hurtful Wooden Sword", "7": "Torch"})
+    B.picture = lambda tag="": "(timing)"
+    L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(tempfile.mkdtemp(), "b.json")), max_dt=.3)
+    L.set_stance("light_pulse"); L.set_stance("guard", item="sword", side="east"); L.set_task("go", way="west", tiles=30)
+    took = []
+    for i in range(n + 3):
+        t0 = time.perf_counter(); B.look(); L.tick(); took.append(time.perf_counter() - t0); e.advance(.1)
+    took = took[3:]; worst = max(took)
+    good = worst <= limit
+    print(("ok   " if good else "BAD  ") + f"a tick on stored live pictures: median {1000 * sorted(took)[len(took) // 2]:.0f} ms, worst {1000 * worst:.0f} ms (at most {1000 * limit:.0f}); last parts {dict((k, round(1000 * v, 1)) for k, v in B.cost.items())} ms")
+    print("loop_test timing: ALL OK" if good else "loop_test timing: SOMETHING IS WRONG"); return good
 
 
 def film(name, which, hz=10.0):
@@ -202,4 +289,6 @@ if __name__ == "__main__":
     if a[:1] == ["stand"]: sys.exit(0 if stand() else 1)
     elif a[:1] == ["film"]: film(a[1], a[2], float(a[a.index("--hz") + 1]) if "--hz" in a else 10.0)
     elif a[:1] == ["table"]: table()
+    elif a[:1] == ["replay"]: sys.exit(0 if replay() else 1)
+    elif a[:1] == ["timing"]: sys.exit(0 if timing() else 1)
     else: print(__doc__)

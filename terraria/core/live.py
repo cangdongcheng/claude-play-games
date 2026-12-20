@@ -73,7 +73,7 @@ class Live:
     def guard(self):
         if self.film: return
         import gamepad, terra_io, win32api
-        if not terra_io.is_foreground(gamepad.hwnd()): raise Stop("not in front")
+        if getattr(self, "front_needed", True) and not terra_io.is_foreground(gamepad.hwnd()): raise Stop("not in front")
         c = win32api.GetCursorPos()
         if self.cursor is not None and math.hypot(c[0] - self.cursor[0], c[1] - self.cursor[1]) > 60: raise Stop("mouse moved")
         if self.wall and time.time() > self.wall: raise Stop("wall clock")
@@ -126,8 +126,10 @@ class Live:
 
 
 # ---------------------------------------------------------------- the checklist
-def preflight(g=None, film=False, rec=None, say=print):
-    """PASS / FAIL lines; False on any FAIL. g: a game.Game (made dry here if None). rec: the recorder process, or None (not asked)."""
+def preflight(g=None, film=False, rec=None, say=print, front=True):
+    """PASS / FAIL lines; False on any FAIL. g: a game.Game (made dry here if None). rec: the recorder process, or None (not asked).
+    front=False: the game is parked (frozen) on purpose, to be raised just before the first tick: the in-front line is skipped
+    here and checked by the caller after raising; the senses are read from the frozen picture."""
     import game, gamepad, hotbar, little_hands as hands
     ok = True
 
@@ -140,13 +142,13 @@ def preflight(g=None, film=False, rec=None, say=print):
     else:
         h = gamepad.hwnd(); line(bool(h), "game window found")
         if not h: return False
-        line(gamepad.playing(), "game window in front")
+        line(gamepad.playing() if front else None, "game window in front", "" if front else "checked after raising, just before the first tick")
         import terra_io
         x, y, w, hh = terra_io.client_rect(h); line(abs(w / max(1, hh) - 1456 / 819) < .02 and w >= 1280, "window size", f"{w} x {hh} (16:9, 1920 x 1080 wanted)")
     if g is None:
         g = game.Game(dry=True, life=None, source=None)
     import fear as fearmod
-    io = Live(g, film=film); s = None; grids = 0; t0 = time.time(); n = 0; cells = []
+    io = Live(g, film=film); io.front_needed = front; s = None; grids = 0; t0 = time.time(); n = 0; cells = []
     F = fearmod.Fear(live=True, recorder=None if rec is None else bool(rec[0].poll() is None and rec[1]), proven=fearmod.load_proven()); preflight.fear = F
     try:
         while n < 60 and time.time() - t0 < 4.0 and grids < 2:
@@ -281,10 +283,12 @@ def stop_line(body):
     import gamepad, units
     why = []
     try:
+        if hasattr(body, "look") and not getattr(getattr(body, "eyes", None), "film", True): body.look()   # the loop body: a fresh picture
+        read = getattr(body, "read", None) or body.reading                # LiveBody.read | LoopBody.reading (20 Dec: AttributeError)
         d, l = units.light(body)
         if gamepad.blind(d, l): why.append(f"dark round me and no light on me (dark {d:.0%}, light {l:.0%})")
         if getattr(body, "keys_down", lambda: [])(): why.append(f"keys still down {body.keys_down()}")
-        n, e = body.read("night"), body.read("enemy")
+        n, e = read("night"), read("enemy")
         if e.known and any(math.hypot(*x[:2]) < 6 for x in (e.value or [])): why.append("something told within 6 tiles")
         if not n.known: why.append("day or night unknown")
         elif n.value and not e.known: why.append("night, and what is near me is not told: look")
@@ -471,7 +475,20 @@ def dispatch(L, c, orders=ORDERS):
 REFUSED_CMD = "command refused"
 
 
-def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None):
+def tick_writer(path=None):
+    """The per-run tick trace: runs/YYYYMMDD_HHMMSS.ticks.jsonl, one line per tick (loop.py's row plus the body's cost per part, ms)."""
+    path = path or os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + ".ticks.jsonl"); f = open(path, "a", encoding="utf-8")
+    def w(row, cost=None):
+        if cost: row = dict(row, ms={k: round(1000 * v, 1) for k, v in cost.items()})
+        f.write(json.dumps(row, default=str) + "\n"); f.flush()
+    w.path, w.close = path, f.close; return w
+
+
+MAX_DT = .3                                       # s: a tick slower than this 5 times in a row = "too slow" (loop.py): the loop freezes
+
+
+def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None,
+             trace=None, max_dt=MAX_DT):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -481,7 +498,8 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     S, T = holds.make()
     if board is None:
         import spine; board = spine.Board(cond=lambda: conditions(body.reading))
-    L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board)
+    tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
+    L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
     mine = body.hands.cursor(); why, graceful = None, False
 
@@ -723,19 +741,27 @@ def main():
     if o.cmd == "loop":
         import bodies, game
         first = [json.loads(l) for l in open(o.first, encoding="utf-8") if l.strip()] if o.first else []     # lines as `live.py send` writes them
-        body = bodies.loop_body(film=o.film, start=o.start)        # everything slow happens BEFORE the game is raised (it runs once in front)
+        # 20 Dec: the game ran 3.2 s before the first tick (raised, THEN preflight). Now everything slow happens while the game is
+        # parked (frozen): preflight (its in-front line skipped), the body, the writers. Raising is the last step before the first tick.
         front_at = None
         if not o.film:
-            if o.front: import gamepad; gamepad.front(); front_at = time.time()
-            g = game.Game(dry=True, life=None, source=None); ok = preflight(g); g.close()
-            if not ok:
-                if o.front:
-                    try: import windows; windows.park()
-                    except Exception as e: print(f"could not park: {e}")
-                print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)" if not o.front else "NOT READY: the loop did not start; the game was raised: check it is frozen"); sys.exit(1)
+            g = game.Game(dry=True, life=None, source=None)
+            try: ok = preflight(g, front=False)
+            finally: g.close()                                       # gives terra_io.grab back and stops its camera (the stale picture of 20 Dec)
+            if not ok: print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)"); sys.exit(1)
+        body = bodies.loop_body(film=o.film, start=o.start)
         ev = event_writer(say=lambda e: print(f"{e['n']:5d} {e['event']:15s} {e.get('unit', '')} {e.get('why', '') or e.get('seen', '')}"[:200], flush=True))
-        print(f"loop: events -> {ev.path}; commands <- {INBOX} (live.py send ...)", flush=True)
-        L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at)
+        tw = tick_writer(); print(f"loop: events -> {ev.path}; ticks -> {tw.path}; commands <- {INBOX} (live.py send ...)", flush=True)
+        if not o.film and o.front:
+            import gamepad, windows, win32gui, win32con
+            front_at = time.time(); windows.bring_to_front(gamepad.hwnd())           # gamepad.front() without its .3 s sleep
+            label = win32gui.FindWindow("Static", "Paused by Claude")
+            if label: win32gui.ShowWindow(label, win32con.SW_HIDE)
+            while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
+            if not gamepad.playing():
+                windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw)
+        finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
         if len(o.args) != 2: a.error("tell NAME JSON")

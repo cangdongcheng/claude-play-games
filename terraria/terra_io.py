@@ -73,6 +73,10 @@ def grab(hwnd, box):
     return arr
 
 
+screen_grab = grab      # the screen itself, always: game.Game and player.py replace `grab` with a crop of their own picture
+                        # (20 Dec: the live loop saw preflight's one picture for 60 s and felt neither hit nor death)
+
+
 def is_foreground(hwnd):
     return win32gui.GetForegroundWindow() == hwnd
 

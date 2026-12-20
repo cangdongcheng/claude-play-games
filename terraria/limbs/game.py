@@ -59,7 +59,7 @@ class Game:
             raise SystemExit("the game is not open")
         self.pl, self.hands, self.G, self.finds, self.io, self.Place = pl, hands, ground, finds, terra_io, place
         self.dry = dry or source is not None; self.film = source is not None; self.s = source or pl.Screen(); self.feel, self.eyes, self.map = pl.Feel(), pl.Tracker(), pl.Map(); self.ground = ground.Ground()
-        self.s.look(); terra_io.grab = self.s.crop; self.keys = Keys(self.dry); self.lungs = hands.Lungs(); self.place = place.Place(); self.ask = 0
+        self._grab_was = terra_io.grab; self.s.look(); terra_io.grab = self.s.crop; self.keys = Keys(self.dry); self.lungs = hands.Lungs(); self.place = place.Place(); self.ask = 0
         self.cx = self.cy = None                          # land pixels -> my tiles; set by the first reading
         self.full = int(open(os.path.join(UP, "full.txt")).read()); self.most = life if life is not None else hearts_life(self.s); self.full = self.hands.red() if self.film else self.full; self.ropes, self.torches = ropes, torches; self.n = 0; self.slot = 0; self.notch = 0; self.off = 0.0; self.home = False; self.mirror = 0; self.dead = 0; self.drunk = 0; self.sip = 0; self.harmless = []; self.struck = {}; self.aimed = None; self.heart = 0; self.was = None
         f = os.path.join(HERE, "delay.json"); self.late = tuple(json.load(open(f))) if os.path.exists(f) else (.14, .045)
@@ -257,3 +257,7 @@ class Game:
 
     def close(self):
         self.keys.hold(set()); self.keeper and self.keeper.bye()
+        # 20 Dec (deaths 73, 74): close() left terra_io.grab on this Game's last picture and its camera running; the loop after
+        # preflight then read one picture for 60 s. Give the screen back and stop the camera.
+        if getattr(self.io, "grab", None) == getattr(self.s, "crop", None): self.io.grab = self._grab_was
+        if hasattr(self.s, "stop"): self.s.stop()

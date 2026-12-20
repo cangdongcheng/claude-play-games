@@ -36,12 +36,15 @@ def _save():
     except Exception: pass
 
 
-def fast_all(crop):
-    """Every fast pixel reader on one picture, as the live code calls them. crop(_h, box) gives the pixels of a reference box."""
+def fast_all(crop, skip=()):
+    """Every fast pixel reader on one picture, as the live code calls them. crop(_h, box) gives the pixels of a reference box.
+    skip: readers not run now (their value is None): "names" costs about .3 s (hotbar templates), so the loop reads it on its
+    own slower cadence (bodies.LoopBody). The rules of each reading are unchanged."""
     import little_hands as hands, hotbar, deathwatch, gamepad, copilot, live, terra_io
     W, H = terra_io.REF_W, terra_io.REF_H; out = {}
     lit = hands.lit(); out["lit"] = lit
-    names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
+    if "names" in skip: out["names"] = None
+    else: names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
     cells = live.heart_cells(lambda _i, box: crop(None, box)); q = hands.life()
     out["life"] = q[0] if q else 0.0
     out["slain"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
