@@ -17,7 +17,7 @@ unchecked), down_west = the west foot's column, down_east = the column east of m
 tree trunk standing on it gives no box; only air in reach gives no box. up_east/up_west: the nearest solid tile in the 3 columns
 that way, rows from my feet to 4 above.
 
-    World(terrain=dict(profile=[25 heights], trees=[cols], blocks=[(c, r)], air=[(c, r0, r1)]), cal=None)
+    World(terrain=dict(profile=[25+ heights from col -12 east], trees=[cols], blocks=[(c, r)], air=[(c, r0, r1)]), cal=None)
     python -X utf8 world.py selftest
 """
 import json, math, os, sys
@@ -58,7 +58,7 @@ class World:
         t = terrain or {}; prof = t.get("profile") or [0] * 25
         self.solid = np.zeros((X1 - X0, Y1 - Y0), bool); self.tree = set(t.get("trees", ()))
         for c in range(X0, X1):
-            i = min(24, max(0, c + 12)); h = prof[i]
+            i = min(len(prof) - 1, max(0, c + 12)); h = prof[i]          # cols -12.. east (a profile may be read further east)
             h = -UNSEEN_DEPTH if h in ("S", None) else int(h)
             self.solid[c - X0, : h - Y0] = True
         for c, r0, r1 in t.get("air", ()): self.solid[c - X0, r0 - Y0: r1 - Y0] = False

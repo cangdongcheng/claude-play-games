@@ -1,4 +1,4 @@
-reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): 13 rows {('go', 'tune'): 3, ('dig', 'tune'): 4, ('dig', 'held-out'): 3, ('tunnel', 'held-out'): 3}
+reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): 15 rows {('go', 'tune'): 3, ('dig', 'tune'): 4, ('dig', 'held-out'): 3, ('tunnel', 'held-out'): 3, ('descend', 'held-out'): 2}
    reader fault    16 17:41:44 tune     go      validation doc: the grab returned one frozen picture for 60 s; the film shows me moving
    reader fault   404 18:38:36 tune     go      away from what? the side of the last hit was not read (no hi
    reader fault   411 18:38:37 tune     go      away from what? the side of the last hit was not read (no hi
@@ -12,38 +12,74 @@ reader faults (own class, out of the L0/L1 pass marks; readers have their own te
    reader fault  1134 21:10:54 held-out tunnel  smart cursor not confirmed on with 'pick' in hand: no tunnel
    reader fault  1158 21:14:18 held-out tunnel  smart cursor not confirmed on with 'pick' in hand: no tunnel
    reader fault  1171 21:15:30 held-out tunnel  smart cursor not confirmed on with 'pick' in hand: no tunnel
-run table: 61 rows; in the gap test 23; left out: {'no terrain': 38, 'refused/cut/replaced': 0, 'a hit during it (L2)': 0, 'settings unknown': 0}
+   reader fault  1330 23:20:41 held-out descend smart cursor not confirmed on with 'pick' in hand: no dig (s
+   reader fault  1340 23:21:09 held-out descend smart cursor not confirmed on with 'pick' in hand: no dig (s
+run table: 69 rows; in the gap test 30; left out: {'no terrain': 38, 'refused/cut/replaced': 0, 'a hit during it (L2)': 1, 'settings unknown': 0}
 light, enemies, pictures: not simulated (light() says lit): every miss caused by a reader (box not found, dark) is a gap BY CONSTRUCTION
-    n wall     set      unit    settings                                     | observed                           | simulated                          | ok
-  574 19:14:38 tune     go      {"way": "east", "tiles": 30}                 | done         4.7s  +30.0           | done         4.6s  +30.4           | outcome, time ok
-  608 19:21:51 tune     go      {"way": "east", "tiles": 80}                 | done        15.8s  +80.1           | done        12.2s  +80.9           | outcome, time ok
-  788 19:57:15 tune     dig     {"way": "down"}                              | done         2.2s    -             | done         2.5s    -             | outcome, time ok
-  792 19:57:19 tune     dig     {"way": "down"}                              | done         0.4s    -             | done         0.6s    -             | outcome, TIME OFF
-  796 19:57:22 tune     dig     {"way": "down"}                              | no outcome   4.5s    -             | done         0.6s    -             | OUTCOME WRONG
+    n wall     set      recorder unit    settings                                     | observed                           | simulated                          | ok
+  574 19:14:38 tune     rec on  go      {"way": "east", "tiles": 30}                 | done         4.7s  +30.0           | done         4.6s  +30.4           | outcome, time ok
+  608 19:21:51 tune     rec on  go      {"way": "east", "tiles": 80}                 | done        15.8s  +80.1           | done        12.2s  +80.9           | outcome, time ok
+  788 19:57:15 tune     rec on  dig     {"way": "down"}                              | done         2.2s    -             | done         2.5s    -             | outcome, time ok
+  792 19:57:19 tune     rec on  dig     {"way": "down"}                              | done         0.4s    -             | done         0.6s    -             | outcome, TIME OFF
+  796 19:57:22 tune     rec on  dig     {"way": "down"}                              | no outcome   4.5s    -             | done         0.6s    -             | OUTCOME WRONG
         observed: the patch ahead (down) changed 4
         simulated: the patch ahead (down) changed 28
-  835 20:00:53 tune     dig     {"way": "down"}                              | done         0.6s    -             | done         0.6s    -             | outcome, time ok
-  839 20:00:56 tune     dig     {"way": "down_east"}                         | done         0.8s    -             | done         0.6s    -             | outcome, TIME OFF
-  843 20:00:59 tune     dig     {"way": "down_east"}                         | done         1.2s    -             | done         0.6s    -             | outcome, TIME OFF
-  847 20:01:03 tune     dig     {"way": "down_west"}                         | no outcome   4.5s    -             | done         0.6s    -             | OUTCOME WRONG
+  835 20:00:53 tune     rec on  dig     {"way": "down"}                              | done         0.6s    -             | done         0.6s    -             | outcome, time ok
+  839 20:00:56 tune     rec on  dig     {"way": "down_east"}                         | done         0.8s    -             | done         0.6s    -             | outcome, TIME OFF
+  843 20:00:59 tune     rec on  dig     {"way": "down_east"}                         | done         1.2s    -             | done         0.6s    -             | outcome, TIME OFF
+  847 20:01:03 tune     rec on  dig     {"way": "down_west"}                         | no outcome   4.5s    -             | done         0.6s    -             | OUTCOME WRONG
         observed: the patch ahead (down_west) changed 3
         simulated: the patch ahead (down_west) changed 28
-  860 20:02:39 tune     go      {"way": "east", "tiles": 1, "jump": "never"} | done         0.8s   +1.3           | done         0.8s   +1.2           | outcome, time ok
-  864 20:02:43 tune     dig     {"way": "down"}                              | done         2.4s    -             | done         2.2s    -             | outcome, time ok
-  868 20:02:48 tune     dig     {"way": "down_east"}                         | done         1.2s    -             | done         0.6s    -             | outcome, TIME OFF
-  872 20:02:51 tune     dig     {"way": "down"}                              | done         0.7s    -             | done         0.6s    -             | outcome, time ok
-  876 20:02:54 tune     dig     {"way": "down_east"}                         | done         0.8s    -             | done         0.6s    -             | outcome, TIME OFF
-  909 20:24:50 held-out go      {"way": "east", "tiles": 8}                  | done         2.1s   +8.0           | done         2.1s   +8.6           | outcome, time ok
-  919 20:25:25 held-out go      {"way": "east", "tiles": 3}                  | done         1.4s   +3.6           | done         1.1s   +3.3           | outcome, time ok
-  980 20:29:48 held-out go      {"way": "west", "tiles": 2, "jump": "never", | done         1.1s   +2.3           | done         1.0s   +2.6           | outcome, time ok
- 1023 20:33:15 held-out dig     {"way": "down"}                              | done         2.1s    -             | done         2.5s    -             | outcome, time ok
- 1034 20:49:00 held-out go      {"way": "east", "tiles": 60}                 | done        10.3s  +60.3           | done         9.5s  +60.7           | outcome, time ok
- 1044 20:49:36 held-out go      {"way": "east", "tiles": 60}                 | done         7.1s  +60.9           | done         8.5s  +60.5           | outcome, time ok
- 1054 20:50:15 held-out go      {"way": "east", "tiles": 45}                 | done         6.4s  +45.3           | done         6.5s  +45.0           | outcome, time ok
- 1064 20:50:53 held-out go      {"way": "east", "tiles": 30}                 | done         4.0s  +30.5           | done         4.6s  +30.4           | outcome, time ok
- 1092 20:52:31 held-out go      {"way": "east", "tiles": 7, "jump": "never"} | no outcome   4.8s   +1.7           | no outcome   4.8s   +3.0           | outcome
+  860 20:02:39 tune     rec on  go      {"way": "east", "tiles": 1, "jump": "never"} | done         0.8s   +1.3           | done         0.8s   +1.2           | outcome, time ok
+  864 20:02:43 tune     rec on  dig     {"way": "down"}                              | done         2.4s    -             | done         2.2s    -             | outcome, time ok
+  868 20:02:48 tune     rec on  dig     {"way": "down_east"}                         | done         1.2s    -             | done         0.6s    -             | outcome, TIME OFF
+  872 20:02:51 tune     rec on  dig     {"way": "down"}                              | done         0.7s    -             | done         0.6s    -             | outcome, time ok
+  876 20:02:54 tune     rec on  dig     {"way": "down_east"}                         | done         0.8s    -             | done         0.6s    -             | outcome, TIME OFF
+  909 20:24:50 held-out rec on  go      {"way": "east", "tiles": 8}                  | done         2.1s   +8.0           | done         2.1s   +8.6           | outcome, time ok
+  919 20:25:25 held-out rec on  go      {"way": "east", "tiles": 3}                  | done         1.4s   +3.6           | done         1.1s   +3.3           | outcome, time ok
+  980 20:29:48 held-out rec on  go      {"way": "west", "tiles": 2, "jump": "never", | done         1.1s   +2.3           | done         1.0s   +2.6           | outcome, time ok
+ 1023 20:33:15 held-out rec on  dig     {"way": "down"}                              | done         2.1s    -             | done         2.5s    -             | outcome, time ok
+ 1034 20:49:00 held-out rec on  go      {"way": "east", "tiles": 60}                 | done        10.3s  +60.3           | done         9.5s  +60.7           | outcome, time ok
+ 1044 20:49:36 held-out rec on  go      {"way": "east", "tiles": 60}                 | done         7.1s  +60.9           | done         8.5s  +60.5           | outcome, time ok
+ 1054 20:50:15 held-out rec on  go      {"way": "east", "tiles": 45}                 | done         6.4s  +45.3           | done         6.5s  +45.0           | outcome, time ok
+ 1064 20:50:53 held-out rec on  go      {"way": "east", "tiles": 30}                 | done         4.0s  +30.5           | done         4.6s  +30.4           | outcome, time ok
+ 1092 20:52:31 held-out rec on  go      {"way": "east", "tiles": 7, "jump": "never"} | no outcome   4.8s   +1.7           | no outcome   4.8s   +3.0           | outcome
+ 1242 23:15:26 held-out rec on  go      {"way": "east", "tiles": 25}                 | done         3.7s  +26.0           | done         5.4s  +25.2           | outcome, TIME OFF
+        after, by eye: the body read +26.0; four landmarks say 24.0-24.4 tiles; no jump; I did not fall into the 3-wide mouth (crossed at a run)
+ 1261 23:16:56 held-out rec OFF dig     {"way": "down"}                              | done         2.0s    -             | done         2.5s    -             | outcome, TIME OFF, depth ok
+        dig by eye (d1_down): sank 1 (sim 0.0), tiles gone 2 (sim 1): BOTH foot columns' tiles under me went; I sank 1 tile; the next box sits under my WEST foot
+ 1270 23:17:23 held-out rec OFF dig     {"way": "down"}                              | done         1.3s    -             | done         2.5s    -             | outcome, TIME OFF, depth ok
+        dig by eye (d2_down): sank 1 (sim 0.0), tiles gone 3 (sim 1): both foot columns went one row and the west one a second row (a pocket under my west foot); I sank 1
+ 1279 23:17:43 held-out rec OFF dig     {"way": "down_east"}                         | done         1.9s    -             | done         2.5s    -             | outcome, TIME OFF, depth ok
+        dig by eye (d3_down_east): sank 1 (sim 0.0), tiles gone 3 (sim 1): in a 2-deep hole down_east took the wall EAST of me at body height (col 1 rows 0-1) and the tile under my east foot; I sank 1
+ 1320 23:19:59 held-out rec OFF descend {"tiles": 4}                                 | done         8.1s   +4.9           | no outcome  13.6s   +3.0           | OUTCOME WRONG, DEPTH OFF
+        observed: +4.9 tiles down by the sliding land
+        simulated: +3.0 of 4 tiles down; out of time (down 4 of 8 changed, down_east 3 of 7 changed, down_west 3 of 6 changed): a tree on the block, stone needing longer
+ 1350 23:23:33 held-out rec OFF descend {"tiles": 3}                                 | done         6.6s   +3.9           | no outcome  10.6s   +2.0           | OUTCOME WRONG, DEPTH OFF
+        observed: +3.9 tiles down by the sliding land
+        simulated: +2.0 of 3 tiles down; out of time (down 3 of 6 changed, down_east 2 of 6 changed, down_west 2 of 4 changed): a tree on the block, stone needing longer
+ 1360 23:24:01 held-out rec OFF descend {"tiles": 3}                                 | done         3.9s   +3.0           | no outcome  10.6s   +2.0           | OUTCOME WRONG, depth ok
+        observed: +3.0 tiles down by the sliding land
+        simulated: +2.0 of 3 tiles down; out of time (down 3 of 6 changed, down_east 2 of 6 changed, down_west 2 of 4 changed): a tree on the block, stone needing longer
 
 L0 tune    : outcome right 3 of 3; time within 25 % 3 of 3; depth within 1 tile 0 of 0
-L0 held-out: outcome right 8 of 8; time within 25 % 7 of 7; depth within 1 tile 0 of 0  ->  L0 VERDICT: n too small to pass: 8 of 8 outcomes right
+L0 held-out: outcome right 9 of 9; time within 25 % 7 of 8; depth within 1 tile 0 of 0  ->  L0 VERDICT: n too small to pass: 9 of 9 outcomes right
 L1 tune    : outcome right 9 of 11; time within 25 % 4 of 9; depth within 1 tile 0 of 0
-L1 held-out: outcome right 1 of 1; time within 25 % 1 of 1; depth within 1 tile 0 of 0  ->  L1 VERDICT: n too small to pass: 1 of 1 outcomes right
+L1 held-out: outcome right 4 of 7; time within 25 % 1 of 4; depth within 1 tile 4 of 6  ->  L1 VERDICT: n too small to pass: 4 of 7 outcomes right
+
+TIME BY RECORDER (25 % rule; ratio = observed / simulated seconds, median and range; rows where both ended on their own)
+L0 tune     recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ratio -   <- true game speed
+L0 tune     recorder on : rows  3; done-done time within 25 % 3 of 3; obs/sim ratio median 1.03, 1.02-1.29   <- slowed game (0.55-0.91), not a fair time test
+L0 held-out recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ratio -   <- true game speed
+L0 held-out recorder on : rows  9; done-done time within 25 % 7 of 8; obs/sim ratio median 1.00, 0.68-1.28   <- slowed game (0.55-0.91), not a fair time test
+L1 tune     recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ratio -   <- true game speed
+L1 tune     recorder on : rows 11; done-done time within 25 % 4 of 9; obs/sim ratio median 1.20, 0.70-1.98   <- slowed game (0.55-0.91), not a fair time test
+L1 held-out recorder off: rows  6; done-done time within 25 % 0 of 3; obs/sim ratio median 0.75, 0.50-0.78   <- true game speed
+L1 held-out recorder on : rows  1; done-done time within 25 % 1 of 1; obs/sim ratio median 0.84, 0.84-0.84   <- slowed game (0.55-0.91), not a fair time test
+NOTE: every tune row was filmed (recorder on): start_lag .26 s, legs_response .16 s, dig_seconds_dirt .6 s and run_speed 7.72 t/s in world_calib.json were fitted in SLOWED game time. Not refitted tonight (held-out rows are never fitted on).
+   true speed 1261 dig     d1_down       observed  1.96 s, simulated  2.50 s, obs/sim 0.78
+   true speed 1270 dig     d2_down       observed  1.26 s, simulated  2.50 s, obs/sim 0.50
+   true speed 1279 dig     d3_down_east  observed  1.88 s, simulated  2.50 s, obs/sim 0.75
+   true speed 1320 descend e1_descend4   observed  8.07 s, simulated 13.60 s, obs/sim 0.59
+   true speed 1350 descend e2b_descend3  observed  6.57 s, simulated 10.60 s, obs/sim 0.62
+   true speed 1360 descend e3b_descend3  observed  3.92 s, simulated 10.60 s, obs/sim 0.37

@@ -60,7 +60,8 @@
   "value": "east",
   "status": "unchecked: seen both",
   "n": 2,
-  "how": "film frames: claude_29 (row 792) 'down' had dug the WEST foot's column; claude_30 (row 835) the EAST foot's. Which one depends on where in the tile I stand (not read). Model keeps east"
+  "how": "film frames: claude_29 (row 792) 'down' had dug the WEST foot's column; claude_30 (row 835) the EAST foot's. Which one depends on where in the tile I stand (not read). Model keeps east",
+  "held_out_evidence_2026_12_20_night": "NOT used to fit (held-out, recorder off), by eye on the drill's BEFORE/AFTER pictures (16 px grid, phase found per picture): d1 down on flat ground: the tiles under BOTH feet went, I sank 1; d2 down: both feet's tiles plus one more under the west foot, I sank 1; d3 down_east from a 2-deep hole: the tile under my east foot and the wall east of me at body height (col 1 rows 0-1), I sank 1; d4 down_west (3 hits during it): only col 1 row 0 (east, where the box sat before) went, no sink. The model's rule (down = one tile under the east foot, no sink) is contradicted: a dig task live takes 2-3 tiles before 'done' and sinks me 1"
  },
  "tunnel_stair": {
   "value": "12.9 tiles in 30 s",

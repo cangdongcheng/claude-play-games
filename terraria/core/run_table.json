@@ -23,7 +23,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "validation doc: the grab returned one frozen picture for 60 s; the film shows me moving"
+  "reader_fault": "validation doc: the grab returned one frozen picture for 60 s; the film shows me moving",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_14",
+  "drill": null
  },
  {
   "n": 277,
@@ -53,7 +57,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_16",
+  "drill": null
  },
  {
   "n": 304,
@@ -78,7 +86,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_17",
+  "drill": null
  },
  {
   "n": 318,
@@ -103,7 +115,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_17",
+  "drill": null
  },
  {
   "n": 338,
@@ -135,7 +151,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_18",
+  "drill": null
  },
  {
   "n": 396,
@@ -158,7 +178,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_19",
+  "drill": null
  },
  {
   "n": 404,
@@ -184,7 +208,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": "away from what? the side of the last hit was not read (no hi"
+  "reader_fault": "away from what? the side of the last hit was not read (no hi",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_19",
+  "drill": null
  },
  {
   "n": 411,
@@ -210,7 +238,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": "away from what? the side of the last hit was not read (no hi"
+  "reader_fault": "away from what? the side of the last hit was not read (no hi",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_19",
+  "drill": null
  },
  {
   "n": 418,
@@ -233,7 +265,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_19",
+  "drill": null
  },
  {
   "n": 429,
@@ -241,7 +277,7 @@
   "loop": "18:43:41",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_184340.ticks.jsonl",
   "settings": {
    "way": "west",
    "tiles": 60
@@ -255,13 +291,17 @@
   "seen": "+60.3 tiles west by the sliding land, 1 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 20.294117647058822,
+  "life_end": 3.4710743801652892,
   "look": "20261220_184303_look.png",
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_20",
+  "drill": null
  },
  {
   "n": 477,
@@ -287,7 +327,11 @@
   "terrain": null,
   "terrain_null_why": "night: my body and the ground round me too dark to read on the 16 px grid",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_21",
+  "drill": null
  },
  {
   "n": 480,
@@ -310,7 +354,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_21",
+  "drill": null
  },
  {
   "n": 517,
@@ -335,7 +383,11 @@
   "terrain": null,
   "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_22",
+  "drill": null
  },
  {
   "n": 564,
@@ -358,7 +410,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_22",
+  "drill": null
  },
  {
   "n": 574,
@@ -366,7 +422,7 @@
   "loop": "19:14:38",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_191437.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 30
@@ -378,8 +434,8 @@
   "seen": "+30.0 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 64.70588235294117,
+  "life_end": 66.17647058823529,
   "look": "20261220_191239_look.png",
   "terrain": {
    "by": "by eye, 16 px grid",
@@ -416,7 +472,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_23",
+  "drill": null
  },
  {
   "n": 577,
@@ -424,7 +484,7 @@
   "loop": "19:14:38",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_191437.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 30
@@ -436,13 +496,17 @@
   "seen": "+30.3 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 67.05882352941177,
+  "life_end": 67.20588235294117,
   "look": "film",
   "terrain": null,
   "terrain_null_why": "film claude_23 6.16 s: night, a shaft edge under me, too dark to tell solid from back wall",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_23",
+  "drill": null
  },
  {
   "n": 581,
@@ -450,7 +514,7 @@
   "loop": "19:14:38",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_191437.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 30
@@ -468,13 +532,17 @@
   "seen": "+14.0 tiles east by the sliding land, 1 jumps",
   "why": null,
   "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_191500_loop.png",
-  "life_start": null,
-  "life_end": null,
+  "life_start": 70.0,
+  "life_end": 4.462809917355372,
   "look": null,
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_23",
+  "drill": null
  },
  {
   "n": 597,
@@ -482,7 +550,7 @@
   "loop": "19:14:38",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_191437.ticks.jsonl",
   "settings": null,
   "outcome": "cut by loop end",
   "seconds": 3.09,
@@ -491,13 +559,17 @@
   "seen": null,
   "why": null,
   "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_191504_loop.png",
-  "life_start": null,
-  "life_end": null,
+  "life_start": 5.289256198347108,
+  "life_end": 0.0,
   "look": null,
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_23",
+  "drill": null
  },
  {
   "n": 608,
@@ -505,7 +577,7 @@
   "loop": "19:21:51",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_192150.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 80
@@ -517,8 +589,8 @@
   "seen": "+80.1 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 100.0,
+  "life_end": 100.0,
   "look": "20261220_191812_look.png",
   "terrain": {
    "by": "by eye, 16 px grid (graveyard; I stand in a dip, col 0 one lower)",
@@ -559,7 +631,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_24",
+  "drill": null
  },
  {
   "n": 670,
@@ -567,7 +643,7 @@
   "loop": "19:23:27",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_192326.ticks.jsonl",
   "settings": null,
   "outcome": "replaced",
   "seconds": 0.21,
@@ -576,13 +652,17 @@
   "seen": null,
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 90.0,
+  "life_end": 87.94117647058825,
   "look": "20261220_192317_look.png",
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_24",
+  "drill": null
  },
  {
   "n": 678,
@@ -590,7 +670,7 @@
   "loop": "19:23:27",
   "unit": "go",
   "set": "tune",
-  "ticks": null,
+  "ticks": "20261220_192326.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 30
@@ -602,13 +682,17 @@
   "seen": "+30.0 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 83.23529411764707,
+  "life_end": 83.23529411764707,
   "look": "film",
   "terrain": null,
   "terrain_null_why": "film claude_24 122.13 s: dusk, my body not visible in the frame",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_24",
+  "drill": null
  },
  {
   "n": 691,
@@ -634,7 +718,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on (its box not seen): no dig"
+  "reader_fault": "smart cursor not confirmed on (its box not seen): no dig",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 695,
@@ -660,7 +748,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 696,
@@ -686,7 +778,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 697,
@@ -712,7 +808,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 698,
@@ -738,7 +838,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 701,
@@ -763,7 +867,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 705,
@@ -786,7 +894,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_26",
+  "drill": null
  },
  {
   "n": 718,
@@ -812,7 +924,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand (its box n"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand (its box n",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 724,
@@ -838,7 +954,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 727,
@@ -864,7 +984,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 728,
@@ -890,7 +1014,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 729,
@@ -916,7 +1044,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 730,
@@ -942,7 +1074,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_27",
+  "drill": null
  },
  {
   "n": 762,
@@ -968,7 +1104,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_28",
+  "drill": null
  },
  {
   "n": 788,
@@ -1031,7 +1171,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_29",
+  "drill": null
  },
  {
   "n": 792,
@@ -1101,7 +1245,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_29",
+  "drill": null
  },
  {
   "n": 796,
@@ -1171,7 +1319,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_29",
+  "drill": null
  },
  {
   "n": 808,
@@ -1199,7 +1351,11 @@
   "terrain": null,
   "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_29",
+  "drill": null
  },
  {
   "n": 831,
@@ -1225,7 +1381,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 835,
@@ -1295,7 +1455,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 839,
@@ -1365,7 +1529,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 843,
@@ -1440,7 +1608,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 847,
@@ -1520,7 +1692,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 851,
@@ -1546,7 +1722,11 @@
   "terrain": null,
   "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_30",
+  "drill": null
  },
  {
   "n": 860,
@@ -1627,7 +1807,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_31",
+  "drill": null
  },
  {
   "n": 864,
@@ -1706,7 +1890,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_31",
+  "drill": null
  },
  {
   "n": 868,
@@ -1768,7 +1956,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_31",
+  "drill": null
  },
  {
   "n": 872,
@@ -1830,7 +2022,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_31",
+  "drill": null
  },
  {
   "n": 876,
@@ -1892,7 +2088,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_31",
+  "drill": null
  },
  {
   "n": 886,
@@ -1919,7 +2119,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_32",
+  "drill": null
  },
  {
   "n": 909,
@@ -1980,7 +2184,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_33",
+  "drill": null
  },
  {
   "n": 919,
@@ -2041,7 +2249,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_33",
+  "drill": null
  },
  {
   "n": 949,
@@ -2067,7 +2279,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_33",
+  "drill": null
  },
  {
   "n": 956,
@@ -2095,7 +2311,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_33",
+  "drill": null
  },
  {
   "n": 974,
@@ -2123,7 +2343,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_34",
+  "drill": null
  },
  {
   "n": 980,
@@ -2187,7 +2411,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_34",
+  "drill": null
  },
  {
   "n": 991,
@@ -2215,7 +2443,11 @@
   "terrain": null,
   "terrain_null_why": "in the shaft: what I stand on is not visible (dark under me)",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_34",
+  "drill": null
  },
  {
   "n": 1010,
@@ -2241,7 +2473,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_35",
+  "drill": null
  },
  {
   "n": 1014,
@@ -2267,7 +2503,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": false,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_35",
+  "drill": null
  },
  {
   "n": 1023,
@@ -2331,7 +2571,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_35",
+  "drill": null
  },
  {
   "n": 1034,
@@ -2339,7 +2583,7 @@
   "loop": "20:49:00",
   "unit": "go",
   "set": "held-out",
-  "ticks": null,
+  "ticks": "20261220_204859.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 60
@@ -2351,8 +2595,8 @@
   "seen": "+60.3 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 100.0,
+  "life_end": 100.0,
   "look": "film",
   "terrain": {
    "by": "by eye, film claude_38 0.18 s (graveyard, I stand in a dip)",
@@ -2393,7 +2637,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_38",
+  "drill": null
  },
  {
   "n": 1044,
@@ -2454,7 +2702,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_38",
+  "drill": null
  },
  {
   "n": 1054,
@@ -2516,7 +2768,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_38",
+  "drill": null
  },
  {
   "n": 1064,
@@ -2577,7 +2833,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_38",
+  "drill": null
  },
  {
   "n": 1092,
@@ -2639,7 +2899,11 @@
   },
   "terrain_null_why": null,
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_38",
+  "drill": null
  },
  {
   "n": 1102,
@@ -2668,7 +2932,11 @@
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_39",
+  "drill": null
  },
  {
   "n": 1116,
@@ -2696,7 +2964,11 @@
   "terrain": null,
   "terrain_null_why": "film claude_39 39.48 s: in the shaft, what I stand on is not visible",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_39",
+  "drill": null
  },
  {
   "n": 1125,
@@ -2721,7 +2993,11 @@
   "terrain": null,
   "terrain_null_why": "in my shaft: it goes on below my feet in the picture; what holds me is not visible",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_39",
+  "drill": null
  },
  {
   "n": 1134,
@@ -2729,7 +3005,7 @@
   "loop": "21:10:53",
   "unit": "tunnel",
   "set": "held-out",
-  "ticks": null,
+  "ticks": "20261220_211052.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 14,
@@ -2742,13 +3018,17 @@
   "seen": "smart cursor not confirmed on with 'pick' in hand: no tunnel (smart cursor NOT CONFIRMED (box (107, 74)/(107, 74), after a tap None/None): tapped back, no dig)",
   "why": null,
   "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_211133_loop.png",
-  "life_start": null,
-  "life_end": null,
+  "life_start": 96.61764705882354,
+  "life_end": 100.0,
   "look": "20261220_205449_look.png",
   "terrain": null,
   "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_40",
+  "drill": null
  },
  {
   "n": 1143,
@@ -2771,7 +3051,11 @@
   "terrain": null,
   "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_41",
+  "drill": null
  },
  {
   "n": 1158,
@@ -2798,7 +3082,11 @@
   "terrain": null,
   "terrain_null_why": "dark: my body and the ground round me are not visible",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_42",
+  "drill": null
  },
  {
   "n": 1171,
@@ -2825,7 +3113,11 @@
   "terrain": null,
   "terrain_null_why": "dark: my body and the ground round me are not visible",
   "first_in_loop": true,
-  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel",
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_42",
+  "drill": null
  },
  {
   "n": 1183,
@@ -2833,7 +3125,7 @@
   "loop": "21:16:52",
   "unit": "tunnel",
   "set": "held-out",
-  "ticks": null,
+  "ticks": "20261220_211651.ticks.jsonl",
   "settings": {
    "way": "east",
    "tiles": 12,
@@ -2847,12 +3139,786 @@
   "seen": "+12.9 tiles east by the sliding land, 0 jumps",
   "why": null,
   "picture": null,
-  "life_start": null,
-  "life_end": null,
+  "life_start": 100.0,
+  "life_end": 87.5,
   "look": "film",
   "terrain": null,
   "terrain_null_why": "film claude_44 4.17 s: dark, solid and dug air not told apart",
   "first_in_loop": true,
-  "reader_fault": null
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_44",
+  "drill": null
+ },
+ {
+  "n": 1242,
+  "wall": "23:15:26",
+  "loop": "23:15:26",
+  "unit": "go",
+  "set": "held-out",
+  "ticks": "20261220_231526.ticks.jsonl",
+  "settings": {
+   "way": "east",
+   "tiles": 25
+  },
+  "outcome": "done",
+  "seconds": 3.69,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "+26.0 tiles east by the sliding land, 0 jumps",
+  "why": null,
+  "picture": null,
+  "life_start": 72.79411764705883,
+  "life_end": 74.70588235294117,
+  "look": "20261220_231400_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid, cols -12..+33 (the walk goes 25 east): my stair's mouth at cols 12-14 is 3 wide, its stepped floor at -5/-4/-3 going down west under the -1 ground",
+   "light": "dusk",
+   "profile": [
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    5,
+    4,
+    3,
+    2,
+    0,
+    0,
+    -1,
+    -1,
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -5,
+    -4,
+    -3,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    3,
+    7,
+    18,
+    32
+   ],
+   "terrain": "read",
+   "picture": "20261220_231400_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "on",
+  "game_speed": "unknown, 0.55-0.91",
+  "film": "claude_48",
+  "drill": null,
+  "after_read": {
+   "by": "by eye, landmarks in 20261220_231400 vs 231537 (trees, the +1 hill, the stair's mouth)",
+   "moved_by_landmarks": 24.2,
+   "note": "the body read +26.0; four landmarks say 24.0-24.4 tiles; no jump; I did not fall into the 3-wide mouth (crossed at a run)"
+  }
+ },
+ {
+  "n": 1261,
+  "wall": "23:16:56",
+  "loop": "23:16:56",
+  "unit": "dig",
+  "set": "held-out",
+  "ticks": "20261220_231655.ticks.jsonl",
+  "settings": {
+   "way": "down",
+   "item": "pick"
+  },
+  "outcome": "done",
+  "seconds": 1.96,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "the patch ahead (down) changed 13",
+  "why": null,
+  "picture": null,
+  "life_start": 87.35294117647058,
+  "life_end": 87.20588235294117,
+  "look": "20261220_231648_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid (d1 BEFORE): flat at 0 east, a +1 hill cols -7..-2",
+   "light": "dusk",
+   "profile": [
+    -2,
+    -2,
+    -1,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -6,
+    8
+   ],
+   "terrain": "read",
+   "picture": "20261220_231648_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "d1_down",
+   "wall": "23:17:08",
+   "before": "20261220_231648_look.png",
+   "after": "20261220_231703_look.png",
+   "read": {
+    "sank": 1,
+    "gone": [
+     [
+      -1,
+      -1
+     ],
+     [
+      0,
+      -1
+     ]
+    ],
+    "box_after": "col -1 (west foot), the next row down",
+    "note": "BOTH foot columns' tiles under me went; I sank 1 tile; the next box sits under my WEST foot"
+   }
+  }
+ },
+ {
+  "n": 1270,
+  "wall": "23:17:23",
+  "loop": "23:17:22",
+  "unit": "dig",
+  "set": "held-out",
+  "ticks": "20261220_231721.ticks.jsonl",
+  "settings": {
+   "way": "down",
+   "item": "pick"
+  },
+  "outcome": "done",
+  "seconds": 1.26,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "the patch ahead (down) changed 15",
+  "why": null,
+  "picture": null,
+  "life_start": 91.32352941176471,
+  "life_end": 88.82352941176471,
+  "look": "20261220_231714_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid (d2 BEFORE): in d1's hole, cols -1,0 one deep",
+   "light": "dusk",
+   "profile": [
+    -1,
+    -1,
+    0,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "trees": [
+    -6,
+    8
+   ],
+   "terrain": "read",
+   "picture": "20261220_231714_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "d2_down",
+   "wall": "23:17:34",
+   "before": "20261220_231714_look.png",
+   "after": "20261220_231729_look.png",
+   "read": {
+    "sank": 1,
+    "gone": [
+     [
+      -1,
+      -1
+     ],
+     [
+      0,
+      -1
+     ],
+     [
+      -1,
+      -2
+     ]
+    ],
+    "box_after": "col 0 (east foot), under my feet",
+    "note": "both foot columns went one row and the west one a second row (a pocket under my west foot); I sank 1"
+   }
+  }
+ },
+ {
+  "n": 1279,
+  "wall": "23:17:43",
+  "loop": "23:17:43",
+  "unit": "dig",
+  "set": "held-out",
+  "ticks": "20261220_231742.ticks.jsonl",
+  "settings": {
+   "way": "down_east",
+   "item": "pick"
+  },
+  "outcome": "done",
+  "seconds": 1.88,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "the patch ahead (down_east) changed 16",
+  "why": null,
+  "picture": null,
+  "life_start": 96.61764705882354,
+  "life_end": 99.85294117647058,
+  "look": "20261220_231735_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid (d3 BEFORE): hole cols -1,0 two deep; col -1 row -1 already dug (a pocket under my west foot)",
+   "light": "dusk",
+   "profile": [
+    0,
+    0,
+    1,
+    2,
+    2,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "trees": [
+    -6,
+    8
+   ],
+   "air": [
+    [
+     -1,
+     -1,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "20261220_231735_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "d3_down_east",
+   "wall": "23:17:55",
+   "before": "20261220_231735_look.png",
+   "after": "20261220_231750_look.png",
+   "read": {
+    "sank": 1,
+    "gone": [
+     [
+      0,
+      -1
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      1
+     ]
+    ],
+    "box_after": "col 1 beside my east foot, at foot level",
+    "note": "in a 2-deep hole down_east took the wall EAST of me at body height (col 1 rows 0-1) and the tile under my east foot; I sank 1"
+   }
+  }
+ },
+ {
+  "n": 1288,
+  "wall": "23:18:05",
+  "loop": "23:18:04",
+  "unit": "dig",
+  "set": "held-out",
+  "ticks": "20261220_231804.ticks.jsonl",
+  "settings": {
+   "way": "down_west",
+   "item": "pick"
+  },
+  "outcome": "done",
+  "seconds": 2.15,
+  "hits": 1,
+  "hit_life": [
+   "life 100 -> 83"
+  ],
+  "seen": "the patch ahead (down_west) changed 19",
+  "why": null,
+  "picture": null,
+  "life_start": 100.0,
+  "life_end": 80.58823529411765,
+  "look": "20261220_231756_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid (d4 BEFORE): hole cols -1,0 three deep; col 1 dug at rows 1-2 (the box on col 1 row 0)",
+   "light": "dusk",
+   "profile": [
+    1,
+    1,
+    2,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    4,
+    4,
+    0,
+    0,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "trees": [
+    -6,
+    8
+   ],
+   "air": [
+    [
+     1,
+     1,
+     3
+    ]
+   ],
+   "terrain": "read",
+   "picture": "20261220_231756_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "d4_down_west",
+   "wall": "23:18:16",
+   "before": "20261220_231756_look.png",
+   "after": "20261220_231812_look.png",
+   "read": {
+    "sank": 0,
+    "gone": [
+     [
+      1,
+      0
+     ]
+    ],
+    "box_after": "col -2 beside my west foot, at foot level",
+    "note": "3 hits during it; the only tile gone is EAST (col 1 row 0, where the box was before the dig); the box ended west beside me; I did not sink"
+   }
+  }
+ },
+ {
+  "n": 1320,
+  "wall": "23:19:59",
+  "loop": "23:19:59",
+  "unit": "descend",
+  "set": "held-out",
+  "ticks": "20261220_231958.ticks.jsonl",
+  "settings": {
+   "tiles": 4
+  },
+  "outcome": "done",
+  "seconds": 8.07,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "+4.9 tiles down by the sliding land",
+  "why": null,
+  "picture": null,
+  "life_start": 69.11764705882354,
+  "life_end": 80.0,
+  "look": "20261220_231951_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid (e1 BEFORE): hole cols -1,0 three deep, col 1 dug rows 1-2, col -2 dug row 1",
+   "light": "dusk",
+   "profile": [
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    4,
+    4,
+    4,
+    4,
+    3,
+    0,
+    0,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3,
+    3
+   ],
+   "air": [
+    [
+     1,
+     1,
+     3
+    ],
+    [
+     -2,
+     1,
+     2
+    ]
+   ],
+   "terrain": "read",
+   "picture": "20261220_231951_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "e1_descend4",
+   "wall": "23:20:21",
+   "before": "20261220_231951_look.png",
+   "after": "20261220_232016_look.png",
+   "read": {
+    "sank": null,
+    "note": "AFTER too dark under me to count rows by eye; the body read +4.9"
+   }
+  }
+ },
+ {
+  "n": 1330,
+  "wall": "23:20:41",
+  "loop": "23:20:40",
+  "unit": "descend",
+  "set": "held-out",
+  "ticks": "20261220_232040.ticks.jsonl",
+  "settings": {
+   "tiles": 3
+  },
+  "outcome": "no outcome",
+  "seconds": 10.57,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "smart cursor not confirmed on with 'pick' in hand: no dig (smart cursor NOT CONFIRMED (box None/None, after a tap None/None): tapped back, no dig)",
+  "why": null,
+  "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_232052_loop.png",
+  "life_start": 84.70588235294117,
+  "life_end": 100.0,
+  "look": "20261220_232033_look.png",
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "e2_descend3",
+   "wall": "23:20:59",
+   "before": "20261220_232033_look.png",
+   "after": "20261220_232055_look.png",
+   "read": {
+    "sank": 0,
+    "note": "refused by the smart cursor check (reader fault): nothing changed"
+   }
+  }
+ },
+ {
+  "n": 1340,
+  "wall": "23:21:09",
+  "loop": "23:21:08",
+  "unit": "descend",
+  "set": "held-out",
+  "ticks": "20261220_232108.ticks.jsonl",
+  "settings": {
+   "tiles": 3
+  },
+  "outcome": "no outcome",
+  "seconds": 10.53,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "smart cursor not confirmed on with 'pick' in hand: no dig (smart cursor NOT CONFIRMED (box None/None, after a tap None/None): tapped back, no dig)",
+  "why": null,
+  "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_232119_loop.png",
+  "life_start": 100.0,
+  "life_end": 100.0,
+  "look": "20261220_232100_look.png",
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s",
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "e3_descend3",
+   "wall": "23:21:27",
+   "before": "20261220_232100_look.png",
+   "after": "20261220_232123_look.png",
+   "read": {
+    "sank": 0,
+    "note": "refused by the smart cursor check (reader fault): nothing changed"
+   }
+  }
+ },
+ {
+  "n": 1350,
+  "wall": "23:23:33",
+  "loop": "23:23:32",
+  "unit": "descend",
+  "set": "held-out",
+  "ticks": "20261220_232332.ticks.jsonl",
+  "settings": {
+   "tiles": 3
+  },
+  "outcome": "done",
+  "seconds": 6.57,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "+3.9 tiles down by the sliding land",
+  "why": null,
+  "picture": null,
+  "life_start": 100.0,
+  "life_end": 100.0,
+  "look": "20261220_232324_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid, dark shaft brightened (e2b BEFORE): floor under cols -1..1 at my feet, shaft 3 wide here (cols -1..1, rows 0-2), 2 wide above; walls set at the surface about 8 above (e1 sank 4.9 from 3 deep)",
+   "light": "dark (shaft at night, brightened)",
+   "profile": [
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    0,
+    0,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8,
+    8
+   ],
+   "air": [
+    [
+     1,
+     0,
+     3
+    ]
+   ],
+   "terrain": "read",
+   "picture": "20261220_232324_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "e2b_descend3",
+   "wall": "23:23:51",
+   "before": "20261220_232324_look.png",
+   "after": "20261220_232346_look.png",
+   "read": {
+    "sank": null,
+    "note": "AFTER dark: shaft 2 wide below, box under col 1; rows not countable by eye; the body read +3.9"
+   }
+  }
+ },
+ {
+  "n": 1360,
+  "wall": "23:24:01",
+  "loop": "23:24:00",
+  "unit": "descend",
+  "set": "held-out",
+  "ticks": "20261220_232359.ticks.jsonl",
+  "settings": {
+   "tiles": 3
+  },
+  "outcome": "done",
+  "seconds": 3.92,
+  "hits": 0,
+  "hit_life": [],
+  "seen": "+3.0 tiles down by the sliding land",
+  "why": null,
+  "picture": null,
+  "life_start": 100.0,
+  "life_end": 100.0,
+  "look": "20261220_232352_look.png",
+  "terrain": {
+   "by": "by eye, 16 px grid, dark shaft brightened (e3b BEFORE): I stand on col -1 row -1; col 0 row -1 is dug (my east foot over air); walls at the surface about 12 above",
+   "light": "dark (shaft at night, brightened)",
+   "profile": [
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    0,
+    0,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12,
+    12
+   ],
+   "air": [
+    [
+     0,
+     -1,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "20261220_232352_look.png"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null,
+  "recorder": "off",
+  "game_speed": 1.0,
+  "film": null,
+  "drill": {
+   "name": "e3b_descend3",
+   "wall": "23:24:19",
+   "before": "20261220_232352_look.png",
+   "after": "20261220_232414_look.png",
+   "read": {
+    "sank": null,
+    "note": "AFTER dark; the body read +3.0"
+   }
+  }
  }
 ]
