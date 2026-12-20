@@ -10,6 +10,10 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
     live.py light [east|west] | walk east|west [--tiles N] | dig WAY [--tiles N] | strike left|right [--seconds S --wait W] | roof
                                                           the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
     live.py preflight | selftest                          the checklist (no key) | stand-ins (no game, no key)
+    live.py loop [--hz 10] [--for-seconds S]              the running loop (core/loop.py + holds.py): preflight, then ticks until stop
+    live.py send set_stance|drop_stance|set_task NAME k=v | set_orders JSON|@FILE|player | found "why" | tell NAME JSON | stop
+                                                          one command down to the loop (a line in loop_inbox.jsonl; no key)
+    live.py events [--since N]                            the loop's events after number N (runs/YYYYMMDD.events.jsonl), pictures named
 --film PATH --start S: the same on a film (mode film, keys on paper). --front / --park: raise the game before, park it after.
 Every call ends with "safe to stop" or NOT SAFE TO LEAVE, and writes a trace line (runs/YYYYMMDD.trace.jsonl) with the owner.
 gamepad.py refuses input from any other program (limbs/menu_click.py and freeze.py excepted). Escape is never pressed.
@@ -359,6 +363,161 @@ def lamp_of(own):
     return means.Light(["Torch"] + on, on=on)
 
 
+# ---------------------------------------------------------------- the running loop (core/loop.py): one long process, commands down, events up
+INBOX = os.path.join(HERE, "loop_inbox.jsonl")     # down: one JSON line per command, written by `live.py send` (which presses nothing)
+ORDERS = os.path.join(HERE, "orders.json")         # the standing orders, data: kept across runs
+LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop")
+MOVED = 60                                         # screen pixels: the pointer away from where I put it = the player took the mouse
+
+
+def events_path(): return os.path.join(RUNS, time.strftime("%Y%m%d") + ".events.jsonl")
+
+
+def event_writer(path=None, say=None):
+    """Append events with a running number n (per file); say(e) also prints them when given."""
+    path = path or events_path()
+    try: n = sum(1 for _ in open(path, encoding="utf-8"))
+    except OSError: n = 0
+    k = [n]
+    def w(e):
+        k[0] += 1; e = dict(n=k[0], wall=time.strftime("%H:%M:%S"), **e)
+        with open(path, "a", encoding="utf-8") as f: f.write(json.dumps(e, default=str) + "\n")
+        if say: say(e)
+    w.path = path; return w
+
+
+def load_orders(path=ORDERS):
+    try: return json.load(open(path, encoding="utf-8"))
+    except Exception: return {}
+
+
+def send(cmd, args, inbox=INBOX, orders=ORDERS):
+    """One command down to the running loop (a line in the inbox). No key. set_orders also writes orders.json."""
+    import holds
+    if cmd not in LOOP_CMDS: raise ValueError(f"send: one of {LOOP_CMDS}")
+    line = dict(cmd=cmd, sent=time.time())
+    if cmd in ("set_stance", "drop_stance", "set_task"):
+        if not args: raise ValueError(f"send {cmd} NAME key=value ...")
+        line.update(name=args[0], p=parse_target(args[1:]))
+    elif cmd == "set_orders":
+        o = holds.PLAYER_ORDER if args == ["player"] else json.loads(open(args[0][1:], encoding="utf-8").read()) if args and args[0].startswith("@") else json.loads(" ".join(args))
+        line["orders"] = o; json.dump(o, open(orders, "w", encoding="utf-8"), indent=1)
+    elif cmd == "found": line["why"] = " ".join(args)
+    elif cmd == "tell": line.update(name=args[0], value=json.loads(args[1]))
+    with open(inbox, "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
+    return line
+
+
+def read_inbox(inbox, pos):
+    """New command lines since byte `pos` -> (new pos, [commands])."""
+    try:
+        with open(inbox, "rb") as f:
+            f.seek(pos); raw = f.read()
+    except OSError: return pos, []
+    end = raw.rfind(b"\n") + 1; out = []
+    for ln in raw[:end].splitlines():
+        try: out.append(json.loads(ln))
+        except ValueError: pass
+    return pos + end, out
+
+
+def dispatch(L, c, orders=ORDERS):
+    """One command to the Loop. -> True when it is stop."""
+    cmd = c.get("cmd")
+    if cmd == "stop": return True
+    if cmd == "set_stance": L.set_stance(c["name"], **c.get("p", {}))
+    elif cmd == "drop_stance": L.drop_stance(c["name"]); L._emit("stance dropped", unit=c["name"])
+    elif cmd == "set_task": L.set_task(c["name"], **c.get("p", {}))
+    elif cmd == "set_orders": L.set_orders(c["orders"])
+    elif cmd == "found": L.found(c.get("why", ""))
+    elif cmd == "tell":
+        import readers
+        readers.tell(c["name"], c["value"], by="pilot")
+        if c["name"] == "names" and hasattr(L.body, "bar"): L.body.bar = dict(c["value"])
+        L._emit("told", unit=c["name"], seen=c["value"])
+    else: L._emit(REFUSED_CMD, why=f"unknown command {cmd}")
+    return False
+
+
+REFUSED_CMD = "command refused"
+
+
+def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False):
+    """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
+    player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
+    mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
+    key is let go and the game frozen. A run never ends with a key down. -> the Loop (L.cmds: (t, merged commands) when keep)."""
+    import loop, holds
+    emit = emit or event_writer()
+    S, T = holds.make()
+    L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board)
+    L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
+    mine = body.hands.cursor(); why, graceful = None, False
+
+    def guarded():
+        if not body.hands.front(): return "the game is not in front"
+        c = body.hands.cursor()
+        if mine is not None and c is not None and math.hypot(c[0] - mine[0], c[1] - mine[1]) > MOVED: return "the mouse was moved (the player)"
+        return None
+
+    def one_tick():
+        nonlocal mine, seen_ref
+        body.look(); merged = L.tick()
+        if keep: L.cmds.append((round(body.now(), 2), merged))
+        for r in body.refusals[seen_ref:]: L._emit("body refused", unit=r["channel"], why=r["why"])
+        seen_ref = len(body.refusals); mine = body.hands.cursor()
+        if body.eyes.film: body.eyes.advance(1.0 / hz)
+
+    kb = getattr(body, "keys", {}); kb = {k: kb.get(k) for k in ("Left", "Right", "Jump", "MouseLeft", "SmartSelect", "_profile")}
+    L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb))
+    try:
+        while True:
+            t0 = time.time()
+            why = guarded()
+            if why: break
+            pos, cmds = read_inbox(inbox, pos)
+            if any(dispatch(L, c) for c in cmds): why, graceful = "stop (the pilot)", True; break
+            one_tick()
+            if seconds is not None and body.now() - t_start >= seconds: why, graceful = f"{seconds:g} s over", True; break
+            if not body.eyes.film: sleep(max(0.0, 1.0 / hz - (time.time() - t0)))
+    except KeyboardInterrupt:
+        why = "Ctrl+C"
+    except EOFError:
+        why, graceful = "film over", True
+    except Exception as e:
+        why = f"error {type(e).__name__}: {e}"
+    finally:
+        try:
+            L._emit("loop ending", why=why)
+            if not L.frozen: L.stop()                                          # the "stop" order (default: freeze)
+            t_end = body.now() + 15.0
+            while graceful and not L.frozen and L.task and body.now() < t_end and not guarded():
+                one_tick()
+                if not body.eyes.film: sleep(1.0 / hz)
+        except BaseException as e:
+            L._emit("loop end error", why=f"{type(e).__name__}: {e}")
+        finally:
+            if not L.frozen: body.freeze(f"loop ended: {why}")
+            else: body.let_go()
+            L._emit("loop ended", why=why, seen=dict(keys_down=body.keys_down()))
+    return L
+
+
+def show_events(since=0, path=None, say=print):
+    """The events after number `since`, one line each, with the picture path. -> the last number."""
+    path = path or events_path(); last = since
+    try: lines = open(path, encoding="utf-8").read().splitlines()
+    except OSError: say(f"no events yet ({path})"); return since
+    for ln in lines:
+        try: e = json.loads(ln)
+        except ValueError: continue
+        if e.get("n", 0) <= since: continue
+        last = e["n"]; rest = {k: v for k, v in e.items() if k not in ("n", "wall", "t", "event", "picture")}
+        say(f"{e['n']:5d} {e.get('wall', '')} {e['event']:15s} " + " ".join(f"{k}={json.dumps(v, default=str)[:90]}" for k, v in rest.items())
+            + (f"\n      picture: {e['picture']}" if e.get("picture") else ""))
+    return last
+
+
 def selftest():
     """The guards without the game: a stand-in Game, keys on paper, the window and the mouse faked. No key reaches Windows."""
     import game, gamepad, terra_io, win32api
@@ -495,10 +654,11 @@ def one_path_selftest(check):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof"])
+    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"])
     a.add_argument("args", nargs="*"); a.add_argument("--tell", nargs=2, action="append", metavar=("NAME", "JSON"), help="do: state a reading just before the unit runs")
     a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float); a.add_argument("--until", choices=["day", "alive"])
     a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0)
+    a.add_argument("--hz", type=float, default=10.0); a.add_argument("--since", type=int, default=0); a.add_argument("--for-seconds", dest="for_seconds", type=float)
     a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
     o = a.parse_args(); import readers, spine, units
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
@@ -510,6 +670,22 @@ def main():
         r = preflight(g, film=bool(o.film)); g.close(); print("ALL PASS" if r else "NOT READY")
         if o.park and not o.film: import gamepad; gamepad.park()
         print("safe to stop (preflight sends no key)" if r else "NOT SAFE TO LEAVE: preflight failed (see FAIL above)"); sys.exit(0 if r else 1)
+    if o.cmd == "send":
+        if not o.args: a.error(f"send one of {LOOP_CMDS} ...")
+        line = send(o.args[0], o.args[1:]); print(f"sent: {json.dumps(line)[:200]}\nsafe to stop (send presses no key; the loop acts on it)"); return
+    if o.cmd == "events":
+        last = show_events(o.since); print(f"last: {last}  (next: live.py events --since {last})"); return
+    if o.cmd == "loop":
+        import bodies, game
+        if not o.film:
+            if o.front: import gamepad; gamepad.front()
+            g = game.Game(dry=True, life=None, source=None); ok = preflight(g); g.close()
+            if not ok: print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)"); sys.exit(1)
+        body = bodies.loop_body(film=o.film, start=o.start)
+        ev = event_writer(say=lambda e: print(f"{e['n']:5d} {e['event']:15s} {e.get('unit', '')} {e.get('why', '') or e.get('seen', '')}"[:200], flush=True))
+        print(f"loop: events -> {ev.path}; commands <- {INBOX} (live.py send ...)", flush=True)
+        L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev)
+        print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
         if len(o.args) != 2: a.error("tell NAME JSON")
         readers.tell(o.args[0], json.loads(o.args[1]), by="pilot"); trace_to()(dict(tell=o.args[0], value=json.loads(o.args[1])))

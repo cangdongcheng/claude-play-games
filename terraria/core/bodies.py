@@ -128,3 +128,302 @@ class FilmBody:
     def walk(self, side, tiles): self.wait(tiles / 10.0); return 0.0, "film: no walker on paper here"
     def picture(self, tag): return save_png(self.a, "film_" + tag)
     def keys_down(self): return []
+
+
+# ---------------------------------------------------------------- the body of the running loop (core/loop.py, core/holds.py)
+# Channel commands are plain data (loop.py): legs {"move": "east"|"west", "jump": bool}; hand {"item": WORD, "use": bool} or
+# {"look": True}; pointer {"toward": way, "far": bool}. apply() turns them into HELD keys and pointer moves, and lets go of what a
+# channel no longer names. Keys come from the game's own bindings (input profiles.json, the selected profile), never assumed.
+VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n for n in range(10)}, "Space": 0x20, "Tab": 0x09,
+      "LeftShift": 0xA0, "RightShift": 0xA1, "LeftControl": 0xA2, "RightControl": 0xA3, "LeftAlt": 0xA4, "RightAlt": 0xA5,
+      "Mouse1": "L", "Mouse2": "R"}                     # Escape is not here on purpose: a binding to it is refused, never pressed
+WAYX = {"east": 1, "right": 1, "west": -1, "left": -1, "up": 0, "down": 0}
+WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1)}
+NEAR = .09                                              # the pointer near: the user's films, median while use is held (gamepad.FAR note)
+
+
+def profiles_path():
+    """The game's input profiles.json in the user's Documents (the shell's own folder: OneDrive moves it), else None."""
+    cands = []
+    try:
+        from win32com.shell import shell, shellcon
+        cands.append(shell.SHGetFolderPath(0, shellcon.CSIDL_PERSONAL, None, 0))
+    except Exception:
+        pass
+    home = os.path.expanduser("~"); cands += [os.path.join(home, "Documents")]
+    cands += [os.path.join(home, d, "Documents") for d in sorted(os.listdir(home)) if d.startswith("OneDrive")] if os.path.isdir(home) else []
+    for c in cands:
+        p = os.path.join(c, "My Games", "Terraria", "input profiles.json")
+        if os.path.exists(p): return p
+    return None
+
+
+def bindings(path=None):
+    """{action: key} of the SELECTED profile's mouse-and-keyboard bindings, the first bound key of each that maps to a key or button
+    here; an action bound only to keys not in VK is missing (= unreadable, refused by whoever needs it). {} if the file is not read."""
+    import json
+    path = path or profiles_path()
+    if not path: return {}
+    try: d = json.load(open(path, encoding="utf-8-sig"))
+    except Exception: return {}
+    km = (d.get(d.get("Selected Profile", ""), {}) or {}).get("Mouse And Keyboard", {}) or {}
+    out = {}
+    for act, keys in km.items():
+        for k in keys or []:
+            if k in VK: out[act] = VK[k]; break
+    out["_profile"] = d.get("Selected Profile"); out["_path"] = path
+    return out
+
+
+class Frame:
+    """One picture per tick; crops in reference points (1456 x 819), as FilmBody.crop."""
+    def __init__(self, a): self.a = a
+    def crop(self, _h, box):
+        H, W = self.a.shape[:2]; kx, ky = W / 1456, H / 819
+        return self.a[max(0, int(box[1] * ky)):int(box[3] * ky), max(0, int(box[0] * kx)):int(box[2] * kx)]
+
+
+class LiveEyes:
+    """The live game: one full grab per tick."""
+    film = False
+    def now(self): return time.time()
+    def frame(self):
+        import gamepad, terra_io
+        return terra_io.grab(gamepad.hwnd(), (0, 0, 1456, 819))
+    def advance(self, dt): pass
+
+
+class FilmEyes:
+    """A film as the world: the clock is the film's; advance() lets it run on."""
+    film = True
+    def __init__(self, path, start=0.0): self.f = FilmBody(path, start)
+    def now(self): return self.f.t
+    def frame(self): return self.f.a
+    def advance(self, dt): self.f.wait(dt)
+
+
+class LiveHands:
+    """Keys, button and pointer through gamepad (the dark guard and the one-path check apply to every key-down)."""
+    paper = False
+    def __init__(self):
+        import gamepad; self.gp = gamepad
+    def down(self, k, on):
+        if k == "L": self.gp.mouse(on)
+        elif k == "R":
+            import win32api, win32con; win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN if on else win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
+        else: self.gp.key(k, on)
+    def point(self, x, y):
+        self.gp.point(x, y); import win32api; return win32api.GetCursorPos()
+    def wheel(self, n): self.gp.wheel(n)
+    def cursor(self):
+        import win32api; return win32api.GetCursorPos()
+    def front(self): return self.gp.playing()
+    def let_go(self): self.gp._release_all()
+    def park(self):
+        import windows; return windows.park()
+    def smart(self, dx, dy): return self.gp.smart_on(dx, dy, say=lambda m: None)      # blocks about 1 s: taps Ctrl, moves the pointer
+    def allow_look(self, why):
+        self.gp.allow_dark(why, .15)                    # the look IS getting light (as a torch click is): its key-down only, logged
+
+
+class PaperHands:
+    """Sends nothing: records what would have been sent, with the clock given."""
+    paper = True
+    def __init__(self, clock=lambda: 0.0): self.clock, self.log, self.at = clock, [], (0, 0); self.dark = None
+    def down(self, k, on):
+        if on and self.dark and self.dark(k): raise DarkPaper(f"dark guard (paper): key {k}")
+        self.log.append((round(self.clock(), 2), "down" if on else "up", k))
+    def point(self, x, y): self.at = (round(x), round(y)); self.log.append((round(self.clock(), 2), "point", self.at)); return self.at
+    def wheel(self, n): self.log.append((round(self.clock(), 2), "wheel", n))
+    def cursor(self): return self.at
+    def front(self): return True
+    def let_go(self): self.log.append((round(self.clock(), 2), "let go", None))
+    def park(self): self.log.append((round(self.clock(), 2), "park", None)); return True
+    def allow_look(self, why): self.log.append((round(self.clock(), 2), "allow look", why))
+    def smart(self, dx, dy): self.log.append((round(self.clock(), 2), "smart cursor confirm", (dx, dy))); return True
+
+
+class DarkPaper(RuntimeError):
+    """Stand-in for gamepad.Dark on paper."""
+
+
+class LoopBody:
+    """The loop's body: apply({channel: command}), vitals(), need(names), freeze(), picture(); and what the stances and tasks read:
+    reading(name), light(), patch(way), x() (my sideways place by the sliding land, reference points), knock(t), lit_is(word).
+    eyes: LiveEyes | FilmEyes; hands: LiveHands | PaperHands. One picture and one sweep of the fast readers per tick."""
+    PAUSE, TAP = .15, .1
+
+    def __init__(self, eyes, hands, keys=None, keymap="default", names=None):
+        import player
+        self.eyes, self.hands = eyes, hands
+        self.keys = bindings() if keys is None else dict(keys)
+        self.keymap = None if (keymap == "default" and eyes.film) else (os.path.join(HERE, "keymap.json") if keymap == "default" else keymap)
+        self.held, self.taps, self.refusals, self.sent = set(), {}, [], []
+        self.feel = player.Feel(); self.hist = []; self.fast = None; self.t_fast = None; self.a = None
+        self.bar = dict(names) if names else {}           # slot -> name, from a told "names" (kept for the run: see need())
+        self.last_sel = -9.0; self.pending = None; self.pointer = None; self.last_cmd = {}
+        import units; self.km = units.KeyMap(self.keymap)      # one map for the run (None: learned in memory only, a film teaches no key)
+
+    # ---- seeing (once per tick)
+    def now(self): return self.eyes.now()
+    def look(self):
+        """A new picture, the fast readers on it, my sideways place. Called by the runner at the start of each tick."""
+        import readers, terra_io, gamepad
+        self.a = self.eyes.frame(); fr = Frame(self.a); old = terra_io.grab, gamepad.hwnd
+        terra_io.grab = fr.crop; gamepad.hwnd = (lambda: 1) if self.eyes.film else old[1]
+        try: self.fast = readers.fast_all(fr.crop)
+        finally: terra_io.grab, gamepad.hwnd = old
+        self.t_fast = self.now()
+        class S: pass
+        s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
+        self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
+        return self.fast
+
+    def crop(self, _h, box): return Frame(self.a if self.a is not None else self.eyes.frame()).crop(None, box)
+    def grab(self, box): return self.crop(None, box)
+
+    def reading(self, name):
+        """A reading by name from this tick's sweep (readers.read rules: known only when the reader holds, or told and fresh)."""
+        import readers
+        if self.fast is None: self.look()
+        return readers.read(name, crop=self.crop, fast=self.fast)
+
+    def vitals(self):
+        """life (None when a menu or the map hides the hearts, or the reader does not hold), slain, night."""
+        if self.fast is None or self.t_fast != self.now(): self.look()
+        m, l, d, n = (self.reading(k) for k in ("menu", "life", "slain", "night"))
+        life = None if (m.known and m.value) or not l.known else l.value
+        return dict(life=life, slain=bool(d.value) if d.known else False, night=n.value if n.known else None)
+
+    def need(self, names):
+        """Unknown readings among names. "names" counts as known while this run holds a bar map from an earlier told "names"
+        (the told value goes stale in 120 s, a loop runs for minutes; the bar is the player's and may change: weak)."""
+        import readers
+        rest = [n for n in names if not (n == "names" and self.bar)]
+        out = readers.need(rest, crop=self.crop, fast=self.fast) if rest else []
+        if "names" in names and not self.bar:
+            r = self.reading("names")
+            if r.known and isinstance(r.value, dict): self.bar = dict(r.value)
+            else: out.append(("names", r.why))
+        return out
+
+    def light(self):
+        """(dark, lit) round my body by brightness (units.light)."""
+        import units; return units.light(self)
+
+    def patch(self, way, half=40):
+        import units; dx, dy = WAYXY[way]
+        return units.patch(self, units.ME[0] + dx * 30, units.ME[1] + dy * 30, half)
+
+    def x(self): return self.feel.x
+
+    def smart(self, way):
+        """Smart cursor confirmed on by its box (gamepad.smart_on: blocking, about 1 s; it moves the pointer, which is mine)."""
+        try: ok = bool(self.hands.smart(*WAYXY[way]))
+        except Exception as e: self.refuse("hand", f"smart cursor: {type(e).__name__}: {str(e)[:100]}"); ok = False
+        self.pointer = None; return ok
+
+    def knock(self, t, span=.4):
+        """Which way the land says I was thrown round time t: 'east' | 'west' | None (the slide over [t-span, t+span], in points).
+        Weak: my own walking is in it too; a hit while running the same way as the throw is read as nothing."""
+        xs = [x for (tt, x) in self.hist if t - span <= tt <= t + span]
+        if len(xs) < 2 or abs(xs[-1] - xs[0]) < 6: return None
+        return "east" if xs[-1] > xs[0] else "west"
+
+    def slot_for(self, word):
+        if not self.bar:
+            r = self.reading("names")
+            if r.known and isinstance(r.value, dict): self.bar = dict(r.value)
+        hits = sorted(int(k) for k, v in self.bar.items() if word.lower() in str(v).lower())
+        return hits[0] if hits else None
+
+    def lit_is(self, word):
+        """True / False when the lit slot is / is not the one named `word`; None when lit or names are unknown."""
+        s, r = self.slot_for(word), self.reading("lit")
+        return None if s is None or not r.known else r.value == s
+
+    # ---- acting
+    def refuse(self, ch, why):
+        self.refusals.append(dict(t=round(self.now(), 2), channel=ch, why=why))
+
+    def _select(self, slot, lit, now, wanted):
+        """One step of the key loop on "lit" (units.Key), never blocking: a digit seen to light the slot (keymap.json), else the digit
+        tried once, else one wheel notch. The digit is HELD one tick (a tap of about .1 s); the result is learned on a later tick."""
+        km = self.km
+        if now - self.last_sel < self.PAUSE or self.pending: return
+        d = km.key_for(slot)
+        if d is None and not km.tried(slot % 10): d = slot % 10
+        self.last_sel = now
+        if d is not None:
+            self.taps[0x30 + d] = now + self.TAP; self.pending = (d, lit, now)
+        else:
+            self.hands.wheel(1 if (lit - slot) % 10 <= 5 else -1); self.sent.append((round(now, 2), "wheel"))
+
+    def apply(self, cmds):
+        """{channel: command} -> held keys and the pointer. A channel not named lets go of what it held."""
+        now = self.now(); wanted = set(); self.last_cmd = dict(cmds)
+        legs, hand, ptr = cmds.get("legs"), cmds.get("hand"), cmds.get("pointer")
+        if legs:
+            act = {"east": "Right", "right": "Right", "west": "Left", "left": "Left"}.get(legs.get("move"))
+            if act and act not in self.keys: self.refuse("legs", f"'{act}' is not readable from the bindings ({self.keys.get('_path')})")
+            elif act: wanted.add(self.keys[act])
+            if legs.get("jump"):
+                if "Jump" in self.keys: wanted.add(self.keys["Jump"])
+                else: self.refuse("legs", "'Jump' is not readable from the bindings")
+        look = False
+        if hand and hand.get("look"):
+            if "SmartSelect" in self.keys: wanted.add(self.keys["SmartSelect"]); look = True
+            else: self.refuse("hand", f"look: the auto-select key (SmartSelect) is not readable from the bindings ({self.keys.get('_path') or 'no input profiles.json found'})")
+        elif hand:
+            ready = True
+            if hand.get("item"):
+                slot, lit = self.slot_for(hand["item"]), self.reading("lit")
+                if self.pending and lit.known and now - self.pending[2] >= self.PAUSE:          # what the last digit did: learned
+                    d, before, _ = self.pending; self.km.saw(d, before, lit.value); self.pending = None
+                if slot is None: self.refuse("hand", f"no '{hand['item']}' on the bar by names {self.bar or '(unknown)'}"); ready = False
+                elif not lit.known: self.refuse("hand", f"lit unknown ({lit.why})"); ready = False
+                elif lit.value != slot: self._select(slot, lit.value, now, wanted); ready = False
+            if ready and hand.get("use"):
+                if "MouseLeft" in self.keys: wanted.add(self.keys["MouseLeft"])
+                else: self.refuse("hand", "'MouseLeft' (use) is not readable from the bindings")
+        wanted |= {k for k, until in self.taps.items() if now < until}
+        self.taps = {k: u for k, u in self.taps.items() if now < u + .05}
+        if ptr and ptr.get("toward") in WAYXY:
+            import gamepad
+            at = gamepad.far_point(*WAYXY[ptr["toward"]], frac=gamepad.FAR if ptr.get("far") else NEAR)
+            if at != self.pointer:
+                try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
+                except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
+        for k in sorted(self.held - wanted, key=str):
+            self.hands.down(k, False); self.held.discard(k); self.sent.append((round(now, 2), "up", k))
+        for k in sorted(wanted - self.held, key=str):
+            try:
+                if look and k == self.keys.get("SmartSelect"): self.hands.allow_look("loop look: the auto-select key brings the torch out")
+                self.hands.down(k, True); self.held.add(k); self.sent.append((round(now, 2), "down", k))
+            except Exception as e:                       # gamepad.Dark (the dark guard), NotEntry: refused, said, never forced
+                self.refuse(next((c for c in ("legs", "hand") if c in cmds), "?"), f"key {k}: {type(e).__name__}: {str(e)[:120]}")
+
+    def let_go(self):
+        for k in list(self.held):
+            try: self.hands.down(k, False)
+            except Exception: pass
+        self.held.clear(); self.taps.clear()
+        try: self.hands.let_go()
+        except Exception: pass
+
+    def freeze(self, why=""):
+        """Every key up, then the desktop in front (the game stands still: Pause When Unfocused)."""
+        self.let_go(); ok = self.hands.park(); self.sent.append((round(self.now(), 2), "freeze", why)); return ok
+
+    def picture(self, tag="loop"):
+        a = self.a if self.a is not None else self.eyes.frame()
+        return save_png(a, ("film_" if self.eyes.film else "") + tag)
+
+    def keys_down(self): return sorted(self.held, key=str)
+
+
+def loop_body(film=None, start=0.0, keys=None, names=None):
+    """The live loop body (keys through gamepad), or with film=PATH the same body on a film that sends nothing (PaperHands)."""
+    if film:
+        e = FilmEyes(film, start); return LoopBody(e, PaperHands(e.now), keys=keys, names=names)
+    return LoopBody(LiveEyes(), LiveHands(), keys=keys, names=names)

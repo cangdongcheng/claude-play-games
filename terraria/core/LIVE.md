@@ -47,3 +47,21 @@ daylight with nothing near: establish it first (`wait --until day`, `look`), the
 2. Each try: `look --for UNIT`, look at the picture, `do UNIT ... --tell ...`. A miss: look at the picture and film,
    find the cause, `found "why"`, then try again. Never the same call blind.
 3. The board counts; a unit holds at 9 of 10 live. Then `next` again. The board is the ladder; nothing holds by declaration.
+
+## The running loop (`live.py loop`; `loop.py` + `holds.py`; body `bodies.LoopBody`)
+One long process owns the fast layer at about 10 ticks a second; the pilot never waits on it.
+- **Down** (no key from these calls): `live.py send set_orders player|JSON|@FILE`, `send set_stance NAME k=v`, `send drop_stance NAME`,
+  `send set_task NAME k=v`, `send tell NAME JSON` (e.g. names), `send found "why"`, `send stop`. Lines go to `loop_inbox.jsonl`.
+- **Up**: `live.py events [--since N]` prints the new events (`runs/YYYYMMDD.events.jsonl`): task set / done / no outcome / refused,
+  stance broken, hit / low / dead with owner and picture, order applied, frozen, body refused (a key the dark guard or the bindings refused).
+- **Orders are data** (`orders.json`): what the loop does by itself on hit | low | dead | stop. No order = freeze. The player's
+  order after an unseen hit (`send set_orders player`): light_pulse + guard + `go way=away tiles=12`.
+- **Stances**: `guard item=WORD [side=WAY]` (weapon in hand, use held, pointed at the side named or of the last hit);
+  `light_pulse [every=3 lasts=.4]` (the auto-select key, read from the game's bindings, held for a moment: the torch comes out).
+  **Tasks**: `go way=east|west|away tiles=N [until=READING]` (jumps when progress stops); `dig way=W [item=pick]` (smart cursor
+  confirmed, pointer far, use held; done when the patch ahead changes).
+- **Safety**: no start without preflight; the game not in front or the mouse moved = stop and freeze; any exit (stop, error,
+  Ctrl+C) applies the stop order and ends with every key up. Escape is never pressed.
+- **How a pilot uses it**: set orders first, then stances, then one task; read events; think ahead (next goal, what this task
+  can serve later) while the task runs; on a miss look at the picture, `send found "why"`, then a new task.
+- **Evidence so far**: stand-ins (`loop_test.py stand`) and my films (`loop_test.py film`, `table`). Nothing of it has run live.

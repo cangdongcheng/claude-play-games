@@ -1,0 +1,171 @@
+"""core/loop_test.py   The running loop offline: no game, no key.
+
+    loop_test.py stand                 (a) the loop body on a stand-in: held keys let go when a channel is dropped; the item chosen
+                                       across ticks (a digit held one tick, use only once the slot is lit); freeze lets go of all;
+                                       the look refused when the auto-select key cannot be read; the dark guard refuses, never forced;
+                                       and run_loop: commands from an inbox, events up, the stop order on exit, nothing left down.
+    loop_test.py film NAME default|player [--hz 10]
+                                       (b) the loop on my film NAME (claude_01, claude_02) in mode film; writes a result json
+    loop_test.py table                 the short table from the result jsons: each hit, its owner, what each order commanded"""
+import json, os, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
+import bodies, readers
+VIDEOS = "E:/Claude Play Games/videos"
+OUT = os.path.join(tempfile.gettempdir(), "loop_film")
+KEYS = {"Left": 0x41, "Right": 0x44, "Jump": 0x20, "MouseLeft": "L", "SmartSelect": 0xA0, "_path": "stand-in"}
+
+
+class Eyes:
+    film = True
+    def __init__(self): self.t = 0.0
+    def now(self): return self.t
+    def frame(self):
+        import numpy as np; return np.zeros((819, 1456, 3), np.uint8)
+    def advance(self, dt): self.t += dt
+
+
+class Stand(bodies.LoopBody):
+    """LoopBody with its readings told by the test: lit follows the digit keys held (profile digit -> slot), life by hand."""
+    def __init__(self, keys=KEYS, profile=None, km=None, **kw):
+        self.e = Eyes(); super().__init__(self.e, bodies.PaperHands(self.e.now), keys=keys, keymap=km, names={"1": "Wooden Sword", "2": "Copper Pickaxe", "7": "Torch"})
+        self.lit, self.life, self.night, self.bright = 1, 100.0, True, .05
+        self.profile = profile or {d: d or 10 for d in range(10)}
+        self.hands.down = self._down(self.hands.down); real_wheel = self.hands.wheel
+        def wheel(n): real_wheel(n); self.lit = (self.lit - 1 - n) % 10 + 1          # as units.StandIn: +1 = the slot before
+        self.hands.wheel = wheel
+    def _down(self, real):
+        def down(k, on):
+            real(k, on)
+            if on and isinstance(k, int) and 0x30 <= k <= 0x39: self.lit = self.profile[k - 0x30]
+        return down
+    def look(self): self.fast = {}; self.t_fast = self.now(); self.hist.append((self.now(), 0.0)); return self.fast
+    def reading(self, name):
+        v = {"lit": self.lit, "life": self.life, "slain": False, "menu": False, "night": self.night}.get(name)
+        return readers.Reading(name, v, v is not None, "stand-in", 0.0, None)
+    def need(self, names): return []
+    def light(self): return 1 - self.bright, self.bright + (.3 if 0xA0 in self.held else 0.0)
+    def x(self): return 0.0
+
+
+def stand():
+    ok = True
+    def check(good, what):
+        nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
+    km = os.path.join(tempfile.mkdtemp(), "keymap.json")
+    B = Stand(km=km); B.apply({"legs": {"move": "east", "jump": True}}); B.e.advance(.1)
+    check(B.held == {0x44, 0x20}, f"legs east + jump: the bound Right and Jump keys held ({B.held})")
+    B.apply({"legs": {"move": "west"}}); B.e.advance(.1)
+    check(B.held == {0x41} and (0.1, "up", 0x20) in B.hands.log and (0.1, "up", 0x44) in B.hands.log, "legs west: Right and Jump let go, Left held")
+    B.apply({}); check(not B.held, "the legs channel dropped: everything it held let go")
+    # item selection across ticks: digit 7 held one tick, lit becomes 7, then use
+    ticks = []
+    for _ in range(6):
+        B.apply({"hand": {"item": "torch", "use": True}}); ticks.append(sorted(B.held, key=str)); B.e.advance(.1)
+    check(ticks[0] == [0x37] and "L" not in ticks[0], f"tick 1: digit 7 held (a tap), no use before the slot is lit ({ticks[0]})")
+    check(B.lit == 7 and any(t == ["L"] for t in ticks[1:]), f"later ticks: digit let go, slot 7 lit, use held ({ticks})")
+    check(B.km.key_for(7) == 7, f"the digit's effect is learned in the keymap ({B.km.d})")
+    B2 = Stand(profile={1: 10, 2: 9, 3: 3, 4: 4, 5: 5, 6: 6, 7: 2, 8: 8, 9: 7, 0: 1}, km=None); seq = []
+    for _ in range(40):
+        B2.apply({"hand": {"item": "torch", "use": True}}); seq.append(B2.lit); B2.e.advance(.1)
+        if "L" in B2.held: break
+    wheels = sum(1 for x in B2.hands.log if x[1] == "wheel")
+    check("L" in B2.held and B2.lit == 7, f"a profile where digit 7 lights slot 2: the digit tried once, then the wheel, one step per tick, until 7 is lit ({wheels} notches; lit {seq[:8]}...)")
+    B.apply({"hand": {"item": "sword", "use": True}, "legs": {"move": "east"}, "pointer": {"toward": "west", "far": True}})
+    B.e.advance(.2); B.apply({"hand": {"item": "sword", "use": True}, "legs": {"move": "east"}, "pointer": {"toward": "west", "far": True}})
+    pts = [x for x in B.hands.log if x[1] == "point"]
+    check(pts and pts[-1][2][0] <= 728 - .25 * 1456 + 1, f"pointer far west: at least a quarter of the picture from me ({pts[-1][2]})")
+    B.freeze("test"); check(not B.held and B.hands.log[-1][1] == "park", "freeze: every key let go, then parked")
+    B3 = Stand(keys={k: v for k, v in KEYS.items() if k != "SmartSelect"}); B3.apply({"hand": {"look": True}})
+    check(not B3.held and B3.refusals and "SmartSelect" in B3.refusals[-1]["why"], f"look with no readable auto-select key: refused, said ({B3.refusals[-1]['why'][:60]})")
+    B4 = Stand(); B4.hands.dark = lambda k: k in (0x41, 0x44); B4.apply({"legs": {"move": "east"}, "hand": {"look": True}})
+    check(B4.held == {0xA0} and "dark guard" in B4.refusals[-1]["why"] and any(x[1] == "allow look" for x in B4.hands.log),
+          "the dark guard refuses the legs (said, not forced); the look passes as getting light (logged)")
+    # run_loop: commands down from an inbox, events up, the stop order on exit
+    import live, spine
+    d = tempfile.mkdtemp(); inbox = os.path.join(d, "inbox.jsonl"); open(inbox, "w").close(); ev = []
+    B5 = Stand(); B5.picture = lambda tag="": None
+    lines = [dict(cmd="set_stance", name="light_pulse", p={"every": 1.0}), dict(cmd="set_stance", name="guard", p={"item": "sword"}),
+             dict(cmd="set_task", name="go", p={"way": "east", "tiles": 5})]
+    hit_at = [12]; n = [0]
+    real_look = B5.look
+    def look():
+        n[0] += 1
+        if n[0] == 3:
+            with open(inbox, "a") as f: f.write("".join(json.dumps(x) + "\n" for x in lines))
+        if n[0] == hit_at[0]: B5.life -= 15
+        if n[0] == 30:
+            with open(inbox, "a") as f: f.write(json.dumps(dict(cmd="stop")) + "\n")
+        return real_look()
+    B5.look = look
+    L = live.run_loop(B5, mode="practice", hz=10, inbox=inbox, orders={}, emit=ev.append, board=spine.Board(os.path.join(d, "b.json")), keep=True)
+    names = [e["event"] for e in ev]
+    check("stance set" in names and "task set" in names, f"inbox commands reached the loop: {[e.get('unit') for e in ev if e['event'] in ('stance set', 'task set')]}")
+    h = [e for e in ev if e["event"] == "hit"]
+    check(h and h[0]["owner"] == "guard", f"a hit while guard held: guard owns it ({h[:1]})")
+    check(any("look" in (c.get("hand") or {}) for _, c in L.cmds) and any((c.get("hand") or {}).get("item") == "sword" for _, c in L.cmds), "the pulse borrowed the hand, guard had it otherwise")
+    check(names[-1] == "loop ended" and not B5.held and any(x[1] == "park" for x in B5.hands.log), f"stop: the stop order (default freeze) applied, nothing down ({names[-4:]})")
+    # an error inside a tick: the stop order still runs, nothing left down
+    B6 = Stand(); B6.picture = lambda tag="": None; B6.apply({"legs": {"move": "east"}})
+    def boom(): raise RuntimeError("a reader broke")
+    B6.look = boom; ev6 = []
+    live.run_loop(B6, mode="practice", inbox=inbox + ".none", orders={}, emit=ev6.append, board=spine.Board(os.path.join(d, "b6.json")))
+    check(not B6.held and ev6[-1]["event"] == "loop ended" and "a reader broke" in ev6[-1]["why"], f"an exception: frozen, nothing down ({ev6[-1]['why']})")
+    print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
+
+
+def film(name, which, hz=10.0):
+    """The loop over a whole film, in mode film (PaperHands: nothing sent). which: default ({} = freeze on a hit) or player
+    (holds.PLAYER_ORDER). After any freeze the loop is told found() so that it goes on watching on paper. The bar's names are
+    given as a pilot told them in the live check (sword 1, pick 2, torch 7)."""
+    import live, spine, holds
+    os.makedirs(OUT, exist_ok=True); d = tempfile.mkdtemp()
+    body = bodies.loop_body(film=os.path.join(VIDEOS, name + ".mkv"), start=0.0, keys=bodies.bindings() or KEYS,
+                            names={"1": "Wooden Sword", "2": "Pickaxe", "7": "Torch"})   # the bar as a pilot told it (live check, 20 Dec)
+    body.picture = lambda tag="": f"(film {name} at {body.now():.1f} s)"
+    orders = {} if which == "default" else holds.PLAYER_ORDER; ev = []
+    def emit(e):
+        ev.append(e)
+        if e["event"] == "frozen": L_[0].found("film: watch on (paper)")          # on paper the film runs on: keep watching
+    L_ = [None]
+    import loop as loopmod
+    real = loopmod.Loop.__init__
+    def init(self, *a, **k): real(self, *a, **k); L_[0] = self
+    loopmod.Loop.__init__ = init
+    try: L = live.run_loop(body, mode="film", hz=hz, inbox=os.path.join(d, "none"), orders=orders, emit=emit, board=spine.Board(os.path.join(d, "b.json")), keep=True)
+    finally: loopmod.Loop.__init__ = real
+    res = dict(film=name, which=which, events=ev, cmds=[(t, c) for t, c in L.cmds], sent=body.hands.log[-3000:])
+    json.dump(res, open(os.path.join(OUT, f"{name}_{which}.json"), "w"), default=str); print(f"{name} {which}: {len(ev)} events, {len(L.cmds)} ticks -> {OUT}")
+
+
+def short(c):
+    """One tick's merged commands in a few words."""
+    out = []
+    if c.get("legs"): out.append(f"legs {c['legs'].get('move')}" + (" jump" if c["legs"].get("jump") else ""))
+    h = c.get("hand") or {}
+    if h.get("look"): out.append("look")
+    elif h: out.append(f"{h.get('item')}" + (" use" if h.get("use") else ""))
+    if c.get("pointer"): out.append(f"point {c['pointer'].get('toward')}" + (" far" if c["pointer"].get("far") else ""))
+    return ", ".join(out) or "nothing"
+
+
+def table():
+    import collections
+    for name in ("claude_01", "claude_02"):
+        try: D, P = (json.load(open(os.path.join(OUT, f"{name}_{w}.json"))) for w in ("default", "player"))
+        except OSError: print(f"{name}: no results (run film first)"); continue
+        hd = [e for e in D["events"] if e["event"] in ("hit", "dead")]; hp = [e for e in P["events"] if e["event"] in ("hit", "dead")]
+        print(f"{name}: {len(hd)} hits/deaths raised (default), {len(hp)} (player's order)")
+        for e in hp:
+            t = e["t"]; win = [c for tt, c in P["cmds"] if t < tt <= t + 2.0]
+            cnt = collections.Counter(short(c) for c in win).most_common(3)
+            after = [x for x in P["events"] if t <= x["t"] <= t + 3.0 and x["event"] in ("order applied", "refused", "task set", "no outcome", "done", "stance broken", "body refused")]
+            print(f"  t {t:6.1f}  {e['event']} {e.get('seen', '')}  owner {e.get('owner')}  | default: freeze  | player: "
+                  + "; ".join(f"{k} x{n}" for k, n in cnt) + "  | " + "; ".join(f"{x['event']} {x.get('unit', '')} {(x.get('why') or x.get('seen') or '')}"[:70] for x in after[:4]))
+
+
+if __name__ == "__main__":
+    a = sys.argv[1:]
+    if a[:1] == ["stand"]: sys.exit(0 if stand() else 1)
+    elif a[:1] == ["film"]: film(a[1], a[2], float(a[a.index("--hz") + 1]) if "--hz" in a else 10.0)
+    elif a[:1] == ["table"]: table()
+    else: print(__doc__)

@@ -1,0 +1,153 @@
+"""core/holds.py   The first stances and tasks of the running loop (core/loop.py), from the player's words (knowledge/cases.md;
+web_labels/labels_2026-12-20b.txt n8, n11, n14): exposed at night, "light: torch or flare, then switch to the sword and swing, keep
+moving, jump, move away"; light is checked "almost constantly while moving"; the look is a tap of the auto-select key ("tap shift
+allows torch temporarily").
+
+    stance guard        hand: the weapon the caller names (item=WORD), use held; pointer toward side=WAY, else the side the last
+                        hit came from (the land threw me the other way). guards = True: a hit while held is guard's miss.
+    stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
+    task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
+    task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
+
+Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
+the sliding land); none knows a creature or an item beyond the word the caller gives. Each says in `weak` what it cannot tell apart.
+The body is bodies.LoopBody (or a stand-in with the same methods)."""
+import os, sys
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
+from loop import Stance, Task
+
+TILE = 1456 / 120                    # one tile in reference points (units.TILE)
+CHANGED = 12.0                       # (units / gamepad.dig_toward) mean change of the patch ahead that counts as "it changed"
+OPP = {"east": "west", "west": "east"}
+
+
+def last_hit_side(L):
+    """The side the last hit came from: the land threw me one way (body.knock), the blow came from the other. None if unread."""
+    hits = [e for e in L.events if e["event"] == "hit"]
+    if not hits: return None
+    thrown = L.body.knock(hits[-1]["t"])
+    return OPP.get(thrown)
+
+
+class Guard(Stance):
+    name, channels, priority, guards, needs = "guard", ("hand", "pointer"), 1, True, ("names",)
+    holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
+    weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
+            "the side of the last hit is read from the land's slide, which my own walking also makes")
+    GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
+
+    def __init__(self): self.off = None; self.said = False
+
+    def want(self, L, now, item="sword", side=None):
+        side = side or last_hit_side(L) or getattr(self, "side", None) or "east"; self.side = side
+        return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
+
+    def broken(self, L, now, item="sword", side=None):
+        mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
+        ok = L.body.lit_is(item)
+        if not mine or ok is not False: self.off = None; self.said = False; return None
+        self.off = self.off if self.off is not None else now
+        if now - self.off >= self.GRACE and not self.said:
+            self.said = True
+            why = next((r["why"] for r in reversed(L.body.refusals) if r["channel"] == "hand"), "")
+            return f"'{item}' not in hand {now - self.off:.1f} s after asking" + (f" ({why})" if why else "")
+        return None
+
+
+class LightPulse(Stance):
+    name, channels, priority, needs = "light_pulse", ("hand",), 2, ()
+    every, lasts = 3.0, .4
+    holds = "during each look the bright share round me is higher than just before (or it is day)"
+    weak = ("brightness only: a torch already in hand, a lit cave or text beside me leave nothing to add, and a pulse then reads "
+            "as broken; by day it is not judged at all")
+
+    def __init__(self): self.k = None
+
+    def want(self, L, now, every=3.0, lasts=.4): return {"hand": {"look": True}}
+
+    def broken(self, L, now, every=3.0, lasts=.4):
+        self.every, self.lasts = float(every), float(lasts)        # the loop reads these for the phase (set before its first use)
+        h = L.held.get(self.name)
+        if not h: return None
+        k, ph = divmod(now - h["since"], self.every)
+        if ph < self.lasts:
+            if self.k != k: self.k, self.before, self.best, self.judged = k, L.body.light()[1], None, False   # before the key goes down
+            else: self.best = max(self.best or 0.0, L.body.light()[1])
+            return None
+        if self.k is None or self.judged: return None
+        self.judged = True
+        n = L.body.reading("night")
+        if n.known and not n.value: return None
+        if self.best is None: return f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
+        if self.best <= self.before + .01:
+            return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it: it showed nothing more"
+        return None
+
+
+class Go(Task):
+    name, channels, priority, needs = "go", ("legs",), 0, ()
+    expect = "N tiles gained that way by the sliding land (or the named reading turned true) before the deadline"
+    weak = ("my place is the land's slide (player.Feel), not a map: a long fall, a teleport or a scrolling backdrop fool it; "
+            "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
+    budget = 5.0
+
+    def before(self, L, way="east", tiles=10, until=None):
+        self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
+        self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
+        self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
+        x = L.body.x(); return dict(x=x, best=x)
+
+    AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
+
+    def want(self, L, now, before, way="east", tiles=10, until=None):
+        if not self.way and way == "away":
+            s = last_hit_side(L)
+            if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
+            elif now - self.t0 > self.AWAY: self.budget = 0.0
+        if not self.way: return {}
+        x = L.body.x(); side = 1 if self.way == "east" else -1
+        if self.last is not None:
+            dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
+            self.still = self.still + dt if moved < 1.0 and now > self.jump_till else 0.0
+            if (x - before["best"]) * side > 1.5 * TILE: before["best"] = x; self.jumps = 0
+            if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0
+        self.last = (now, x)
+        return {"legs": {"move": self.way, "jump": now < self.jump_till}}
+
+    def seen(self, L, before, way="east", tiles=10, until=None):
+        if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
+        side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
+        if until:
+            r = L.body.reading(until)
+            if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
+        return got >= float(tiles), f"{got:+.1f} tiles {self.way} by the sliding land, {self.jumps} jumps" + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
+
+
+class Dig(Task):
+    name, channels, priority, needs = "dig", ("hand", "pointer"), 0, ("names", "sight")
+    expect = "the patch just ahead of me that way changed (a block broke, or I sank and the view moved)"
+    weak = "any change ahead counts (a creature passing, falling sand); how much broke is not read; smart cursor is confirmed once by its box"
+    budget = 2.5                     # gamepad.dig_toward: no outcome within 2.5 s
+
+    def before(self, L, way="down", item="pick"):
+        self.smart = L.body.smart(way); return L.body.patch(way)
+
+    def want(self, L, now, before, way="down", item="pick"):
+        if not self.smart: return {}
+        return {"hand": {"item": item, "use": True}, "pointer": {"toward": way, "far": True}}
+
+    def seen(self, L, before, way="down", item="pick"):
+        if not self.smart: return False, "smart cursor not confirmed on (its box not seen): no dig"
+        import units
+        c = units.change(before, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Dig)
+
+
+def make(): return [S() for S in STANCES], [T() for T in TASKS]
+
+
+PLAYER_ORDER = {"hit": {"stances": [["light_pulse", {}], ["guard", {}]], "task": ["go", {"way": "away", "tiles": 12}]},
+                "stop": {"freeze": True}}
+"""The player's standing order after an unseen hit (labels n11): light, sword, keep moving, move away."""
