@@ -1,0 +1,14 @@
+# Cases: how the player thinks (their words; consulted by the looking layer, never turned into rules)
+
+Each case: the situation, what they did or would do, why (their words), and what it is an example of (axis B in `docs/task_spectrum.md`).
+
+| # | Situation | What they do | Why, in their words | Example of |
+|---|---|---|---|---|
+| 1 | Exposed at night, low life, a zombie near | Sword and autoswing; tap Shift now and then; escape to a place with few zombies, such as a cave; then keep exploring | "i move faster than them and they can be despawned" | B7 where to be, B9 standing orders, A4 several at once |
+| 2 | Needing to see while moving | Tap Shift: the torch comes out for a moment | "allows me to see my surrounding without paying more time to place torch precisely onto ground or even auto cursor place"; "information is the basis for decision" | B1 notice; a look is chosen by its cost in time |
+| 3 | Is it safe enough to stop running? | Judge from what the light shows | "i think its knowledge that tell me if its safe enough" | B2 knowing; a judgement, not a sensor |
+| 4 | West ocean: came to fish, found the sleeping Angler | Built his house on the spot, for a later pylon | "because it saves me time in the long run" | B3 value in time, B4 goal changed, B8 invest |
+| 5 | The same, without the Angler | "i would have built a fishing platform for myself. and its sunset, so maybe a walled off fishing port that is enough to block off zombies is necessary" | the time of day shapes the option | B6 breaks, B8 invest |
+| 6 | Something interesting off the route | "a bit of everything, by rare items or rare events usually comes first" | "because i cannot control when they occur and its usually time costly then i have to actively search for them" | B3: value = what it costs in time to get another way |
+| 7 | Many small goals before a boss | "i dropped smaller goals for boss fight preparation, such as looking for mobility items" | the main goal prunes the optional ones | B4 web of goals |
+| 8 | Thinking while doing | "i often think about the next goal when i am doing something, and if anything i am doing now can be used for later, and if random events breaks my goal" | | B5 think ahead, B6 breaks |
