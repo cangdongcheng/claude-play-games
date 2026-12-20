@@ -100,3 +100,23 @@ The scenario now starts after the first unseen hit: the attacker 2-4 tiles off o
 - Two things in the simulator decide this, and neither is measured: **the zombie** (speed 3 tiles/s, 9 sword hits to kill, thrown 1.5 tiles: all placeholders) and the first 0.26 s after every unfreeze in which no key bites (measured for my body, but it means a 0.2 s pulse at the start of a run shows nothing: the pulse was over before the hand moved).
 So this is the level rule at work: a scenario cannot be judged while the one-enemy level under it is not calibrated for that enemy. **Zombie numbers from film first** (my own night films and the player's), then this scenario again.
 One thing does carry over to live play, as a question to measure: every look of mine costs an unfreeze, and each unfreeze costs about a quarter second before my hands act. With an enemy in touch that is most of the gap between two of its hits.
+
+## 7. `cave_walk` again, seed 12, in the true-time world (played and recorded 05:14): faster by three, still FAILED on life
+The world now runs in game time (body 11.5 tiles/s, slime re-measured on the player's film: long hops, always toward me).
+| Run | What I meant | What I expected | What came | Verdict |
+|---|---|---|---|---|
+| 1 | a slime 27 tiles west and "the slimes are on the way": so the cave is west; go 18 tiles, stop short for a look | 3-4 s, no hit | 15.9 tiles in 4 s, no hit; **the clock cut the run while I was in the air right over the slime** | miss |
+| 2 | on west, sword ahead, through slime 2 | 50 tiles in 10-12 s, at most one hit | landed on slime 1, then slime 2 hopped onto me twice: **3 hits, 28 life, in 4.4 s**, stopped by the hits rule | miss |
+| 3 | stand, let slime 2 come onto the sword | dead within 4 s, at most one hit | dead, no hit | hit |
+| 4 | west to the cave in one leg | 60 tiles in 12-15 s, no hit, under rock | 9.3 s, no hit, inside | miss (time) |
+Result: inside at **20.4 s** (seed 11: 63.9 s), **28 life lost** (pass mark 20), 4 runs, 1 of 4 expectations right.
+What held from the first play: reading the side from evidence instead of tossing a coin (the slime's side is the cave's side) saved 40 s. Standing and letting a slime come worked both times I did it (2 of 2, no hit).
+What did not hold: "flat ground = walk through with the sword ahead". In the true-time world a slime's long hop lands on a walker; the rule came from the slowed world (0.33 hits a pass there). And the simulator itself may now be too harsh: against my own six filmed fights it predicts hits where three films show none.
+Two faults of mine again, both about how a run ends: a run cut by the clock leaves me wherever I happen to be (here: in the air over an enemy), and a run longer than its task leaves me standing. **A run ends at a place I chose: the task's end, on the ground, nothing within reach; and a look near an enemy is taken standing, before I am close, not in passing.**
+
+## Score after seven plays
+| | Plays | Passed | Expectations right |
+|---|---|---|---|
+| Slowed world (plays 1-6) | 6 | 3 | 7 of 15 |
+| True-time world (play 7) | 1 | 0 | 1 of 4 |
+My estimates are the weak part at every level tonight: 8 of 19 here, and the goal rule's blind estimates did no better than chance. The plays did what they were for: each miss pointed at something of mine (an estimate, an assumption about the enemy, how I end a run, a missing unit), not at a rule to add for one scenario.
