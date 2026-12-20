@@ -204,7 +204,7 @@ Recorder off for the calibration rows (true game speed), a frozen picture before
 - Not done and mine: a block-placing unit (a roof); a lighter recorder; a stop rule in every unattended stretch.
 - State: the game frozen on my death, night, Claude 4 will respawn at spawn when the game next runs.
 
-## 23:50-00:40, offline: a lighter recorder (the game stayed frozen)
+## 23:30-23:45, offline: a lighter recorder (the game stayed frozen)
 The user: the recorder must stay on for troubleshooting; make it not slow the game. Measured with `terraria/core/rec_bench.py` on the screen as it was (no key, the game never raised).
 
 Where the load was (this laptop: Ryzen 7 5850U, ONE integrated graphics chip for the game, the screen copy and the film):
@@ -227,7 +227,7 @@ NOT validated: that the game now runs at full speed with the recorder on. That n
 
 Also from tonight's drill pictures (looked at myself, d1 and d2): pointing straight down and holding for 2.5 s sank me one whole tile across my two-tile width, twice. So `descend`'s left-right pointer (down, down_east, down_west) is not needed for the width, as the user saw; not changed yet (no live play today).
 
-## 00:45-01:30 (21 Dec), offline: the dig-down reworked (the game stayed frozen)
+## 23:46-23:59, offline: the dig-down reworked (the game stayed frozen)
 The user's two notes: "you don't point it directly downwards and hold still. You sort of swing left and right. This actually slows you down", and "be mindful of standing between 2 bricks to dig down efficiently, not 3 because character is 2 tiles wide where you can stand on 3 together at same time".
 
 What tonight's drill pictures show (looked at myself, 1920 x 1080, one tile = 16 px):

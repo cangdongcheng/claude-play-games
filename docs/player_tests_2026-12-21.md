@@ -1,4 +1,4 @@
-# Test cases the player runs by hand (offered 21 Dec 2026, 01:40)
+# Test cases the player runs by hand (offered 21 Dec 2026, about 00:05)
 
 Each case isolates ONE number a simulation level is missing. The player's hand is the instrument: film + keys by their own recorder
 (`terraria/watch_player.py`), read afterwards by me. Character: Claude 4 in "Claude Test 1" if possible (my sword and pickaxe: the
@@ -18,3 +18,8 @@ Recording 2, light recorder (`watch_player.py 20 light`), cases in this order:
 - H. The same, but run through the slime holding attack, without stopping.  -> L2: the passing fight.
 
 Most wanted first: A0, A, D, C. G and H only if slimes come by day.
+
+00:15: the player found the list too long and the tests boring, and asked for an objective instead. Given: the first Life Crystal, from a
+cave found from the surface, back up before night; numbers to be taken from their normal play (film player_10, light recorder, started by
+me at their word at 00:16). Asked for only: 10 s of sword swinging at the start (the speed clock), and straight-down digging where they dig anyway.
+(The times in two headings of validation_run_2026-12-20.md were guesses of mine and wrong by up to 1.5 h; corrected from the commit times.)
