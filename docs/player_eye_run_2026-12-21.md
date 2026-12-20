@@ -45,3 +45,18 @@ Read by three agents from one picture every 10-20 s plus closer looks (their not
 3. An alternative (magic from gems) was weighed against one hard missing part and dropped; it did not get half built first.
 4. Waiting was never empty: night two's lens wait had a cave trip in it, the last day's wait had the chests and a recipe looked up.
 5. The fight itself was the short, safe end of the plan in both runs (77 s, no heal). The risk was all in the preparation.
+
+## My six questions and their answers (21 Dec, about 03:10; their words)
+1. *What told you chest loot was not coming and it was time to dig?* "the biggest cave i met was a dead end, and i ran out of bomb. before that i also tried to get the loot from the spider cave but it was too difficult for me at the time."
+2. *Why the arena at 97 min, before the lenses?* "i felt very bored and i thought i could just try the boss"
+3. *Why leave the rows mid-night with one lens?* "i was thinking maybe the torches near my home decreased the eyes spawn rate, so i moved"
+4. *What told you 24 s in that the goblin army would take forever?* "just by looking at my kill rate. even with star fury i kill very slowly"
+5. *How sure before the summon; the Rocket Boots?* "its simple, i dont have the rocket boots and was just checking what i could craft with the boots i had"
+6. *Eight deaths: a choice?* "i was quick unlucky for opening trap chests, and i was also stubborn to get the loot at the spider cave."
+
+### What the answers correct in my reading
+- I read a planned trigger into the arena (point 1 of my reading: "the list did not change"). The list did not, but the timing was not planned: boredom said "try the goal now". Trying is itself a cheap test of readiness.
+- The slow path was not chosen by weighing: it came when the ways in use ran out (the cave ended, the bombs were gone, the spider cave was too hard). A means is dropped when it stops giving, and a too-hard prize is left for later.
+- No outcome (few lenses) got a cause hypothesis (my torches lower the spawn rate) and ONE change (move away). Whether it worked is not measured yet.
+- The measure in the swarm fight was a rate (kills per time), read within seconds, and the answer was a change of means.
+- The deaths: luck (trap chests) and, by their own word, stubbornness at the spider cave. Not a risk policy.
