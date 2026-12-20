@@ -161,7 +161,7 @@ class World:
             lg = self.legq[0][1] if self.legq[0][0] <= self.t - RESPONSE + 1e-9 else {}
             way = {"east": 1, "west": -1}.get(lg.get("move"), 0); jump = bool(lg.get("jump"))
             self._step(DT / SUB, way, jump, ptr.get("toward") if dig else None)
-        self.hist = (self.hist + [(round(self.t, 3), self.x())])[-100:]
+        self.hist = (self.hist + [(round(self.t, 3), self.x())])[-100:]; self.applied = getattr(self, "applied", 0) + 1
 
     def _step(self, dt, way, jump, dig):
         acc = RUN / max(.05, T_FULL)
@@ -200,8 +200,11 @@ def run(W, task, params, seconds=60.0):
     st, ts = holds.make(); L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders={})
     L.set_task(task, **params); t0 = W.t; out = None
     while W.t - t0 < seconds and W.life > 0 and not L.frozen:
-        n = len(W.hist); L.tick()
-        if len(W.hist) == n and not L.frozen: W.apply(W.last_cmd or {})
+        # 21 Dec: this counted len(W.hist), which stops growing at 100: after 10 s every loop tick stepped the world TWICE (found by
+        # the agent that built scenario.py), so the loop ran at 5 ticks a simulated second from there on (measured: a 150-tile walk took
+        # 20.2 s before and 20.1 s after the fix: the world's own speed was not changed, the control was coarser). Counted by `applied` now.
+        n = getattr(W, "applied", 0); L.tick()
+        if getattr(W, "applied", 0) == n and not L.frozen: W.apply(W.last_cmd or {})
         ev = [e for e in L.events if e["event"] in ("done", "no outcome", "refused") and e.get("unit") == task]
         if ev: out = ev[-1]; break
     if out is None:
