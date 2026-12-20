@@ -640,6 +640,7 @@ def selftest():
           "--own: a worn helmet keeps the torch out of the hand at night; without --own the torch as before")
     interface_selftest(check)
     one_path_selftest(check)
+    flags_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -716,6 +717,34 @@ def interface_selftest(check):
     check(parse_target(["way=down", "n=6", "item=Copper Pickaxe"]) == {"way": "down", "n": 6, "item": "Copper Pickaxe"}, "key=value targets: numbers as numbers")
 
 
+def flags_selftest(check):
+    """Every command x every flag: accepted exactly when the command honours it; refused otherwise, naming the commands that do."""
+    a = parser(); flags = [next(s for s in x.option_strings if s.startswith("--")) for x in a._actions if x.option_strings and x.dest != "help"]
+    VAL = {"--tell": ["n", "1"], "--for": ["torch"], "--tiles": ["3"], "--seconds": ["1"], "--wait": ["1"], "--until": ["day"], "--film": ["f.mkv"],
+           "--start": ["1"], "--hz": ["10"], "--since": ["1"], "--for-seconds": ["1"], "--first": ["f.jsonl"]}
+    check(set(HONOURS) == set(CMDS) and all(f in flags for c in HONOURS for f in HONOURS[c]), "the flag table has a row for every command and names only real flags")
+    check(all(any(f in HONOURS[c] for c in CMDS) for f in flags), "every flag of the parser is honoured by at least one command")
+    wrong = []
+    for c in CMDS:
+        for f in flags:
+            argv = [c, f] + VAL.get(f, []) + (["--film", "f.mkv"] if f == "--start" and "--film" in HONOURS[c] else [])
+            o = a.parse_args(argv); e = flag_error(c, flags_given(a, o)); ok = f in HONOURS[c]
+            if ok != (e is None) or (not ok and not all(x in e for x in [f] + [d for d in CMDS if f in HONOURS[d]])): wrong.append((c, f, e))
+    check(not wrong, f"{len(CMDS)} commands x {len(flags)} flags: a flag is accepted only where honoured, else an error naming who honours it {wrong[:3]}")
+    o = a.parse_args(["wait", "5", "--park"]); check(flag_error("wait", flags_given(a, o)) is None, "wait --park is accepted (and parks: f7dac9c)")
+    o = a.parse_args(["look", "--front"]); check("look" in (flag_error("look", flags_given(a, o)) or ""), "look --front: an error (look never raises the game)")
+    o = a.parse_args(["loop", "--park"]); check("loop" in (flag_error("loop", flags_given(a, o)) or ""), "loop --park: an error (the stop order freezes; the flag is not read)")
+    o = a.parse_args(["look", "--start", "3"]); check("without --film" in (flag_error("look", flags_given(a, o)) or ""), "--start without --film: an error")
+    o = a.parse_args(["do", "key", "--film", "f.mkv", "--park"]); check("with --film" in (flag_error("do", flags_given(a, o)) or ""), "--park with --film: an error")
+    import film_me, contextlib, io as _io
+    def fm(argv):
+        try:
+            with contextlib.redirect_stdout(_io.StringIO()): return film_me.minutes(argv)
+        except SystemExit as e: return str(e)
+    check(fm([]) == 30.0 and fm(["5"]) == 5.0 and fm(["999"]) == film_me.MAX and "--park" in str(fm(["5", "--park"])) and "number" in str(fm(["x"])),
+          "film_me.py: MINUTES only; any other argument is an error, more than 180 is said")
+
+
 def one_path_selftest(check):
     import gamepad, win32api
     # the one path: gamepad refuses real input from any program but the entry points
@@ -736,15 +765,66 @@ def one_path_selftest(check):
         gamepad._orig["kb"] = old[0]; gamepad._REAL["keybd_event"] = old[1]; sys.argv[0] = old[2]; gamepad._override.clear(); gamepad._override.update(old[3])
 
 
-def main():
+CMDS = ["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"]
+FILM = ("--film", "--start")                     # --start only with --film (checked below)
+LIVE = ("--front", "--park")                     # a film has no game to raise or park: refused with --film (checked below)
+# 20 Dec, death 77: `wait --park` took the flag and never parked; the world ran 44 s while I studied a still picture. Every flag a
+# command honours, read off its code path in main() (not guessed); any other flag on that command is an ERROR naming the commands
+# that do honour it. Nothing is silently taken. live.py selftest walks the whole command x flag table.
+HONOURS = {
+    "do": ("--tell",) + FILM + LIVE,
+    "light": ("--tell",) + FILM + LIVE, "roof": ("--tell",) + FILM + LIVE,
+    "walk": ("--tell", "--tiles") + FILM + LIVE, "dig": ("--tell", "--tiles") + FILM + LIVE,
+    "strike": ("--tell", "--seconds", "--wait") + FILM + LIVE,
+    "look": ("--for", "--park") + FILM,          # look never raises the game: --front is refused (a look at a parked game believed live)
+    "wait": ("--until",) + FILM + LIVE,
+    "preflight": FILM + LIVE,
+    "loop": ("--first", "--hz", "--for-seconds", "--front") + FILM,     # the loop freezes by its stop order on every exit; --park is not read
+    "events": ("--since",),
+    "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (),
+}
+
+
+def parser():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"])
+    a.add_argument("cmd", choices=CMDS)
     a.add_argument("args", nargs="*"); a.add_argument("--tell", nargs=2, action="append", metavar=("NAME", "JSON"), help="do: state a reading just before the unit runs")
     a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float); a.add_argument("--until", choices=["day", "alive"])
-    a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0)
-    a.add_argument("--hz", type=float, default=10.0); a.add_argument("--since", type=int, default=0); a.add_argument("--for-seconds", dest="for_seconds", type=float); a.add_argument("--first", help="loop: a file of command lines (as send writes them) applied before the first tick")
+    a.add_argument("--film"); a.add_argument("--start", type=float)
+    a.add_argument("--hz", type=float); a.add_argument("--since", type=int); a.add_argument("--for-seconds", dest="for_seconds", type=float); a.add_argument("--first", help="loop: a file of command lines (as send writes them) applied before the first tick")
     a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
-    o = a.parse_args(); import readers, spine, units
+    return a
+
+
+def flags_given(a, o):
+    """The flags given on this call (by their option string), whatever their value: every default is None or False."""
+    out = []
+    for act in a._actions:
+        if act.option_strings and act.dest != "help" and getattr(o, act.dest) not in (None, False):
+            out.append(next(s for s in act.option_strings if s.startswith("--")))
+    return out
+
+
+def flag_error(cmd, given):
+    """None when every given flag is honoured by cmd; else the error, naming the commands that do honour the flag."""
+    for f in given:
+        if f not in HONOURS[cmd]:
+            who = [c for c in CMDS if f in HONOURS[c]]
+            return f"'{cmd}' does not honour {f} (it would be taken and ignored); {f} is honoured by: {', '.join(who) or 'no command'}"
+    if "--start" in given and "--film" not in given: return "--start without --film: there is no film to start in"
+    if "--film" in given:
+        bad = [f for f in LIVE if f in given]
+        if bad: return f"{', '.join(bad)} with --film: a film has no game to raise or park (nothing is pressed on a film)"
+    return None
+
+
+def main():
+    a = parser()
+    o = a.parse_args()
+    err = flag_error(o.cmd, flags_given(a, o))
+    if err: a.error(err)
+    o.start = 0.0 if o.start is None else o.start; o.hz = 10.0 if o.hz is None else o.hz; o.since = 0 if o.since is None else o.since
+    import readers, spine, units
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
     if o.cmd == "preflight":
         import game

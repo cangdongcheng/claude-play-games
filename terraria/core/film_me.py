@@ -11,7 +11,22 @@ import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, ".."))
 STOP = os.path.join(HERE, "film_me.stop")
 
+MAX = 180.0
+
+
+def minutes(argv):
+    """The one argument, MINUTES (default 30). Anything else is an error, never taken and ignored (20 Dec: live.py wait --park);
+    more than MAX is said, not silently cut."""
+    if len(argv) > 1: raise SystemExit(f"film_me.py takes one argument, MINUTES; also given: {argv[1:]}")
+    if not argv: return 30.0
+    try: m = float(argv[0])
+    except ValueError: raise SystemExit(f"film_me.py MINUTES must be a number, not {argv[0]!r}")
+    if m > MAX: print(f"film_me.py: {m:g} minutes asked, {MAX:g} is the most: filming {MAX:g}", flush=True)
+    return min(MAX, m)
+
+
 if __name__ == "__main__":
+    m = minutes(sys.argv[1:])
     import watch_player
     if os.path.exists(STOP): os.remove(STOP)
-    watch_player.watch(min(180, float(sys.argv[1]) if len(sys.argv) > 1 else 30), prefix="claude", stop=STOP)
+    watch_player.watch(m, prefix="claude", stop=STOP)
