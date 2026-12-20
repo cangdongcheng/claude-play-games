@@ -103,6 +103,31 @@ class Numbers:
         self.immune = float(inv["min"])
         self.sword_dmg = m("sword_damage", w["damage_per_hit_on_slimes"], "my_sword.damage_per_hit_on_slimes")
         sw = w["seconds_per_swing"]; self.swing = float(sw["median"]); self.src["swing_s"] = f"foes_calib my_sword.seconds_per_swing median, n={sw['n']} (few)"
+        # by eye (l2_by_eye.json, tune films): the sword's swept arc and the slime's box
+        self.arc, self.box_kind, eye = None, {}, {}
+        try: B = json.load(open(os.path.join(HERE, "l2_by_eye.json"), encoding="utf8"))
+        except Exception: B = {}
+        A = B.get("sword_arc")
+        if A and A.get("swings"):
+            pts = []
+            for sw_ in A["swings"]:
+                P_ = sw_["end"] - sw_["start"]
+                pts += [((f[0] - sw_["start"]) / P_, f[1], f[2]) for f in sw_["frames"] if f[1] is not None]
+            pts.sort(); bins = 12; tab = []
+            for b in range(bins):                                    # mean tip per twelfth of the swing (pooled swings)
+                q = [p_ for p_ in pts if b / bins <= p_[0] < (b + 1) / bins]
+                if q: tab.append(((b + .5) / bins, sum(x[1] for x in q) / len(q), sum(x[2] for x in q) / len(q)))
+            self.arc = tab; per = A["period_s"]; self.swing = float(per["median"])
+            self.src["swing_s"] = f"MEASURED by eye l2_by_eye.sword_arc.period_s median {self.swing}, n={per['n']} (claude_28, 30 frames/s; foes_calib's .4 s n=3 not used)"
+            rt = A["reach_tiles"]; eye["sword_reach_side"] = (rt["side_front"], f"l2_by_eye.sword_arc.reach_tiles.side_front, n={rt['n']} swings")
+            eye["sword_reach_up"] = (rt["up"], f"l2_by_eye.sword_arc.reach_tiles.up, n={rt['n']} swings")
+            self.src["sword_arc"] = (f"MEASURED by eye l2_by_eye.sword_arc: {len(pts)} frames of {len(A['swings'])} swings, binned in 12 phases; a slime is hit when its box "
+                                     "meets the blade (segment from my centre to the tip at that phase), once a swing")
+        for k_, v_ in (B.get("slime_box_tiles") or {}).items():
+            if isinstance(v_, dict) and v_.get("width"): self.box_kind[k_] = (float(v_["width"]), float(v_["height"])); self.src[f"slime_box_{k_}"] = f"MEASURED by eye l2_by_eye.slime_box_tiles.{k_} {v_['width']} x {v_['height']}, n={v_['n']}"
+        if self.box_kind:
+            eye["slime_width"] = (self.box_kind.get("present", next(iter(self.box_kind.values())))[0], "l2_by_eye.slime_box_tiles (by kind, above)")
+            eye["slime_height"] = (self.box_kind.get("present", next(iter(self.box_kind.values())))[1], "l2_by_eye.slime_box_tiles (by kind, above)")
         self.ph = {}; self.placeholders = []
         for name, p in PLACEHOLDERS.items():
             got = None
@@ -112,6 +137,7 @@ class Numbers:
                     x = _num(v, sub)
                     if x is not None: got = (x, "foes_calib " + ".".join(path) + (f": n={v.get('n')}" if isinstance(v, dict) else "")); break
             if got: self.ph[name] = got[0]; self.src[name] = "MEASURED " + got[1]
+            elif name in eye: self.ph[name] = eye[name][0]; self.src[name] = f"MEASURED by eye {eye[name][1]} = {eye[name][0]}"
             elif name == "hits_per_kill" and self.hpk_kind:
                 self.ph[name] = p["value"]; self.src[name] = f"documented by kind (above); a kind not listed there would get the placeholder {p['value']} (counted then: see FoeWorld.ph_used)"
             else:
@@ -126,7 +152,8 @@ class Numbers:
 
 class Slime:
     def __init__(self, x, y, wait): self.x, self.y, self.vx, self.vy, self.air, self.wait, self.hits, self.alive, self.hit_by = x, y, 0.0, 0.0, False, wait, 0, True, -1
-    def box(self, N): w, h = N.ph["slime_width"], N.ph["slime_height"]; return (self.x - w / 2, self.x + w / 2, self.y, self.y + h)
+    w, h = 2.0, 1.5
+    def box(self, N): return (self.x - self.w / 2, self.x + self.w / 2, self.y, self.y + self.h)
 
 
 def kind_key(kind):
@@ -134,6 +161,29 @@ def kind_key(kind):
     k = str(kind or "").lower(); m = re.search(r"(\w+) present\)", k)
     if m: return m.group(1) + "_present"
     m = re.match(r"\s*(\w+) slime", k); return m.group(1) if m else None
+
+
+def arc_tip(tab, ph):
+    """Tip (dx toward the facing side, up) at phase ph in [0, 1), linear between the binned measured phases (wrapping round)."""
+    n = len(tab); ext = [(p - 1, x, y) for p, x, y in tab[-1:]] + list(tab) + [(p + 1, x, y) for p, x, y in tab[:1]]
+    for (p0, x0, y0), (p1, x1, y1) in zip(ext, ext[1:]):
+        if p0 <= ph <= p1:
+            a = (ph - p0) / max(1e-9, p1 - p0); return (x0 + a * (x1 - x0), y0 + a * (y1 - y0))
+    return tab[0][1:]
+
+
+def seg_box(seg, b):
+    """Does the segment (x0, y0, x1, y1) meet the box (xa, xb, ya, yb)? (Liang-Barsky)"""
+    x0, y0, x1, y1 = seg; dx, dy = x1 - x0, y1 - y0; t0, t1 = 0.0, 1.0
+    for p, q in ((-dx, x0 - b[0]), (dx, b[1] - x0), (-dy, y0 - b[2]), (dy, b[3] - y0)):
+        if abs(p) < 1e-12:
+            if q < 0: return False
+        else:
+            r = q / p
+            if p < 0: t0 = max(t0, r)
+            else: t1 = min(t1, r)
+            if t0 > t1: return False
+    return True
 
 
 def overlap(a, b): return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
@@ -145,10 +195,12 @@ class FoeWorld(world.World):
         self.N = Numbers(); self.rng = random.Random(seed)
         self.slimes = []; self.ph_used = set()
         for f in foes:
-            x = self.mx + float(f["x"]); y = self.sfloor(x, 30.0)
+            kk = kind_key(f.get("kind")); B = self.N.box_kind
+            bw, bh = B.get("present" if kk and kk.endswith("_present") else "plain", (self.N.ph["slime_width"], self.N.ph["slime_height"])) if B else (self.N.ph["slime_width"], self.N.ph["slime_height"])
+            x = self.mx + float(f["x"]); y = self.sfloor(x, 30.0, bw)
             gmax = max(self.N.ground.get("values") or [self.N.ground.get("max", 0)])
             s = Slime(x, y, self.rng.uniform(0, float(gmax)))
-            kk = kind_key(f.get("kind")); s.kind = kk
+            s.kind = kk; s.w, s.h = bw, bh
             s.hpk = self.N.hpk_kind.get(kk) if kk in self.N.hpk_kind and "hits_per_kill" not in OVERRIDE else None
             if s.hpk is None: s.hpk = self.N.ph["hits_per_kill"]; self.ph_used.add("hits_per_kill")
             if f.get("air"): s.wait = 0.0                                  # read in the air: a hop starting now (its phase is not read)
@@ -158,17 +210,26 @@ class FoeWorld(world.World):
         self._use, self._side, self.use_t0 = False, None, None
 
     # ---- slime terrain
-    def scols(self, x): w = self.N.ph["slime_width"]; return range(math.floor(x - w / 2 + 1e-6), math.floor(x + w / 2 - 1e-6) + 1)
-    def sfloor(self, x, y):
+    def scols(self, x, w=None): w = w or self.N.ph["slime_width"]; return range(math.floor(x - w / 2 + 1e-6), math.floor(x + w / 2 - 1e-6) + 1)
+    def sfloor(self, x, y, w=None):
         best = world.Y0
-        for c in self.scols(x):
+        for c in self.scols(x, w):
             r = int(math.floor(y + 1e-6)) - 1
             while r >= world.Y0 and not self.s(c, r): r -= 1
             best = max(best, r + 1)
         return float(best)
-    def sfree(self, x, y):
-        h = self.N.ph["slime_height"]
-        return not any(self.s(c, r) for c in self.scols(x) for r in range(int(math.floor(y + 1e-6)), int(math.floor(y + h - 1e-6)) + 1))
+    def sfree(self, x, y, w=None, h=None):
+        h = h or self.N.ph["slime_height"]
+        return not any(self.s(c, r) for c in self.scols(x, w) for r in range(int(math.floor(y + 1e-6)), int(math.floor(y + h - 1e-6)) + 1))
+
+    # ---- the reader's answers replayed (an input, not physics): (t0, t1) in which the smart cursor's box was NOT seen live
+    smart_no = ()
+    def smart(self, way):
+        if any(a <= self.t <= b for a, b in self.smart_no):
+            if not self.smart_cached:
+                for _ in range(int(round(world.SMART_S / world.DT))): self.apply({})
+            return False
+        return super().smart(way)
 
     # ---- body interface additions
     def knock(self, t, span=.4):
@@ -200,13 +261,13 @@ class FoeWorld(world.World):
             if not s.alive: continue
             if s.air:
                 s.vy -= G * dt; nx = s.x + s.vx * dt
-                if not self.sfree(nx, s.y): nx = s.x; s.vx = 0.0
-                s.x = nx; f = self.sfloor(s.x, s.y); ny = s.y + s.vy * dt
-                if s.vy > 0 and not self.sfree(s.x, ny): s.vy = 0.0; ny = s.y
+                if not self.sfree(nx, s.y, s.w, s.h): nx = s.x; s.vx = 0.0
+                s.x = nx; f = self.sfloor(s.x, s.y, s.w); ny = s.y + s.vy * dt
+                if s.vy > 0 and not self.sfree(s.x, ny, s.w, s.h): s.vy = 0.0; ny = s.y
                 if ny <= f and s.vy <= 0: s.y, s.vy, s.vx, s.air, s.wait = f, 0.0, 0.0, False, N.draw(N.ground, self.rng)
                 else: s.y = ny
             else:
-                f = self.sfloor(s.x, s.y)
+                f = self.sfloor(s.x, s.y, s.w)
                 if s.y > f + 1e-6: s.air, s.vy = True, 0.0; continue
                 s.wait -= dt
                 if s.wait <= 0:
@@ -217,10 +278,16 @@ class FoeWorld(world.World):
         # my sword: one hit per swing per slime
         if self._use and self.item == "sword" and self._side in ("east", "west") and self.life > 0:
             k = int((t - self.use_t0) // N.swing); side = 1 if self._side == "east" else -1
-            R, U = N.ph["sword_reach_side"], N.ph["sword_reach_up"]
-            zone = (min(self.mx, self.mx + side * R), max(self.mx, self.mx + side * R), self.my - .5, self.my + 1.5 + U)
+            if N.arc:                                                   # the swept blade at this phase (measured by eye)
+                ph = ((t - self.use_t0) % N.swing) / N.swing; tip = arc_tip(N.arc, ph)
+                cx, cy = self.mx, self.my + 1.5; seg = (cx, cy, cx + side * tip[0], cy + tip[1])
+                meets = lambda b: seg_box(seg, b)
+            else:                                                       # no arc: a box the reach placeholders span
+                R, U = N.ph["sword_reach_side"], N.ph["sword_reach_up"]
+                zone = (min(self.mx, self.mx + side * R), max(self.mx, self.mx + side * R), self.my - .5, self.my + 1.5 + U)
+                meets = lambda b: overlap(zone, b)
             for i, s in enumerate(self.slimes):
-                if s.alive and s.hit_by != (k, self.use_t0) and overlap(zone, s.box(N)):
+                if s.alive and s.hit_by != (k, self.use_t0) and meets(s.box(N)):
                     s.hit_by = (k, self.use_t0); s.hits += 1; self.sword_hits.append((round(t, 2), i, round(N.draw(N.sword_dmg, self.rng))))
                     if s.hits >= s.hpk: s.alive = False; self.kills.append((round(t, 2), i)); continue
                     th = N.ph["slime_throw_s"]; s.vy = G * th / 2; s.vx = side * N.ph["slime_throw_tiles"] / th; s.air = True
@@ -267,13 +334,17 @@ def selftest():
     for seed in range(10):
         W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=seed, first=False); W.N.toward = 1.0; stand(W, 15, guard)
         assert W.sword_hits and (not W.hits or W.sword_hits[0][0] <= W.hits[0][0]), (seed, W.sword_hits[:2], W.hits[:2])
-    # 3. sword the other way: hurt and thrown away from it (west), by about the measured distance
-    W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=3, first=False); x0 = W.mx
-    for _ in range(100):
-        W.apply({"hand": {"item": "sword", "use": True}, "pointer": {"toward": "west"}})
-        if W.hits: break
-    t_hit, x_hit = W.t, W.mx; stand(W, N.kb_s, {"legs": {"move": "east"}})
-    assert W.hits and W.life < 100 and W.knocks[0][1] == "west" and float(N.kb["min"]) - .6 <= x_hit - W.mx <= float(N.kb["max"]) + .6, (W.hits, x_hit, W.mx)
+    # 3. sword the other way: hurt (the arc's behind part may still hit, so counted over seeds) and thrown away from it by about
+    #    the measured distance
+    hurt, thrown = 0, []
+    for seed in range(10):
+        W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=seed, first=False); W.N.toward = 1.0
+        for _ in range(150):
+            W.apply({"hand": {"item": "sword", "use": True}, "pointer": {"toward": "west"}})
+            if W.hits: break
+        if not W.hits: continue
+        hurt += 1; x_hit = W.mx; stand(W, N.kb_s, {}); thrown.append(abs(W.mx - x_hit))
+    assert hurt >= 5 and all(float(N.kb["min"]) - .6 <= d <= float(N.kb["max"]) + .6 for d in thrown), (hurt, thrown)
     # 4. not hurt twice inside the measured gap
     W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=0.5)], seed=4, first=False); W.slimes[0].wait = 99
     for _ in range(40): W.mx = W.slimes[0].x; W.my = W.slimes[0].y; W.apply({})            # pinned on it

@@ -28,8 +28,13 @@ TASKS = {"go", "dig", "descend", "tunnel", "select", "heal"}
 
 
 # ---------------------------------------------------------------- the rows
+EYE = json.load(open(os.path.join(HERE, "l2_by_eye.json"), encoding="utf8")) if os.path.exists(os.path.join(HERE, "l2_by_eye.json")) else {}
+ARRIVED = {int(k): v["read"] for k, v in (EYE.get("arrivals_read_on_film") or {}).items()}
+
+
 def classify(r):
     ex = (r.get("exclude_from_L2") or "").strip()
+    if r["run"] in ARRIVED: return "a slime ARRIVED during the run, read on film (L3)"
     if ex: return f"excluded by the table ({ex})"
     light = r.get("light", "")
     if (light.startswith("dark") or light.startswith("dim")) and "underground" not in light: return "night (zombies/Demon Eyes: not L2)"
@@ -100,7 +105,36 @@ def script(r, E, by):
         elif e["event"] == "task set": sched.append((rel, "set_task", e["unit"], par(e["unit"], e["t"])))
         elif e["event"] == "refused" and e.get("unit") in TASKS: sched.append((rel, "set_task", e["unit"], par(e["unit"], e["t"])))
     if first_hit: orders["hit"] = first_hit[min(first_hit)]
-    return sched, orders
+    # the reader's live answers: a hand task whose live end was "smart cursor not confirmed" sees no box in the replay either
+    smart_no = []
+    for a in ev:
+        if a["event"] == "task set" and a.get("unit") in ("dig", "descend", "tunnel"):
+            end = next((b for b in ev if b["t"] >= a["t"] and b.get("unit") == a["unit"] and b["event"] in ("done", "no outcome")), None)
+            if end and end["event"] == "no outcome" and "smart cursor not confirmed" in str(end.get("seen", "")):
+                smart_no.append((a["t"] - t0, end["t"] - t0 + .05))
+    gap = float((E[i].get("seen") or {}).get("gap") or 0.0)
+    item, why = start_item(E, i)
+    return sched, orders, dict(smart_no=smart_no, gap=gap, item=item, item_why=why)
+
+
+def start_item(E, i):
+    """The item in hand when this loop started: the hand at the end of the previous loop (events), or None (unknown).
+    Guard held -> sword; else a hand task (dig, descend, tunnel) running -> pick; a select done -> its item."""
+    j = i - 1
+    while j >= 0 and E[j]["event"] != "loop started": j -= 1
+    if j < 0: return None, "no earlier loop in the events"
+    item, guard, task = None, False, None
+    for e in E[j + 1:i]:
+        ev_, u = e["event"], e.get("unit")
+        if ev_ == "stance set" and u == "guard": guard = True
+        elif ev_ == "stance dropped" and u == "guard": guard = False
+        elif ev_ == "task set": task = u
+        elif ev_ in ("done", "no outcome") and u == task:
+            if u == "select" and ev_ == "done" and (e.get("target") or {}).get("item"): item = e["target"]["item"]
+            task = None
+        if guard: item = "sword"
+        elif task in ("dig", "descend", "tunnel"): item = "pick"
+    return (item, f"end of loop {E[j]['n']}") if item else (None, f"loop {E[j]['n']} never held the hand")
 
 
 def kills_obs(r):
@@ -109,9 +143,11 @@ def kills_obs(r):
 
 # ---------------------------------------------------------------- one replay
 def replay(job):
-    r, sched, orders, seed, over = job
+    r, sched, orders, ex, seed, over, item = job
     foes.OVERRIDE.clear(); foes.OVERRIDE.update(over)
-    W = foes.FoeWorld(terrain(r), foes=enemies(r), seed=seed, life=float(r["life_start"]), item="sword", first=True)
+    W = foes.FoeWorld(terrain(r), foes=enemies(r), seed=seed, life=float(r["life_start"]), item=item, first=True)
+    W.smart_no = ex["smart_no"]; W.lag = max(W.lag, ex["gap"])          # the game ran `gap` s before my first tick: no keys then
+    sched = [(max(s_[0], ex["gap"]),) + tuple(s_[1:]) for s_ in sched]
     st, ts = holds.make()
     L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=orders)
     k = 0; S = sorted(sched, key=lambda s: s[0])
@@ -130,7 +166,10 @@ def band(xs):
 
 
 def run_rows(pool, rows, scripts, seeds, over):
-    jobs = [(r, *scripts[r["run"]], s, over) for r in rows for s in range(seeds)]
+    jobs = []
+    for r in rows:
+        sc = scripts[r["run"]]; items = [sc[2]["item"]] if sc[2]["item"] else ["sword", "pick"]     # unknown: both, pooled
+        jobs += [(r, *sc, s, over, it) for it in items for s in range(seeds)]
     out = pool.map(replay, jobs, chunksize=4); res = {}
     for j, o in zip(jobs, out): res.setdefault(j[0]["run"], []).append(o)
     return res
@@ -189,12 +228,14 @@ def main():
     P(f"{'run':>5} {'set':8} {'film':9} {'units':22} {'terrain':38} {'enemies (x tiles, air)':26} | hits obs  sim 10-90% (med) | life lost obs/sim | kills obs/sim | ok")
     J = {}
     for r in use:
-        j = J[r["run"]] = judge(r, res[r["run"]]); sched = scripts[r["run"]][0]
+        j = J[r["run"]] = judge(r, res[r["run"]]); sched, _, ex = scripts[r["run"]]
         units = ",".join(sorted({u for _, op, u, _ in sched if op != "drop_stance"}))
         en = " ".join(f"{e['x']:+.1f}{'a' if e['air'] else ''}" for e in enemies(r))
         lo_obs = float(r["life_start"]) - float(r["life_end"]); ko = kills_obs(r)
         P(f"{r['run']:>5} {r['set']:8} {r['film']:9} {units:22} {r['terrain_under_me'][:38]:38} {en:26} | {r['hits_film']:>4}  {j['lo']:>3}-{j['hi']:<3} ({j['med']:.1f})"
           f"     | {lo_obs:5.1f} / {j['lost']:5.1f}   | {('-' if ko is None else ko):>3} / {j['kills']:.0f}     | {'IN BAND' if j['ok'] else ('BAND TOO WIDE' if j['hi'] - j['lo'] > 3 and j['lo'] <= r['hits_film'] <= j['hi'] else 'OUT')}")
+        P(f"{'':>5}   script: timed events of loop {r['run']} ({len(sched)} commands at their offsets, gap {ex['gap']:.2f} s before the first tick, "
+          f"reader answers replayed: {len(ex['smart_no'])}); start item: " + (f"KNOWN '{ex['item']}' ({ex['item_why']})" if ex["item"] else f"UNKNOWN ({ex['item_why']}): sword and pick runs pooled"))
     P("   (life lost observed includes regeneration, which is not simulated; kills '-' = not checked or unproven on film)")
     P("")
     for s in ("tune", "held-out"):
@@ -215,6 +256,8 @@ def main():
              "way, east by default, and these slimes stood east), contact numbers (immunity and knockback cannot add hits). Not ruled out: "
              "the sword's real reach/arc over a swing (placeholders), a slime arriving unseen during the run (not read), the hand not "
              "holding the sword live.")
+    out = [r for r in use if not J[r["run"]]["ok"] and r not in un]
+    if out: P("UNEXPLAINED (out of band, not looked into on film yet): " + "; ".join(f"{r['run']} obs {r['hits_film']} vs band {J[r['run']]['lo']}-{J[r['run']]['hi']}" for r in out))
     P("rerun after foes_calib.json improves: python -X utf8 sim_gap_L2.py   (in terraria/core)")
     P(""); P("numbers, source and n:")
     for k_, v in N.src.items(): P(f"   {k_:18} {v}")
