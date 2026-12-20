@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Label my decisions (20 Dec)</title>
-<meta name="claude:search" content="A multiple-choice labelling survey for a game-playing agent. Each card shows one picture of a side-view cave and surface game, says which decision layer has to act, and lists that layer's possible actions plus an option to escalate to the layer above. You pick one, add a note if you like, and the answer is saved. Also called a decision survey or action labelling page.">
+<meta name="claude:search" content="A multiple-choice labelling survey for a game-playing agent. Each card shows one picture of a side-view cave and surface game, says which decision layer has to act, and lists that layer's possible actions plus an option to escalate to the layer above. You pick one, add a note if you like, and the answer is saved. A second set of cards asks what the player notices, weighs and plans while playing, with pictures from real play. Also called a decision survey or action labelling page.">
 <style>
   :root { --bg:#f6f5f1; --card:#ffffff; --ink:#1d1c1a; --soft:#6b6860; --line:#d9d6cd; --pick:#1f5fbf; --pickbg:#e8f0fc; --esc:#9a5b00; --escbg:#fff4de; --ok:#1c7a3d; --bad:#b3261e; }
   @media (prefers-color-scheme: dark) { :root { --bg:#161614; --card:#21201d; --ink:#eceae4; --soft:#a09c92; --line:#3a3833; --pick:#8ab4ff; --pickbg:#1d2a40; --esc:#f0b860; --escbg:#35290f; --ok:#6fd08c; --bad:#ff8a80; } }
@@ -46,20 +46,25 @@
   #state.ok { color:var(--ok); } #state.bad { color:var(--bad); }
   #copyBox { width:100%; min-height:120px; margin-top:10px; display:none; font:12.5px/1.4 ui-monospace, Consolas, monospace; }
   .hidden { display:none; }
+  .tab { padding:6px 12px; border:1px solid var(--line); border-radius:16px; background:var(--card); color:var(--ink); font:inherit; font-size:14px; cursor:pointer; }
+  .tab.cur { border-color:var(--pick); background:var(--pickbg); }
+  .from { color:var(--soft); font-size:12.5px; margin:6px 0 0; }
 </style>
 </head>
 <body>
 <main>
   <h1>Label my decisions</h1>
-  <p class="sub">Each card is one moment where one of my layers has to decide. Tick what that layer should do, one thing or several in order, or escalate to the layer above. Notes are optional. Practice pictures are from my simulator, not the game.</p>
+  <div class="bar" id="tabs"></div>
+  <p class="sub" id="sub">Each card is one moment where one of my layers has to decide. Tick what that layer should do, one thing or several in order, or escalate to the layer above. Notes are optional. Practice pictures are from my simulator, not the game.</p>
   <div class="bar" id="bar"></div>
   <div class="card" id="card">
     <div class="layer"><b id="lName"></b><span id="lInfo"></span></div>
     <img class="pic" id="pic" alt="">
     <p class="legend" id="legend"><span class="sw" style="background:#fa781e;margin-left:0"></span>me<span class="sw" style="background:#3cc846"></span>Green Slime<span class="sw" style="background:#466ef0"></span>Blue Slime<span class="sw" style="background:#78a06e"></span>zombie<span class="sw" style="background:#f0f0f0;border:1px solid #888"></span>Demon Eye<span class="sw" style="background:#f0c878"></span>Guide<span class="sw" style="background:#e62828"></span>me, just hit</p>
+    <p class="from" id="from"></p>
     <p class="sit" id="sit"></p>
     <p class="q" id="q"></p>
-    <p class="hint">Tick one or more, in the order to do them. The number shows the order. Escalate can be combined with the others: what to do meanwhile.</p>
+    <p class="hint" id="hint">Tick one or more, in the order to do them. The number shows the order. Escalate can be combined with the others: what to do meanwhile.</p>
     <form id="opts"></form>
     <textarea id="note" placeholder="Why? (optional)"></textarea>
     <div class="row">
@@ -77,22 +82,39 @@
 const $ = id => document.getElementById(id);
 const LOCAL = location.hostname === "127.0.0.1" || location.hostname === "localhost";
 const KEY = "label_my_decisions_v1";
-let D = null, cur = 0, DB = null, picked = [], answers = {};          // answers[item id] = {choice, note, ...}
+const FILES = ["items_2026-12-20b.json", "items.json"];               // newest batch first; older ones stay reachable
+const A_BATCH = "2026-12-20a";
+const HINT = "Tick one or more, in the order to do them. The number shows the order. Escalate can be combined with the others: what to do meanwhile.";
+let BS = [], D = null, cur = 0, DB = null, picked = [], answers = {};   // answers["<batch>_<item>"] = {choices, note, ...}
 try { answers = JSON.parse(localStorage.getItem(KEY) || "{}"); } catch (e) { answers = {}; }
+for (const k of Object.keys(answers)) if (!k.includes("_")) { const a = answers[k]; delete answers[k]; answers[(a.batch || A_BATCH) + "_" + k] = a; }   // first page keyed by item only
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(answers)); } catch (e) {} };
+const akey = it => D.batch + "_" + it.id;
 
-function layerOf(it){ return D.layers.find(l => l.id === it.layer); }
+function card(it){            // one shape for both batches: batch a takes header, question and options from its layer
+  if (it.layer){ const L = D.layers.find(l => l.id === it.layer);
+    return {tag: it.layer, head: L.name, info: `${L.speed} · it chooses ${L.decides}`, question: L.question, options: L.options, legend: !it.img.endsWith(".jpg"), hint: HINT, from: ""}; }
+  return {tag: it.skill, head: it.skill, info: "", question: it.question, options: it.options, legend: false, hint: it.hint || "Tick one or more, in order (the number shows it). The last option can be combined with the others. The note is the most useful part.", from: it.from ? "Picture: " + it.from : ""}; }
+function tabs(){ const t = $("tabs"); t.textContent = "";
+  BS.forEach(b => { const x = document.createElement("button"); x.type = "button"; x.className = "tab" + (b === D ? " cur" : "");
+    const n = b.items.filter(it => answers[b.batch + "_" + it.id]).length;
+    x.textContent = `${b.title || "Decisions by layer"} (${b.batch}) · ${n}/${b.items.length}`;
+    x.onclick = () => use(b); t.appendChild(x); }); }
+function use(b){ D = b; cur = Math.max(0, D.items.findIndex(it => !answers[akey(it)]));
+  $("sub").textContent = D.intro || "Each card is one moment where one of my layers has to decide. Tick what that layer should do, one thing or several in order, or escalate to the layer above. Notes are optional. Practice pictures are from my simulator, not the game.";
+  $("copyBox").style.display = "none"; show(); }
 function bar(){ const b = $("bar"); b.textContent = "";
-  D.items.forEach((it, n) => { const d = document.createElement("button"); d.type = "button"; d.className = "dot" + (answers[it.id] ? " done" : "") + (n === cur ? " cur" : "");
-    d.textContent = it.id.toUpperCase(); d.title = layerOf(it).name; d.onclick = () => { cur = n; show(); }; b.appendChild(d); }); }
-function show(){ const it = D.items[cur], L = layerOf(it), a = answers[it.id];
-  $("lName").textContent = L.name; $("lInfo").textContent = `${L.speed} · it chooses ${L.decides}`;
+  D.items.forEach((it, n) => { const d = document.createElement("button"); d.type = "button"; d.className = "dot" + (answers[akey(it)] ? " done" : "") + (n === cur ? " cur" : "");
+    d.textContent = it.id.toUpperCase(); d.title = card(it).head; d.onclick = () => { cur = n; show(); }; b.appendChild(d); });
+  tabs(); }
+function show(){ const it = D.items[cur], C = card(it), a = answers[akey(it)];
+  $("lName").textContent = C.head; $("lInfo").textContent = C.info;
   const p = $("pic"); p.src = it.img; p.className = "pic" + (it.img.endsWith(".jpg") ? " photo" : ""); p.alt = it.text;
-  $("legend").classList.toggle("hidden", it.img.endsWith(".jpg"));
-  $("sit").textContent = it.text; $("q").textContent = L.question;
-  picked = a ? (a.choices || [a.choice]).filter(x => L.options.some(o => o[0] === x)) : [];
+  $("legend").classList.toggle("hidden", !C.legend); $("from").textContent = C.from; $("from").classList.toggle("hidden", !C.from);
+  $("sit").textContent = it.text; $("q").textContent = C.question; $("hint").textContent = C.hint;
+  picked = a ? (a.choices || [a.choice]).filter(x => C.options.some(o => o[0] === x)) : [];
   const f = $("opts"); f.textContent = "";
-  L.options.forEach(([id, text]) => { const lab = document.createElement("label"); lab.className = "opt" + (id === "esc" ? " esc" : "");
+  C.options.forEach(([id, text]) => { const lab = document.createElement("label"); lab.className = "opt" + (id === "esc" ? " esc" : "");
     const r = document.createElement("input"); r.type = "checkbox"; r.value = id; r.checked = picked.includes(id);
     const n = document.createElement("span"); n.className = "num"; n.dataset.id = id;
     r.onchange = () => { picked = picked.filter(x => x !== id); if (r.checked) picked.push(id); numbers(); };
@@ -109,24 +131,27 @@ function send(path, data){ const jobs = [];
   if (DB) jobs.push(DB.doc(path).set(data).then(() => "in the page's database"));
   return jobs.length ? Promise.any(jobs).catch(e => { throw new Error((e.errors || [e]).map(x => x.message).join("; ")); }) : Promise.reject(new Error("no connection to Claude here")); }
 
-$("save").onclick = () => { const it = D.items[cur], L = layerOf(it);
+$("save").onclick = () => { const it = D.items[cur], C = card(it), b = D;
   if (!picked.length){ setState("Tick at least one option first.", "bad"); return; }
-  const data = {item: it.id, layer: it.layer, batch: D.batch, choice: picked[0], choices: picked.slice(), choice_text: picked.map(p => L.options.find(o => o[0] === p)[1]).join(" THEN "), note: $("note").value.trim(), situation: it.text, at: new Date().toLocaleString(), ts: Date.now()};
-  answers[it.id] = data; keep(); $("save").disabled = true; setState("saving…");
-  send("labels/" + D.batch + "_" + it.id, data).then(how => setState(`Saved for Claude (${how}).`, "ok"), e => setState(`Kept in this browser only (${e.message}). Use the button below to paste them to Claude.`, "bad"))
-    .finally(() => { $("save").disabled = false; if (cur < D.items.length - 1){ cur++; show(); window.scrollTo({top: 0}); } else bar(); }); };
+  const data = {item: it.id, layer: C.tag, batch: b.batch, choice: picked[0], choices: picked.slice(), choice_text: picked.map(p => C.options.find(o => o[0] === p)[1]).join(" THEN "), note: $("note").value.trim(), situation: it.text, at: new Date().toLocaleString(), ts: Date.now()};
+  if (it.skill) data.skill = it.skill;
+  answers[akey(it)] = data; keep(); $("save").disabled = true; setState("saving…");
+  send("labels/" + b.batch + "_" + it.id, data).then(how => setState(`Saved for Claude (${how}).`, "ok"), e => setState(`Kept in this browser only (${e.message}). Use the button below to paste them to Claude.`, "bad"))
+    .finally(() => { $("save").disabled = false; if (D !== b) return; if (cur < D.items.length - 1){ cur++; show(); window.scrollTo({top: 0}); } else bar(); }); };
 $("prev").onclick = () => { if (cur > 0){ cur--; show(); } };
 $("copy").onclick = () => { const b = $("copyBox"); b.style.display = "block";
-  b.value = D.items.filter(it => answers[it.id]).map(it => { const a = answers[it.id]; return `${it.id} [${it.layer}] ${(a.choices || [a.choice]).join(" > ")}: ${a.choice_text}${a.note ? " | note: " + a.note : ""}`; }).join("\n") || "No answers yet."; b.focus(); b.select(); };
+  b.value = D.items.filter(it => answers[akey(it)]).map(it => { const a = answers[akey(it)]; return `${D.batch} ${it.id} [${a.layer}] ${(a.choices || [a.choice]).join(" > ")}: ${a.choice_text}${a.note ? " | note: " + a.note : ""}`; }).join("\n") || "No answers yet."; b.focus(); b.select(); };
 
-fetch("items.json").then(r => r.json()).then(d => { D = d; cur = Math.max(0, D.items.findIndex(it => !answers[it.id])); show(); })
+Promise.all(FILES.map(f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ": " + r.status); return r.json(); }).catch(() => null)))
+  .then(list => { BS = list.filter(Boolean); if (!BS.length) throw new Error("no question files"); use(BS[0]); })
   .catch(e => { $("card").textContent = "Could not load the questions: " + (e && e.message || e); });
 
 // the page's database on claude.ai: answers reach Claude there, and earlier answers come back on another device
 const timer = setTimeout(() => { if (!DB && !LOCAL) setState("Not connected to the database yet: answers stay in this browser until it connects."); }, 10000);
 (window.claude?.use ? window.claude.use("db") : Promise.resolve(null)).then(db => { clearTimeout(timer); DB = db; if (!db) return;
   db.collection("labels").get().then(snap => { let n = 0;
-    snap.docs.forEach(doc => { const a = doc.data(); if (a && a.item && (!answers[a.item] || (a.ts || 0) > (answers[a.item].ts || 0))){ answers[a.item] = {...a}; n++; } });
+    snap.docs.forEach(doc => { const a = doc.data(); if (!a || !a.item) return; const k = (a.batch || A_BATCH) + "_" + a.item;
+      if (!answers[k] || (a.ts || 0) > (answers[k].ts || 0)){ answers[k] = {...a}; n++; } });
     keep(); if (D){ show(); if (n) setState(`Loaded ${n} earlier answer(s).`, "ok"); } }).catch(() => {});
 }).catch(() => { clearTimeout(timer); });
 </script>
