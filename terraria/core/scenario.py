@@ -54,11 +54,20 @@ NUMBERS = {
     "torch_r":            dict(value=6.0, status="placeholder, unmeasured", why="a torch's lit radius in tiles; live only 'my torch lights a few tiles' (guard_runs)"),
     "own_r":              dict(value=1.5, status="placeholder, unmeasured", why="what I see round me in the dark without a torch: only what touches me"),
     "look_linger_s":      dict(value=0.15, status="placeholder, unmeasured", why="holds.LightPulse: lit 'about .15 s after the key comes up' (film, by eye; not a table number)"),
-    "zombie_speed":       dict(value=3.0, status="placeholder, unmeasured", cal=("zombie_night", "walk_speed"), why="foes_calib zombie_night.walk_speed says 'not measured'; chosen under my 7.7 run so I can outrun one"),
-    "zombie_hits_per_kill": dict(value=9, status="placeholder, unmeasured", cal=("zombie_night", "hits_per_kill"), why="not counted on film; my memory of the wiki (life 45, defense 6) against my 8 a hit"),
-    "zombie_width":       dict(value=1.6, status="placeholder, unmeasured", why="not read; under 2 so it falls into my 2-wide shaft (death 80: hits at its bottom)"),
-    "zombie_height":      dict(value=3.0, status="placeholder, unmeasured", why="about my height, not read"),
-    "zombie_throw_tiles": dict(value=1.5, status="placeholder, unmeasured", why="my sword's knockback on a zombie, nothing read; half the slime placeholder (heavier)"),
+    # zombie (21 Dec, l2_true): zombie_calib.json (by eye on my night films claude_14-23 and the player's films). `zcal` names its path;
+    # status says measured (n), wiki or placeholder; `tb` gives the time base of a timed number. My night films have NO game-speed
+    # reading (game_speed.json: no sword window in claude_14, 19, 23; speed_probe finds no swing period in claude_19 53.5-56.3,
+    # claude_23 1.3-26.8, claude_14 50-56): their seconds stay film seconds.
+    "zombie_speed":       dict(value=3.0, status="measured n=4", zcal=("zombie", "walk_speed_tiles_per_s"),
+                               tb="film seconds, game speed not measured (claude_14, claude_19 by night, slowed recorder): in game seconds it is 3.73 / s with s <= 1, so 3.73 is a LOWER bound",
+                               why="least-squares walk of 4 walkers, 3.39-3.95 t/s"),
+    "zombie_hits_per_kill": dict(value=9, status="wiki life 45 / measured 5 a hit (n=9): derived", zcal=None,
+                               why="(wiki) Zombie life 45; my Wooden Sword's orange numbers on walkers 4-7, median 5 (zombie_calib my_wooden_sword_damage_per_hit, n 9): 45/5 = 9. Not counted on film"),
+    "zombie_width":       dict(value=1.6, status="measured n=3", zcal=("zombie", "body_width_tiles"), tb="tiles (no time base)", why="sprite with arms out; the hitbox is not visible"),
+    "zombie_height":      dict(value=3.0, status="measured n=3", zcal=("zombie", "body_height_tiles"), tb="tiles (no time base)", why="sprite top to feet"),
+    "zombie_throw_tiles": dict(value=5.72, status="measured n=1 (may be 2 hits: an upper value for one)", zcal=("zombie", "throw_by_one_wooden_sword_hit", "tiles"),
+                               tb="tiles; its 0.7 s to the farthest point is film seconds, game speed not measured (not used: the throw's time is foes' slime_throw_s, game seconds)",
+                               why="claude_19 55.8-56.67 s; compare shaft is also run at the old placeholder 1.5"),
     "day_slime_per_s":    dict(value=1 / 45, status="placeholder, unmeasured", why="surface slime arrivals by day near me, nothing counted"),
     "day_slime_cap":      dict(value=3, status="placeholder, unmeasured", why="slimes alive near me at most, nothing counted"),
     "night_zombie_per_s": dict(value=1 / 8, status="placeholder, unmeasured", why="night arrivals; the films show 3-6 near me in a minute, not counted as a rate"),
@@ -70,9 +79,15 @@ NUMBERS = {
 }
 
 
+def _zcal():
+    try: return json.load(open(os.path.join(HERE, "zombie_calib.json"), encoding="utf8"))
+    except Exception: return {}
+
+
 def _lookup():
     try: C = foes._cal()
     except Exception: C = {}
+    Z = _zcal()
     V, src, ph = {}, {}, []
     for k, d in NUMBERS.items():
         got = None
@@ -81,6 +96,13 @@ def _lookup():
             for p in d["cal"]: v = v.get(p) if isinstance(v, dict) else None
             got = foes._num(v)
         if got is not None: V[k] = got; src[k] = "MEASURED foes_calib " + ".".join(d["cal"])
+        elif d.get("zcal"):
+            v = Z
+            for p in d["zcal"]: v = v.get(p) if isinstance(v, dict) else v
+            got = float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else foes._num(v)
+            V[k] = got if got is not None else d["value"]
+            src[k] = (f"{d['status']}: zombie_calib " + ".".join(d["zcal"]) + f" = {V[k]}" if got is not None else f"placeholder, unmeasured (zombie_calib {'.'.join(d['zcal'])} missing): {d['why']}") + (f"; time base: {d['tb']}" if d.get("tb") else "")
+            if got is None: ph.append(k)
         else:
             V[k] = d["value"]; src[k] = f"{d['status']}: {d['why']}"
             if d["status"].startswith("placeholder"): ph.append(k)
@@ -95,9 +117,12 @@ VIEW_W, VIEW_H = 61, 25
 
 
 def zombie_damage():
-    """Measured: foes_calib zombie_night.contact_damage_to_me_life_points (n 27, night, zombies and Demon Eyes pooled)."""
-    try: return foes._cal()["zombie_night"]["contact_damage_to_me_life_points"]
-    except Exception: return dict(min=7, max=19, n=0)
+    """Measured n=25: zombie_calib zombie.contact_damage_to_me_life_points (red numbers over me with a walker in touch, 9-16, median 13;
+    no time base). Falls back to foes_calib zombie_night (n 27, zombies and Demon Eyes pooled, by the heart reader)."""
+    try: return _zcal()["zombie"]["contact_damage_to_me_life_points"]
+    except Exception:
+        try: return foes._cal()["zombie_night"]["contact_damage_to_me_life_points"]
+        except Exception: return dict(min=7, max=19, n=0)
 
 
 class Zombie:

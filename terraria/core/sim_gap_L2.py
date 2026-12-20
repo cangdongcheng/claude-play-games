@@ -267,6 +267,9 @@ def main():
     out = [r for r in use if not J[r["run"]]["ok"] and r not in un]
     if out: P("UNEXPLAINED (out of band, not looked into on film yet): " + "; ".join(f"{r['run']} obs {r['hits_film']} vs band {J[r['run']]['lo']}-{J[r['run']]['hi']}" for r in out))
     P("")
+    P("NOTE (21 Dec, l2_true): the slime's and the body's numbers are now all in GAME seconds (foes.py sources: true-speed film first, "
+      "converted second, unknown time base not used). The table ABOVE replays each row for its FILM seconds (slowed game): it mixes time "
+      "bases; the GAME TIME rows below are the consistent comparison.")
     P("GAME TIME (21 Dec; beside the verdict above, which is unchanged): each row replayed again for its GAME seconds = film seconds x "
       "game_speed (guard_runs.json, measured from my sword's swing on film by game_speed.py; by 'film' = inside the run, 'near' = within 60 s)")
     for r in use:

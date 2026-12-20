@@ -1,18 +1,20 @@
 sim_gap_L2: level L2 (slime vs my sword, by day), foes.FoeWorld + the real loop and holds; 50 seeds a row
 sources of the numbers (read at run time from foes_calib.json / world_calib.json):
-   ground_s           foes_calib foes_track_2026_12_20.slime_ground_s_before_hop: n=9
-   air_s              foes_calib foes_track_2026_12_20.slime_hop_air_s (check only): n=9
-   hop_length         foes_calib foes_track_2026_12_20.slime_hop_length_tiles: n=9
-   hop_height         foes_calib foes_track_2026_12_20.slime_hop_height_tiles: n=9
-   hops_toward        foes_calib hops toward me 8 of 9
+   ground_s           MEASURED, game seconds (true-speed film): foes_calib true_time_2026_12_21.slime.seconds_on_ground_between_hops: n=7
+   air_s              MEASURED, game seconds (true-speed film): foes_calib true_time_2026_12_21.slime.seconds_in_air_per_hop: n=10 (check only: the flight follows from the height and the gravity below)
+   hop_length         MEASURED foes_calib true_time_2026_12_21.slime.hop_length_tiles (tiles, no time base): n=10
+   hop_height         MEASURED foes_calib true_time_2026_12_21.slime.hop_height_tiles (tiles, no time base): n=11
+   hop_pairs          MEASURED foes_calib true_time_2026_12_21.slime.hop_pairs_height_length: a hop draws ONE measured (height, length) pair, n=10 (big 6.4-6.6 high and small 3.4-4.1 high hops kept together)
+   hops_toward        foes_calib hops toward me 24 of 25 (pooled: my films 5/5 + 8/9, the player's 11/11; no time base)
+   slime_gravity      world.G = 61.6 (the body's): the slime's own flights fit 65.3 tiles/s2 (n=8, 52.6-70.2; parabolas on the player's film), +6 %, inside the tolerance +-15 %
    hits_per_kill_kind DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {'green': 2, 'blue': 4, 'white_present': 4, 'yellow_present': 3, 'green_present': 4, 'red_present': 3} (life / 8 a hit; not counted on film)
    contact_damage     foes_calib slime.contact_damage_to_me_life_points: n=21
-   knockback_me       foes_calib slime.knockback_on_me_tiles: n=15
-   knockback_me_s     foes_calib slime.knockback_on_me_tiles.how ('0.6 s after the hit'), n=15
-   knockback_me_up    foes_calib slime.knockback_on_me_tiles.how ('about 1.1 tiles at'), n not stated
-   immune_s           foes_calib slime.invulnerability_after_hit_s min (shortest gap; an upper bound): n=32
+   knockback_me       foes_calib slime.knockback_on_me_tiles: n=15 (tiles, no time base)
+   knockback_me_s     placeholder 0.5 s (the film window '0.6 s after the hit' is film seconds, game speed not measured: 0.6 x 0.85, my day films' typical sword-read speed; unmeasured in game time)
+   knockback_me_up    foes_calib slime.knockback_on_me_tiles.how ('about 1.1 tiles at'), n not stated (tiles)
+   immune_s           MEASURED, game seconds (true-speed film): true_time_2026_12_21.slime.invulnerability_after_hit_s min 0.8 (shortest of n=3 gaps; an upper bound; wiki 0.67 documented)
    sword_damage       foes_calib my_sword.damage_per_hit_on_slimes: n=6
-   swing_s            MEASURED by eye l2_by_eye.sword_arc.period_s median 0.433, n=3 (claude_28, 30 frames/s; foes_calib's .4 s n=3 not used)
+   swing_s            MEASURED, game seconds (true-speed film): true_time_2026_12_21.sword.seconds_per_swing median 0.333, n=3 (few; the player's Wooden Sword, same use time as mine by the wiki)
    sword_arc          MEASURED by eye l2_by_eye.sword_arc: 36 frames of 3 swings, binned in 12 phases; a slime is hit when its box meets the blade (segment from my centre to the tip at that phase), once a swing
    slime_box_present  MEASURED by eye l2_by_eye.slime_box_tiles.present 1.4 x 1.6, n=4
    slime_box_plain    MEASURED by eye l2_by_eye.slime_box_tiles.plain 1.9 x 1.3, n=2
@@ -23,7 +25,8 @@ sources of the numbers (read at run time from foes_calib.json / world_calib.json
    hits_per_kill      documented by kind (above); a kind not listed there would get the placeholder 3 (counted then: see FoeWorld.ph_used)
    slime_width        MEASURED by eye l2_by_eye.slime_box_tiles (by kind, above) = 1.4
    slime_height       MEASURED by eye l2_by_eye.slime_box_tiles (by kind, above) = 1.6
-   gravity            world.G = 30.58 tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)
+   gravity            world.G = 61.64 tiles/s2 (my own jump, world_calib.json: the player's true-speed film since 21 Dec 04:26)
+   NOT USED (time base unknown) foes_track_2026_12_20.slime_hop_air_s (film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95); foes_track_2026_12_20.slime_ground_s_before_hop (film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95); slime.invulnerability_after_hit_s (film seconds, game speed not measured (all films except claude_20, day and night pooled; per-gap films not listed; claude_14-23 have no reading)); slime.knockback_on_me_tiles.how '0.6 s after the hit' (film seconds, game speed not measured); l2_by_eye.sword_arc.period_s median 0.433 (film seconds on claude_28 1.4-2.7 s; game speed there not measured inside, about 0.9 near: the arc's PHASES are used, its period is not)
 
 tune    : 22 rows; usable 3; left out: a slime ARRIVED during the run, read on film (L3): 1 (710); excluded by the table (several enemies, night): 5 (264, 272, 333, 389, 424); night (zombies/Demon Eyes: not L2): 8 (12, 299, 313, 472, 495, 504, 569, 603); no enemy at the start but hits: a slime ARRIVED (L3): 4 (643, 686, 747, 757); no enemy at the start, 0 hits (trivial): 1 (775)
 held-out: 20 rows; usable 6; left out: enemy kind not a readable slime: 2 (896, 998); excluded by the table (fall death, no enemy): 1 (1018); no enemy at the start but hits: a slime ARRIVED (L3): 2 (944, 1178); no enemy at the start, 0 hits (trivial): 5 (906, 916, 1061, 1081, 1113); unreadable start: 4 (883, 1031, 1041, 1051)
@@ -31,64 +34,66 @@ not read: whether a slime ARRIVED during a usable row (guard_runs.json has no co
 
 
   run set      film      units                  terrain                                enemies (x tiles, air)     | hits obs  sim 10-90% (med) | life lost obs/sim | kills obs/sim | ok
-  739 tune     claude_28 guard                  flat                                   +5.2                       |    0    0-2   (1.0)     |  -2.7 /   5.5   |   1 / 1     | IN BAND
+  739 tune     claude_28 guard                  flat                                   +5.2                       |    0    0-2   (1.0)     |  -2.7 /   6.0   |   1 / 1     | IN BAND
         script: timed events of loop 739 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 710)
-  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-3   (3.0)     |   7.3 /  24.0   |   0 / 0     | IN BAND
+  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-3   (3.0)     |   7.3 /  22.0   |   0 / 1     | IN BAND
         script: timed events of loop 803 (1 commands at their offsets, gap 0.19 s before the first tick, reader answers replayed: 1); start item: KNOWN 'pick' (end of loop 783)
-  818 tune     claude_29 guard                  flat, one-tile pit to the left         +3.4a                      |    0    1-3   (2.0)     |   1.4 /  16.0   |   1 / 0     | OUT
+  818 tune     claude_29 guard                  flat, one-tile pit to the left         +3.4a                      |    0    1-3   (2.0)     |   1.4 /  17.0   |   1 / 1     | OUT
         script: timed events of loop 818 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 803)
-  926 held-out claude_33 guard                  ledge beside my old shaft              +3.3                       |    1    0-1   (0.0)     |   3.6 /   0.0   |   0 / 0     | IN BAND
+  926 held-out claude_33 guard                  ledge beside my old shaft              +3.3                       |    1    0-2   (1.0)     |   3.6 /   6.0   |   0 / 0     | IN BAND
         script: timed events of loop 926 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 916)
-  936 held-out claude_33 guard                  ledge beside my old shaft              +3.3a                      |    0    0-3   (1.0)     |   2.3 /  10.0   |   - / 0     | IN BAND
+  936 held-out claude_33 guard                  ledge beside my old shaft              +3.3a                      |    0    1-3   (2.0)     |   2.3 /  16.0   |   - / 0     | OUT
         script: timed events of loop 936 (1 commands at their offsets, gap 0.22 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 926)
- 1071 held-out claude_38 guard                  dip by a tombstone                     +9.5                       |    1    0-1   (0.0)     |  12.7 /   0.0   |   1 / 0     | IN BAND
+ 1071 held-out claude_38 guard                  dip by a tombstone                     +9.5                       |    1    0-2   (1.0)     |  12.7 /   6.0   |   1 / 0     | IN BAND
         script: timed events of loop 1071 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 1061)
- 1089 held-out claude_38 go,guard               dip                                    +5.5                       |    0    0-0   (0.0)     |  -8.2 /   0.0   |   1 / 1     | IN BAND
+ 1089 held-out claude_38 go,guard               dip                                    +5.5                       |    0    1-2   (1.0)     |  -8.2 /  10.5   |   1 / 1     | OUT
         script: timed events of loop 1089 (2 commands at their offsets, gap 0.19 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 1081)
- 1099 held-out claude_39 go,guard               dip                                    +9.3                       |    2    0-1   (0.0)     |  15.1 /   0.0   |   - / 1     | OUT
+ 1099 held-out claude_39 go,guard               dip                                    +9.3                       |    2    0-3   (2.0)     |  15.1 /  15.0   |   - / 0     | IN BAND
         script: timed events of loop 1099 (2 commands at their offsets, gap 0.18 s before the first tick, reader answers replayed: 0); start item: KNOWN 'sword' (end of loop 1089)
- 1197 held-out claude_45 guard                  slope up to the right                  +2.6                       |    1    0-1   (0.0)     |   6.4 /   0.0   |   1 / 1     | IN BAND
+ 1197 held-out claude_45 guard                  slope up to the right                  +2.6                       |    1    0-2   (0.0)     |   6.4 /   0.0   |   1 / 1     | IN BAND
         script: timed events of loop 1197 (1 commands at their offsets, gap 0.21 s before the first tick, reader answers replayed: 0); start item: KNOWN 'pick' (end of loop 1178)
    (life lost observed includes regeneration, which is not simulated; kills '-' = not checked or unproven on film)
 
 tune    : observed hits inside the band (at most 3 wide) 2 of 3
-held-out: observed hits inside the band (at most 3 wide) 5 of 6
+held-out: observed hits inside the band (at most 3 wide) 4 of 6
 
-VERDICT L2: held-out: n too small to pass: 5 of 6. L2 is NOT to be believed for any question.
+VERDICT L2: NOT USABLE: 1 numbers unmeasured (knockback_me_s); held-out: n too small to pass: 4 of 6. L2 is NOT to be believed for any question.
 
-largest mismatches (|observed hits - simulated median|): 818 (tune) obs 0 vs sim 2.0; 1099 (held-out) obs 2 vs sim 0.0; 739 (tune) obs 0 vs sim 1.0
-UNEXPLAINED: in 1 rows (1099) the film shows more hits than the band while the simulated sword kills the slime (median kills >= 1). Ruled out as causes: the guard's side (the same holds.Guard code points the same way, east by default, and these slimes stood east), contact numbers (immunity and knockback cannot add hits). Not ruled out: the sword's real reach/arc over a swing (placeholders), a slime arriving unseen during the run (not read), the hand not holding the sword live.
-UNEXPLAINED (out of band, not looked into on film yet): 818 obs 0 vs band 1-3
+largest mismatches (|observed hits - simulated median|): 818 (tune) obs 0 vs sim 2.0; 936 (held-out) obs 0 vs sim 2.0; 739 (tune) obs 0 vs sim 1.0
+UNEXPLAINED (out of band, not looked into on film yet): 818 obs 0 vs band 1-3; 936 obs 0 vs band 1-3; 1089 obs 0 vs band 1-2
 
+NOTE (21 Dec, l2_true): the slime's and the body's numbers are now all in GAME seconds (foes.py sources: true-speed film first, converted second, unknown time base not used). The table ABOVE replays each row for its FILM seconds (slowed game): it mixes time bases; the GAME TIME rows below are the consistent comparison.
 GAME TIME (21 Dec; beside the verdict above, which is unchanged): each row replayed again for its GAME seconds = film seconds x game_speed (guard_runs.json, measured from my sword's swing on film by game_speed.py; by 'film' = inside the run, 'near' = within 60 s)
   739 tune     speed 0.87 (film, n=10)  16.2 s real =  14.1 s game | hits obs 0; sim real-time 0-2 (1.0); sim game-time 0-2 (1.0) IN BAND | obs/sim-median hits: real 0.00, game 0.00
-  803 tune     speed 0.79 (film, n=12)  24.2 s real =  19.0 s game | hits obs 2; sim real-time 1-3 (3.0); sim game-time 1-3 (3.0) IN BAND | obs/sim-median hits: real 0.67, game 0.67
-  818 tune     speed 0.91 (film, n=15)  20.2 s real =  18.3 s game | hits obs 0; sim real-time 1-3 (2.0); sim game-time 0-3 (2.0) IN BAND | obs/sim-median hits: real 0.00, game 0.00
-  926 held-out speed 0.68 (film, n=7)  10.2 s real =   6.9 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
-  936 held-out speed 0.71 (film, n=1)  10.2 s real =   7.2 s game | hits obs 0; sim real-time 0-3 (1.0); sim game-time 0-3 (2.0) IN BAND | obs/sim-median hits: real 0.00, game 0.00
- 1071 held-out speed 0.88 (film, n=8)  12.2 s real =  10.8 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
- 1089 held-out speed 0.83 (film, n=7)  11.2 s real =   9.3 s game | hits obs 0; sim real-time 0-0 (0.0); sim game-time 0-0 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
- 1099 held-out speed 0.93 (film, n=1)  11.2 s real =  10.4 s game | hits obs 2; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) OUT | obs/sim-median hits: real nan, game nan
- 1197 held-out speed 0.55 (film, n=6)  10.2 s real =   5.6 s game | hits obs 1; sim real-time 0-1 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
-tune     game time: observed hits inside the band 3 of 3 (real time: 2 of 3)
-held-out game time: observed hits inside the band 5 of 6 (real time: 5 of 6)
+  803 tune     speed 0.79 (film, n=12)  24.2 s real =  19.0 s game | hits obs 2; sim real-time 1-3 (3.0); sim game-time 2-3 (3.0) IN BAND | obs/sim-median hits: real 0.67, game 0.67
+  818 tune     speed 0.91 (film, n=15)  20.2 s real =  18.3 s game | hits obs 0; sim real-time 1-3 (2.0); sim game-time 1-3 (2.0) OUT | obs/sim-median hits: real 0.00, game 0.00
+  926 held-out speed 0.68 (film, n=7)  10.2 s real =   6.9 s game | hits obs 1; sim real-time 0-2 (1.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real 1.00, game nan
+  936 held-out speed 0.71 (film, n=1)  10.2 s real =   7.2 s game | hits obs 0; sim real-time 1-3 (2.0); sim game-time 1-3 (2.0) OUT | obs/sim-median hits: real 0.00, game 0.00
+ 1071 held-out speed 0.88 (film, n=8)  12.2 s real =  10.8 s game | hits obs 1; sim real-time 0-2 (1.0); sim game-time 0-2 (1.0) IN BAND | obs/sim-median hits: real 1.00, game 1.00
+ 1089 held-out speed 0.83 (film, n=7)  11.2 s real =   9.3 s game | hits obs 0; sim real-time 1-2 (1.0); sim game-time 1-2 (1.0) OUT | obs/sim-median hits: real 0.00, game 0.00
+ 1099 held-out speed 0.93 (film, n=1)  11.2 s real =  10.4 s game | hits obs 2; sim real-time 0-3 (2.0); sim game-time 0-3 (2.0) IN BAND | obs/sim-median hits: real 1.00, game 1.00
+ 1197 held-out speed 0.55 (film, n=6)  10.2 s real =   5.6 s game | hits obs 1; sim real-time 0-2 (0.0); sim game-time 0-1 (0.0) IN BAND | obs/sim-median hits: real nan, game nan
+tune     game time: observed hits inside the band 2 of 3 (real time: 2 of 3)
+held-out game time: observed hits inside the band 4 of 6 (real time: 4 of 6)
 
 rerun after foes_calib.json improves: python -X utf8 sim_gap_L2.py   (in terraria/core)
 
 numbers, source and n:
-   ground_s           foes_calib foes_track_2026_12_20.slime_ground_s_before_hop: n=9
-   air_s              foes_calib foes_track_2026_12_20.slime_hop_air_s (check only): n=9
-   hop_length         foes_calib foes_track_2026_12_20.slime_hop_length_tiles: n=9
-   hop_height         foes_calib foes_track_2026_12_20.slime_hop_height_tiles: n=9
-   hops_toward        foes_calib hops toward me 8 of 9
+   ground_s           MEASURED, game seconds (true-speed film): foes_calib true_time_2026_12_21.slime.seconds_on_ground_between_hops: n=7
+   air_s              MEASURED, game seconds (true-speed film): foes_calib true_time_2026_12_21.slime.seconds_in_air_per_hop: n=10 (check only: the flight follows from the height and the gravity below)
+   hop_length         MEASURED foes_calib true_time_2026_12_21.slime.hop_length_tiles (tiles, no time base): n=10
+   hop_height         MEASURED foes_calib true_time_2026_12_21.slime.hop_height_tiles (tiles, no time base): n=11
+   hop_pairs          MEASURED foes_calib true_time_2026_12_21.slime.hop_pairs_height_length: a hop draws ONE measured (height, length) pair, n=10 (big 6.4-6.6 high and small 3.4-4.1 high hops kept together)
+   hops_toward        foes_calib hops toward me 24 of 25 (pooled: my films 5/5 + 8/9, the player's 11/11; no time base)
+   slime_gravity      world.G = 61.6 (the body's): the slime's own flights fit 65.3 tiles/s2 (n=8, 52.6-70.2; parabolas on the player's film), +6 %, inside the tolerance +-15 %
    hits_per_kill_kind DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {'green': 2, 'blue': 4, 'white_present': 4, 'yellow_present': 3, 'green_present': 4, 'red_present': 3} (life / 8 a hit; not counted on film)
    contact_damage     foes_calib slime.contact_damage_to_me_life_points: n=21
-   knockback_me       foes_calib slime.knockback_on_me_tiles: n=15
-   knockback_me_s     foes_calib slime.knockback_on_me_tiles.how ('0.6 s after the hit'), n=15
-   knockback_me_up    foes_calib slime.knockback_on_me_tiles.how ('about 1.1 tiles at'), n not stated
-   immune_s           foes_calib slime.invulnerability_after_hit_s min (shortest gap; an upper bound): n=32
+   knockback_me       foes_calib slime.knockback_on_me_tiles: n=15 (tiles, no time base)
+   knockback_me_s     placeholder 0.5 s (the film window '0.6 s after the hit' is film seconds, game speed not measured: 0.6 x 0.85, my day films' typical sword-read speed; unmeasured in game time)
+   knockback_me_up    foes_calib slime.knockback_on_me_tiles.how ('about 1.1 tiles at'), n not stated (tiles)
+   immune_s           MEASURED, game seconds (true-speed film): true_time_2026_12_21.slime.invulnerability_after_hit_s min 0.8 (shortest of n=3 gaps; an upper bound; wiki 0.67 documented)
    sword_damage       foes_calib my_sword.damage_per_hit_on_slimes: n=6
-   swing_s            MEASURED by eye l2_by_eye.sword_arc.period_s median 0.433, n=3 (claude_28, 30 frames/s; foes_calib's .4 s n=3 not used)
+   swing_s            MEASURED, game seconds (true-speed film): true_time_2026_12_21.sword.seconds_per_swing median 0.333, n=3 (few; the player's Wooden Sword, same use time as mine by the wiki)
    sword_arc          MEASURED by eye l2_by_eye.sword_arc: 36 frames of 3 swings, binned in 12 phases; a slime is hit when its box meets the blade (segment from my centre to the tip at that phase), once a swing
    slime_box_present  MEASURED by eye l2_by_eye.slime_box_tiles.present 1.4 x 1.6, n=4
    slime_box_plain    MEASURED by eye l2_by_eye.slime_box_tiles.plain 1.9 x 1.3, n=2
@@ -99,4 +104,5 @@ numbers, source and n:
    hits_per_kill      documented by kind (above); a kind not listed there would get the placeholder 3 (counted then: see FoeWorld.ph_used)
    slime_width        MEASURED by eye l2_by_eye.slime_box_tiles (by kind, above) = 1.4
    slime_height       MEASURED by eye l2_by_eye.slime_box_tiles (by kind, above) = 1.6
-   gravity            world.G = 30.58 tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)
+   gravity            world.G = 61.64 tiles/s2 (my own jump, world_calib.json: the player's true-speed film since 21 Dec 04:26)
+   NOT USED (time base unknown) foes_track_2026_12_20.slime_hop_air_s (film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95); foes_track_2026_12_20.slime_ground_s_before_hop (film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95); slime.invulnerability_after_hit_s (film seconds, game speed not measured (all films except claude_20, day and night pooled; per-gap films not listed; claude_14-23 have no reading)); slime.knockback_on_me_tiles.how '0.6 s after the hit' (film seconds, game speed not measured); l2_by_eye.sword_arc.period_s median 0.433 (film seconds on claude_28 1.4-2.7 s; game speed there not measured inside, about 0.9 near: the arc's PHASES are used, its period is not)

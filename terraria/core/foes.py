@@ -7,10 +7,14 @@ key (regex), so when a measured value appears there it is used with no edit and 
 `sources()` lists where each number came from.
 
 Model (assumptions said here, not measured unless the table says so):
-  slime   waits on the ground (seconds drawn from the measured ground time), then hops TOWARD me (5 of 5 measured) with a height and
-          a length drawn uniformly in the measured ranges; it rises and falls with the world's gravity (world.G, my own jump's), so its
-          flight time follows from the height (checked against the measured air time in the selftest). It lands on the terrain; a wall
-          stops it sideways. A slime's first wait at the start of a run is drawn in [0, ground max] (its phase is not read).
+  slime   waits on the ground (seconds drawn from the measured ground time), then hops TOWARD me (pooled share, below) with ONE
+          measured (height, length) pair (big 6.4-6.6 and small 3.4-4.1 high hops kept as measured); it rises and falls with the
+          world's gravity world.G (my own jump's) because its own flights, fitted on the player's film, agree within G_TOL (else it
+          gets its own fitted gravity: Numbers.slime_G). It lands on the terrain; a wall stops it sideways. A slime's first wait at
+          the start of a run is drawn in [0, ground max] (its phase is not read).
+  TIME    (21 Dec) every timed number is in GAME seconds: measured on the player's true-speed film first, my own films' values
+          converted by the game speed read at that sample second, and a film number whose game speed is unknown is not used
+          (`sources` lists it under NOT USED). Tiles carry no time base.
   contact my box (2 x 3 tiles) overlapping the slime's box hurts me by a value drawn from the measured contact damages, unless I am
           inside the immune gap (the measured SHORTEST gap between hits: an upper bound on the game's own). I am thrown away from the
           slime the measured knockback distance over the measured time (both from the same measurement: shift 0.6 s after the hit)
@@ -47,6 +51,8 @@ PLACEHOLDERS = {
     "slime_width":       dict(rx=r"slime_width|slime_box_w", value=2.0, why="chosen, nothing read"),
     "slime_height":      dict(rx=r"slime_height|slime_box_h", value=1.5, why="chosen, nothing read"),
 }
+G_TOL = 0.15                                      # the slime's own fitted gravity may differ from world.G by this much and still use world.G
+KB_S_PLACEHOLDER = 0.5                            # my throw by a slime, s (see Numbers: unmeasured in game time)
 OVERRIDE = {}                                     # sim_gap_L2 may set tuned placeholder values here (only placeholders)
 
 
@@ -78,31 +84,81 @@ class Numbers:
         C = _cal(); s = C["slime"]; w = C.get("my_sword_hurtful_wooden_sword", {}); self.src = {}
         def m(name, d, how=None):
             self.src[name] = f"foes_calib {how}: n={d.get('n')}" + (" (few)" if d.get("few") else ""); return d
-        # measured numbers: a later measurement with more n is preferred (the tracker's, n 9) over the first by-eye ones (n 2-3)
-        T = C.get("foes_track_2026_12_20", {})
-        def best(name, pairs, note=""):
-            ok = [(k, d) for k, d in pairs if isinstance(d, dict) and d.get("n") and (d.get("values") or d.get("min") is not None)]
-            k, d = max(ok, key=lambda kd: kd[1]["n"]); return m(name, d, k + note)
-        self.ground = best("ground_s", [("slime.seconds_on_ground_between_hops", s.get("seconds_on_ground_between_hops")), ("foes_track_2026_12_20.slime_ground_s_before_hop", T.get("slime_ground_s_before_hop"))])
-        self.air = best("air_s", [("slime.seconds_in_air_per_hop", s.get("seconds_in_air_per_hop")), ("foes_track_2026_12_20.slime_hop_air_s", T.get("slime_hop_air_s"))], " (check only)")
-        self.hop_len = best("hop_length", [("slime.hop_length_tiles", s.get("hop_length_tiles")), ("foes_track_2026_12_20.slime_hop_length_tiles", T.get("slime_hop_length_tiles"))])
-        self.hop_h = best("hop_height", [("slime.hop_height_tiles", s.get("hop_height_tiles")), ("foes_track_2026_12_20.slime_hop_height_tiles", T.get("slime_hop_height_tiles"))])
-        tw = max([d for d in (s.get("hops_toward_me"), T.get("slime_hops_toward_me")) if isinstance(d, dict) and d.get("n")], key=lambda d: d["n"])
-        self.toward = tw["toward"] / tw["n"]; self.src["hops_toward"] = f"foes_calib hops toward me {tw['toward']} of {tw['n']}"
+        # TIME BASE (21 Dec): every timed number is taken in GAME seconds. Order: (1) measured on the player's true-speed film
+        # (foes_calib true_time_2026_12_21); (2) my own film's value converted by the game speed read at that sample (game_s_*);
+        # (3) a number in film seconds whose game speed was not measured is NOT used (listed in self.unused). Tiles have no time base.
+        T = C.get("foes_track_2026_12_20", {}); TT = C.get("true_time_2026_12_21", {}); TS = TT.get("slime", {}); self.unused = []
+        def tm(name, d, path):
+            if not (isinstance(d, dict) and d.get("n")): return None
+            self.src[name] = f"MEASURED, game seconds (true-speed film): foes_calib true_time_2026_12_21.{path}: n={d['n']}" + (" (few)" if d.get("few") else ""); return d
+        def conv(name, d, path):
+            if not (isinstance(d, dict) and d.get("game_s_values")): return None
+            v = d["game_s_values"]
+            self.src[name] = f"CONVERTED film -> game seconds: foes_calib {path}.game_s_values {v} ({d.get('time_base')}): n={len(v)} (few)"
+            return dict(n=len(v), values=v, min=min(v), max=max(v), median=d.get("game_s_median"), few=True)
+        def tiles(name, d, path):
+            if not (isinstance(d, dict) and d.get("n")): return None
+            self.src[name] = f"MEASURED foes_calib {path} (tiles, no time base): n={d['n']}" + (" (few)" if d.get("few") else ""); return d
+        def first(name, *cands):
+            for f, d, path in cands:
+                got = f(name, d, path)
+                if got: return got
+            raise KeyError(name)
+        self.ground = first("ground_s", (tm, TS.get("seconds_on_ground_between_hops"), "slime.seconds_on_ground_between_hops"),
+                            (conv, s.get("seconds_on_ground_between_hops"), "slime.seconds_on_ground_between_hops"))
+        self.air = first("air_s", (tm, TS.get("seconds_in_air_per_hop"), "slime.seconds_in_air_per_hop"),
+                         (conv, s.get("seconds_in_air_per_hop"), "slime.seconds_in_air_per_hop"))
+        self.src["air_s"] += " (check only: the flight follows from the height and the gravity below)"
+        self.hop_len = first("hop_length", (tiles, TS.get("hop_length_tiles"), "true_time_2026_12_21.slime.hop_length_tiles"),
+                             (tiles, T.get("slime_hop_length_tiles"), "foes_track_2026_12_20.slime_hop_length_tiles"))
+        self.hop_h = first("hop_height", (tiles, TS.get("hop_height_tiles"), "true_time_2026_12_21.slime.hop_height_tiles"),
+                           (tiles, T.get("slime_hop_height_tiles"), "foes_track_2026_12_20.slime_hop_height_tiles"))
+        self.pairs = [tuple(map(float, p_)) for p_ in TS.get("hop_pairs_height_length") or []]
+        if self.pairs: self.src["hop_pairs"] = f"MEASURED foes_calib true_time_2026_12_21.slime.hop_pairs_height_length: a hop draws ONE measured (height, length) pair, n={len(self.pairs)} (big 6.4-6.6 high and small 3.4-4.1 high hops kept together)"
+        for k_, path in (("foes_track_2026_12_20", "slime_hop_air_s"), ("foes_track_2026_12_20", "slime_ground_s_before_hop"), ("slime", "invulnerability_after_hit_s")):
+            self.unused.append(f"{k_}.{path} ({(C.get(k_, {}).get(path) or {}).get('time_base', 'time base not stated')})")
+        # direction has no time base: every measurement pooled
+        tws = [d for d in (s.get("hops_toward_me"), T.get("slime_hops_toward_me"), TS.get("hops_toward_me")) if isinstance(d, dict) and d.get("n")]
+        tw_n, tw_t = sum(d["n"] for d in tws), sum(d["toward"] for d in tws)
+        self.toward = tw_t / tw_n; self.src["hops_toward"] = f"foes_calib hops toward me {tw_t} of {tw_n} (pooled: my films 5/5 + 8/9, the player's 11/11; no time base)"
+        # the slime's gravity: the body's (world.G) only if the slime's own flights agree within G_TOL
+        gf = TS.get("gravity_fit_tiles_s2")
+        if isinstance(gf, dict) and gf.get("n"):
+            r_ = gf["median"] / world.G
+            if abs(r_ - 1) <= G_TOL:
+                self.slime_G = world.G
+                self.src["slime_gravity"] = (f"world.G = {world.G:.1f} (the body's): the slime's own flights fit {gf['median']:.1f} tiles/s2 (n={gf['n']}, {gf['min']}-{gf['max']}; "
+                                             f"parabolas on the player's film), {100 * (r_ - 1):+.0f} %, inside the tolerance +-{100 * G_TOL:.0f} %")
+            else:
+                self.slime_G = float(gf["median"])
+                self.src["slime_gravity"] = (f"OWN ARC {self.slime_G:.1f} tiles/s2 (n={gf['n']}): the slime's flights disagree with world.G {world.G:.1f} by "
+                                             f"{100 * (r_ - 1):+.0f} % (tolerance +-{100 * G_TOL:.0f} %)")
+        else:
+            self.slime_G = world.G; self.src["slime_gravity"] = f"world.G = {world.G:.1f} (ASSUMED: the slime's own flight not fitted)"
         # documented (the game's wiki, a third status: usable, named, not counted among the unmeasured placeholders)
         Wk = C.get("wiki_2026_12_20", {}); hk = Wk.get("hits_per_kill_derived")
         self.hpk_kind = {k: v for k, v in hk.items() if isinstance(v, (int, float))} if isinstance(hk, dict) else {}
         if self.hpk_kind: self.src["hits_per_kill_kind"] = f"DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {self.hpk_kind} (life / 8 a hit; not counted on film)"
         self.dmg = m("contact_damage", s["contact_damage_to_me_life_points"], "slime.contact_damage_to_me_life_points")
         self.kb = m("knockback_me", s["knockback_on_me_tiles"], "slime.knockback_on_me_tiles")
+        self.src["knockback_me"] += " (tiles, no time base)"
         how = s["knockback_on_me_tiles"].get("how", "")
-        t = re.search(r"([\d.]+) s after the hit", how); u = re.search(r"about ([\d.]+) tiles? at", how)
-        self.kb_s = float(t.group(1)) if t else .6; self.src["knockback_me_s"] = f"foes_calib slime.knockback_on_me_tiles.how ('{t.group(0) if t else 'MISSING'}'), n=15"
-        self.kb_up = float(u.group(1)) if u else 0.0; self.src["knockback_me_up"] = f"foes_calib slime.knockback_on_me_tiles.how ('{u.group(0) if u else 'MISSING'}'), n not stated"
-        inv = m("immune_s", s["invulnerability_after_hit_s"], "slime.invulnerability_after_hit_s min (shortest gap; an upper bound)")
-        self.immune = float(inv["min"])
+        u = re.search(r"about ([\d.]+) tiles? at", how)
+        # the throw's duration: the film's '0.6 s after the hit' window is in film seconds whose game speed was not measured: not used
+        self.kb_s = KB_S_PLACEHOLDER
+        self.src["knockback_me_s"] = (f"placeholder {KB_S_PLACEHOLDER} s (the film window '0.6 s after the hit' is film seconds, game speed not measured: "
+                                      "0.6 x 0.85, my day films' typical sword-read speed; unmeasured in game time)")
+        self.unused.append("slime.knockback_on_me_tiles.how '0.6 s after the hit' (film seconds, game speed not measured)")
+        self.kb_up = float(u.group(1)) if u else 0.0; self.src["knockback_me_up"] = f"foes_calib slime.knockback_on_me_tiles.how ('{u.group(0) if u else 'MISSING'}'), n not stated (tiles)"
+        inv = TS.get("invulnerability_after_hit_s")
+        if isinstance(inv, dict) and inv.get("n"):
+            self.immune = float(inv["min"]); self.src["immune_s"] = (f"MEASURED, game seconds (true-speed film): true_time_2026_12_21.slime.invulnerability_after_hit_s min {inv['min']} "
+                                                                    f"(shortest of n={inv['n']} gaps; an upper bound; wiki 0.67 documented)")
+        else:
+            self.immune = float(C["wiki_2026_12_20"]["invincibility_s"]["value"]); self.src["immune_s"] = f"DOCUMENTED wiki {self.immune} game s"
         self.sword_dmg = m("sword_damage", w["damage_per_hit_on_slimes"], "my_sword.damage_per_hit_on_slimes")
-        sw = w["seconds_per_swing"]; self.swing = float(sw["median"]); self.src["swing_s"] = f"foes_calib my_sword.seconds_per_swing median, n={sw['n']} (few)"
+        sw = w["seconds_per_swing"]; self.swing = float(sw.get("game_s_median", sw["median"]))
+        self.src["swing_s"] = f"CONVERTED foes_calib my_sword.seconds_per_swing game_s_median {self.swing}, n={sw['n']} (few)"
         # by eye (l2_by_eye.json, tune films): the sword's swept arc and the slime's box
         self.arc, self.box_kind, eye = None, {}, {}
         try: B = json.load(open(os.path.join(HERE, "l2_by_eye.json"), encoding="utf8"))
@@ -117,8 +173,8 @@ class Numbers:
             for b in range(bins):                                    # mean tip per twelfth of the swing (pooled swings)
                 q = [p_ for p_ in pts if b / bins <= p_[0] < (b + 1) / bins]
                 if q: tab.append(((b + .5) / bins, sum(x[1] for x in q) / len(q), sum(x[2] for x in q) / len(q)))
-            self.arc = tab; per = A["period_s"]; self.swing = float(per["median"])
-            self.src["swing_s"] = f"MEASURED by eye l2_by_eye.sword_arc.period_s median {self.swing}, n={per['n']} (claude_28, 30 frames/s; foes_calib's .4 s n=3 not used)"
+            self.arc = tab; per = A["period_s"]
+            self.unused.append(f"l2_by_eye.sword_arc.period_s median {per['median']} (film seconds on claude_28 1.4-2.7 s; game speed there not measured inside, about 0.9 near: the arc's PHASES are used, its period is not)")
             rt = A["reach_tiles"]; eye["sword_reach_side"] = (rt["side_front"], f"l2_by_eye.sword_arc.reach_tiles.side_front, n={rt['n']} swings")
             eye["sword_reach_up"] = (rt["up"], f"l2_by_eye.sword_arc.reach_tiles.up, n={rt['n']} swings")
             self.src["sword_arc"] = (f"MEASURED by eye l2_by_eye.sword_arc: {len(pts)} frames of {len(A['swings'])} swings, binned in 12 phases; a slime is hit when its box "
@@ -143,7 +199,17 @@ class Numbers:
             else:
                 val = OVERRIDE.get(name, p["value"]); self.ph[name] = val; self.placeholders.append(name)
                 self.src[name] = f"placeholder, unmeasured ({'tuned on tune rows' if name in OVERRIDE else p['why']}) = {val}"
-        self.src["gravity"] = f"world.G = {world.G:.2f} tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)"
+        self.placeholders.append("knockback_me_s")                  # unmeasured in game time (see above)
+        ssw = (TT.get("sword") or {}).get("seconds_per_swing")
+        if isinstance(ssw, dict) and ssw.get("n"):
+            self.swing = float(ssw["median"]); self.src["swing_s"] = f"MEASURED, game seconds (true-speed film): true_time_2026_12_21.sword.seconds_per_swing median {self.swing}, n={ssw['n']} (few; the player's Wooden Sword, same use time as mine by the wiki)"
+        self.src["gravity"] = f"world.G = {world.G:.2f} tiles/s2 (my own jump, world_calib.json: the player's true-speed film since 21 Dec 04:26)"
+        self.src["NOT USED (time base unknown)"] = "; ".join(self.unused)
+
+    def draw_hop(self, rng):
+        """(height, length) of one hop: a measured pair when the file holds pairs, else each drawn on its own."""
+        if self.pairs: return rng.choice(self.pairs)
+        return self.draw(self.hop_h, rng), self.draw(self.hop_len, rng)
 
     def draw(self, d, rng):
         if d.get("values") and len(d["values"]) >= 5: return float(rng.choice(d["values"]))      # enough values: the empirical spread
@@ -256,11 +322,11 @@ class FoeWorld(world.World):
         self._foes(dt)
 
     def _foes(self, dt):
-        N, t, G = self.N, self.t, world.G
+        N, t, G = self.N, self.t, world.G; SG = N.slime_G
         for s in self.slimes:
             if not s.alive: continue
             if s.air:
-                s.vy -= G * dt; nx = s.x + s.vx * dt
+                s.vy -= SG * dt; nx = s.x + s.vx * dt
                 if not self.sfree(nx, s.y, s.w, s.h): nx = s.x; s.vx = 0.0
                 s.x = nx; f = self.sfloor(s.x, s.y, s.w); ny = s.y + s.vy * dt
                 if s.vy > 0 and not self.sfree(s.x, ny, s.w, s.h): s.vy = 0.0; ny = s.y
@@ -273,8 +339,8 @@ class FoeWorld(world.World):
                 if s.wait <= 0:
                     d = 1 if self.mx > s.x else (-1 if self.mx < s.x else self.rng.choice((-1, 1)))
                     if self.rng.random() >= N.toward: d = -d                     # measured: not every hop is toward me
-                    h, L = N.draw(N.hop_h, self.rng), N.draw(N.hop_len, self.rng)
-                    s.vy = math.sqrt(2 * G * h); s.vx = d * L / (2 * s.vy / G); s.air = True
+                    h, L = N.draw_hop(self.rng)
+                    s.vy = math.sqrt(2 * SG * h); s.vx = d * L / (2 * s.vy / SG); s.air = True
         # my sword: one hit per swing per slime
         if self._use and self.item == "sword" and self._side in ("east", "west") and self.life > 0:
             k = int((t - self.use_t0) // N.swing); side = 1 if self._side == "east" else -1
@@ -290,7 +356,7 @@ class FoeWorld(world.World):
                 if s.alive and s.hit_by != (k, self.use_t0) and meets(s.box(N)):
                     s.hit_by = (k, self.use_t0); s.hits += 1; self.sword_hits.append((round(t, 2), i, round(N.draw(N.sword_dmg, self.rng))))
                     if s.hits >= s.hpk: s.alive = False; self.kills.append((round(t, 2), i)); continue
-                    th = N.ph["slime_throw_s"]; s.vy = G * th / 2; s.vx = side * N.ph["slime_throw_tiles"] / th; s.air = True
+                    th = N.ph["slime_throw_s"]; s.vy = SG * th / 2; s.vx = side * N.ph["slime_throw_tiles"] / th; s.air = True
         # contact
         if t >= self.imm_until and self.life > 0:
             for i, s in enumerate(self.slimes):
@@ -329,11 +395,21 @@ def selftest():
         if a and not s.air and t0 is not None: air.append(W.t - t0)
     lo, hi = float(N.air.get("p10", N.air.get("min"))), float(N.air.get("p90", N.air.get("max")))
     assert air and all(lo - .35 <= x <= hi + .35 for x in air), (air, lo, hi)
-    # 2. guard toward it: the sword hits it before or when it touches me
+    # 2. guard toward it, as the true-speed film's one fight (player_10 126.9-131.1 s: stood still, use held toward a resting yellow
+    #    present slime about 5-6 tiles east, 4.2 s, NO hit taken; n = 1). Until 21 Dec this case asserted "the sword ALWAYS hits first
+    #    (10 of 10 seeds, 15 s)". In game time (swing .333 s, hops 3.4-6.6 high and 6.8-11.5 long drawn as measured pairs, gravity
+    #    world.G) a slime really does reach a standing swordsman first in some runs: a long hop lands on me between two blade passes
+    #    (100 seeds, 15 s: 11 touch first). So the case checks the film's outcome as the COMMON one, with the counts printed:
+    #    over 100 seeds of 4.2 s, no hit in at least half the runs, and where the slime came within the blade, the blade first in at
+    #    least 3 of 4.
     guard = {"hand": {"item": "sword", "use": True}, "pointer": {"toward": "east"}}
-    for seed in range(10):
-        W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=seed, first=False); W.N.toward = 1.0; stand(W, 15, guard)
-        assert W.sword_hits and (not W.hits or W.sword_hits[0][0] <= W.hits[0][0]), (seed, W.sword_hits[:2], W.hits[:2])
+    nohit = met = sw_first = 0
+    for seed in range(100):
+        W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6, kind="present slime (green, yellow present)")], seed=seed, first=False); stand(W, 4.2, guard)
+        nohit += not W.hits
+        if W.sword_hits or W.hits:
+            met += 1; sw_first += bool(W.sword_hits) and (not W.hits or W.sword_hits[0][0] <= W.hits[0][0])
+    assert nohit >= 50 and sw_first >= .75 * met, (nohit, met, sw_first)
     # 3. sword the other way: hurt (the arc's behind part may still hit, so counted over seeds) and thrown away from it by about
     #    the measured distance
     hurt, thrown = 0, []
@@ -353,7 +429,7 @@ def selftest():
     W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=0.5)], seed=5, first=False); W.slimes[0].alive = False
     for _ in range(40): W.apply({})
     assert not W.hits and W.life == 100
-    print(f"foes selftest: ALL OK (hops to reach me from 10 tiles: median {srt[len(srt) // 2]}, {min(hops)}-{max(hops)}; air {min(air):.2f}-{max(air):.2f} s vs measured {lo}-{hi}; "
+    print(f"foes selftest: ALL OK (film fight 4.2 s: no hit in {nohit} of 100 runs, blade first in {sw_first} of {met} meetings; hops to reach me from 10 tiles: median {srt[len(srt) // 2]}, {min(hops)}-{max(hops)}; air {min(air):.2f}-{max(air):.2f} s vs measured {lo}-{hi}; "
           f"placeholders: {N.placeholders})")
 
 

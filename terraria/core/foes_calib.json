@@ -18,7 +18,19 @@
     2.1
    ],
    "few": true,
-   "how": "landing to next take-off, claude_28 1.8->4.0 s, claude_38 150.4->152.5 s"
+   "how": "landing to next take-off, claude_28 1.8->4.0 s, claude_38 150.4->152.5 s",
+   "time_base": "film seconds at game speed 0.91 (claude_28 1.8-4 s, n=1 film), 0.89 (claude_38 150.4-152.5 s, n=5 film)",
+   "game_speed": [
+    0.905,
+    0.886
+   ],
+   "game_s_values": [
+    1.991,
+    1.861
+   ],
+   "game_s_median": 1.926,
+   "game_s_min": 1.861,
+   "game_s_max": 1.991
   },
   "seconds_takeoff_to_takeoff": {
    "n": 2,
@@ -30,7 +42,19 @@
     2.9
    ],
    "few": true,
-   "how": "claude_28 0.7->4.0, claude_38 149.6->152.5"
+   "how": "claude_28 0.7->4.0, claude_38 149.6->152.5",
+   "time_base": "film seconds at game speed 0.91 (claude_28 0.7-4 s, n=1 film), 0.89 (claude_38 149.6-152.5 s, n=5 film)",
+   "game_speed": [
+    0.905,
+    0.886
+   ],
+   "game_s_values": [
+    2.986,
+    2.569
+   ],
+   "game_s_median": 2.777,
+   "game_s_min": 2.569,
+   "game_s_max": 2.986
   },
   "seconds_in_air_per_hop": {
    "n": 2,
@@ -42,7 +66,19 @@
     0.8
    ],
    "few": true,
-   "how": "claude_28 hop 1, claude_38 hop 1"
+   "how": "claude_28 hop 1, claude_38 hop 1",
+   "time_base": "film seconds at game speed 0.88 (claude_28 0.7-1.8 s, n=5 near), 0.86 (claude_38 149.6-150.4 s, n=4 film)",
+   "game_speed": [
+    0.876,
+    0.865
+   ],
+   "game_s_values": [
+    0.964,
+    0.692
+   ],
+   "game_s_median": 0.828,
+   "game_s_min": 0.692,
+   "game_s_max": 0.964
   },
   "hop_length_tiles": {
    "n": 3,
@@ -145,7 +181,8 @@
     3.41
    ],
    "few": false,
-   "how": "background shift 0.6 s after the hit, standing, no move key held 0.1 s before or 0.2 s after, nothing blocking; 2 hits in a shaft/pit moved 0 (walls), excluded. Upward: about 1.1 tiles at 0.4 s"
+   "how": "background shift 0.6 s after the hit, standing, no move key held 0.1 s before or 0.2 s after, nothing blocking; 2 hits in a shaft/pit moved 0 (walls), excluded. Upward: about 1.1 tiles at 0.4 s",
+   "time_base": "tiles (no time base); its window '0.6 s after the hit' and 'about 1.1 tiles at 0.4 s' are film seconds, game speed not measured (films claude_14-45 pooled, the samples' films and seconds not listed)"
   },
   "invulnerability_after_hit_s": {
    "n": 32,
@@ -187,7 +224,8 @@
     2.43
    ],
    "few": false,
-   "how": "gaps between consecutive film hits under 3 s (all films except claude_20, day and night mixed; the finder merges drops under 0.4 s); the shortest gap is an upper bound on the immune time"
+   "how": "gaps between consecutive film hits under 3 s (all films except claude_20, day and night mixed; the finder merges drops under 0.4 s); the shortest gap is an upper bound on the immune time",
+   "time_base": "film seconds, game speed not measured (all films except claude_20, day and night pooled; per-gap films not listed; claude_14-23 have no reading)"
   },
   "slime_knockback_by_my_sword": {
    "n": 3,
@@ -200,7 +238,8 @@
     0.6
    ],
    "few": true,
-   "how": "player_10 (human, Wooden Sword, 5 hearts, by day on grass) fight 126.9-131.1 s with one green slime carrying a yellow present; slime = centroid of its yellow bow (R>220,G>190,B<90) every frame at 30/s, camera shift by phase correlation of the sky (0 after 127.07); sideways shift from the frame before the hit to where the throw stops: hit 127.2 (3.3 -> 5.9-6.1, onto a 1-tile step), hit 128.63 (slime mid-hop falling toward me, 0.2 -> 3.7 at 129.13 when the next hit came: a LOW bound), hit 129.2 (3.7 -> 4.3, landed on the ground at once). Rises 1.2-1.5 tiles. +-0.3 tile. Other slime fights in player_10 (blue in water 555-561 s, black 693-704 s, red with a skeleton 600-612 s) too dark or mixed to track"
+   "how": "player_10 (human, Wooden Sword, 5 hearts, by day on grass) fight 126.9-131.1 s with one green slime carrying a yellow present; slime = centroid of its yellow bow (R>220,G>190,B<90) every frame at 30/s, camera shift by phase correlation of the sky (0 after 127.07); sideways shift from the frame before the hit to where the throw stops: hit 127.2 (3.3 -> 5.9-6.1, onto a 1-tile step), hit 128.63 (slime mid-hop falling toward me, 0.2 -> 3.7 at 129.13 when the next hit came: a LOW bound), hit 129.2 (3.7 -> 4.3, landed on the ground at once). Rises 1.2-1.5 tiles. +-0.3 tile. Other slime fights in player_10 (blue in water 555-561 s, black 693-704 s, red with a skeleton 600-612 s) too dark or mixed to track",
+   "time_base": "tiles (no time base); player_10 is a true-speed film"
   },
   "hits_per_kill": "not measured (kills seen: 6, but the number of sword hits before each was not counted)",
   "slime_knockback_seconds": {
@@ -214,7 +253,8 @@
     0.15
    ],
    "few": true,
-   "how": "same three hits: from the hit frame to the frame the sideways shift stops (0.55 = cut by the next hit, a low bound)"
+   "how": "same three hits: from the hit frame to the frame the sideways shift stops (0.55 = cut by the next hit, a low bound)",
+   "time_base": "game seconds (true-speed film) (player_10, game speed 0.94-0.96 by the game's own counter: not divided out)"
   }
  },
  "my_sword_hurtful_wooden_sword": {
@@ -245,7 +285,21 @@
     0.46
    ],
    "few": true,
-   "how": "claude_38 147.0-148.6 s at 15 frames/s: the sword starts behind me at 147.17, 147.57, 147.97, 148.43; about 2.4 swings a second"
+   "how": "claude_38 147.0-148.6 s at 15 frames/s: the sword starts behind me at 147.17, 147.57, 147.97, 148.43; about 2.4 swings a second",
+   "time_base": "film seconds at game speed 0.83 (claude_38 147-148.6 s, n=2 film), 0.83 (claude_38 147-148.6 s, n=2 film), 0.83 (claude_38 147-148.6 s, n=2 film)",
+   "game_speed": [
+    0.833,
+    0.833,
+    0.833
+   ],
+   "game_s_values": [
+    0.333,
+    0.333,
+    0.383
+   ],
+   "game_s_median": 0.333,
+   "game_s_min": 0.333,
+   "game_s_max": 0.383
   },
   "sword_tip_extent_tiles": {
    "side": 2.5,
@@ -332,7 +386,8 @@
     1.0
    ],
    "few": false,
-   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile"
+   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile",
+   "time_base": "film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95"
   },
   "slime_hop_length_tiles": {
    "n": 9,
@@ -351,7 +406,8 @@
     6.37
    ],
    "few": false,
-   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile"
+   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile",
+   "time_base": "tiles (no time base)"
   },
   "slime_hop_height_tiles": {
    "n": 9,
@@ -370,7 +426,8 @@
     3.57
    ],
    "few": false,
-   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile; height of the blob's bottom above its take-off rest"
+   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile; height of the blob's bottom above its take-off rest",
+   "time_base": "tiles (no time base)"
   },
   "slime_ground_s_before_hop": {
    "n": 9,
@@ -389,7 +446,8 @@
     2.23
    ],
    "few": false,
-   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile; rest before the hop, rests under 0.5 s dropped (tracker breaks)"
+   "how": "foes_track.py: background-subtracted blob tracker, tune films claude_26-29 (all before 20:20), 15 frames a second; hop = between two rests, bottom rising >= 1 tile, air 0.6-2.0 s, length >= 1 tile; rest before the hop, rests under 0.5 s dropped (tracker breaks)",
+   "time_base": "film seconds, game speed not measured per sample: tracker hops on claude_26-29 without their seconds; the films' sword readings span claude_26 none, claude_27 0.54-0.83, claude_28 0.82-0.93, claude_29 0.68-0.95"
   },
   "slime_hops_toward_me": {
    "n": 9,
@@ -445,7 +503,8 @@
    "use_time_ticks": 20,
    "use_time_s": 0.333,
    "knockback": 5,
-   "check": "measured 8 a hit (8-9, n 6): 7 x 1.1 = 7.7 agrees; measured swing .42 s (n 3, few) against .333: unexplained (few, or the game ran slower than 60 ticks a second)"
+   "check": "measured 8 a hit (8-9, n 6): 7 x 1.1 = 7.7 agrees; measured swing .42 s (n 3, few) against .333: unexplained (few, or the game ran slower than 60 ticks a second)",
+   "time_base": "game seconds (documented: 20 ticks at 60 a second)"
   },
   "hits_per_kill_derived": {
    "green": 2,
@@ -458,7 +517,8 @@
   },
   "invincibility_s": {
    "value": 0.67,
-   "check": "my shortest gap between two hits .73 s (n 32): agrees"
+   "check": "my shortest gap between two hits .73 s (n 32): agrees",
+   "time_base": "game seconds (documented)"
   },
   "fall": {
    "free_tiles": 25,
@@ -610,6 +670,417 @@
     "result": "slime not killed (20/45), player died 704.5"
    },
    "how": "key log shares over the window (rows about 66/s)"
+  },
+  "time_base": "game seconds (true-speed film) for every second in this block (player_10: game speed 0.94-0.96, not divided out)"
+ },
+ "time_base_note": "21 Dec: every timed number carries time_base. 'game seconds (true-speed film)': read on the player's films (game speed 0.94-0.96 by the game's own counter). 'film seconds at game speed s (film)': my films of 20 Dec, converted beside the raw value as game_s = film_s x s, s from game_speed.json (my sword's swing, guard phase; rows [clock, period, speed, strength, phase]). 'film seconds, game speed not measured': not used by foes.py.",
+ "true_time_2026_12_21": {
+  "made": "2026-12-21 night, offline, l2_true agent: slimes tracked by their present's bow colour (yellow R>200 G>165 B<70; red R>190 G<60 B<60) at 30 pictures a second on the player's films; camera by player_true.extract (sub-pixel, reference pictures); hop times by level crossing (0.4 tile off the rest level: takeoff and landing each read about 0.03 s late/early), checked by eye on strips (scratch v_y1.png). By day, lit, on grass. Never opened player_04.",
+  "time_base": "game seconds (true-speed film): player_10 ran at game speed 0.94-0.96 by the game's own counter (not divided out)",
+  "slime": {
+   "hops": [
+    {
+     "id": "Y1",
+     "film": "player_10",
+     "t_off": 113.767,
+     "t_apex": 114.133,
+     "t_land": 114.567,
+     "height": 6.64,
+     "length": 10.61,
+     "step_up": 1.02,
+     "toward_player": true,
+     "big": true,
+     "G_fit": 63.8,
+     "G_fit_rms": 0.26,
+     "G_fit_n": 24,
+     "kind": "green slime with a yellow present"
+    },
+    {
+     "id": "Y2",
+     "film": "player_10",
+     "t_off": 118.567,
+     "t_apex": 118.933,
+     "t_land": 119.367,
+     "height": 3.77,
+     "length": 9.99,
+     "step_up": -0.82,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 55.4,
+     "G_fit_rms": 0.27,
+     "G_fit_n": 15,
+     "kind": "green slime with a yellow present"
+    },
+    {
+     "id": "Y3",
+     "film": "player_10",
+     "t_off": 121.367,
+     "t_apex": 121.7,
+     "t_land": 122.1,
+     "height": 3.56,
+     "length": 8.73,
+     "step_up": -1.18,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 56.5,
+     "G_fit_rms": 0.21,
+     "G_fit_n": 14,
+     "kind": "green slime with a yellow present"
+    },
+    {
+     "id": "Y4",
+     "film": "player_10",
+     "t_off": 124.1,
+     "t_apex": 124.5,
+     "t_land": 125.0,
+     "height": 6.39,
+     "length": 11.49,
+     "step_up": -0.36,
+     "toward_player": true,
+     "big": true,
+     "G_fit": 66.9,
+     "G_fit_rms": 0.16,
+     "G_fit_n": 21,
+     "kind": "green slime with a yellow present"
+    },
+    {
+     "id": "R1",
+     "film": "player_10",
+     "t_off": 83.83,
+     "t_apex": 84.13,
+     "t_land": 84.4,
+     "height": 3.4,
+     "length": 6.8,
+     "step_up": 1.3,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 70.1,
+     "G_fit_rms": 0.19,
+     "G_fit_n": 12,
+     "kind": "slime with a red present (health bar: hurt before, by the Guide's arrows)"
+    },
+    {
+     "id": "R2",
+     "film": "player_10",
+     "t_off": 86.3,
+     "t_apex": 86.7,
+     "t_land": 87.13,
+     "height": 4.1,
+     "length": 7.8,
+     "step_up": 0.1,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 52.6,
+     "G_fit_rms": 0.36,
+     "G_fit_n": 12,
+     "kind": "slime with a red present (health bar: hurt before, by the Guide's arrows)"
+    },
+    {
+     "id": "R3",
+     "film": "player_10",
+     "t_off": 92.0,
+     "t_apex": 92.3,
+     "t_land": 92.85,
+     "height": 3.4,
+     "length": 8.7,
+     "step_up": -2.3,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 70.2,
+     "G_fit_rms": 0.21,
+     "G_fit_n": 18,
+     "kind": "slime with a red present (health bar: hurt before, by the Guide's arrows)"
+    },
+    {
+     "id": "R5",
+     "film": "player_10",
+     "t_off": 95.63,
+     "t_apex": 96.1,
+     "t_land": 96.63,
+     "height": 6.4,
+     "length": 10.6,
+     "step_up": 1.0,
+     "toward_player": true,
+     "big": true,
+     "G_fit": 61.0,
+     "G_fit_rms": 0.68,
+     "G_fit_n": 16,
+     "kind": "slime with a red present (health bar: hurt before, by the Guide's arrows)"
+    },
+    {
+     "id": "R6",
+     "film": "player_10",
+     "t_off": 98.1,
+     "t_apex": 98.6,
+     "t_land": 99.03,
+     "height": 4.1,
+     "length": 8.4,
+     "step_up": -1.0,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 49.5,
+     "G_fit_rms": 0.69,
+     "G_fit_n": 12,
+     "kind": "slime with a red present (health bar: hurt before, by the Guide's arrows)"
+    },
+    {
+     "id": "Z1",
+     "film": "player_10",
+     "t_off": 2047.53,
+     "t_apex": 2047.77,
+     "t_land": 2048.07,
+     "height": 3.7,
+     "length": 6.8,
+     "step_up": 1.7,
+     "toward_player": true,
+     "big": false,
+     "G_fit": 86.2,
+     "G_fit_rms": 0.43,
+     "G_fit_n": 11,
+     "kind": "green slime with a yellow present"
+    },
+    {
+     "id": "Z2",
+     "film": "player_10",
+     "t_off": 2050.3,
+     "t_apex": 2050.73,
+     "t_land": null,
+     "height": 6.5,
+     "length": null,
+     "step_up": null,
+     "toward_player": true,
+     "big": true,
+     "G_fit": 68.1,
+     "G_fit_rms": 0.16,
+     "G_fit_n": 19,
+     "kind": "green slime with a yellow present"
+    }
+   ],
+   "seconds_on_ground_between_hops": {
+    "n": 7,
+    "median": 2.0,
+    "min": 1.47,
+    "max": 4.0,
+    "values": [
+     4.0,
+     2.0,
+     2.0,
+     1.6,
+     1.9,
+     1.47,
+     2.23
+    ],
+    "few": false,
+    "time_base": "game seconds (true-speed film)",
+    "sources": [
+     "player_10 114.567-118.567",
+     "player_10 119.367-121.367",
+     "player_10 122.1-124.1",
+     "player_10 125.0-126.6",
+     "player_10 84.4-86.3",
+     "player_10 96.63-98.1",
+     "player_10 2048.07-2050.3"
+    ],
+    "how": "landing to the next takeoff; 125.0-126.6 ends in a hop toward the player that met the sword; a gap with a hop not seen (87.1-92.0) left out"
+   },
+   "seconds_in_air_per_hop": {
+    "n": 10,
+    "median": 0.815,
+    "min": 0.54,
+    "max": 1.0,
+    "values": [
+     0.8,
+     0.8,
+     0.733,
+     0.9,
+     0.57,
+     0.83,
+     0.85,
+     1.0,
+     0.93,
+     0.54
+    ],
+    "few": false,
+    "time_base": "game seconds (true-speed film)",
+    "how": "takeoff to landing; landings 2.3 tiles lower to 1.7 higher than the takeoff (step_up per hop): not all on flat ground"
+   },
+   "seconds_takeoff_to_apex": {
+    "n": 11,
+    "median": 0.366,
+    "min": 0.24,
+    "max": 0.5,
+    "values": [
+     0.366,
+     0.366,
+     0.333,
+     0.4,
+     0.3,
+     0.4,
+     0.3,
+     0.47,
+     0.5,
+     0.24,
+     0.43
+    ],
+    "few": false,
+    "time_base": "game seconds (true-speed film)"
+   },
+   "hop_height_tiles": {
+    "n": 11,
+    "median": 4.1,
+    "min": 3.4,
+    "max": 6.64,
+    "values": [
+     6.64,
+     3.77,
+     3.56,
+     6.39,
+     3.4,
+     4.1,
+     3.4,
+     6.4,
+     4.1,
+     3.7,
+     6.5
+    ],
+    "few": false,
+    "time_base": "tiles (no time base)",
+    "how": "the bow's highest point above its rest level before the hop"
+   },
+   "hop_length_tiles": {
+    "n": 10,
+    "median": 8.715,
+    "min": 6.8,
+    "max": 11.49,
+    "values": [
+     10.61,
+     9.99,
+     8.73,
+     11.49,
+     6.8,
+     7.8,
+     8.7,
+     10.6,
+     8.4,
+     6.8
+    ],
+    "few": false,
+    "time_base": "tiles (no time base)",
+    "how": "rest x after minus rest x before (against the land, camera removed)"
+   },
+   "hop_pairs_height_length": [
+    [
+     6.64,
+     10.61
+    ],
+    [
+     3.77,
+     9.99
+    ],
+    [
+     3.56,
+     8.73
+    ],
+    [
+     6.39,
+     11.49
+    ],
+    [
+     3.4,
+     6.8
+    ],
+    [
+     4.1,
+     7.8
+    ],
+    [
+     3.4,
+     8.7
+    ],
+    [
+     6.4,
+     10.6
+    ],
+    [
+     4.1,
+     8.4
+    ],
+    [
+     3.7,
+     6.8
+    ]
+   ],
+   "big_hops": {
+    "n": 11,
+    "big": 4,
+    "how": "height > 5 tiles (6.4-6.6) vs 3.4-4.1; on the one slime followed 4 hops: big, small, small, big"
+   },
+   "hops_toward_me": {
+    "n": 11,
+    "toward": 11,
+    "how": "every hop went toward the player (all slimes east of the player, hopping west)"
+   },
+   "gravity_fit_tiles_s2": {
+    "n": 8,
+    "median": 65.35,
+    "min": 52.6,
+    "max": 70.2,
+    "values": [
+     52.6,
+     55.4,
+     56.5,
+     63.8,
+     66.9,
+     68.1,
+     70.1,
+     70.2
+    ],
+    "how": "least-squares parabola through the bow's height over each flight (hops with >= 6 points and rms < 0.4 tile); world.G (my own jump, true time) 61.6"
+   },
+   "invulnerability_after_hit_s": {
+    "n": 3,
+    "min": 0.8,
+    "median": 1.7,
+    "max": 2.77,
+    "values": [
+     1.7,
+     2.77,
+     0.8
+    ],
+    "time_base": "game seconds (true-speed film)",
+    "how": "gaps between red numbers over the player, player_10 554.6/556.3/559.07 (blue slime, in water) and 634.4/635.2 (a dark enemy, Black Slime by another reader); the shortest is an upper bound on the game's own (wiki 0.67)"
+   },
+   "contact_damage_to_player": {
+    "n": 3,
+    "values": [
+     6,
+     7,
+     7
+    ],
+    "how": "blue slime, player_10 554.6-559.07 (no time base)"
+   },
+   "knockback_on_player": "not measured: the three day hits are in water or the dark, where the camera match failed (jumps of 7-11 tiles)",
+   "hits_per_kill_plain_wooden_sword": {
+    "yellow_present": 4,
+    "blue": "4 (maybe 5)",
+    "n": 2,
+    "how": "player_10_2026_12_21.sword_hits_to_kill (the player's plain Wooden Sword, 5-7 a hit); my Hurtful sword deals 8"
+   }
+  },
+  "sword": {
+   "seconds_per_swing": {
+    "n": 3,
+    "median": 0.333,
+    "min": 0.329,
+    "max": 0.349,
+    "values": [
+     0.329,
+     0.349,
+     0.333
+    ],
+    "time_base": "game seconds (true-speed film)",
+    "how": "speed_probe.period on the player's body (rows 300-420, cols 580-700) while use was held with the Wooden Sword, player_10 132-136, 136-140, 140-144 s (strength 0.86, 0.75, 0.90); the wiki's 20 ticks = 0.333"
+   }
   }
  }
 }
