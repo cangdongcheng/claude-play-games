@@ -42,20 +42,9 @@ def patch(view):
 
 
 def read_all(view):
-    """Every reader, as the live code calls it."""
-    import little_hands as hands, hotbar, deathwatch, gamepad, copilot, live, terra_io
-    crop = patch(view); out = {}
-    lit = hands.lit(); out["lit"] = lit
-    names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
-    cells = live.heart_cells(lambda _i, box: crop(None, box)); q = hands.life()
-    out["life"] = q[0] if q else 0.0                                                          # game.Game: life = q[0] / q[1] * most, most = hearts_life = q[1]
-    out["slain"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
-    up = crop(None, (341, 68, 1138, 228)); out["night"] = bool(up.mean() < live.NIGHT)
-    hx, hy = 10.5 * 16 * terra_io.REF_W / W, 7.5 * 16 * terra_io.REF_H / H                 # gamepad.look_now
-    a = crop(None, (terra_io.REF_W / 2 - hx, terra_io.REF_H / 2 - hy, terra_io.REF_W / 2 + hx, terra_io.REF_H / 2 + hy))
-    d, l = gamepad.light_reading(a, tile_w=16, tile_h=16); out["blind"] = bool(gamepad.blind(d, l)); out["dark_lit"] = (round(d, 2), round(l, 2))
-    out["menu"] = bool(copilot.bag_shows(crop(None, (0, 0, 400, 240)))) or cells == 0           # game.mine (bag) + live.Live.sense (hearts hidden)
-    return out
+    """Every reader, as the live code calls it: core/readers.py holds them behind one contract."""
+    import readers
+    return readers.fast_all(patch(view))
 
 
 def judge(key, truth, got, lib):
@@ -102,3 +91,6 @@ if __name__ == "__main__":
     for w in ("first", "fresh"):
         print(f"== {w} frames" + (" (20 Dec, before the fixes: the first 44)" if w == "first" else " (10 more, after the fixes)"))
         main(show="--show" in sys.argv, which=w)
+    import io, contextlib
+    with contextlib.redirect_stdout(io.StringIO()): res = main(which="all")
+    json.dump({k: list(v) for k, v in res.items()}, open(os.path.join(HERE, "readers_score.json"), "w"), indent=1)     # core/readers.py reads it

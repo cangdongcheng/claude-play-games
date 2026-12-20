@@ -1,0 +1,121 @@
+"""core/readers.py   ONE contract for every reading (level 1 of docs/task_spectrum.md).
+
+    r = readers.read("life")                     -> Reading(name, value, known, why, age, hint)
+    readers.tell("names", {...})                 the looking layer supplies what the pixels cannot give
+    readers.need(["life", "names", "blind"])     -> the ones that are unknown now: look before the skill starts
+    readers.py                                   the table: every reading, its source, its score, whether it holds
+    readers.py selftest
+
+Why (the user, 20 Dec): "the biggest problem is information"; "current hardcoding will not work"; "you must consider modularity".
+- A skill asks for a reading by NAME and never calls a pixel reader itself. So a fast pixel reader and my own look at the picture are
+  interchangeable per reading, without touching any skill (swap test 1).
+- A reading is KNOWN only when its source is proven: a fast reader that holds by count (readers_test.py writes readers_score.json:
+  good of attempts against my truth by eye; holds at 90%), or a value the looking layer told, still fresh.
+- Everything else is UNKNOWN, never a guess. The failing reader's value is kept only as `hint`, for the log.
+Game content (what a heart looks like, where the bar is) lives in the fast readers this file calls, nowhere above it."""
+import collections, json, os, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
+sys.path[:0] = [p for p in (HERE, os.path.join(UP, "limbs"), UP) if p not in sys.path]
+SCORE = os.path.join(HERE, "readers_score.json")
+HOLD = .9                                                   # a reader holds at 9 of 10 or better (docs/task_spectrum.md)
+FRESH = {"names": 120.0, "counts": 120.0, "blind": 5.0, "enemy": 2.0, "ground": 2.0}     # seconds a told value stays known
+FRESH_DEFAULT = 10.0
+
+Reading = collections.namedtuple("Reading", "name value known why age hint")
+_told = {}                                                  # name -> (value, t, by)
+
+
+def fast_all(crop):
+    """Every fast pixel reader on one picture, as the live code calls them. crop(_h, box) gives the pixels of a reference box."""
+    import little_hands as hands, hotbar, deathwatch, gamepad, copilot, live, terra_io
+    W, H = terra_io.REF_W, terra_io.REF_H; out = {}
+    lit = hands.lit(); out["lit"] = lit
+    names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
+    cells = live.heart_cells(lambda _i, box: crop(None, box)); q = hands.life()
+    out["life"] = q[0] if q else 0.0
+    out["slain"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
+    out["night"] = bool(crop(None, (341, 68, 1138, 228)).mean() < live.NIGHT)
+    full = crop(None, (0, 0, W, H)); hx, hy = 10.5 * 16 * W / full.shape[1], 7.5 * 16 * H / full.shape[0]      # gamepad.look_now
+    d, l = gamepad.light_reading(crop(None, (W / 2 - hx, H / 2 - hy, W / 2 + hx, H / 2 + hy)), tile_w=16, tile_h=16)
+    out["blind"] = bool(gamepad.blind(d, l)); out["dark_lit"] = (round(d, 2), round(l, 2))
+    out["menu"] = bool(copilot.bag_shows(crop(None, (0, 0, 400, 240)))) or cells == 0
+    return out
+
+
+FAST = ("lit", "names", "life", "slain", "night", "blind", "menu")     # readings a fast reader exists for
+LOOK_ONLY = ("enemy", "ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
+
+
+def scores(path=SCORE):
+    try: return {k: tuple(v) for k, v in json.load(open(path)).items()}
+    except Exception: return {}
+
+
+def holds(name, sc=None):
+    good, n = (scores() if sc is None else sc).get(name, (0, 0))
+    return n >= 10 and good >= HOLD * n
+
+
+def tell(name, value, by="look", now=None):
+    """The looking layer (or the player) states a reading. It is known until it is stale (FRESH)."""
+    _told[name] = (value, time.time() if now is None else now, by)
+
+
+def forget(name=None):
+    _told.clear() if name is None else _told.pop(name, None)
+
+
+def read(name, crop=None, now=None, sc=None, fast=None):
+    """One reading by name. crop: the picture source (default: the live game). fast: a ready fast_all dict (one grab for many reads)."""
+    now = time.time() if now is None else now; sc = scores() if sc is None else sc
+    if name in _told:
+        v, t, by = _told[name]; age = now - t
+        if age <= FRESH.get(name, FRESH_DEFAULT): return Reading(name, v, True, f"told by {by} {age:.0f} s ago", age, None)
+    if name not in FAST: return Reading(name, None, False, "no proven reader: look at the picture", None, None)
+    if fast is None:
+        if crop is None:
+            import terra_io, gamepad
+            crop = lambda _h, box: terra_io.grab(gamepad.hwnd(), box)
+        fast = fast_all(crop)
+    good, n = sc.get(name, (0, 0))
+    if holds(name, sc): return Reading(name, fast[name], True, f"fast reader, {good} of {n}", 0.0, None)
+    return Reading(name, None, False, f"fast reader scores {good} of {n}: look at the picture", None, fast[name])
+
+
+def need(names, crop=None, now=None, sc=None, fast=None):
+    """Of these readings, the ones unknown now, with why. Empty = everything the skill needs is known."""
+    now = time.time() if now is None else now; sc = scores() if sc is None else sc; out = []
+    for n in names:
+        if n in FAST and holds(n, sc) and n not in _told: continue          # a proven fast reader: known whenever it is read
+        r = read(n, crop, now, sc, fast if fast is not None else dict.fromkeys(FAST))
+        if not r.known: out.append((n, r.why))
+    return out
+
+
+def table(sc=None):
+    sc = scores() if sc is None else sc; rows = []
+    for n in FAST:
+        good, k = sc.get(n, (0, 0)); rows.append((n, "fast pixels" if holds(n, sc) else "LOOK (fast reader fails)", f"{good} of {k}", "holds" if holds(n, sc) else "unknown unless told"))
+    for n in LOOK_ONLY: rows.append((n, "LOOK (no scored reader)", "-", "unknown unless told"))
+    return rows
+
+
+def selftest():
+    sc = {"life": (37, 39), "names": (29, 76), "lit": (29, 32)}; pic = dict(life=80.0, names={"1": "Copper Shortsword"}, lit=2)
+    forget()
+    r = read("life", sc=sc, fast=pic, now=100); assert r.known and r.value == 80.0, r                        # a reader that holds: known
+    r = read("names", sc=sc, fast=pic, now=100); assert not r.known and r.value is None and r.hint, r         # one that fails: unknown, never its guess
+    assert [n for n, _ in need(["life", "names", "enemy"], sc=sc, now=100) if n != "life"] == ["names", "enemy"]
+    tell("names", {"1": "Wooden Sword", "2": "Pickaxe", "7": "Torch"}, now=100)                               # the look supplies it
+    r = read("names", sc=sc, fast=pic, now=130); assert r.known and r.value["7"] == "Torch" and "told" in r.why, r   # same call, other source
+    r = read("names", sc=sc, fast=pic, now=100 + FRESH["names"] + 1); assert not r.known, r                   # stale: unknown again
+    tell("enemy", [], now=200); assert read("enemy", sc=sc, now=201).known and not read("enemy", sc=sc, now=203).known   # "none near" ages fast
+    r = read("ground", sc=sc, now=0); assert not r.known and "look" in r.why
+    assert not holds("lit", {"lit": (5, 5)})                                                                  # too few attempts is not proof
+    forget(); print("readers selftest: ALL OK")
+
+
+if __name__ == "__main__":
+    if "selftest" in sys.argv: selftest()
+    else:
+        for row in table(): print(f"{row[0]:9s} {row[1]:26s} {row[2]:>9s}  {row[3]}")
