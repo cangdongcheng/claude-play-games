@@ -2,7 +2,7 @@
 
 `terraria/core/scenario.py` (commit f6d3ec6, built by an agent to my contract): the real loop as my body on the simulated world; I get a frozen look, state purpose and expectation, give a task, stances and orders, the world runs, I judge my own expectation hit or miss. Underground and at night only what is lit is shown. The world is L0-L2 put together plus 14 unmeasured placeholders (zombies, arrivals, light radius): **results compare my options with each other; they predict nothing about the real game.** L2 itself is not validated (held-out 5 of 6, n too small).
 
-## 1. `cave_walk`, seed 11: reached, but FAILED on life (played 03:44-03:52)
+## 1. `cave_walk`, seed 11: reached, but FAILED on life (played 03:40-03:46)
 Purpose: be 10 tiles inside a cave whose side I am not told. Pass: at most 120 s and at most 20 life lost.
 Result: inside at **63.9 s**, **35 life lost**, 6 runs, 42 key changes, my expectations hit 2 of 6.
 
@@ -37,3 +37,58 @@ Rolling ground with two slimes (the cave-walk worlds, heading to the true side):
 | stop when a slime is seen within 10 tiles ahead, sword toward it, let it come (8 s at most), then on | 26/30 | 38.3 | 9.2 / 34 | 1.03 |
 
 Reading: the sword pointing at the slime is worth far more than standing versus walking on (0.33 against 2.5 hits). On flat ground the walk-through is nearly free. On rolling ground a slime costs about one hit however I pass it; stopping to let it come halves the life lost and doubles the time, and 4 of 30 times I never got on (the slime did not come, or another arrived). The player's own first slime fight on flat ground: stood still, use held, 4.2 s, no hit (n 1). So: **on flat ground walk through with the sword ahead; with a step or a dip between us, stop where the ground is flat and let it come, but with a time limit.** Whether a step or dip lies between us is in the look; the loop cannot decide this today because its enemy reading is unknown: it is the mind's choice at the look.
+
+## 2. `dig_down`, seed 11: FAILED the pass mark by the simulator's own cap (played 03:47)
+One run: 10 tiles down in 15.1 s, one step sideways from three tiles to two, no "slow" event: **0.81 tiles/s**, pass mark 0.9. My expectation (0.8, capped by the L1 dig time of 0.6 s a block) was hit. The simulator cannot pass this mark with its present dig time; the mark is for the live game (the player dug 7 tiles in 7.8 s: 0.9). Nothing to learn here until the dig time is recalibrated or seen live.
+
+## 3. `shaft_at_dusk`, seed 11: FAILED by the stop rule (played 03:50-04:00)
+Purpose: alive with life above 60, 120 s after nightfall, starting at the bottom of my own open shaft (the place of death 80) with no blocks.
+| Run | What I meant | What I expected | What came | Verdict |
+|---|---|---|---|---|
+| 1 | side tunnel 6 east before night | 15-20 s, no hit | 15.7 s | hit |
+| 2 | hold the end, sword west, light pulses, to 27 s of night | at most 3 zombies, at most 1 hit | nothing came | hit |
+| 3 | hold on 40 s | 1-3 reach me | **nothing reached me** | miss |
+| 4 | hold to the end | 1-2 reach me, at most 1 hit | one killed, the next hit me **3 times in 1.6 s (36 life)**: stop rule | miss |
+
+After run 3 (no outcome for my prediction) I looked inside the world before going on: five zombies alive, two standing on the surface right over my head. **They walk to my column; only those whose way crosses the shaft fall in.** I had assumed all fall in. Out from under my own hole, half of them never arrive.
+
+After run 4, three causes named and split by one experiment (30 seeds, same tunnel, then stand 120 s of night):
+| Hold | Pass | Hits on me (mean) | Kills (mean) |
+|---|---|---|---|
+| sword toward the shaft + light pulse 0.7 s every 3 s (what I played) | 2/30 | 2.8 | 0.6 |
+| sword toward the shaft, **no light** | **30/30** | 0.0 | 4.7 |
+| sword + pulse 0.2 s every 3 s | 17/30 | 1.5 | 3.6 |
+| sword + pulse 0.2 s every 6 s | 23/30 | 1.0 | 4.2 |
+| no sword | 1/30 | 2.9 | 0.0 |
+
+Measured in the trace: each 0.7 s pulse keeps the sword from swinging 0.8 s (27 % of the time); a thrown-back zombie is back in 0.5 s. **So the cause was my own action: the light pulse and the sword compete for one hand, and with an enemy in touch the pulse costs as much as having no sword.** The dead end and "two at once" are not needed to explain it (sword alone: 0 hits in 30).
+What follows, by level:
+- Body: I have no unit that **places** a torch or a block. A torch placed once gives light and leaves the hand to the sword; a block closes a hole. Being built tonight (offline; a live calibration is owed before it is used).
+- Stance: the light pulse must give way while an enemy is known within touch. Not changed yet: the simulated zombie is a placeholder (speed, throw, hits to kill unmeasured), and the player uses short Shift pulses beside the sword; the length that is safe is a live number.
+- Harness: my look in the dark showed nothing, because the look falls between pulses. The live body keeps the last lit picture for 4 s (`scene.KEEP`); the harness now shows that too, with its age.
+
+## 4. `dusk_cave_known`, seed 11: PASSED (played 04:00)
+One leg of 52 tiles with the sword ahead, through the slime on flat ground, no stop: inside at **8.5 s** (45 s allowed), one hit of 14, slime killed. My expectation said at most 11 for the hit: a miss on that number. A slime's hit was 5-14 in tonight's plays; I plan with 14 now.
+
+## 5. `hit_in_the_dark`, seed 11: PASSED, and the scenario is too weak to teach (played 04:03)
+My reasoning: whatever is behind me is slower than my walk, so only what is ahead can meet me, and it meets the sword; so walk at once, sword ahead, accept 2-3 s of dark. End reached at 4.6 s with no life lost; the zombie was behind and never caught me.
+Then my own waste: I had asked for a 12 s run, stood 6.5 s at the end with the sword still pointing east, and was hit from the west. **A run's length is the expected time plus a small margin; a task that ends leaves the guard pointing where nothing comes from.**
+30 seeds, five ways of holding my hands (sword ahead, walk on, torch only, sword + pulses, sword auto side): all the same: end reached 27/30 in 4.6 s, 0.2 hits. The enemy arrives 5-20 s into the scenario and the walk takes 4.6 s, so walking at once wins whatever the hands do; the 3 failures are the same seeds in every row. The scenario does not test what its name says. To rebuild: start AFTER the first unseen hit, the enemy within 3 tiles on an unknown side, the way out long.
+
+## Score so far (my own play, one seed each)
+| Scenario | Result | Measure | Life lost | Runs | My expectations hit |
+|---|---|---|---|---|---|
+| cave_walk | fail | 63.9 s | 35 | 6 | 2 of 6 |
+| dig_down | fail | 0.81 tiles/s | 0 | 1 | 1 of 1 |
+| shaft_at_dusk | fail (stop rule) | 78 s of night | 36 | 4 | 2 of 4 |
+| dusk_cave_known | pass | 8.5 s | 14 | 1 | 0 of 1 |
+| hit_in_the_dark | pass | 0 lost | 12 after the end | 1 | 1 of 1 |
+
+**6 of 13 expectations hit.** Every miss had a cause I could name from the look or from one experiment: my time estimates over stepped ground (three times), my assumption about how walkers reach me, my light pulse taking the sword away, the damage of one hit. None needed a new rule for one scenario.
+
+What I change in how I decide (general, not per scenario):
+1. An enemy seen ahead: sword toward it; flat ground = walk through; a step or dip between us = let it come, with a time limit.
+2. With an enemy in touch the hand belongs to the sword; light then has to come from something that does not need the hand (a placed torch).
+3. Out from under my own hole before night.
+4. A run is as long as its expected time plus a margin; no standing after a task with the guard pointing the old way.
+5. Planning numbers: 4.2-5 tiles a second over rolling ground; a slime's hit up to 14.
