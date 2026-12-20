@@ -178,3 +178,18 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - Run 710's later hits came from a slime that arrived (read on film by the agent): the fight table's "kills 0" for it was wrong; the row moved to L3.
 - Sword arc by eye (n 3 swings): in front at body height 36 % of the swing, overhead 36 %, behind 23 %; reach 3 front, 3 behind, 3.5 up; period .433 s.
 - State table and what the next live session must supply: `docs/sim_levels_2026-12-20.md`, "State at the end of 20 Dec".
+
+## 23:10-23:14, live: the game-speed test (the first item of the drill)
+Purpose: does the game run slower than real time under my load. Measure: the period of my held sword swing (documented 20 ticks = .333 s at full speed), read by `terraria/core/speed_probe.py` (self-test passes; on film claude_28 it reads .428 s where the swing was timed by eye at .433). Standing guard at the stair mouth, 9 s a run, loop at 10 ticks a second in all four.
+
+| Run | Recorder | Swing period | Game speed | Read from |
+|---|---|---|---|---|
+| A1 | on | .430 / .446 s | 0.75-0.78 | film claude_46 (two windows) |
+| A2 | off | .329-.331 s | 1.0 | the live probe (four windows) |
+| A1b | on | .398 / .366 s | 0.84-0.91 | film claude_47 (two windows; a hit in this run) |
+| A2b | off | .331 s | 1.0 | the live probe (one window of four; the others gave no reading) |
+
+- With the recorder off the game runs at full speed with my loop going; with the recorder on it ran at 0.75-0.91 here, and at 0.55-0.78 on today's earlier films (claude_27, 28, 45 by the same estimate). The recorder slows the game, by an amount that changes from run to run. My loop at 10 a second does not.
+- Limits: 2 runs each way; the live probe gave no reading with the recorder on (so on/off are read by two instruments, checked against each other only on claude_28); the 3-a-second loop condition was not run (not needed: 10 a second already gives full speed).
+- What follows: every time I measured on today's films is in slowed game time (hop times, swing period, walking speed 5.5-8.7 tiles/s against 11, the "0.6-0.8 s longer" short walks). The rule "never play live without the recorder" trades fidelity for a record; the recorder needs to become lighter, and every run needs its own game-speed number (the swing gives one whenever I swing). The simulations should count in game ticks.
+- One hit in A1b (60 -> 49), reported by the loop. Life 73 at the end (a heart picked up).
