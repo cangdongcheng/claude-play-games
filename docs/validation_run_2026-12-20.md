@@ -60,3 +60,14 @@ the mind may override the gate for one call with a logged reason.
 Still wrong, seen in that run: "no slot lit" read 10 times (the hand refused); the light pulse showed "0% before, 0% during"
 (the look gave no light where I ran); `go` said "blocked" after 17 tiles gained; life readings wobble by 2-5 points.
 Validated live so far (night, enemies near): tick speed, start-up gap, senses (hit felt), one slot selection. Nothing holds at 9 of 10.
+
+## Later the same evening: deaths 75 and 76 (films claude_17, claude_18)
+- 75: after the escape I froze twice to look and decide; each restart began with enemies in contact and cost a hit within seconds
+  (34 -> 16 at 1.7 s; 18 -> 0 at 3.8 s). The run task also jumped at every start (fixed: no jump while getting up to speed; the
+  mind may forbid jumping: the player's knowledge that Demon Eyes are faster than I am; 3 of 5 hits came in the air).
+- 76: one continuous run with me looking meanwhile. I chose "east, sword behind" from the earlier picture without a look after the
+  respawn; the group was east. 8 hits in 18 s.
+What held live in these runs: ticks at 0.10 s, start-up gap 0.2 s, every hit and death felt, several things at once, items by the
+profile's bindings (sword; the mushroom key did not light its slot). What is missing: a reading of WHERE the enemies are (no
+reader exists), so the guard points where I guessed; the light reader is wrong (the Shift tap does light, seen on film).
+Stop rule reached (two deaths in ten minutes): no more live runs until the enemy reading exists and is scored on these films.
