@@ -12,8 +12,11 @@ Timing of the keys (world_calib.json, tune rows only): the first key goes down S
 
 Grid: column c spans [c, c+1) in x; row r spans [r, r+1) up. My body is 2 wide by 3 high, its centre x: it stands on columns
 floor(x-1) and floor(x-1)+1, i.e. at x=0 on columns -1 (west foot) and 0 (east foot).
-Smart cursor (L1, observed rules, cases.md 11, validation doc part 2): `down` = the column under my EAST foot (which foot:
-unchecked), down_west = the west foot's column, down_east = the column east of me; at most 3 deep below my feet; a tile with a
+Smart cursor (L1, observed rules, cases.md 11, validation doc part 2): `down` = the HIGHER of the two tiles under my feet, so
+holding it takes both columns in turn and I sink a whole tile across my width (20 Dec night, drill pictures d1 and d2, looked at
+by me: one tile down across two columns, twice; which foot first is unchecked: the box sat under the west foot once and the east
+once, here the west). Until then the rule here was "the east foot's column only, no sink", which those pictures contradict.
+down_west = the west foot's column, down_east = the column east of me; at most 3 deep below my feet; a tile with a
 tree trunk standing on it gives no box; only air in reach gives no box. up_east/up_west: the nearest solid tile in the 3 columns
 that way, rows from my feet to 4 above.
 
@@ -111,10 +114,13 @@ class World:
         """The tile the smart cursor's box would sit on pointing `way`, or None (no box)."""
         a, b = self.feet(self.mx); ft = int(round(self.my))
         if way in WAYC:
-            c = {"down": b, "down_west": a, "down_east": b + 1}[way]
-            for r in range(ft - 1, ft - 1 - REACH_DOWN, -1):
-                if self.s(c, r): return None if (c in self.tree and not self.s(c, r + 1)) else (c, r)
-            return None
+            def top(c):
+                for r in range(ft - 1, ft - 1 - REACH_DOWN, -1):
+                    if self.s(c, r): return None if (c in self.tree and not self.s(c, r + 1)) else (c, r)
+                return None
+            if way == "down":                                                  # the higher tile under either foot; level: the west one
+                both = [t for t in (top(a), top(b)) if t]; return max(both, key=lambda t: (t[1], -t[0])) if both else None
+            return top({"down_west": a, "down_east": b + 1}[way])
         if way in ("up_east", "up_west", "east", "west"):
             side = 1 if way.endswith("east") else -1; cols = [b + 1, b + 2, b + 3] if side > 0 else [a - 1, a - 2, a - 3]
             hi = 5 if way.startswith("up") else 3
@@ -123,6 +129,11 @@ class World:
                     if self.s(c, r) and not (c in self.tree and not self.s(c, r + 1) and r == ft - 1): return (c, r)
             return None
         return None
+
+    def footing(self):
+        """units.footing as this world can give it: my body here is exactly two columns wide, so always two tiles (the three-tile
+        case, my 20 px body near a 16 px tile's middle, is NOT simulated at L1)."""
+        return {"tiles": 2, "edges": [0.0], "margin": 6.0, "nudge": None, "need": 0.0} if self.target("down") else None
 
     def smart(self, way):
         """As the game: a box exists or not. Live the confirmation blocks about SMART_S s while the world runs: so here."""
@@ -210,15 +221,20 @@ def selftest():
     W = World(dict(profile=["S"] * 25, blocks=[(-1, -1)])); assert W.my == 0.0 and not W.air             # 3. a one-tile ledge holds me
     for _ in range(10): W.apply({})
     assert W.my == 0.0 and W.life == 100, (W.my, W.life)
-    W = World(dict(profile=[0] * 25)); W.item = "pick"; r = run(W, "dig", dict(way="down", item="pick"))   # 4. down: one column, one tile
-    assert r["outcome"] == "done" and len(W.broken) == 1 and W.broken[0][1][0] == 0 and W.my == 0.0, (r, W.broken)
-    for _ in range(2): assert run(W, "dig", dict(way="down", item="pick"))["outcome"] == "done"
-    assert [b[1] for b in W.broken] == [(0, -1), (0, -2), (0, -3)] and W.my == 0.0, W.broken             #    3 deep, I do not sink
-    r = run(W, "dig", dict(way="down", item="pick")); assert r["outcome"] == "no outcome" and len(W.broken) == 3, r   #    then out of reach
-    W = World(dict(profile=[0] * 25, trees=[0])); W.item = "pick"; r = run(W, "dig", dict(way="down", item="pick"))  # 5. a tree blocks
+    W = World(dict(profile=[0] * 25)); W.item = "pick"; r = run(W, "dig", dict(way="down", item="pick"))   # 4. down: the tiles under BOTH feet in turn
+    assert r["outcome"] == "done" and [x[1] for x in W.broken] == [(-1, -1)] and W.my == 0.0, (r, W.broken)   #    one tile gone: the other still holds me
+    r = run(W, "dig", dict(way="down", item="pick")); [W.apply({}) for _ in range(10)]                    #    (the dig ends on the change: let me land)
+    assert r["outcome"] == "done" and [x[1] for x in W.broken] == [(-1, -1), (0, -1)] and W.my == -1.0, (r, W.broken, W.my)   # both gone: I sink one tile (drill d1, d2)
+    W = World(dict(profile=[0] * 25)); W.item = "pick"                                                   #    a side column: 3 deep, I do not sink, then out of reach
+    for _ in range(3): assert run(W, "dig", dict(way="down_east", item="pick"))["outcome"] == "done"
+    assert [x[1] for x in W.broken] == [(1, -1), (1, -2), (1, -3)] and W.my == 0.0, W.broken
+    r = run(W, "dig", dict(way="down_east", item="pick")); assert r["outcome"] == "no outcome" and len(W.broken) == 3, r
+    W = World(dict(profile=[0] * 25, trees=[-1, 0])); W.item = "pick"; r = run(W, "dig", dict(way="down", item="pick"))  # 5. trees on both tiles under me block
     assert r["outcome"] == "no outcome" and not W.broken, r
-    W = World(dict(profile=[0] * 25)); W.item = "pick"; r = run(W, "descend", dict(tiles=3))              #    descend sinks me
-    assert W.my <= -1.0, (r, W.my)
+    W = World(dict(profile=[0] * 25, trees=[0])); W.item = "pick"; r = run(W, "dig", dict(way="down", item="pick")); [W.apply({}) for _ in range(10)]
+    assert r["outcome"] == "done" and [x[1] for x in W.broken] == [(-1, -1)] and W.my == 0.0, (r, W.broken, W.my)   #    a tree on one: the other goes, the tree's tile holds me
+    W = World(dict(profile=[0] * 25)); W.item = "pick"; r = run(W, "descend", dict(tiles=3))              #    descend: straight down all the way, the sides never used
+    assert r["outcome"] == "done" and W.my <= -3.0 and {x[1][0] for x in W.broken} == {-1, 0} and "sides used 0" in r["seen"], (r, W.my, W.broken)
     drop = FALL_FREE + CAL["fall_damage_measured"]["value"] / FALL_PER                                    # 6. the measured fall: 40
     W = World(dict(profile=[-int(round(drop))] * 25, blocks=[(-1, -1), (0, -1)])); W.solid[-1 - X0, -1 - Y0] = W.solid[0 - X0, -1 - Y0] = False
     W.my = 0.0; [W.apply({}) for _ in range(40)]

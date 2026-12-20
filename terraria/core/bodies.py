@@ -403,6 +403,12 @@ class LoopBody:
         except Exception as e: self.refuse("hand", f"smart cursor: {type(e).__name__}: {str(e)[:100]}"); ok = False
         self.pointer = None; return ok
 
+    def footing(self):
+        """Two tiles under me or three (units.footing), from one whole picture; None when the smart cursor's box is not seen."""
+        import units
+        try: return units.footing(self.grab((0, 0, 1456, 819)))
+        except Exception as e: self.said = f"footing: {type(e).__name__}: {str(e)[:80]}"; return None
+
     def smart_forget(self, why=""):
         """A dig had no outcome with the smart cursor taken as on: what was kept is no longer believed (gamepad.smart_forget)."""
         f = getattr(getattr(self.hands, "gp", None), "smart_forget", None)

@@ -53,6 +53,41 @@ def change(a, b):
     return float(np.abs(a - b).mean()) if a.shape == b.shape else 255.0
 
 
+BODY_W = 20 / 16.0                 # my body's width in tiles: 20 px on 16 px tiles (documented; seen 20 Dec: a wall tile's edge exactly 10 px from my centre)
+BOX_RIM = 2 / 16.0                 # the smart cursor's box is drawn 2 px wider than its tile on every side (20 x 20 px, measured on 7 pictures)
+
+
+def footing(frame):
+    """Do I stand on TWO tiles or on THREE? (The player, 20 Dec: "be mindful of standing between 2 bricks to dig down efficiently,
+    not 3": my body is 20 px wide, so it rests on two 16 px tiles unless its centre is within 2 px of a tile's middle, and on
+    three every row of a shaft costs three blocks instead of two.)
+    Read from the smart cursor's box, which sits exactly on a tile: its edges give the tile grid, and my body is the middle of
+    the picture. frame: the whole game picture (RGB). Returns None when no box is seen (dark, nothing in reach, no tool in hand), else
+    {"tiles": 2 | 3, "edges": tile edges under my body in px from my centre, "margin": px to the nearest change of that answer,
+     "nudge": None | "east" | "west" (the shorter way onto two tiles), "need": px to move for it, "box": the box (l, r, t, b)}."""
+    f = np.asarray(frame)[..., :3].astype("int16"); h, w = f.shape[:2]; t = w / 120.0; cx, cy = w // 2, h // 2; r = int(round(6.5 * t))
+    n = f[max(0, cy - r):cy + r, max(0, cx - r):cx + r]; ox, oy = max(0, cx - r), max(0, cy - r)
+    y = (np.minimum(n[..., 0], n[..., 1]) - n[..., 2]) > 40                        # see-through yellow (gamepad._yellow, _box)
+    side = int(round(t * (1 + 2 * BOX_RIM))); k = side - 3
+    c = np.pad(y.astype("int32").cumsum(0).cumsum(1), ((1, 0), (1, 0))); s = c[k:, k:] - c[:-k, k:] - c[k:, :-k] + c[:-k, :-k]
+    i = int(s.argmax()); rr, q = divmod(i, s.shape[1])
+    if s[rr, q] < .8 * k * k: return None
+    cols = np.nonzero(y[max(0, rr - 2):rr + side + 2, max(0, q - 5):q + side + 5].sum(axis=0) >= side // 2)[0] + max(0, q - 5)
+    rows = np.nonzero(y[max(0, rr - 5):rr + side + 5, max(0, q - 2):q + side + 2].sum(axis=1) >= side // 2)[0] + max(0, rr - 5)
+    if not len(cols) or not len(rows): return None
+    l, rgt, top, bot = int(cols.min()) + ox - cx, int(cols.max()) + 1 + ox - cx, int(rows.min()) + oy - cy, int(rows.max()) + 1 + oy - cy
+    if abs((rgt - l) - side) > 2 or abs((bot - top) - side) > 2: return None       # not the box: something else yellow
+    rim = BOX_RIM * t; half = BODY_W * t / 2; e0 = (l + rim) % t
+    edges = [x for x in (e0 - 2 * t, e0 - t, e0, e0 + t) if -half < x < half]      # tile edges strictly under my body
+    tiles = len(edges) + 1; out = {"tiles": tiles, "edges": [round(x, 1) for x in edges], "nudge": None, "need": 0.0, "box": (l, rgt, top, bot)}
+    alls = (e0 - 2 * t, e0 - t, e0, e0 + t, e0 + 2 * t)
+    out["margin"] = round(min(min(abs(x + half), abs(x - half)) for x in alls), 1)
+    if tiles == 3:
+        west, east = edges[0] + half, half - edges[1]                              # px of my body on the third tile, either side
+        out["nudge"], out["need"] = ("east", round(west, 1)) if west <= east else ("west", round(east, 1))
+    return out
+
+
 def told_since(body, name, t):
     """The reading `name` if it was told at or after time t (a look after the act), else None."""
     r = body.read(name)

@@ -221,29 +221,54 @@ def stand():
     check(miss and "cooldown" in miss[0]["seen"] and "bag" in miss[0]["seen"] and miss[0]["seconds"] <= 1.6, f"no rise: no outcome by 1.5 s, the causes named, none guessed ({miss[0]['seen'] if miss else None})")
     B, L, r, cmds = heal_run(keys={k: v for k, v in KEYS.items() if k != "QuickHeal"})
     check(r["event"] == "refused" and "QuickHeal" in r["why"] and not any(x[2] == 0x48 for x in B.hands.log if x[1] == "down"), f"no QuickHeal bound: refused, said ({r['why'][:90]})")
-    # descend (films claude_30/31): its prediction is the drop (body.y()), its columns alternate, a hit lets go
-    def descend_run(sink, hit_at=None, ticks=140):
-        B = Stand(); B.picture = lambda tag="": None; B.yy = 0.0; B.y = lambda: B.yy
+    # descend (rewritten 20 Dec night, the player's notes): footing read first, then STRAIGHT DOWN and still; sides only on a stall
+    def descend_run(sink, hit_at=None, ticks=140, feet=None):
+        B = Stand(); B.picture = lambda tag="": None; B.yy = 0.0; B.y = lambda: B.yy; B.feet = list(feet or []); B.asked = 0
+        def footing():
+            B.asked += 1; return B.feet.pop(0) if B.feet else None
+        B.footing = footing
         L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "d.json")))
         if hit_at is not None: L.set_orders({"hit": {"stances": [["guard", {"side": "east"}]]}})     # an order with no task of its own
-        r = L.set_task("descend", tiles=4); ptrs = []
+        r = L.set_task("descend", tiles=4); ptrs = []; legs = []
         for i in range(ticks):
             B.look(); c = L.tick(); B.e.advance(.1)
+            if c.get("legs"): legs.append((i, c["legs"].get("move"), bool((c.get("hand") or {}).get("use"))))
             if (c.get("hand") or {}).get("use"): ptrs.append(c["pointer"]["toward"]); B.yy += sink
             if hit_at is not None and i == hit_at: B.life -= 15
             if not L.task: break
-        return B, L, r, ptrs
-    B, L, r, ptrs = descend_run(.1)
+        return B, L, r, ptrs, legs
+    two = {"tiles": 2, "edges": [3.0], "margin": 3.0, "nudge": None, "need": 0.0}; three = {"tiles": 3, "edges": [-8.0, 8.0], "margin": 2.0, "nudge": "east", "need": 2.0}
+    B, L, r, ptrs, legs = descend_run(.1, feet=[two])
     done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
-    check(r["event"] == "task set" and done and ptrs and set(ptrs) <= set(holds.Descend.DIRS) and any(x[1] == "smart cursor confirm" for x in B.hands.log),
-          f"descend, sinking: pick to hand, smart cursor confirmed, done on the drop ({done[0]['seen'] if done else L.events[-1]}; pointers {sorted(set(ptrs))})")
-    B, L, r, ptrs = descend_run(0.0)
+    check(r["event"] == "task set" and done and ptrs and set(ptrs) == {"down"} and not legs and B.asked == 1 and "2 tiles" in done[0]["seen"] and any(x[1] == "smart cursor confirm" for x in B.hands.log),
+          f"descend on two tiles, sinking: the pointer straight down all the way, legs still, done on the drop ({done[0]['seen'] if done else L.events[-1]}; pointers {sorted(set(ptrs))}, legs {legs})")
+    B, L, r, ptrs, legs = descend_run(.1, feet=[three, two])
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
+    check(done and len(legs) == 2 and all(w == "east" and not use for _, w, use in legs) and B.asked == 2 and set(ptrs) == {"down"} and "3 tiles" in done[0]["seen"] and "1 step" in done[0]["seen"],
+          f"descend on three tiles: one .2 s step the short way (east), nothing dug meanwhile, read again (two), then straight down ({done[0]['seen'] if done else L.events[-1]}; legs {legs})")
+    B, L, r, ptrs, legs = descend_run(.1, feet=[three, three, three])
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
+    check(done and len(legs) == 4 and B.asked == 3 and "2 step" in done[0]["seen"], f"still on three after two steps: no third step, it digs as it stands ({done[0]['seen'] if done else L.events[-1]}; legs {len(legs)} ticks)")
+    B, L, r, ptrs, legs = descend_run(.1)
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
+    check(done and not legs and set(ptrs) == {"down"} and "box not seen" in done[0]["seen"], f"the box not seen (dark): no step, straight down, said ({done[0]['seen'] if done else L.events[-1]})")
+    B, L, r, ptrs, legs = descend_run(0.0, feet=[two])
     miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
-    check(miss and all(k in miss[0]["seen"] for k in holds.Descend.DIRS) and "nothing changed" in miss[0]["seen"] and miss[0]["seconds"] < 6 and set(ptrs) == set(holds.Descend.DIRS),
-          f"descend, never sinking: every direction tried, no outcome naming them ({miss[0]['seen'][:140] if miss else L.events[-1]}, {miss[0]['seconds'] if miss else None} s)")
-    B, L, r, ptrs = descend_run(.02, hit_at=20)
+    first_side = next((i for i, p in enumerate(ptrs) if p != "down"), None)
+    check(miss and all(k in miss[0]["seen"] for k in holds.Descend.DIRS) and "nothing changed" in miss[0]["seen"] and miss[0]["seconds"] < 6 and set(ptrs) == set(holds.Descend.DIRS) and first_side is not None and first_side >= 24,
+          f"descend, never sinking: straight down for {holds.Descend.STALL} s first (the first side at use-tick {first_side}), then each side once, no outcome naming them ({miss[0]['seen'][:150] if miss else L.events[-1]}, {miss[0]['seconds'] if miss else None} s)")
+    B, L, r, ptrs, legs = descend_run(.02, hit_at=20, feet=[two])
     miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
     check(miss and "a hit" in miss[0]["seen"] and miss[0]["seconds"] < 2.5 and (B.last_cmd.get("hand") or {}).get("item") == "sword", f"descend, a hit: lets go at once, the order's guard has the hand ({miss[0]['seen'] if miss else L.events[-2:]})")
+    # the footing reader on made pictures (1920 x 1080; the box is the tile + 2 px each side; my body 20 px wide in the middle)
+    import numpy as _np, units as _u
+    def _pic(tile_left):
+        a = _np.full((1080, 1920, 3), (60, 40, 30), _np.uint8); a[540 + 19:540 + 39, 960 + tile_left - 2:960 + tile_left + 18] = (230, 190, 60); return a
+    got = {tl: _u.footing(_pic(tl)) for tl in (-13, -16, -8, -9, -7, -10, -6)}
+    check([got[k]["tiles"] for k in (-13, -16, -10, -6)] == [2, 2, 2, 2] and [got[k]["tiles"] for k in (-8, -9, -7)] == [3, 3, 3],
+          f"footing: two tiles unless my centre is within 2 px of a tile's middle ({ {k: v['tiles'] for k, v in got.items()} })")
+    check((got[-9]["nudge"], got[-9]["need"], got[-7]["nudge"], got[-7]["need"]) == ("east", 1.0, "west", 1.0), f"footing on three: the step goes the short way ({got[-9]['nudge']} {got[-9]['need']} px, {got[-7]['nudge']} {got[-7]['need']} px)")
+    check(_u.footing(_np.full((1080, 1920, 3), (60, 40, 30), _np.uint8)) is None, "footing with no box in the picture: None, not a guess")
     # 20 Dec, deaths 76 and 78: the guard of a body on the move points the way it goes; a hit while moving backs off, then hops
     class LL: pass
     Lx = LL(); G, Gg = holds.Go(), holds.Guard(); Lx.T = {"go": G}; Lx.task = {"name": "go"}; Lx.clock = lambda: 0.0

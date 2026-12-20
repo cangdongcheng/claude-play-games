@@ -289,62 +289,88 @@ class Dig(Task):
 
 
 class Descend(Task):
-    """Go down N tiles by digging (20 Dec, films claude_30/31): my body is 2 tiles wide, `dig down` takes ONE column under one foot,
-    so the columns my width needs are dug in turn (down, down_east, down_west). Dig's proven order: the item to hand and seen lit,
-    the smart cursor confirmed once, the pointer far. Its own prediction is the drop itself (body.y(): the land sliding up), not
-    "the patch changed" (true 10 of 12 live while I sank about one tile)."""
-    name, channels, priority, needs, parts = "descend", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
+    """Go down N tiles by digging. Rewritten on the night of 20 Dec from the player's two notes on watching me:
+    "you don't point it directly downwards and hold still. You sort of swing left and right. This actually slows you down", and
+    "be mindful of standing between 2 bricks to dig down efficiently, not 3".
+    So: the item to hand and seen lit, the smart cursor confirmed once (Dig's proven order); then my FOOTING is read from the
+    smart cursor's box (units.footing): on three tiles I take one short step onto two; then the pointer goes STRAIGHT DOWN and stays
+    there, my legs still. (Until then I pointed down, down_east, down_west in turn, believing that `down` takes one column: the
+    drill pictures of 20 Dec show `down` alone sinking me a whole tile across my width, twice, and the side pointers taking wall
+    tiles.) The sides are tried only when straight down has had no outcome for STALL seconds: then something holds an edge of me
+    that the pointer does not reach. Its own prediction is the drop itself (body.y(): the land sliding up)."""
+    name, channels, priority, needs, parts = "descend", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
     on_miss = _smart_miss
     expect = "body.y() (tiles down by the sliding land) grew by at least N"
-    weak = ("y is the land's slide: a jump or a knockback moves it too, a fall into a cave counts as going down; a sub-dig's change "
-            "is the patch that way or a drop, so a creature passing reads as a change; stone (up to 2.4 s a block) may need longer "
-            "than a sub-dig, and the game's tile damage may fade when I switch away")
+    weak = ("y is the land's slide: a jump or a knockback moves it too, a fall into a cave counts as going down; a change is the "
+            "patch below or a drop, so a creature passing reads as a change; the footing is read only where the smart cursor's box "
+            "is seen (not in the dark); the step onto two tiles is .2 s of a key, its length not measured live yet (read again after it); "
+            "stone (up to 2.4 s a block) may need longer, and the game's tile damage may fade when I switch away")
     DIRS = ("down", "down_east", "down_west")
-    SUB = .6                         # s per sub-dig (dirt broke in .4 s live, claude_30/31; stone up to 2.4 s keeps its damage for a while)
-    NONE = 2.5                       # s with no change in any direction (each tried): no outcome
+    SUB = .6                         # s between looks at the outcome (dirt broke in .4 s live, claude_30/31, slowed game)
+    STALL = 2.5                      # s straight down with no change: only then the sides, once each
     PER_TILE, SETUP = 3.0, 1.5       # budget: 2 blocks a tile at .4-2.4 s each (3.0 s typical with misses) + item and smart cursor
+    SETTLE, NUDGE, NUDGES = .3, .2, 2  # s for the box to show / s of one step sideways / steps at most (then dig as I stand)
 
     def before(self, L, tiles=4, item="pick"):
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
-        self.miss = {d: 0 for d in self.DIRS}; self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
+        self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
         self.last_change = None; self.stuck = False
-        self.budget = self.SETUP + self.PER_TILE * float(tiles)
+        self.phase, self.t_foot, self.feet, self.nudges, self.nudge = "foot", None, [], 0, None      # nudge: (way, until)
+        self.budget = self.SETUP + self.SETTLE + self.NUDGES * (self.NUDGE + self.SETTLE) + self.PER_TILE * float(tiles)
         return L.body.y()
 
     def on_hit(self, L, now): self.hit = True; self.budget = 0.0          # let go: the standing order decides
 
     def _start(self, L, now): d = self.DIRS[self.i]; self.sub = (d, now, L.body.patch(d), L.body.y()); self.tried[d] += 1
 
+    def _foot(self, L, now, aim):
+        """The footing phase: the pointer straight down, the tool in hand and NOT used, so the box shows where the tiles are."""
+        if self.nudge:
+            way, till = self.nudge
+            if now < till - .02: return {**aim, "legs": {"move": way, "jump": False}}          # .02: a tick landing ON the end is the end
+            self.nudge = None; self.t_foot = now; return aim                # let go and stand before reading again
+        if now - self.t_foot < self.SETTLE: return aim
+        f = getattr(L.body, "footing", lambda: None)(); self.feet.append(f)
+        if f and f["tiles"] == 3 and f.get("nudge") and self.nudges < self.NUDGES:
+            self.nudges += 1; self.nudge = (f["nudge"], now + self.NUDGE); return {**aim, "legs": {"move": f["nudge"], "jump": False}}
+        self.phase = "dig"; self.last_change = now; self._start(L, now); return None
+
     def want(self, L, now, before, tiles=4, item="pick"):
         if self.hit or self.stuck: return {}
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
-            self.smart = L.body.smart("down"); self.last_change = now
-            if self.smart: self._start(L, now)
+            self.smart = L.body.smart("down"); self.t_foot = now
         if not self.smart: return {}
+        if self.phase == "foot":
+            c = self._foot(L, now, {"hand": {"item": item, "use": False}, "pointer": {"toward": "down", "far": True}})
+            if c is not None: return c
         d, t0, p0, y0 = self.sub
         if now - t0 >= self.SUB:
             import units
-            if units.change(p0, L.body.patch(d)) > CHANGED or L.body.y() - y0 >= .5:
-                self.changed[d] += 1; self.miss[d] = 0; self.last_change = now
-                self.i = (self.i + 1) % len(self.DIRS)             # it broke: the next column my width needs
-            else:
-                self.miss[d] += 1
-                if self.miss[d] >= 2: self.miss[d] = 0; self.i = (self.i + 1) % len(self.DIRS)
-            if now - self.last_change >= self.NONE and all(self.tried.values()): self.stuck = True; self.budget = 0.0; return {}
+            if units.change(p0, L.body.patch(d)) > CHANGED or L.body.y() - y0 >= .25:
+                self.changed[d] += 1; self.last_change = now; self.i = 0                 # an outcome: straight down again
+            elif d == "down":
+                if now - self.last_change >= self.STALL: self.i = 1                      # no outcome straight down: the sides, once each
+            else: self.i = (self.i + 1) % len(self.DIRS)                                 # this side gave nothing: the other, then down again
+            if now - self.last_change >= self.STALL + 2 * self.SUB and all(self.tried.values()): self.stuck = True; self.budget = 0.0; return {}
             self._start(L, now); d = self.sub[0]
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
 
+    def footing_said(self):
+        if not self.feet: return "footing not read"
+        say = lambda f: "box not seen" if not f else f"{f['tiles']} tiles (edges {f['edges']} px from my centre)"
+        return "footing: " + " -> ".join(say(f) for f in self.feet) + (f", {self.nudges} step(s) sideways" if self.nudges else "")
+
     def seen(self, L, before, tiles=4, item="pick"):
         got = L.body.y() - before
-        if got >= float(tiles): return True, f"{got:+.1f} tiles down by the sliding land"
+        if got >= float(tiles): return True, f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s)"
         if self.hit: return False, f"a hit at {got:+.1f} tiles down: let go (the standing order decides)"
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no dig"
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
         per = ", ".join(f"{d} {self.changed[d]} of {self.tried[d]} changed" for d in self.DIRS)
-        lead = f"nothing changed in any direction for {self.NONE} s" if self.stuck else "out of time"
-        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}): a tree on the block, stone needing longer, or out of reach; "
-                       "not told apart: look at the picture")
+        lead = f"nothing changed straight down for {self.STALL} s, nor to either side" if self.stuck else "out of time"
+        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}); {self.footing_said()}: a tree on the block, stone needing longer, "
+                       "or out of reach; not told apart: look at the picture")
 
 
 class Heal(Task):

@@ -52,20 +52,14 @@ light, enemies, pictures: not simulated (light() says lit): every miss caused by
         dig by eye (d2_down): sank 1 (sim 0.0), tiles gone 3 (sim 1): both foot columns went one row and the west one a second row (a pocket under my west foot); I sank 1
  1279 23:17:43 held-out rec OFF dig     {"way": "down_east"}                         | done         1.9s    -             | done         2.5s    -             | outcome, TIME OFF, depth ok
         dig by eye (d3_down_east): sank 1 (sim 0.0), tiles gone 3 (sim 1): in a 2-deep hole down_east took the wall EAST of me at body height (col 1 rows 0-1) and the tile under my east foot; I sank 1
- 1320 23:19:59 held-out rec OFF descend {"tiles": 4}                                 | done         8.1s   +4.9           | no outcome  13.6s   +3.0           | OUTCOME WRONG, DEPTH OFF
-        observed: +4.9 tiles down by the sliding land
-        simulated: +3.0 of 4 tiles down; out of time (down 4 of 8 changed, down_east 3 of 7 changed, down_west 3 of 6 changed): a tree on the block, stone needing longer
- 1350 23:23:33 held-out rec OFF descend {"tiles": 3}                                 | done         6.6s   +3.9           | no outcome  10.6s   +2.0           | OUTCOME WRONG, DEPTH OFF
-        observed: +3.9 tiles down by the sliding land
-        simulated: +2.0 of 3 tiles down; out of time (down 3 of 6 changed, down_east 2 of 6 changed, down_west 2 of 4 changed): a tree on the block, stone needing longer
- 1360 23:24:01 held-out rec OFF descend {"tiles": 3}                                 | done         3.9s   +3.0           | no outcome  10.6s   +2.0           | OUTCOME WRONG, depth ok
-        observed: +3.0 tiles down by the sliding land
-        simulated: +2.0 of 3 tiles down; out of time (down 3 of 6 changed, down_east 2 of 6 changed, down_west 2 of 4 changed): a tree on the block, stone needing longer
+ 1320 23:19:59 held-out rec OFF descend {"tiles": 4}                                 | done         8.1s   +4.9           | done         7.1s   +4.0           | outcome, time ok, depth ok
+ 1350 23:23:33 held-out rec OFF descend {"tiles": 3}                                 | done         6.6s   +3.9           | done         5.9s   +3.0           | outcome, time ok, depth ok
+ 1360 23:24:01 held-out rec OFF descend {"tiles": 3}                                 | done         3.9s   +3.0           | done         5.3s   +3.0           | outcome, TIME OFF, depth ok
 
 L0 tune    : outcome right 3 of 3; time within 25 % 3 of 3; depth within 1 tile 0 of 0
 L0 held-out: outcome right 9 of 9; time within 25 % 7 of 8; depth within 1 tile 0 of 0  ->  L0 VERDICT: n too small to pass: 9 of 9 outcomes right
 L1 tune    : outcome right 9 of 11; time within 25 % 4 of 9; depth within 1 tile 0 of 0
-L1 held-out: outcome right 4 of 7; time within 25 % 1 of 4; depth within 1 tile 4 of 6  ->  L1 VERDICT: n too small to pass: 4 of 7 outcomes right
+L1 held-out: outcome right 7 of 7; time within 25 % 3 of 7; depth within 1 tile 6 of 6  ->  L1 VERDICT: n too small to pass: 7 of 7 outcomes right
 
 TIME BY RECORDER (25 % rule; ratio = observed / simulated seconds, median and range; rows where both ended on their own)
 L0 tune     recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ratio -   <- true game speed
@@ -74,12 +68,12 @@ L0 held-out recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ra
 L0 held-out recorder on : rows  9; done-done time within 25 % 7 of 8; obs/sim ratio median 1.00, 0.68-1.28   <- slowed game (0.55-0.91), not a fair time test
 L1 tune     recorder off: rows  0; done-done time within 25 % 0 of 0; obs/sim ratio -   <- true game speed
 L1 tune     recorder on : rows 11; done-done time within 25 % 4 of 9; obs/sim ratio median 1.20, 0.70-1.98   <- slowed game (0.55-0.91), not a fair time test
-L1 held-out recorder off: rows  6; done-done time within 25 % 0 of 3; obs/sim ratio median 0.75, 0.50-0.78   <- true game speed
+L1 held-out recorder off: rows  6; done-done time within 25 % 2 of 6; obs/sim ratio median 0.78, 0.50-1.14   <- true game speed
 L1 held-out recorder on : rows  1; done-done time within 25 % 1 of 1; obs/sim ratio median 0.84, 0.84-0.84   <- slowed game (0.55-0.91), not a fair time test
 NOTE: every tune row was filmed (recorder on): start_lag .26 s, legs_response .16 s, dig_seconds_dirt .6 s and run_speed 7.72 t/s in world_calib.json were fitted in SLOWED game time. Not refitted tonight (held-out rows are never fitted on).
    true speed 1261 dig     d1_down       observed  1.96 s, simulated  2.50 s, obs/sim 0.78
    true speed 1270 dig     d2_down       observed  1.26 s, simulated  2.50 s, obs/sim 0.50
    true speed 1279 dig     d3_down_east  observed  1.88 s, simulated  2.50 s, obs/sim 0.75
-   true speed 1320 descend e1_descend4   observed  8.07 s, simulated 13.60 s, obs/sim 0.59
-   true speed 1350 descend e2b_descend3  observed  6.57 s, simulated 10.60 s, obs/sim 0.62
-   true speed 1360 descend e3b_descend3  observed  3.92 s, simulated 10.60 s, obs/sim 0.37
+   true speed 1320 descend e1_descend4   observed  8.07 s, simulated  7.10 s, obs/sim 1.14
+   true speed 1350 descend e2b_descend3  observed  6.57 s, simulated  5.90 s, obs/sim 1.11
+   true speed 1360 descend e3b_descend3  observed  3.92 s, simulated  5.30 s, obs/sim 0.74

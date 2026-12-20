@@ -226,3 +226,24 @@ Tried and not possible on this chip: shrinking on the graphics chip (scale_d3d11
 NOT validated: that the game now runs at full speed with the recorder on. That needs the game running: the sword-swing clock (0.33 s = full speed), about 10 s each with the light recorder + loop, and with the old one for comparison. Also unmeasured: the graphics chip's own load (only CPU and the number of screen copies were measured), and how old the shared picture is when my loop reads it (at most 0.15 s by rule; at 15 a second about 0.03-0.08 s expected).
 
 Also from tonight's drill pictures (looked at myself, d1 and d2): pointing straight down and holding for 2.5 s sank me one whole tile across my two-tile width, twice. So `descend`'s left-right pointer (down, down_east, down_west) is not needed for the width, as the user saw; not changed yet (no live play today).
+
+## 00:45-01:30 (21 Dec), offline: the dig-down reworked (the game stayed frozen)
+The user's two notes: "you don't point it directly downwards and hold still. You sort of swing left and right. This actually slows you down", and "be mindful of standing between 2 bricks to dig down efficiently, not 3 because character is 2 tiles wide where you can stand on 3 together at same time".
+
+What tonight's drill pictures show (looked at myself, 1920 x 1080, one tile = 16 px):
+- The smart cursor's box is 20 x 20 px: its tile plus 2 px on every side (7 pictures, always 20 wide, places 16 px apart). So the box gives the tile grid to the pixel.
+- My body is the middle of the picture and 20 px wide: a tile's top sat exactly 21 px under my centre (half my 42 px height), and a wall tile's edge exactly 10 px beside it (d4, me against the wall). So I rest on two tiles unless my centre is within 2 px of a tile's middle (4 px of every 16): then on three.
+- In all 7 pictures I stood on two tiles (a tile edge 3 px east of my centre). `down` held on its own sank me one whole tile across both, twice (d1, d2); the box sat under the west foot once and the east foot once.
+- Not in the data: how fast straight-down alone digs (the single digs end on the first change), and what the side pointers took (not in the tick traces; an agent read wall tiles by eye, not checked by me).
+
+What changed:
+- `units.footing(frame)`: two tiles or three, from the box; None when the box is not seen. On three it says which way is shorter onto two and by how many px.
+- `holds.Descend`: item to hand, smart cursor confirmed, then the footing is read (pointer straight down, tool not used, .3 s); on three tiles one .2 s step the short way and read again (at most two steps); then the pointer STRAIGHT DOWN and my legs still. The sides are tried only after 2.5 s straight down with no change, once each. The done event says the footing, the steps and how often the sides were used.
+- `world.py` (the L1 simulation): `down` now takes the higher of the tiles under both feet, so holding it sinks me; the old rule (east foot only, no sink) is what the pictures contradict. The three-tile case is not simulated (the simulated body is exactly two columns).
+
+Verification: stand-in cases pass (two tiles: straight down all the way, legs still; three: one step, nothing dug meanwhile, read again; still three after two steps: digs as it stands; box not seen: no step; never sinking: 2.5 s straight down first, then each side, no outcome in 4.2 s; a hit lets go); the footing reader on made pictures and on tonight's 7 real ones; loop, loop_test stand and replay, live, world, foes self-tests ALL OK. Gap test rerun: the three live dig-downs now come out "done" in the simulation too (time within 25 % for 2 of 3), but those three were dug live by the OLD left-right unit: the new unit has no live row.
+
+NOT validated, owed at the next live session the user opens (by day, with a reason to dig):
+- the rate: straight down on two tiles against tonight's 0.6-0.8 tiles a second with the left-right pointer (recorder state noted);
+- the .2 s step: how many px it moves me (expected a few; the reader checks after it);
+- the footing read live, and a start on three tiles (none seen yet).
