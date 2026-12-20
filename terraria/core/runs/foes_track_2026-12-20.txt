@@ -1,0 +1,10 @@
+foes_track, 20 Dec 2026 (offline; tune films claude_26-31 only, all before 20:20; held-out films not opened; player_04 not opened).
+Tool: terraria/core/foes_track.py (background-subtracted blob tracker, camera shift by phase correlation, 15 frames/s).
+Tracker against the eye: 15 random tracked blobs -> 2 on a slime (<0.5 tile), 3 on a bunny, 10 false (ghosts). The raw tracker FAILS.
+Used only its hop events: 7 of 7 mid-hop frames checked show an airborne slime; 2 hops matched by eye (length 7.6 vs 8.0 tiles).
+1 Slime hop (n=9, kinds pooled, mostly present slimes): air 1.33 s (0.76-1.60); length 7.7 tiles (5.3-8.7); height 3.6 (3.5-6.2);
+  ground before a hop 2.5 s (1.1-3.5); toward me 8 of 9. Big-hop-every-third: not measured (no track held 3 hops).
+2 Slime thrown by my sword: not measured (tracker masks a 3.2-tile box round me while the sword swings).
+3 Sword reach, swing, hits per kill: not measured this pass (damage numbers too small to detect reliably); earlier eye values stand.
+4 Contact at hits on me: n=4, few, by eye: two slimes falling on me from 2.7-2.9 tiles up, two at 2.1-2.3 tiles aside (upper bounds:
+  the life drop lags contact). Sword toward/away: not counted. player_08: not used (tracker unvalidated). claude_30/31: no hop found.
