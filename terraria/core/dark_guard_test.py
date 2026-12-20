@@ -196,7 +196,7 @@ def dig():
     import gamepad as g
     pts, clicks, taps = [], [], []
     g.point = lambda x, y: pts.append((x, y)); g.mouse = lambda on: clicks.append(on); g.tap = lambda vk, s=.1: taps.append(vk)
-    g.look_now = lambda: {"blind": False, "dark": 0.0, "lit": 1.0}; g._smart["on"] = False
+    g.look_now = lambda: {"blind": False, "dark": 0.0, "lit": 1.0}; g._smart["on"] = False; g.GUARD_LOG = os.path.join(CACHE, "guard_test.log")
     quiet = lambda *a: None
     def scene_grab(changing):
         n = [0]
