@@ -71,7 +71,7 @@ class Guard(Stance):
 
 class LightPulse(Stance):
     name, channels, priority, needs = "light_pulse", ("hand",), 2, ()
-    every, lasts = 3.0, .4
+    every, lasts = 3.0, .7             # 20 Dec live (claude_21, 22): under a held sword swing taps of .3-.4 s lit 4 of 6, of .7 s 10 of 11
     # 20 Dec, 20 Shift taps on films claude_14..18: the ground round me shows lit .1-.45 s after the key goes down, and stays lit
     # about .15 s after it comes up; a tick's picture is ~.1 s older than its keys. Judged on the pictures inside the look only, it
     # read "0% during" on looks the film shows lit. So pictures up to SETTLE s after the look count too (every > lasts + SETTLE).
@@ -84,9 +84,9 @@ class LightPulse(Stance):
 
     def __init__(self): self.k = None
 
-    def want(self, L, now, every=3.0, lasts=.4): return {"hand": {"look": True}}
+    def want(self, L, now, every=3.0, lasts=.7): return {"hand": {"look": True}}
 
-    def broken(self, L, now, every=3.0, lasts=.4):
+    def broken(self, L, now, every=3.0, lasts=.7):
         self.every = float(every)                                   # the loop reads these for the phase (set before its first use)
         self.lasts = min(1.0, float(lasts) * 2, self.every - self.SETTLE - .1) if getattr(self, "again", False) else float(lasts)
         h = L.held.get(self.name)

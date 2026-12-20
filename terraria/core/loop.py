@@ -189,6 +189,12 @@ class Loop:
         if life is None: return
         self.life = life
         if last is not None and last - life >= LOSS:
+            # 20 Dec, film claude_23: after a hit in the dark the key guard refused sword and legs 41 times (4 s) until a look had
+            # passed; the second hit came in that time. A hit is information: something is on me. The order may act at once.
+            allow = getattr(self.body, "allow_dark", None)
+            if allow:
+                try: allow(5.0, "a hit: something is on me; the standing order acts now")
+                except Exception: pass
             self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now)); self._apply("hit")
         at = self.orders.get("low_at")
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
@@ -335,6 +341,10 @@ def selftest():
     W = World(); L = loop(W, orders={"low_at": 30, "low": {"drop": []}}); W.life = 29
     for d in (1, -1, 1, -1, 1): W.life += d; L.tick()
     assert len(ev(L, "low")) == 1, ev(L, "low")                                                                          # 13. a wobble round the mark is one "low"
+    W = World(); W.allowed = []; W.allow_dark = lambda sec, why="": W.allowed.append(sec)                               # 14. a hit lets the order act in the dark
+    L = loop(W, orders={"hit": {"drop": []}})
+    for _ in range(80): L.tick()
+    assert ev(L, "hit") and W.allowed and W.allowed[0] == 5.0, (len(ev(L, "hit")), W.allowed)
     print("loop selftest: ALL OK")
 
 

@@ -96,7 +96,7 @@ def stand():
     import live, spine
     d = tempfile.mkdtemp(); inbox = os.path.join(d, "inbox.jsonl"); open(inbox, "w").close(); ev = []
     B5 = Stand(); B5.picture = lambda tag="": None
-    lines = [dict(cmd="set_stance", name="light_pulse", p={"every": 1.0}), dict(cmd="set_stance", name="guard", p={"item": "sword"}),
+    lines = [dict(cmd="set_stance", name="light_pulse", p={"lasts": .4, "every": 1.0}), dict(cmd="set_stance", name="guard", p={"item": "sword"}),
              dict(cmd="set_task", name="go", p={"way": "east", "tiles": 5})]
     hit_at = [12]; n = [0]
     real_look = B5.look
@@ -127,7 +127,7 @@ def stand():
     def night_run(pulse, rise):
         B = Stand(); B.rise = rise; B.picture = lambda tag="": None; B.hands.dark = lambda k: k != 0xA0
         L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "n.json")))
-        if pulse: L.set_stance("light_pulse", every=1.0)
+        if pulse: L.set_stance("light_pulse", every=1.0, lasts=.4)
         L.set_stance("guard", item="sword"); L.set_task("go", way="east", tiles=50); downs = []
         for _ in range(35):
             B.look(); L.tick(); downs.append(set(B.held)); B.e.advance(.1)
