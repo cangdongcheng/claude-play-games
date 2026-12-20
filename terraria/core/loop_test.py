@@ -238,6 +238,13 @@ def stand():
     H = holds.Heal(); Lx.clock = lambda: 10.0; hb = H.before(Lx) if False else None
     H.t0, H.t1 = 10.0, None; pr = [bool(H.want(Lx, 10.0 + .12 * i, None)) for i in range(1, 6)]
     check(pr[0] and pr[1] and not pr[-1], f"heal presses its key in the first ticks even when the first tick comes late ({pr})")
+    Tn = holds.Tunnel(); Bx.lit_is = lambda self, item: True; Bx.smart = lambda self, way: True; Lx.clock = lambda: 20.0
+    p = dict(way="east", tiles=5, aim="up_east"); b0 = Tn.before(Lx, **p); w1 = Tn.want(Lx, 20.1, b0, **p); w2 = Tn.want(Lx, 20.2, b0, **p)
+    check(w2.get("hand", {}).get("use") is True and w2.get("pointer") == {"toward": "up_east", "far": True} and w2.get("legs", {}).get("move") == "east",
+          f"tunnel walks east while digging the way it points ({w2})")
+    try: okt = Tn.seen(Lx, b0, **p)[0] is False
+    except Exception as e: okt = f"{type(e).__name__}: {e}"
+    check(okt is True, f"tunnel that gained nothing is not done ({okt})")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s

@@ -363,7 +363,38 @@ class Heal(Task):
                        "cooldown still running, or the key not taken; not told apart: look at the bag and the buffs")
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Heal)
+class Tunnel(Go):
+    """Walk one way while digging the way I point (20 Dec: 16 tiles down my own shaft with no rope; the player: "point far in a
+    direction and hold use to dig that way"). Go's legs and Go's own prediction (tiles gained that way by the sliding land), plus
+    Dig's proven order for the hand: the tool to hand and seen lit, the smart cursor confirmed once, the pointer far along `aim`
+    (a way of bodies.WAYXY, e.g. up_east for a stair up; default: the way I walk)."""
+    name, channels, priority, needs, parts = "tunnel", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
+    weak = Go.weak + "; what broke is not read: only that I got on; a block that cannot be dug (a tree on it) shows as no outcome"
+    PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
+
+    def before(self, L, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
+        b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=jump, fight=fight)
+        self.smart, self.aim = None, (aim or way); self.budget = 4.0 + self.PER_TILE * float(tiles); return b
+
+    def want(self, L, now, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
+        if self.smart is None:
+            if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
+            # smart="reason": the caller says it is on and why (logged), for where its box cannot be seen: in the dark the box
+            # is not found (live, 21:15), and it was confirmed on and dug 8 tiles one run earlier with no toggle since
+            if smart: self.smart = True; L._emit("gate override", unit="tunnel", why=f"smart cursor taken as on: {smart}", owner="the caller")
+            else: self.smart = L.body.smart(self.aim)
+            self.t0 = now
+        if not self.smart: self.budget = 0.0; return {}                 # say so now, not after the whole budget (39 s live)
+        w = dict(Go.want(self, L, now, before, way=way, tiles=tiles, until=until, jump=jump, fight=fight))
+        w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
+
+    def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
+        if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no tunnel"
+        if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no tunnel ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
+        return Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=jump, fight=fight)
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

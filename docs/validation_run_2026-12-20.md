@@ -118,3 +118,9 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - My order errors: `jump=never` on a path with a 2-tile step (no outcome, named by the unit); the claim that my old roof was open under me (I stood on it twice).
 - `descend`, first live run, inside the shaft with the floor in the picture: 3 tiles asked, +3.0 by its own reading in 2.2 s, and the picture shows me 3 tiles lower. 1 of 1.
 - Where I am: inside my old shaft, about 16 tiles under the surface, 96 life, by day, the game frozen. `go` live 12 done of 17.
+
+## Dusk (films claude_39 to claude_42): out of the shaft by a stair
+- The player: the shaft was not worth it; caves are found from the surface; rope or don't drop; a one-tile ledge holds me (cases.md, case 12).
+- New unit `tunnel` (walk while digging the way I point; Go's legs and measure, Dig's hand order). 5 live runs: (1) refused, the box stood on one tile both ways and the unit told me only after its whole budget, 39 s (fixed: at once; a box that vanishes on the Ctrl tap counts as on); (2) dug 8 tiles of stair, then the light rule held the jump key in the dark; (3) refused, the smart cursor check came before the first lit look; (4) refused, no box seen in the dark; (5) with the light pulse first and the smart cursor told as on with a logged reason: done, +12.9 tiles in 30 s, out on the surface. 1 done of 5; each miss had its own named cause.
+- At the exit: 3 hits in 10 s from a winged slime while I stood idle with no guard (the idle order was "carry on": mine). A hit in the first tick of a loop is still not reported (life 70 -> 61 with no hit event): open, seen 4 times today.
+- State: on the surface at the tunnel mouth about 135 tiles east of spawn, dusk, 61 life, the game frozen. No cave found, no shelter but the stair itself.

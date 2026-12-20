@@ -368,7 +368,12 @@ def smart_on(dx, dy, grab=None, say=print, tap_s=.1):
     tap(CTRL, tap_s); time.sleep(.15)
     on, m2, n2 = smart_seen(dx, dy, grab)
     if on: say(f"smart cursor: was off (box {m}/{n}); turned on, box seen ({m2}/{n2})"); _smart["on"] = True; return True
-    tap(CTRL, tap_s); say(f"smart cursor NOT CONFIRMED (box {m}/{n}, after a tap {m2}/{n2}): tapped back, no dig"); return False
+    tap(CTRL, tap_s); time.sleep(.15)
+    # 20 Dec, in my shaft: the box stood on one tile whichever way I pointed (one block in reach), so "it moves" failed; the tap
+    # made it vanish. A box that is there, and gone exactly when Ctrl is tapped, was the smart cursor's: it was on, and is on again.
+    if m is not None and m2 is None and n2 is None:
+        say(f"smart cursor: on (box {m} did not move, but vanished on a tap: tapped back)"); _smart["on"] = True; return True
+    say(f"smart cursor NOT CONFIRMED (box {m}/{n}, after a tap {m2}/{n2}): tapped back, no dig"); return False
 
 
 def dig_toward(dx, dy, seconds=3.0, budget=2.5, grab=None, say=print, sleep=time.sleep, clock=time.time, smart_ok=None):

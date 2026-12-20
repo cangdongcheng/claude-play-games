@@ -65,8 +65,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   32,
-   86
+   33,
+   87
   ],
   "where": {
    "film": {
@@ -77,8 +77,8 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     23,
-     40
+     24,
+     41
     ],
     "night, light unknown, enemy unknown": [
      9,
@@ -120,8 +120,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   16,
-   19
+   26,
+   29
   ],
   "where": {
    "film": {
@@ -131,6 +131,10 @@
     ]
    },
    "live": {
+    "day, lit, enemy unknown": [
+     10,
+     10
+    ],
     "night, light unknown, enemy unknown": [
      16,
      19
@@ -157,6 +161,21 @@
     "night, light unknown, no enemy": [
      2,
      2
+    ]
+   }
+  }
+ },
+ "tunnel": {
+  "last": "2026-12-20",
+  "live": [
+   1,
+   4
+  ],
+  "where": {
+   "live": {
+    "day, lit, enemy unknown": [
+     1,
+     4
     ]
    }
   }

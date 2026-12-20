@@ -17,3 +17,10 @@ Each case: the situation, what they did or would do, why (their words), and what
 
 ## Case 11 (20 Dec, the player): a block under a tree cannot be dug
 "if there is wood or tree on top of the block you want to dig you just cannot dig it." Film claude_30: use held, pointer down-west, no smart cursor box at all, a trunk standing on the block under my west foot. Not a fault of the dig: move over, or chop the tree first. A dig site is chosen clear of trunks (two tiles for my width).
+
+## Case 12 (20 Dec, the player): shafts, ledges, rope, and where caves are found
+- "yes a 1 tile can hold you and slime": a one-tile ledge in a shaft wall holds me. What I took for something hidden in my old shaft (twice) was a ledge.
+- "it will take you much longer time to dig and find caves than just find from the surface"; a hole I dug myself has "nothing there".
+- "i would rather use a rope down if i cannot judge if its safe". No rope and the floor not in sight: do not go down.
+- A shaft I must go down: "stand on the edge and dig 1 tile width and always on safe 1 tile to go down safely. if you are skillful enough, you can jump between the protruding 1 tiles".
+- Side buttons (found from my own logs, as told to): the profile binds Hotbar1 to Mouse5 and Hotbar2 to Mouse4; my press of Mouse5 lit slot 1 in every selection today but one missed tap.

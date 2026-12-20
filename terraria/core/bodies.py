@@ -139,7 +139,7 @@ VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n 
       "Mouse1": "L", "Mouse2": "R", "Mouse4": "X1", "Mouse5": "X2"}    # side buttons: the player binds slots 1 and 2 to them (20 Dec)                     # Escape is not here on purpose: a binding to it is refused, never pressed
 WAYX = {"east": 1, "right": 1, "west": -1, "left": -1, "up": 0, "down": 0}
 WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1),
-         "down_east": (.2, 1), "down_west": (-.2, 1)}      # 20 Dec: straight down dug one column of the two I stand on (film claude_29)
+         "down_east": (.2, 1), "down_west": (-.2, 1), "up_east": (1, -1), "up_west": (-1, -1)}      # 20 Dec: straight down dug one column of the two I stand on (film claude_29)
 NEAR = .09                                              # the pointer near: the user's films, median while use is held (gamepad.FAR note)
 
 
