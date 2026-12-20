@@ -196,6 +196,10 @@ After the kill: do not claim it until the chat line "Eye of Cthulhu has been def
 
 1. Night = no surface walking. At the first dusk sign, dig in 20+ tiles away from spawn and tombstones, before any enemy arrives.
 2. In the dark the torch is in hand; switch to the sword yourself when a fight comes (the user's way).
+   Light is a need, not an item (the user, 20 Dec): the torch is one means. Prefer light that leaves the hand free, so the sword
+   stays out: a Mining Helmet (Merchant; price from memory 4 gold, UNVERIFIED), a Shine or Night Owl Potion from a pot or chest
+   (drink before cave or night work). To see a far place before going there (a pit's bottom, the far side): a Flare Gun or a
+   thrown Glowstick. After using any of them, check that you actually see more; if not, use the next one.
 3. Outnumbered or hit by something unseen: dig in or pull back first, then light, then look; never stand among enemies running
    small scripts (deaths 68, 69).
 4. Senses disagree (hit but "no foe", dig held but nothing mined): light and look before acting.
