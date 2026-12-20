@@ -180,6 +180,15 @@ class Go(Task):
         self.ahead, self.pre = None, 0
         x = L.body.x(); return dict(x=x, best=x)
 
+    # The rate the loop checks (loop._slow; 21 Dec, the player: "just by looking at my kill rate"): tiles gained my way a second.
+    # 4 is what the budget above already assumes; under half of it over 3 s the loop says "slow" once. Not while I back off or stand
+    # to fight after a hit (that is not walking), and not for "away" before its side is known.
+    rate = dict(expect=4.0, span=3.0, unit="tiles")
+
+    def progress(self, L, before, way="east", **_):
+        if not self.way or L.clock() < self.fight_till: return None
+        return (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+
     BACK = .6                        # seconds of backing off after a hit taken while moving
 
     FIGHT = 2.5                      # seconds standing with the guard ahead after the back-off, before going on (fight=0: flee, no stand)
@@ -311,6 +320,13 @@ class Descend(Task):
     PER_TILE, SETUP = 3.0, 1.5       # budget: 2 blocks a tile at .4-2.4 s each (3.0 s typical with misses) + item and smart cursor
     SETTLE, NUDGE, NUDGES = .3, .2, 2  # s for the box to show / s of one step sideways / steps at most (then dig as I stand)
 
+    # The rate the loop checks: tiles sunk a second while digging. The player's hand: 0.9 (7 tiles in 7.8 s, copper pickaxe, dirt,
+    # 21 Dec); my old left-right unit: 0.6-0.8. Under half of 0.9 over 6 s is "slow" (stone, a root, a missed column): longer than
+    # this unit's own STALL check, which names a dead stop first and more exactly.
+    rate = dict(expect=.9, span=6.0, unit="tiles down")
+
+    def progress(self, L, before, **_): return (L.body.y() - before) if self.phase == "dig" and self.smart else None
+
     def before(self, L, tiles=4, item="pick"):
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
@@ -408,6 +424,9 @@ class Tunnel(Go):
     on_miss = _smart_miss
     weak = Go.weak + "; what broke is not read: only that I got on; a block that cannot be dug (a tree on it) shows as no outcome"
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
+    rate = dict(expect=.4, span=8.0, unit="tiles")      # 1 / PER_TILE; under half of it over 8 s is "slow"
+
+    def progress(self, L, before, **kw): return Go.progress(self, L, before, **kw) if self.smart else None
 
     def before(self, L, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=jump, fight=fight)

@@ -35,6 +35,7 @@ from spine import DONE, NO_OUTCOME, REFUSED, CALLER, LOSS, Board
 CHANNELS = ("legs", "hand", "pointer")
 ORDERS = "the orders"
 IDLE = 1.0                                   # seconds with no task before the body says it has nothing to do
+SLOW = .5                                    # a repeating task under this share of its own expected rate is "slow"
 HITS = (3, 15.0)                             # this many hits within this many seconds is "hits": more than one order of "carry on" covers
 FREEZE = {"freeze": True}
 
@@ -172,12 +173,35 @@ class Loop:
         if k:
             t = self.T[k["name"]]; ok, saw = t.seen(self, k["before"], **k["target"])
             if ok: self._end_task(DONE, saw, now)
+            elif self._slow(k, t, now): return merged
             elif now >= k["t0"] + t.budget:
                 never = {ch: who for ch, who in k["lost"].items() if ch not in k["got"]}
                 self._end_task(NO_OUTCOME, saw, now, why="; ".join(f"never got the {ch} (held by {who})" for ch, who in never.items()), starved=bool(never))
         return merged
 
     # ---- inside ----
+    def _slow(self, k, t, now):
+        """21 Dec, the player on their goblin fight: "just by looking at my kill rate". They read the rate within seconds and changed
+        the means; I have dug and fought on for a whole budget. A task that repeats says what its progress is (`progress`, a number
+        that grows) and what rate it expects (`rate`: expect a second, over `span` seconds); under SLOW of it over the last span the
+        loop says "slow" ONCE for that task, with the numbers. The same check for walking, digging, and later fighting and farming.
+        What to do about it is not the task's: the standing order "slow" (another means, another task, or freeze so that I look).
+        With no order the task goes on to its own deadline, as before, and the mind has been told. -> True when the loop froze."""
+        f, r = getattr(t, "progress", None), getattr(t, "rate", None)
+        if not f or not r or k.get("slow"): return False
+        try: p = f(self, k["before"], **k["target"])
+        except Exception: p = None
+        if p is None: k["trail"] = []; return False                           # not in its repeating part now (setting up, backing off)
+        tr = k.setdefault("trail", []); tr.append((now, p))
+        while len(tr) > 1 and now - tr[1][0] >= r["span"]: tr.pop(0)
+        if now - tr[0][0] < r["span"] - 1e-6: return False
+        got = (p - tr[0][1]) / (now - tr[0][0])
+        if got >= SLOW * r["expect"]: return False
+        k["slow"] = True
+        self._emit("slow", unit=k["name"], expected=f"about {r['expect']:g} {r['unit']} a second", seen=f"{got:.2f} a second over the last {now - tr[0][0]:.1f} s", owner=k["name"])
+        if self.orders.get("slow"): self._apply("slow")
+        return self.frozen
+
     def _end_task(self, got, saw, now, why="", starved=False):
         k, self.task = self.task, None; t = self.T[k["name"]]; self.task_ended = True
         if not starved: self.board.count(k["name"], self.mode, got == DONE)          # a starved task was never really tried
@@ -254,7 +278,7 @@ class Loop:
     def _emit(self, event, **kw):
         e = dict(t=round(self.clock(), 2), event=event, **{k: v for k, v in kw.items() if v not in (None, "")})
         pic = getattr(self.body, "picture", None)
-        if pic and event in (NO_OUTCOME, "hit", "hits", "dead", "stance broken", "low", "idle"):
+        if pic and event in (NO_OUTCOME, "hit", "hits", "slow", "dead", "stance broken", "low", "idle"):
             try: e["picture"] = pic()
             except Exception: pass
         self.events.append(e)
@@ -366,6 +390,21 @@ def selftest():
     W = World(); L = loop(W, orders={})
     for _ in range(40): L.tick()
     assert len(ev(L, "idle")) == 1 and not ev(L, "task set"), [(e["event"], e.get("why")) for e in L.events]                                            #     no order: the mind is told, nothing starts
+    class Crawl(Go):                                                                                                     # 17. a rate: slow is said once, with the numbers
+        name, budget, rate = "crawl", 30.0, dict(expect=10.0, span=3.0, unit="tiles")
+        def progress(self, L, before, x=0): return L.body.x
+    class Stroll(Crawl): name, rate = "stroll", dict(expect=5.0, span=3.0, unit="tiles")
+    def crawl(W, **kw): return Loop(W, [Guard(), Pulse()], [Go(), Dig(), Crawl(), Stroll()], mode="practice", board=Board(os.path.join(tempfile.mkdtemp(), "b.json")), clock=lambda: W.t, **kw)
+    W = World(z=999.0); L = crawl(W); L.set_task("crawl", x=200)                                                         #     3 tiles a second where 10 are expected
+    for _ in range(80): L.tick()
+    s = ev(L, "slow"); assert len(s) == 1 and s[0]["owner"] == "crawl" and "3.00 a second" in s[0]["seen"] and not L.frozen and L.task, (s, L.frozen)
+    assert 2.9 <= s[0]["t"] - ev(L, "task set")[0]["t"] <= 3.3, s[0]["t"]                                                #     after one span, not after the budget
+    W = World(z=999.0); L = crawl(W, orders={"slow": {"freeze": True}}); L.set_task("crawl", x=200)                      #     with the order: frozen, I look
+    for _ in range(80): L.tick()
+    assert len(ev(L, "slow")) == 1 and L.frozen and ev(L, "frozen")[-1]["why"] == "slow", [(e["event"], e.get("why")) for e in L.events[-3:]]
+    W = World(z=999.0); L = crawl(W); L.set_task("stroll", x=200)                                                        #     3 where 5 are expected: over half, not slow
+    for _ in range(80): L.tick()
+    assert not ev(L, "slow"), ev(L, "slow")
     W = World(z=99.0); L = loop(W); L.set_task("go", x=2)                                                               # 15. the task is over, no guard, no order: frozen, not left standing
     for _ in range(60): L.tick()
     assert ev(L, DONE) and len(ev(L, "idle")) == 1 and L.frozen and ev(L, "frozen")[-1]["why"] == "idle", [(e["event"], e.get("why")) for e in L.events[-4:]]
