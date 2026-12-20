@@ -11,6 +11,8 @@ allows torch temporarily").
     task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
     task descend        hand+pointer: tiles=N (default 4) down by digging down, down_east, down_west in turn; done when body.y() grew N.
     task heal           hand: the game's Quick Heal key (QuickHeal in the selected profile) tapped once (.1 s); life +5 within 1.5 s.
+    task place          hand+pointer: item=torch|a block's bar name at=(dx, dy)|list|"beside"|"roof": one use tap per thing, the
+                        hand back; torch: brightness round me up after; block: the patch toward it changed (else "not confirmed").
 
 Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
 the sliding land); none knows a creature or an item beyond the word the caller gives. Each says in `weak` what it cannot tell apart.
@@ -450,7 +452,121 @@ class Tunnel(Go):
         return Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=jump, fight=fight)
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal)
+class Place(Task):
+    """Put something down: a torch, or a block (21 Dec night, scenario shaft_at_dusk, 30 seeds: sword alone 30 of 30, sword + my
+    light pulse 2 of 30: the pulse and the sword share one hand. A torch PLACED once lights and gives the hand back; a block over a
+    shaft keeps walkers out). Nothing here is validated live.
+
+        item  "torch" or a block's bar name ("dirt", ...): found on the bar by its told names (body.slot_for / the "names" reading)
+        at    (dx, dy) tiles from my feet's centre (the tile holding that point; my body covers dx -1..1, dy 0..3), a list of them
+              (one tap each, in order), or a word: "beside" = the spot at head height next to a wall nearest me (the game's smart
+              cursor picks it: the pointer is sent with the word); "roof" = the 2-wide opening over my head, (-1, 3) then (0, 3)
+        back  the item the hand returns to (default: what the hand was asked to hold the tick before I started)
+
+    The hand selects the item and it is seen lit, the pointer goes on the tile, ONE use tap (one tick, ~.1 s) per thing, GAP s
+    between taps, then the hand back to `back` and seen lit, SETTLE s, then the prediction is judged. A miss is tried ONCE more
+    (the whole round again); never a third time. Not on the bar: no keys at all, ended at once with "not done"."""
+    name, channels, priority, needs, parts = "place", ("hand", "pointer"), 3, ("names",), ("select",)   # above guard and light_pulse: the hand is lent for ~1-2 s
+    expect = ("torch: the bright share round me is up (at least LIT, and above what it was before) AFTER the hand is back on the old item; "
+              "block: the picture patch toward the tile changed (units.change > CHANGED)")
+    weak = ("torch: brightness only (holds.LIT): by day, beside another torch or in a lit cave there is nothing to add, so it is 'not "
+            "confirmed', not 'missed'; a torch that fell, or one placed out of my light radius, are not told apart from none. "
+            "block: no reader knows a block (no map, the bar's count has no reader: readers.LOOK_ONLY 'counts'); the patch is a "
+            "picture: in the dark a placed block shows nothing (not confirmed), and a creature passing changes it too. "
+            "The pointer on a TILE is not a command the live body has (bodies.LoopBody points only along a way: 'toward'); "
+            "placing reach is not measured (4 tiles, a placeholder); which spot the smart cursor picks for 'beside' is not read")
+    TAP, GAP, SETTLE, SEL = .1, .3, .3, .6   # s: the use tap (CLAUDE.md: keys ~.1 s); between taps (placeholder, > the world's
+    #                                          place time); light settles (LightPulse.SETTLE); an item to hand (world select .45 + a tick)
+
+    @staticmethod
+    def targets(at):
+        if at == "roof": return [(-1, 3), (0, 3)]
+        if at == "beside": return ["beside"]
+        if isinstance(at, (list, tuple)) and len(at) == 2 and all(isinstance(v, (int, float)) for v in at): return [tuple(at)]
+        return [tuple(a) if isinstance(a, (list, tuple)) else a for a in (at or [])]
+
+    @staticmethod
+    def way_of(t):
+        """The way the patch (and the live pointer) looks for a target: up for a roof, else the side of it."""
+        if t == "beside": return None
+        dx, dy = t
+        return "up" if dy >= 3 else "down" if dy < 0 else ("east" if dx >= 0 else "west")
+
+    def on_bar(self, L, item):
+        sf = getattr(L.body, "slot_for", None)
+        if sf: return sf(item) is not None, None
+        try: r = L.body.reading("names")
+        except Exception: return None, "the bar's names unreadable"
+        if not r.known or not isinstance(r.value, dict): return None, "the bar's names unknown"
+        return any(item.lower() in str(v).lower() for v in r.value.values()), None
+
+    def before(self, L, item="torch", at="beside", back=None):
+        self.tg = self.targets(at); self.torch = item.lower() == "torch"
+        self.back = back or (L.body.last_cmd.get("hand") or {}).get("item")
+        if self.back == item: self.back = None
+        self.refused, self.ok, self.said, self.tries = None, False, "", 1
+        on, why = self.on_bar(L, item)
+        if on is not True: self.refused = f"not done: '{item}' is not on the bar ({why or 'by its told names'}): no key pressed"
+        if not self.tg: self.refused = f"not done: no tile named by at={at!r}: no key pressed"
+        self.ways = sorted({w for t in self.tg for w in ((self.way_of(t),) if t != "beside" else ("east", "west")) if w})
+        self._round(None)
+        self.budget = 0.0 if self.refused else 2 * (2 * self.SEL + len(self.tg) * (self.TAP + self.GAP) + self.SETTLE) + .5
+        return dict(light=L.body.light()[1], patch={w: L.body.patch(w) for w in ([] if self.torch else self.ways)})
+
+    def _round(self, now):
+        self.phase, self.i, self.t_ph = "select", 0, now
+
+    def _aim(self, t):
+        if t == "beside": return {"at": "beside", "toward": "east", "far": False}
+        return {"at": list(t), "toward": self.way_of(t) if self.way_of(t) != "up" else "up", "far": False}
+
+    def want(self, L, now, before, item="torch", at="beside", back=None):
+        if self.refused or self.ok or self.phase == "end": return {}
+        if self.t_ph is None: self.t_ph = now
+        if self.phase == "select":
+            if L.body.lit_is(item) is True: self.phase, self.t_ph = "tap", now
+            else: return {"hand": {"item": item, "use": False}, "pointer": self._aim(self.tg[self.i])}
+        if self.phase == "tap":                                         # one tick of use: one thing
+            self.phase, self.t_ph = "gap", now
+            return {"hand": {"item": item, "use": True}, "pointer": self._aim(self.tg[self.i])}
+        if self.phase == "gap":
+            if now - self.t_ph < self.GAP: return {"hand": {"item": item, "use": False}, "pointer": self._aim(self.tg[self.i])}
+            self.i += 1
+            if self.i < len(self.tg): self.phase, self.t_ph = "tap", now; return self.want(L, now, before, item, at, back)
+            self.phase, self.t_ph = "back", now
+        if self.phase == "back":
+            if self.back and L.body.lit_is(self.back) is not True: return {"hand": {"item": self.back, "use": False}}
+            self.phase, self.t_ph = "settle", now
+        if self.phase == "settle":
+            if now - self.t_ph < self.SETTLE: return {"hand": {"item": self.back, "use": False}} if self.back else {}
+            self.ok, self.said = self.judge(L, before, item)
+            if not self.ok:
+                if self.tries < 2 and not self.said.startswith("not confirmed"):
+                    self.tries += 1; self._round(now); self.said += " (trying once more)"
+                else: self.phase = "end"; self.budget = 0.0           # say so now, not after the budget
+        return {"hand": {"item": self.back, "use": False}} if self.back else {}
+
+    def judge(self, L, before, item):
+        if self.torch:
+            b0, b1 = before["light"], L.body.light()[1]
+            if b0 >= LIT: return False, f"not confirmed: already lit before ({b0:.0%} round me): a placed torch adds nothing my senses read"
+            if b1 >= LIT and b1 > b0 + .01: return True, f"bright share round me {b0:.0%} -> {b1:.0%} with the hand back on '{self.back}'"
+            return False, f"bright share round me {b0:.0%} -> {b1:.0%} with the hand back on '{self.back}': no torch lights me (no wall in reach, too far, or not placed)"
+        import units
+        ch = {w: units.change(before["patch"][w], L.body.patch(w)) for w in self.ways}
+        txt = ", ".join(f"{w} {c:.0f}" for w, c in ch.items())
+        if any(c > CHANGED for c in ch.values()): return True, f"the patch toward it changed ({txt}): something is there now"
+        return False, (f"not confirmed: the patch toward it did not change ({txt}); no sense reads a placed block (dark, or not placed: "
+                       "not told apart)")
+
+    def seen(self, L, before, item="torch", at="beside", back=None):
+        if self.refused: return False, self.refused
+        if self.ok: return True, self.said + (" (second try)" if self.tries > 1 else "")
+        if self.said: return False, self.said
+        return False, f"{self.phase} (thing {self.i + 1} of {len(self.tg)}, try {self.tries}): '{item}' " + ("never came to hand" if self.phase == "select" else "placed, not yet judged")
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal, Place)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

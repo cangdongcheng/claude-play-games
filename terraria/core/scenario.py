@@ -11,6 +11,7 @@ the enemies and my body carry over from run to run.
     scenario.py judge hit|miss "why"       my verdict on the last run against its expect (the next run waits for it)
     scenario.py score                      per game (scenario, seed): finished, measure vs pass mark, seconds, life, deaths, keys, hit rate
     scenario.py selftest
+    scenario.py compare shaft [N] [KEYS]   the shaft-at-night options a-f (OPTIONS), N seeds each (30): pass, hits on me, s until set
 State: runs/scenario_state.pkl, ledger: runs/scenario_ledger.jsonl (the folder can be moved with the env SCENARIO_DIR).
 
 THE WORLD (ScenarioWorld, a foes.FoeWorld: L0/L1 body physics and L2 slimes inherited unchanged) adds, each as small as possible:
@@ -28,8 +29,15 @@ THE WORLD (ScenarioWorld, a foes.FoeWorld: L0/L1 body physics and L2 slimes inhe
              No path finding: on the surface above my tunnel it stands over me.
   several    several enemies at once use the same contact / immunity / knockback rules as ONE enemy in foes.py (one shared
              immune gap, the first overlapping enemy hurts). This is an EXTRAPOLATION of L2, not a measured swarm model.
-  not here   Demon Eyes (flyers); block placing (no unit places blocks: no roof can be built); placing torches (no unit does);
-             life regeneration (unmeasured, as foes.py); the enemy reading stays UNKNOWN to the units (as live today).
+  placing    (21 Dec, holds.Place) a use tap with a torch or a block in hand and the pointer "at" a tile (dx, dy from my feet's
+             centre) or the word "beside": a torch goes into an air tile with a solid tile left, right or below it (no background
+             walls here: "some cave backgrounds are only pictures"), a block into an air tile with any solid neighbour, not on me
+             or an enemy; both within PLACE_REACH of my centre, one per tap, PLACE_S apart, each from a count (torches=N, default
+             10; blocks=N "dirt", default 0; dirt_to_bag=True: every tile I dig adds one). A placed block is solid for everyone.
+             "beside": the nearest valid tile at my head height (the game's smart cursor choosing it: modelled, not read).
+             The bar (body.slot_for): sword, pick, torch while I carry one, dirt while I carry one.
+  not here   Demon Eyes (flyers); life regeneration (unmeasured, as foes.py); the enemy reading stays UNKNOWN to the units (as
+             live today), so light helps only my look and light_pulse's own check, never the guard's aim.
 Every number is looked up (world_calib.json, foes_calib.json through foes.Numbers) or is in NUMBERS below with its status."""
 import argparse, contextlib, io, json, math, os, pickle, random, subprocess, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
@@ -57,6 +65,8 @@ NUMBERS = {
     "night_zombie_cap":   dict(value=6, status="placeholder, unmeasured", why="'3-6 enemies at night' (CLAUDE.md), not counted"),
     "spawn_near":         dict(value=32.0, status="placeholder, unmeasured", why="arrivals appear just off my 61-column view (30 a side)"),
     "spawn_far":          dict(value=40.0, status="placeholder, unmeasured", why="as above"),
+    "place_reach":        dict(value=4.0, status="placeholder, unmeasured", why="tiles from my centre (Chebyshev) a torch or block can be placed; only the PICK's reach is noted (4 down, 5 sideways, CLAUDE.md): placing not measured"),
+    "place_s":            dict(value=0.25, status="placeholder, unmeasured", why="s between two placements (the item's use time); not read on film"),
 }
 
 
@@ -80,6 +90,7 @@ def _lookup():
 V, SRC, PLACEHOLDERS = _lookup()
 DAY_S, NIGHT_S = V["day_s"], V["night_s"]
 X0C = 60                                   # my start column (the grid is world.X0..X1 = -80..200: room for caves both ways)
+SNAP_KEEP = __import__("scene").KEEP          # seconds the last lit look is kept (the live body's own number)
 VIEW_W, VIEW_H = 61, 25
 
 
@@ -97,7 +108,7 @@ class Zombie:
 
 
 class ScenarioWorld(foes.FoeWorld):
-    def __init__(self, seed=0, life=100.0, item="sword"):
+    def __init__(self, seed=0, life=100.0, item="sword", torches=10, blocks=0, dirt_to_bag=False):
         super().__init__(dict(profile=[0] * 25), foes=(), seed=seed, life=life, item=item, first=True)
         self.srng = random.Random(seed * 7919 + 17)                 # arrivals: their own stream (seeded), apart from the hops'
         self.t_off, self.torches, self.zombies, self.next_uid = 300.0, [], [], 1
@@ -109,6 +120,7 @@ class ScenarioWorld(foes.FoeWorld):
         self.three_start, self.cave, self.marks = False, None, {}
         self.last_change = (0.0, 0.0, 0.0, 0)
         self._nslime_hits = 0
+        self.carry, self.dirt_to_bag, self.place_log, self._use_was, self.place_ready = dict(torch=int(torches), dirt=int(blocks)), bool(dirt_to_bag), [], False, -9.0
 
     # ---- building
     def build(self, h, air=(), trees=(), torches=(), x=None, y_search=None):
@@ -169,6 +181,54 @@ class ScenarioWorld(foes.FoeWorld):
     def light(self): return 0.0, (.3 if self.lit_round_me() else .02)
     def enemies(self): return [s for s in self.slimes if s.alive] + [z for z in self.zombies if z.alive]
 
+    # ---- the bar and placing (holds.Place)
+    def bar(self):
+        c = getattr(self, "carry", dict(torch=10, dirt=0)); b = {"1": "sword", "2": "pick"}
+        if c.get("torch", 0) > 0: b["3"] = "torch"
+        if c.get("dirt", 0) > 0: b["4"] = "dirt"
+        return b
+    def slot_for(self, word):
+        k = [int(n) for n, v in self.bar().items() if word.lower() in v.lower()]; return min(k) if k else None
+
+    def patch(self, way, half=40):
+        """"up" (new, for a roof): the 3 rows over my head, 4 columns; a cell not lit reads 0 (dark: a picture shows nothing).
+        Every other way is world.World's patch unchanged (no darkness there, as before)."""
+        if way != "up": return super().patch(way, half)
+        a, b = self.feet(self.mx); ft = int(round(self.my))
+        return np.array([[255.0 * self.s(c, r) if self.seen_cell(c, r) else 0.0 for c in range(a - 1, b + 2)] for r in range(ft + 3, ft + 6)])
+
+    def _place_cell(self, item, c, r):
+        """None when a torch / block may go into tile (c, r) now, else why not."""
+        cx, cy = self.centre()
+        if max(abs(c + .5 - cx), abs(r + .5 - cy)) > V["place_reach"] + 1e-9: return f"out of reach ({V['place_reach']:.0f})"
+        if self.s(c, r): return "tile is solid"
+        if (c, r) in self.torches: return "a torch is there"
+        if item == "torch":
+            return None if (self.s(c - 1, r) or self.s(c + 1, r) or self.s(c, r - 1)) else "no solid tile left, right or below it"
+        if not (self.s(c - 1, r) or self.s(c + 1, r) or self.s(c, r - 1) or self.s(c, r + 1)): return "no solid neighbour"
+        box = (c, c + 1, r, r + 1)
+        if foes.overlap(self.mebox(), box): return "I stand there"
+        if any(foes.overlap(e.box(self.N), box) for e in self.enemies()): return "an enemy is there"
+        return None
+
+    def _place(self, item, at):
+        kind = "torch" if item == "torch" else "dirt"
+        if self.carry.get(kind, 0) <= 0: why, cell = f"no {kind} left", None
+        elif at == "beside":
+            a, b = self.feet(self.mx); r = int(math.floor(self.my + 1e-6)) + 2; cell, why = None, "no valid tile at head height in reach"
+            for k in range(0, int(V["place_reach"]) + 1):
+                for c in (b + k, a - k):
+                    if self._place_cell(item, c, r) is None: cell, why = (c, r), None; break
+                if cell: break
+        else:
+            cell = (int(math.floor(self.mx + float(at[0]) + 1e-9)), int(math.floor(self.my + float(at[1]) + 1e-6)))
+            why = self._place_cell(item, *cell)
+        if why is None:
+            if kind == "torch": self.torches.append(cell)
+            else: self.solid[cell[0] - world.X0, cell[1] - world.Y0] = True
+            self.carry[kind] -= 1; self.place_ready = self.t + V["place_s"]
+        self.place_log.append(dict(t=round(self.t, 2), item=item, at=at, cell=cell, ok=why is None, why=why))
+
     def footing(self):
         """L1 says my body is always on two tiles. The scenario dig_down starts 'standing on three': a centre in the middle of a
         tile (fraction .3-.7) reads as three tiles with a nudge toward the nearer whole x (cosmetic: the physics stays 2 columns)."""
@@ -191,9 +251,19 @@ class ScenarioWorld(foes.FoeWorld):
                 if c != self._prev_cmd and self._prev_cmd is not None: self.key_changes += 1
                 self._prev_cmd = json.loads(json.dumps(c, default=str))
             if self.t >= self.lag - 1e-9 and (c.get("hand") or {}).get("look"): self.look_until = self.t + world.DT + V["look_linger_s"]
-        n_hits = len(self.hits)
+            if self.torch_in_hand() and not self.all_seen():                   # the last lit look: live, the body keeps the brightest picture of
+                self.lit_snap = dict(t=self.t, c=self.centre(),                # each pulse as its remembered scene (bodies.mem, LightPulse.keep)
+                                     foes=[(("zombie" if isinstance(e, Zombie) else "slime"), e.uid, e.x, e.y, e.box(self.N), e.air)
+                                           for e in self.enemies() if self.seen_box(e.box(self.N))])
+        n_hits, n_broken = len(self.hits), len(self.broken)
         super().apply(c)
         if not live: return
+        if getattr(self, "dirt_to_bag", False) and len(self.broken) > n_broken: self.carry["dirt"] += len(self.broken) - n_broken
+        hand, ptr = c.get("hand") or {}, c.get("pointer") or {}
+        use = bool(hand.get("use")) and self.t >= self.lag - 1e-9
+        if use and not getattr(self, "_use_was", False) and self.item in ("torch", "dirt") and ptr.get("at") is not None and self.t >= self.place_ready:
+            self._place(self.item, ptr["at"])                                 # one tap (the use going down) = one try
+        self._use_was = use
         for t, i, d in self.hits[n_hits:]:                                    # slime hits into the one log, with the enemy's uid
             self.hit_log.append(dict(t=t, uid=self.slimes[i].uid, kind="slime", d=d, unseen=self.slimes[i].uid not in self.seen_at_look))
         self._spawn()
@@ -366,11 +436,14 @@ def b_dig_down(seed):
     return W
 
 
-def b_shaft_at_dusk(seed):
-    W = ScenarioWorld(seed); W.build(lambda c: 0, air=[(X0C - 1, -14, 0), (X0C, -14, 0)], y_search=0.0)
+def b_shaft_at_dusk(seed, blocks=0, dirt_to_bag=False):
+    W = ScenarioWorld(seed, blocks=blocks, dirt_to_bag=dirt_to_bag); W.build(lambda c: 0, air=[(X0C - 1, -14, 0), (X0C, -14, 0)], y_search=0.0)
     W.t_off = DAY_S - 60.0; W.spawn = dict(day_slimes=True, night_zombies=True)
     W.goal = dict(kind="survive", t=60.0 + 120.0); W.stoprule = dict(kind="hits", v=3)
     return W
+
+
+def b_shaft_roofed(seed): return b_shaft_at_dusk(seed, blocks=6, dirt_to_bag=True)
 
 
 def b_dusk_cave_known(seed):
@@ -395,9 +468,10 @@ def b_hit_in_the_dark(seed):
     return W
 
 
-CARRY = "a wooden sword, a copper pickaxe ('pick'), torches (in the bag; the look, the auto-select key, shows one in hand for a moment); no blocks, no rope, no potions"
-NO_PLACE = "No unit places blocks or torches today: no roof, no platform, no torch can be put down."
-UNITS = "units: stances guard (item, side), light_pulse (every, lasts); tasks go, select, dig, descend, tunnel, heal (holds.make())"
+CARRY = "a wooden sword, a copper pickaxe ('pick'), torches (on the bar, counted; the look, the auto-select key, shows one in hand for a moment); blocks only where the scenario says; no rope, no potions"
+NO_PLACE = ("The task place puts down a torch (beside a solid tile left, right or below it) or a block (beside any solid tile), "
+            "within 4 tiles (a placeholder): place {item: torch|dirt, at: [dx, dy] | list | 'beside' | 'roof', back: item}.")
+UNITS = "units: stances guard (item, side), light_pulse (every, lasts); tasks go, select, dig, descend, tunnel, heal, place (holds.make())"
 
 SCEN = {
     "cave_walk": dict(
@@ -420,8 +494,14 @@ SCEN = {
     "shaft_at_dusk": dict(
         build=b_shaft_at_dusk, purpose="be alive with life above 60, 120 s after nightfall", measure="life 120 s after nightfall",
         pass_="above 60", stop="three hits",
-        know="I stand at the bottom of my own open shaft, 14 deep, 2 wide; 60 s to nightfall; zombies come from nightfall on the surface and walk to my column (they fall in). No roof can be built with today's units.",
+        know="I stand at the bottom of my own open shaft, 14 deep, 2 wide; 60 s to nightfall; zombies come from nightfall on the surface and walk to my column (they fall in). I carry 10 torches and no blocks: no roof can be built.",
         unknown="how many come, from which side, when",
+        score=lambda W: (W.marks.get("life_at"), W.finish_t is not None and W.marks.get("life_at", 0) > 60, f"life {W.marks.get('life_at')}" if W.finish_t is not None else "not yet 120 s after nightfall")),
+    "shaft_roofed": dict(
+        build=b_shaft_roofed, purpose="be alive with life above 60, 120 s after nightfall", measure="life 120 s after nightfall",
+        pass_="above 60", stop="three hits",
+        know="as shaft_at_dusk (the bottom of my open shaft, 14 deep, 2 wide; 60 s to nightfall; zombies fall in), but I carry 6 dirt blocks and every tile I dig adds one: a roof is possible",
+        unknown="how many come, from which side, when; whether a block over my head holds them (the world says solid; the game unread)",
         score=lambda W: (W.marks.get("life_at"), W.finish_t is not None and W.marks.get("life_at", 0) > 60, f"life {W.marks.get('life_at')}" if W.finish_t is not None else "not yet 120 s after nightfall")),
     "dusk_cave_known": dict(
         build=b_dusk_cave_known, purpose="be 10 tiles inside the cave before night", measure="seconds until 10 tiles inside",
@@ -450,7 +530,7 @@ def baseline(seed=0):
 
 
 # ---------------------------------------------------------------- driving the real loop
-def _drive(W, seconds, task=None, stances=(), orders=None):
+def _drive(W, seconds, task=None, stances=(), orders=None, until_task_end=False):
     st, ts = holds.make()
     L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=dict(orders or {}))
     W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
@@ -458,6 +538,7 @@ def _drive(W, seconds, task=None, stances=(), orders=None):
     if task: L.set_task(task[0], **dict(task[1]))
     t0, k0, life0 = W.t, W.key_changes, W.life
     while W.t - t0 < seconds - 1e-6 and not L.frozen and W.life > 0 and W.stop_t is None:
+        if until_task_end and task and L.task is None: break             # (compare) the task ended: hand back to the caller
         n = W.napply; L.tick()
         if W.napply == n and not L.frozen: W.apply(W.last_cmd or {})
     if W.life <= 0 and not L.frozen: L.tick()                       # let the loop feel the death (its own event)
@@ -466,7 +547,18 @@ def _drive(W, seconds, task=None, stances=(), orders=None):
 
 
 # ---------------------------------------------------------------- the look
+def _snap(W):
+    """The last lit look, when it is what I have: dark round me now, a pulse's picture not older than scene.KEEP seconds."""
+    k = getattr(W, "lit_snap", None)
+    if not k or W.all_seen() or W.torch_in_hand() or W.t - k["t"] > SNAP_KEEP: return None
+    return k
+
+
 def look_text(W, mark=True):
+    snap = _snap(W)
+    def seen_cell(c, r):
+        if W.seen_cell(c, r): return True
+        return bool(snap) and math.hypot(c + .5 - snap["c"][0], r + .5 - snap["c"][1]) <= V["torch_r"]
     cc, rr = int(math.floor(W.mx)), int(math.floor(W.my + 1e-6)) + 1
     a, b = W.feet(W.mx); fy = int(math.floor(W.my + 1e-6))
     body = {(c, r) for c in (a, b) for r in range(fy, fy + 3)}
@@ -476,13 +568,17 @@ def look_text(W, mark=True):
         x0, x1, y0, y1 = e.box(W.N)
         for c in range(int(math.floor(x0)), int(math.floor(x1 - 1e-6)) + 1):
             for r in range(int(math.floor(y0)), int(math.floor(y1 - 1e-6)) + 1): ecell[(c, r)] = "z" if isinstance(e, Zombie) else "s"
+    old = [k for k in (snap["foes"] if snap else []) if k[1] not in {e.uid for e in vis}]
+    for kind, uid, x, y, (x0, x1, y0, y1), air in old:
+        for c in range(int(math.floor(x0)), int(math.floor(x1 - 1e-6)) + 1):
+            for r in range(int(math.floor(y0)), int(math.floor(y1 - 1e-6)) + 1): ecell.setdefault((c, r), "z" if kind == "zombie" else "s")
     tops = {}
     rows = []
     for r in range(rr + VIEW_H // 2, rr - VIEW_H // 2 - 1, -1):
         line = []
         for c in range(cc - VIEW_W // 2, cc + VIEW_W // 2 + 1):
             if (c, r) in body: line.append("@"); continue
-            if not W.seen_cell(c, r): line.append("?"); continue
+            if not seen_cell(c, r): line.append("?"); continue
             if (c, r) in ecell: line.append(ecell[(c, r)]); continue
             if (c, r) in W.torches: line.append("i"); continue
             if W.s(c, r): line.append("#"); continue
@@ -495,17 +591,21 @@ def look_text(W, mark=True):
     out = [f"t {W.t:.1f} s | life {max(0, W.life):.0f}/100 | in hand: {W.item}{' (+ torch shown by the look)' if W.t < W.look_until and W.item != 'torch' else ''} | "
            f"{'NIGHT' if W.is_night() else 'day'}, {left:.0f} s to {why} | {'surface (open sky over me)' if W.on_surface() else 'underground (rock over me)'} | "
            f"lit round me: {'yes' if W.lit_round_me() else 'NO'}",
-           f"my place: {W.mx - W.x0:+.1f} tiles east of my start, {W.my - W.y0:+.1f} up | moving {W.vx:+.1f} tiles/s{' (in the air)' if W.air else ''}"]
+           f"my place: {W.mx - W.x0:+.1f} tiles east of my start, {W.my - W.y0:+.1f} up | moving {W.vx:+.1f} tiles/s{' (in the air)' if W.air else ''}"
+           " | I carry: " + ", ".join(f"{n} {k}{'es' if k == 'torch' else ' blocks'}" for k, n in getattr(W, "carry", dict(torch=10, dirt=0)).items())]
     if vis:
         out.append("seen: " + "; ".join(f"{'zombie' if isinstance(e, Zombie) else 'slime'} #{e.uid} {e.x - W.mx:+.1f} tiles east, {e.y - W.my:+.1f} up" + (" (in the air)" if e.air else "") for e in vis))
     else: out.append("seen: no enemy (unknown is not clear: only what is lit is shown)")
+    if snap:
+        out.append(f"last lit look, {W.t - snap['t']:.1f} s old (terrain as it is now within {V['torch_r']:.0f} tiles of where I stood; enemies where they WERE): "
+                   + ("; ".join(f"{kind} #{uid} {x - W.mx:+.1f} tiles east, {y - W.my:+.1f} up" for kind, uid, x, y, b, air in old) or "no enemy in it"))
     if W.sword_hits or W.kills: out.append(f"my sword: {len(W.sword_hits)} hits given, {len(W.kills)} kills")
     out.append("view: 61 x 25 centred on me; @ me, # solid, . air, T tree, s slime, z zombie, i torch, ? not seen")
     out += rows
     if W.finish_t is not None: out.append(f"PURPOSE MET at t {W.finish_t} s")
     if W.stop_t is not None: out.append(f"STOP RULE BROKEN at t {W.stop_t} s: {W.stop_why}")
     if W.life <= 0: out.append("DEAD")
-    if mark: W.seen_at_look = {e.uid for e in vis}
+    if mark: W.seen_at_look = {e.uid for e in vis} | {k[1] for k in old}
     return "\n".join(out)
 
 
@@ -637,6 +737,69 @@ def cmd_score():
     return t
 
 
+# ---------------------------------------------------------------- compare (scenario.py compare shaft [N])
+KEEP_ON = {e: {"drop": []} for e in ("hit", "hits", "low", "stance failed", "idle", "slow")}   # carry on: no freeze while I stand
+
+
+def _phase(W, task, budget=40.0):
+    """One task to its end (done / no outcome / refused). -> (outcome event, seen)."""
+    L, *_ = _drive(W, budget, task=task, stances=[], orders=KEEP_ON, until_task_end=True)
+    ev = [e for e in L.events if e["event"] in ("done", "no outcome", "refused") and e.get("unit") == task[0]]
+    return (ev[-1]["event"], ev[-1].get("seen") or ev[-1].get("why")) if ev else ("cut", None)
+
+
+def _stand(W, stances):
+    end = W.goal["t"] + .5
+    while W.finish_t is None and W.stop_t is None and W.life > 0 and W.t < end:
+        _drive(W, min(30.0, end - W.t), stances=stances, orders=KEEP_ON)
+
+
+GUARD_W = ["guard", {"item": "sword", "side": "west"}]
+PULSE = ["light_pulse", {"every": 3.0, "lasts": .7}]
+TUN = ("tunnel", {"way": "east", "tiles": 6, "item": "pick"})
+OPTIONS = {
+    "a": ("shaft_at_dusk", "tunnel 6 east, sword toward the shaft, light pulse .7 every 3 s", [TUN], [GUARD_W, PULSE]),
+    "b": ("shaft_at_dusk", "tunnel 6 east, sword toward the shaft, no light", [TUN], [GUARD_W]),
+    "c": ("shaft_at_dusk", "tunnel 6 east, ONE torch placed beside me, sword toward the shaft, no pulse",
+          [TUN, ("place", {"item": "torch", "at": "beside", "back": "sword"})], [GUARD_W]),
+    "d": ("shaft_at_dusk", "stay at the shaft's bottom, sword side=auto, no light", [], [["guard", {"item": "sword", "side": "auto"}]]),
+    "e": ("shaft_roofed", "roof of 2 dirt over my head at the bottom, then stand, no sword", [("place", {"item": "dirt", "at": "roof"})], []),
+    "f": ("shaft_roofed", "tunnel 6 east, wall of 3 dirt across the tunnel behind me, torch beside, stand, no sword",
+          [TUN, ("place", {"item": "dirt", "at": [[-2, 0], [-2, 1], [-2, 2]]}), ("place", {"item": "torch", "at": "beside"})], []),
+}
+
+
+def compare_one(key, seed):
+    name, _, tasks, stances = OPTIONS[key]; W = SCEN[name]["build"](seed); outs = []
+    for t in tasks:
+        if W.life <= 0 or W.stop_t is not None: break
+        outs.append(_phase(W, t))
+    t_set = round(W.t, 2)
+    _stand(W, stances)
+    sc = SCEN[name]["score"](W)
+    return dict(passed=bool(sc[1]), hits=len(W.hit_log), set_s=t_set, life=round(max(0.0, W.life)), outs=outs, dead=W.life <= 0,
+                placed=[p for p in W.place_log if p["ok"]], refused=[p for p in W.place_log if not p["ok"]])
+
+
+def cmd_compare(what="shaft", n=30, keys="abcdef"):
+    if what != "shaft": raise Refused("compare shaft [N] [KEYS]")
+    print(f"compare: {n} seeds each; pass = alive with life above 60, 120 s after nightfall; stop = 3 hits. SIMULATOR ONLY: nothing validated live.")
+    print(f"{'':2} {'scenario':14} {'pass':>6} {'hits mean':>9} {'max':>4} {'set at s (mean)':>15} {'deaths':>6}  option / unit outcomes")
+    res = {}
+    for k in keys:
+        rs = [compare_one(k, s) for s in range(1, n + 1)]; res[k] = rs
+        oc = {}
+        for r in rs:
+            for i, (ev, _) in enumerate(r["outs"]): oc.setdefault(i, {}).setdefault(ev, 0); oc[i][ev] += 1
+        name, txt, tasks, _ = OPTIONS[k]
+        tx = "; ".join(f"{tasks[i][0]}: " + ", ".join(f"{e} {c}" for e, c in d.items()) for i, d in sorted(oc.items()))
+        print(f"{k:2} {name:14} {sum(r['passed'] for r in rs):>3}/{n:<2} {sum(r['hits'] for r in rs) / n:>9.2f} {max(r['hits'] for r in rs):>4} "
+              f"{sum(r['set_s'] for r in rs) / n:>15.1f} {sum(r['dead'] for r in rs):>6}  {txt}" + (f"  [{tx}]" if tx else ""))
+        miss = [r["outs"] for r in rs if any(ev != "done" for ev, _ in r["outs"])]
+        if miss: print(f"   e.g. {miss[0]}")
+    return res
+
+
 # ---------------------------------------------------------------- selftest
 def _quiet(f, *a, **k):
     buf = io.StringIO()
@@ -703,6 +866,32 @@ def selftest():
         z.x = W.mx + 3.0; txt = look_text(W, mark=False); assert "zombie #" in txt and "z" in "".join(txt.split("\n")[4:]), txt
         W.item = "sword"; txt = look_text(W, mark=False); assert "zombie #" not in txt, "a sword in hand: no torch light, 3 tiles is dark"
         W2 = b_slime_in_the_way(1); txt = look_text(W2, mark=False); assert "slime #" in txt and "?" not in "".join(txt.split("\n")[4:]), "day surface: all seen"
+        # 6b. placing (holds.Place in this world)
+        W = b_shaft_at_dusk(1); W.frozen = False; W.t_off = DAY_S + 10.0                       # night at the shaft's bottom: dark round me
+        W.solid[int(X0C) + 1 - world.X0, int(W.my) - world.Y0: int(W.my) + 3 - world.Y0] = True  # (the shaft's own wall: east of me)
+        assert W.light()[1] < holds.LIT and W.carry["torch"] == 10
+        ev, seen = _phase(W, ("place", {"item": "torch", "at": "beside", "back": "sword"}))
+        assert ev == "done" and W.item == "sword" and W.carry["torch"] == 9 and len(W.torches) == 1, (ev, seen, W.place_log)
+        txt = look_text(W, mark=False); assert "lit round me: yes" in txt and "in hand: sword" in txt and "9 torches" in txt, txt[:400]
+        report.append(f"place torch beside, night: {ev} ({seen})")
+        W = b_slime_in_the_way(1); W.frozen = False; W.t_off = DAY_S + 10.0; W.mx += 0.0       # open flat ground: no wall in reach
+        ev, seen = _phase(W, ("place", {"item": "torch", "at": "beside", "back": "sword"}))
+        assert ev != "done" and not W.torches and W.carry["torch"] == 10 and all(not p["ok"] for p in W.place_log), (ev, seen, W.place_log)
+        report.append(f"place torch, no wall in reach: {ev} ({seen}); world: {W.place_log[-1]['why'] if W.place_log else 'no tap'}")
+        W = b_shaft_at_dusk(1); W.frozen = False; k0 = W.napply
+        ev, seen = _phase(W, ("place", {"item": "dirt", "at": "roof"}))
+        assert ev == "no outcome" and "not on the bar" in seen and not W.place_log and W.napply - k0 <= 2, (ev, seen)
+        report.append(f"place dirt with no blocks: {ev} ({seen})")
+        for roof in (False, True):                                                               # a zombie at the shaft's lip falls in, or not
+            W = b_shaft_roofed(1); W.frozen = False; W.spawn = {}
+            if roof:
+                ev, seen = _phase(W, ("place", {"item": "dirt", "at": "roof"}))
+                assert ev == "done" and W.carry["dirt"] == 4 and W.s(X0C - 1, int(W.my) + 3) and W.s(X0C, int(W.my) + 3), (ev, seen, W.place_log)
+            W.add_zombie(float(X0C) + 6.0, 0.0); y_top = W.my + 3
+            _drive(W, 15.0, orders=KEEP_ON)
+            z = W.zombies[-1]; fell = z.y < y_top - .5
+            assert fell != roof and (len(W.hit_log) == 0) == roof, (roof, z.y, y_top, W.hit_log)
+            report.append(f"zombie at the shaft's lip, {'roof of 2' if roof else 'no roof'}: {'fell in' if fell else 'stays on the roof'}, {len(W.hit_log)} hits on me")
         # 7. state survives two process calls
         env = dict(os.environ, SCENARIO_DIR=tmp); py = sys.executable; me = os.path.abspath(__file__)
         a = subprocess.run([py, "-X", "utf8", me, "new", "cave_walk", "5"], capture_output=True, text=True, env=env, timeout=120)
@@ -741,6 +930,7 @@ def main(argv=None):
         elif a[0] == "judge": cmd_judge(a[1] if len(a) > 1 else "", " ".join(a[2:]))
         elif a[0] == "score": cmd_score()
         elif a[0] == "selftest": selftest()
+        elif a[0] == "compare": cmd_compare(a[1] if len(a) > 1 else "shaft", int(a[2]) if len(a) > 2 else 30, a[3] if len(a) > 3 else "abcdef")
         else: raise Refused(f"unknown command '{a[0]}'")
     except Refused as r:
         print(f"REFUSED: {r}"); sys.exit(2)
