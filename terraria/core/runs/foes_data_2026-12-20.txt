@@ -1,0 +1,18 @@
+foes_data, 20 Dec 2026 (offline; films claude_14-45 + key logs + events). Scale: 10.67 px/tile on films, 16 on _look.png
+(eye readings taken at 14.07 px/tile, multiplied by 1.3125 per the coordinator's correction).
+
+guard_runs.json: 42 live runs with the guard up or a hit; tune 22 (before 20:20), held-out 20. Starts read from the film's
+first frame of each run; night runs 299, 313, 472, 495, 504 unreadable (dark); 883, 1031, 1041, 1051 not read (unreadable).
+Hits missing from the events: 1 in the first tick (run 1197, 66->59 at 0.1 s), 1 later (run 803, 68->61 at 17.8 s), run 12's 16
+(frozen picture), deaths not logged as hits (569, 1018); run 424's extra 9 film hits are the heart reader's noise at life 2-10.
+One event hit has no film hit (run 710, 88->82 at 30.5 s, under the finder's 6-point threshold).
+
+foes_calib.json (slime kinds pooled; by eye, no tracker):
+ ground time between hops 2.1-2.2 s (n=2, few); take-off to take-off 2.9-3.3 s (n=2); air 0.8-1.1 s (n=2)
+ hop length 3.9-9.6 tiles (n=3, few); height 2.6-5.6 tiles (n=3, few, low bound); toward me 5 of 5
+ contact damage 9 median, 5-14 (n=21, events, heart reader +-2-4); red numbers 6, 7, 7 (few)
+ knockback on me 4.2 tiles median at 0.6 s, 1.8-5.4 (n=15, phase correlation); up about 1 tile
+ shortest gap between hits 0.73 s, median 1.02 (n=32, day+night)
+ sword: 8 per hit on slimes (8-9, n=6); 0.42 s a swing (n=3, few); drawn tip 2.5 side / 3.1 up (n=2, few)
+Not measured: reach by damage number, slime knockback by my sword, hits per kill, zombie speed/knockback/sword damage
+(colour unreadable in the dark), anything about Demon Eyes; night contact damage (median 14, n=27) is not attributed to a kind.

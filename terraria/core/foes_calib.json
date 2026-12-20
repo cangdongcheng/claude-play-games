@@ -1,0 +1,284 @@
+{
+ "made": "2026-12-20, offline, from films claude_14-45 + key logs + 20261220.events.jsonl; foes_data agent",
+ "px_per_tile": {
+  "film_1280x720": 10.67,
+  "look_png_1920x1080": 16.0
+ },
+ "tile_note": "distances were read at 14.07 px/tile and multiplied by 1.3125 (correction from the coordinator: 10.67 px/tile on films)",
+ "method_note": "no blob tracker: slime positions read BY EYE on sampled frames (0.25-0.33 s apart, 18x9-tile crops round my body); knockback by phase correlation of the background between frames; hits by hits.find_hits (heart reader); life drops from 'hit' events (heart reader, +-2-4 points)",
+ "slime": {
+  "kinds_seen": "by day only present-carrying slimes (green with a yellow or red present, blue with a white present), plain blue slimes, one winged slime (claude_44, by the doc) and a brown slime-like thing with leaves (claude_33/35, kind unreadable). Kinds are pooled below: too few hops to split",
+  "seconds_on_ground_between_hops": {
+   "n": 2,
+   "median": 2.15,
+   "min": 2.1,
+   "max": 2.2,
+   "values": [
+    2.2,
+    2.1
+   ],
+   "few": true,
+   "how": "landing to next take-off, claude_28 1.8->4.0 s, claude_38 150.4->152.5 s"
+  },
+  "seconds_takeoff_to_takeoff": {
+   "n": 2,
+   "median": 3.1,
+   "min": 2.9,
+   "max": 3.3,
+   "values": [
+    3.3,
+    2.9
+   ],
+   "few": true,
+   "how": "claude_28 0.7->4.0, claude_38 149.6->152.5"
+  },
+  "seconds_in_air_per_hop": {
+   "n": 2,
+   "median": 0.95,
+   "min": 0.8,
+   "max": 1.1,
+   "values": [
+    1.1,
+    0.8
+   ],
+   "few": true,
+   "how": "claude_28 hop 1, claude_38 hop 1"
+  },
+  "hop_length_tiles": {
+   "n": 3,
+   "median": 5.38,
+   "min": 3.94,
+   "max": 9.58,
+   "values": [
+    9.58,
+    5.38,
+    3.94
+   ],
+   "few": true,
+   "how": "claude_28 hop 1 (passed over me), claude_38 hops 1-2 (2nd ended on me); a 4th hop was cut by my kill"
+  },
+  "hop_height_tiles": {
+   "n": 3,
+   "median": 4.59,
+   "min": 2.62,
+   "max": 5.64,
+   "values": [
+    5.64,
+    2.62,
+    4.59
+   ],
+   "few": true,
+   "how": "highest frame of the hop above its take-off ground; sampled 0.25-0.33 s, so a low bound"
+  },
+  "hops_toward_me": {
+   "n": 5,
+   "toward": 5,
+   "few": false,
+   "how": "claude_28 2 hops, claude_38 2 hops and 1 cut by the kill: every hop was toward me; one overshot over my head"
+  },
+  "contact_damage_to_me_life_points": {
+   "n": 21,
+   "median": 9.0,
+   "min": 5.0,
+   "max": 14.0,
+   "values": [
+    9.0,
+    6.0,
+    6.0,
+    10.0,
+    8.0,
+    8.0,
+    9.0,
+    9.0,
+    6.0,
+    10.0,
+    5.0,
+    8.0,
+    10.0,
+    11.0,
+    5.0,
+    10.0,
+    7.0,
+    11.0,
+    14.0,
+    11.0,
+    6.0
+   ],
+   "few": false,
+   "how": "'hit' events (heart reader) in day runs where only slimes were in view; red damage numbers read on frames: 6, 7, 7 (n=3, few)"
+  },
+  "contact_damage_winged_or_unknown_kind": {
+   "n": 5,
+   "median": 12.0,
+   "min": 7.0,
+   "max": 13.0,
+   "values": [
+    13.0,
+    7.0,
+    12.0,
+    8.0,
+    13.0
+   ],
+   "few": false,
+   "how": "runs 998 (brown leafy thing) and 1178 (winged slime per the doc, dark tunnel): kind not confirmed on frames"
+  },
+  "knockback_on_me_tiles": {
+   "n": 15,
+   "median": 4.2,
+   "min": 1.84,
+   "max": 5.38,
+   "values": [
+    4.2,
+    4.59,
+    4.07,
+    3.94,
+    5.38,
+    5.25,
+    4.59,
+    4.33,
+    3.81,
+    4.07,
+    1.84,
+    4.59,
+    5.12,
+    4.2,
+    3.41
+   ],
+   "few": false,
+   "how": "background shift 0.6 s after the hit, standing, no move key held 0.1 s before or 0.2 s after, nothing blocking; 2 hits in a shaft/pit moved 0 (walls), excluded. Upward: about 1.1 tiles at 0.4 s"
+  },
+  "invulnerability_after_hit_s": {
+   "n": 32,
+   "median": 1.02,
+   "min": 0.73,
+   "max": 2.73,
+   "values": [
+    0.73,
+    1.0,
+    0.83,
+    1.47,
+    1.2,
+    1.4,
+    0.8,
+    0.9,
+    0.73,
+    0.83,
+    1.47,
+    1.6,
+    2.3,
+    0.8,
+    0.83,
+    1.0,
+    1.7,
+    1.0,
+    0.9,
+    2.0,
+    0.83,
+    1.37,
+    0.8,
+    0.87,
+    1.43,
+    1.73,
+    1.03,
+    2.3,
+    0.97,
+    1.13,
+    2.73,
+    2.43
+   ],
+   "few": false,
+   "how": "gaps between consecutive film hits under 3 s (all films except claude_20, day and night mixed; the finder merges drops under 0.4 s); the shortest gap is an upper bound on the immune time"
+  },
+  "slime_knockback_by_my_sword": "not measured",
+  "hits_per_kill": "not measured (kills seen: 6, but the number of sword hits before each was not counted)"
+ },
+ "my_sword_hurtful_wooden_sword": {
+  "damage_per_hit_on_slimes": {
+   "n": 6,
+   "median": 8.0,
+   "min": 8.0,
+   "max": 9.0,
+   "values": [
+    8.0,
+    9.0,
+    8.0,
+    8.0,
+    8.0,
+    8.0
+   ],
+   "few": false,
+   "how": "orange numbers over slimes read by eye: look 19:48 (8), claude_26 40.2 s (9, 8), claude_33 0.2 s (8), claude_39 0.2 s (8), claude_45 10.2 s (8); a '7' at claude_33 0.2 s had an unclear colour and is left out"
+  },
+  "seconds_per_swing": {
+   "n": 3,
+   "median": 0.4,
+   "min": 0.4,
+   "max": 0.46,
+   "values": [
+    0.4,
+    0.4,
+    0.46
+   ],
+   "few": true,
+   "how": "claude_38 147.0-148.6 s at 15 frames/s: the sword starts behind me at 147.17, 147.57, 147.97, 148.43; about 2.4 swings a second"
+  },
+  "sword_tip_extent_tiles": {
+   "side": 2.5,
+   "up": 3.1,
+   "n": 2,
+   "few": true,
+   "how": "the sword's tip from my body centre on two frames of claude_38; this is the drawn arc, not a reach measured by damage numbers"
+  },
+  "reach_by_damage_number": "not measured (the farthest slime when a number appeared was not read)",
+  "kills_seen": {
+   "n": 6,
+   "how": "runs 739, 757 (probable), 818, 1071 (probable), 1089, 1197: gore or coin/gel text on me; see guard_runs.json"
+  }
+ },
+ "zombie_night": {
+  "contact_damage_to_me_life_points": {
+   "n": 27,
+   "median": 14.0,
+   "min": 7.0,
+   "max": 19.0,
+   "values": [
+    12.0,
+    15.0,
+    17.0,
+    15.0,
+    18.0,
+    18.0,
+    19.0,
+    19.0,
+    14.0,
+    13.0,
+    12.0,
+    9.0,
+    13.0,
+    10.0,
+    7.0,
+    17.0,
+    10.0,
+    12.0,
+    16.0,
+    10.0,
+    18.0,
+    17.0,
+    9.0,
+    17.0,
+    11.0,
+    11.0,
+    16.0
+   ],
+   "few": false,
+   "how": "'hit' events at night, claude_15-23; zombies and Demon Eyes were both near, so NOT attributed to one kind"
+  },
+  "damage_numbers_on_zombies": "not measured: numbers 10-14 are seen in the graveyard (claude_19 53.5-57 s, claude_20 0.3 s) but their colour (dealt vs taken) is unreadable in the dark",
+  "walk_speed": "not measured",
+  "knockback": "not measured (dark, several enemies, moving)",
+  "readable": "only in the torch-lit graveyard (claude_14-16, 19, 20); claude_17, 18, 21, 22 are too dark to read enemies"
+ },
+ "demon_eye_night": {
+  "all": "not measured: seen only as dim round flyers (claude_18 19.5 s, claude_16 0.3 s); kind not confirmed on any frame"
+ }
+}
