@@ -98,15 +98,16 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked"):
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
         x = L.body.x(); return dict(x=x, best=x)
 
+    START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked"):
         if not self.way and way == "away":
             s = last_hit_side(L)
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
@@ -115,13 +116,16 @@ class Go(Task):
         x = L.body.x(); side = 1 if self.way == "east" else -1
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
-            self.still = self.still + dt if moved < 1.0 and now > self.jump_till else 0.0
+            # not while I am still getting up to speed (20 Dec, films claude_16/17: every start began with a needless jump, and 3 of my
+            # 5 hits from Demon Eyes came in the air); and the caller may forbid jumping (the player: the eyes are faster than I am)
+            ok = jump != "never" and now - self.t0 > self.START
+            self.still = self.still + dt if ok and moved < 1.0 and now > self.jump_till else 0.0
             if (x - before["best"]) * side > 1.5 * TILE: before["best"] = x; self.jumps = 0
             if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked"):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
         if until:
