@@ -47,11 +47,9 @@ class Keys(gamepad.Held):
 
 def hearts_life(s):
     """Max life from the hearts on the screen: 20 a heart up to 20 hearts (Claude 4: 5 hearts, 100). Read once at the start."""
-    import day
-    g = s.crop(0, (1225, 8, 1425, 54)).astype(np.int16)
-    heart = (g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120) | (g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)
-    cells = sum(1 for a, b in day.runs(heart.any(1)) for c, d in day.runs(heart[a:b + 1].any(0)))
-    return 20.0 * cells if cells else 100.0
+    import little_hands
+    q = little_hands.life(s.crop(0, little_hands.HEARTS))
+    return q[1] if q else 100.0
 
 
 class Game:
@@ -178,7 +176,7 @@ class Game:
             self.seen = self.read(*self.offer)
         if self.seen:
             q, self.seen = self.seen, None; grid, at, hearts = self.settle(q)
-        self.whereami(); x, y = self.spot(); self.life = min(1.0, n / self.full) * self.most
+        self.whereami(); x, y = self.spot(); q = self.hands.life(); self.life = q[0] / q[1] * self.most if q else 0.0     # scale-free per heart (little_hands.life); full.txt is no longer used for life
         self.real = self.hands.lit() or self.real                      # the slot that is lit; the skills get its role (hotbar.py)
         if not self.film and (self.n % 25 == 1 or not self.roles):
             ids = dict(WHIP=WHIP, PICK=PICK, TORCH=TORCH, BOW=BOW, STRAND=STRAND, MIRROR=MIRROR, PLANK=PLANK)

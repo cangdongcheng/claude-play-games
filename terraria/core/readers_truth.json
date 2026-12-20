@@ -1,0 +1,837 @@
+{
+"_note": "Truth by eye, 20 Dec, written before any reader ran. frame = film_second. lit: slot 1-10, null = no bar shown, 'skip' = bag open (not scored). names: slot -> true item (claude films: slots 1, 2, 7 from the game's own label; player films: the lit slot's label). life: [points, max, tolerance]; null = not scored. slain: the 'You were slain' text on screen. night: true/false, null = underground, menu or dusk (not scored). blind: dark round me and no light on me (gamepad.blind); null = not in the world. menu: title screen, settings menu, bag or chest open. cond: day / night / cave / menu. set 'fresh': 10 frames added after the first fixes (life re-score), truth by eye before the re-run.",
+"frames": {
+"claude_01_2": {
+"cond": "menu",
+"lit": null,
+"life": null,
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"claude_01_14": {
+"cond": "menu",
+"lit": null,
+"life": null,
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"claude_01_38": {
+"cond": "menu",
+"lit": null,
+"life": null,
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"claude_01_62": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_86": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_110": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_134": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_158": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_182": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_206": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_218": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+80,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_01_226": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+50,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_0.5": {
+"cond": "menu",
+"lit": null,
+"life": [
+0,
+100,
+10
+],
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"claude_02_2.5": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+0,
+100,
+10
+],
+"slain": true,
+"night": true,
+"blind": null,
+"menu": false
+},
+"claude_02_3": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+0,
+100,
+10
+],
+"slain": true,
+"night": true,
+"blind": null,
+"menu": false
+},
+"claude_02_3.5": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+0,
+100,
+10
+],
+"slain": true,
+"night": true,
+"blind": null,
+"menu": false
+},
+"claude_02_4": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+0,
+100,
+10
+],
+"slain": true,
+"night": true,
+"blind": null,
+"menu": false
+},
+"claude_02_4.5": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+0,
+100,
+10
+],
+"slain": true,
+"night": true,
+"blind": null,
+"menu": false
+},
+"claude_02_6.5": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_19": {
+"cond": "night",
+"lit": 1,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_37": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+100,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_46": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+40,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_55": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+30,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_73": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+30,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_91": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+30,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_100": {
+"cond": "night",
+"lit": 2,
+"names": {
+"1": "Hurtful Wooden Sword",
+"2": "Heavy Candy Cane Pickaxe",
+"7": "Torch"
+},
+"life": [
+30,
+100,
+10
+],
+"slain": false,
+"night": true,
+"blind": true,
+"menu": false
+},
+"claude_02_118": {
+"cond": "menu",
+"lit": null,
+"life": null,
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"claude_02_136": {
+"cond": "menu",
+"lit": null,
+"life": null,
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"player_08_480": {
+"cond": "cave",
+"lit": 2,
+"names": {
+"2": "Ruthless Copper Pickaxe"
+},
+"life": [
+50,
+100,
+10
+],
+"slain": false,
+"night": null,
+"blind": false,
+"menu": false
+},
+"player_08_1560": {
+"cond": "cave",
+"lit": 2,
+"names": {
+"2": "Ruthless Copper Pickaxe"
+},
+"life": [
+230,
+240,
+24
+],
+"slain": false,
+"night": null,
+"blind": false,
+"menu": false
+},
+"player_08_2280": {
+"cond": "day",
+"lit": 2,
+"names": {
+"2": "Ruthless Copper Pickaxe"
+},
+"life": [
+360,
+360,
+36
+],
+"slain": false,
+"night": false,
+"blind": false,
+"menu": false
+},
+"player_08_3000": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+360,
+360,
+36
+],
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"player_08_3360": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+360,
+360,
+36
+],
+"slain": false,
+"night": false,
+"blind": null,
+"menu": true
+},
+"player_08_3720": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+360,
+360,
+36
+],
+"slain": false,
+"night": false,
+"blind": null,
+"menu": true
+},
+"player_08_4440": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"player_08_5520": {
+"cond": "cave",
+"lit": 5,
+"names": {
+"5": "Torch"
+},
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": null,
+"blind": false,
+"menu": false
+},
+"player_08_6600": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+265,
+400,
+40
+],
+"slain": false,
+"night": null,
+"blind": null,
+"menu": true
+},
+"player_09_45": {
+"cond": "day",
+"lit": 1,
+"names": {
+"1": "Demonic Flaming Mace"
+},
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": false,
+"blind": false,
+"menu": false
+},
+"player_09_80": {
+"cond": "day",
+"lit": 3,
+"names": {
+"3": "Copper Axe"
+},
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": false,
+"blind": false,
+"menu": false
+},
+"player_09_115": {
+"cond": "menu",
+"lit": "skip",
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": false,
+"blind": null,
+"menu": true
+},
+"player_09_325": {
+"cond": "day",
+"lit": 3,
+"names": {
+"3": "Copper Axe"
+},
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": null,
+"blind": false,
+"menu": false
+},
+"player_09_605": {
+"cond": "night",
+"lit": 4,
+"names": {
+"4": "Gold Bow"
+},
+"life": [
+370,
+400,
+40
+],
+"slain": false,
+"night": true,
+"blind": false,
+"menu": false
+},
+"player_09_640": {
+"cond": "night",
+"lit": 4,
+"names": {
+"4": "Gold Bow"
+},
+"life": [
+385,
+400,
+40
+],
+"slain": false,
+"night": true,
+"blind": false,
+"menu": false
+},
+"player_09_675": {
+"cond": "night",
+"lit": 4,
+"names": {
+"4": "Gold Bow"
+},
+"life": [
+400,
+400,
+40
+],
+"slain": false,
+"night": true,
+"blind": false,
+"menu": false
+},
+"claude_01_70": {
+"set": "fresh",
+"cond": "night",
+"lit": 1,
+"life": [
+100,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_01_190": {
+"set": "fresh",
+"cond": "night",
+"lit": 2,
+"life": [
+100,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_01_222": {
+"set": "fresh",
+"cond": "night",
+"lit": 1,
+"life": [
+65,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_02_25": {
+"set": "fresh",
+"cond": "night",
+"lit": 1,
+"life": [
+100,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_02_50": {
+"set": "fresh",
+"cond": "night",
+"lit": 1,
+"life": [
+28,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_02_64": {
+"set": "fresh",
+"cond": "night",
+"lit": 2,
+"life": [
+28,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"claude_02_82": {
+"set": "fresh",
+"cond": "night",
+"lit": 2,
+"life": [
+28,
+100,
+10
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"player_09_600": {
+"set": "fresh",
+"cond": "night",
+"lit": 4,
+"life": [
+390,
+400,
+40
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"player_09_620": {
+"set": "fresh",
+"cond": "night",
+"lit": 4,
+"life": [
+380,
+400,
+40
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+},
+"player_08_1200": {
+"set": "fresh",
+"cond": "cave",
+"lit": 9,
+"life": [
+160,
+160,
+16
+],
+"slain": null,
+"night": null,
+"blind": null,
+"menu": null
+}
+}
+}

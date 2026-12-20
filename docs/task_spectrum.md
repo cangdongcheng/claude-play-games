@@ -19,21 +19,22 @@ Each level adds one demand to the levels below it. A task at level N is made of 
 | Raise the game window, freeze it | front / frozen | holds |
 
 ## Level 1. Read one thing (1 s): no change to the world
+Counts: `terraria/core/readers_test.py` against my truth by eye (`core/readers_truth.json`, 44 frames of claude_01/02 and player_08/09, + 10 fresh).
 | Task | Done when | Status |
 |---|---|---|
-| Which slot is lit | matches the screen | holds |
-| What item is in a slot (name) | matches the tooltip | **fails** on Claude 4 (sword and pick misnamed today) |
-| My life in points | matches the hearts | **fails** (read 180 and 960 for 100 today) |
-| Did I just die | the death text seen | **fails** (I missed deaths 70, 71; logged a false 72) |
-| Day or night | matches the sky | holds |
-| Is it dark round me, is there light on me | matches a look at the picture | new today, tested on films only |
+| Which slot is lit | matches the screen | 29 of 32, on my live films, 20 Dec (+9 of 10 fresh); my films 25 of 25; misses: the player's films draw the lit slot after slot 10. General (the yellow box) |
+| What item is in a slot (name) | matches the tooltip | 29 of 76, on my live films, 20 Dec: slot 1 read Copper Shortsword, slot 2 Torch or unknown. Not fixed: an icon library is hardcoding; move to the looking layer (the name the game prints over the bar) |
+| My life in points | matches the hearts | 10 of 39 -> 37 of 39 (+10 of 10 fresh), on my live films, 20 Dec. Fixed generally: each heart against a full one on screen (little_hands.life), no full.txt |
+| Did I just die | the death text seen | 44 of 44 (deathwatch.slain, the text), on my live films, 20 Dec; 5 death frames. Not tested: the live loop round it (deaths 70-72) |
+| Day or night | matches the sky | 30 of 31, on my live films, 20 Dec (miss: a rainy jungle day read as night) |
+| Is it dark round me, is there light on me | matches a look at the picture | 19 of 27, on my live films, 20 Dec: 8 night frames read lit by text, emotes and cursor beside me. Not fixed: a higher share cut (.20/.25) blocks 8-13% of the player's play; needs the overlay left out or the looking layer |
 | Is smart cursor on | its box seen | new today, never live |
-| Is the bag or a menu open | matches | sometimes |
-| Where am I (position) | stable, no jumps | **fails** (jumps 2-3 tiles, 4-32 a minute) |
-| What is the ground ahead (step, pit, wall) | matches the picture | sometimes (false pits and walls on films) |
-| Is an enemy near, where, what kind | matches the picture | **fails** at night ("0 enemies" beside a zombie) |
-| Count of an item (wood, torches, arrows) | matches the bag | sometimes |
-| A chat or event line | read correctly | sometimes (missed the invasion line, the merchant) |
+| Is the bag or a menu open | matches | 43 of 44, on my live films, 20 Dec (miss: settings menu over dead hearts) |
+| Where am I (position) | stable, no jumps | not scored 20 Dec (needs film runs, out of time); **fails** (jumps 2-3 tiles, 4-32 a minute) |
+| What is the ground ahead (step, pit, wall) | matches the picture | not scored 20 Dec; sometimes (false pits and walls on films) |
+| Is an enemy near, where, what kind | matches the picture | not scored 20 Dec (needs a tracker over time); **fails** at night ("0 enemies" beside a zombie) |
+| Count of an item (wood, torches, arrows) | matches the bag | no reader in the kept code (20 Dec) |
+| A chat or event line | read correctly | no reader in the kept code (20 Dec) |
 | A townsperson's name | read, not guessed | sometimes |
 
 ## Level 2. One aimed act on the world (1-3 s)

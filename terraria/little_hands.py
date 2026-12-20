@@ -35,6 +35,35 @@ def red():
     return int(((g[:, :, 0] > 170) & (g[:, :, 1] < 68) & (g[:, :, 2] < 120)).sum())
 
 
+HEARTS = (1225, 8, 1425, 54)
+
+
+def hearts(g=None):
+    """[(bright red, area)] of each heart cell, lit or dark, left to right and row by row; [] = no hearts shown (menu, map).
+    Slivers (a border splitting a row) are no cells: width and height at least half the middle cell's (20 Dec: 25-28 cells read for 18-20)."""
+    g = (g if g is not None else t.grab(gamepad.hwnd(), HEARTS)).astype(np.int16)
+    if g.size == 0: return []
+    heart = (g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120) | (g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)
+    lit = (g[..., 0] > 170) & (g[..., 1] < 68) & (g[..., 2] < 120)
+
+    def runs(v):
+        i = np.flatnonzero(np.diff(np.r_[0, v.astype(np.int8), 0])); return list(zip(i[::2], i[1::2]))
+    boxes = [(a, b, c, d) for a, b in runs(heart.any(1)) for c, d in runs(heart[a:b].any(0))]
+    if not boxes: return []
+    mh, mw = np.median([b - a for a, b, _, _ in boxes]), np.median([d - c for _, _, c, d in boxes])
+    return [(int(lit[a:b, c:d].sum()), (b - a) * (d - c)) for a, b, c, d in boxes if b - a >= mh / 2 and d - c >= mw / 2]
+
+
+def life(g=None):
+    """(life, max) in points from the hearts, 20 a heart; None = no hearts shown. Scale-free: each heart's red against a full one
+    (the reddest cell, at least a quarter of the middle cell's area), so no full.txt of another window size or character
+    (20 Dec: 180 and 960 read for a 100-life character)."""
+    cells = hearts(g)
+    if not cells: return None
+    ref = max(max(r for r, _ in cells), .25 * np.median([a for _, a in cells]))
+    return 20.0 * sum(min(1.0, r / ref) for r, _ in cells), 20.0 * len(cells)
+
+
 BUSY = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hands.busy")
 DIARY = os.path.join(os.path.dirname(BUSY), "hands.log")
 

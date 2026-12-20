@@ -58,11 +58,8 @@ class Stop(Exception):
 
 def heart_cells(crop):
     """Hearts at the top right, lit or dark: 0 = none there at all (a menu or the map covers them) = life unknown."""
-    import day
-    g = crop(0, (1225, 8, 1425, 54)).astype(np.int16)
-    if g.size == 0: return 0
-    heart = (g[..., 0] > 170) & (g[..., 1] < 80) & (g[..., 2] < 120) | (g[..., 0] > 35) & (g[..., 0] < 95) & (g[..., 1] < 20) & (g[..., 2] < 20)
-    return sum(1 for a, b in day.runs(heart.any(1)) for c, d in day.runs(heart[a:b + 1].any(0)))
+    import little_hands
+    return len(little_hands.hearts(crop(0, little_hands.HEARTS)))
 
 
 def film_source(path, start, every=2):
