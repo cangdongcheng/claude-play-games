@@ -1,4 +1,4 @@
-"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES, at most 120 (the player, 19 Dec: from a new character to the Eye of Cthulhu, maybe 2 hours)]    watch_player.py test
+"""The player shows me how to move: film and keys of THEIR play, for a few minutes.    watch_player.py [MINUTES] [light]   (light, 21 Dec: the same film made with a third of the work, so the game keeps its speed; 30 pictures a second)    MINUTES: at most 120 (the player, 19 Dec: from a new character to the Eye of Cthulhu, maybe 2 hours)]    watch_player.py test
 
 Agreed with the player (18 December 2026): they start it themselves. Only while Terraria is in front. Only the game's own keys in the list below and the mouse:
 no other key is ever asked for, so nothing typed elsewhere can get in; while the chat line is open nothing is written either. No microphone, no sound.
@@ -52,7 +52,7 @@ def line(t, pressed, mouse, box):
     x, y, w, h = box; return {"t": round(t, 3), "keys": sorted(pressed), "mouse": [round((mouse[0] - x) / w - .5, 4), round((mouse[1] - y) / h - .5, 4)]}
 
 
-def watch(minutes, prefix="player", stop=None, light=False):
+def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True):
     """prefix "claude" and a stop file: my own play, filmed the same way (core/film_me.py), so one tool reads both (the player, 20 Dec).
     light: LIGHT_FPS pictures a second, one fast shrink, and the unshrunk picture shared with my loop (shared_frame) so that the
     screen is copied ONCE for both. The same film (1280 x 720, times in ms), the same keys file. The player's own films: not light."""
@@ -63,7 +63,7 @@ def watch(minutes, prefix="player", stop=None, light=False):
     if not h:
         raise SystemExit("Terraria is not open.")
     folder = films.folder(); n = 1 + max([int(f[len(prefix) + 1:-6]) for f in os.listdir(folder) if f.startswith(prefix + "_") and f.endswith(".jsonl") and f[len(prefix) + 1:-6].isdigit()], default=0); base = os.path.join(folder, f"{prefix}_{n:02d}")
-    mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None; fps = LIGHT_FPS if light else FPS; share = None
+    mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None; fps = fps or (LIGHT_FPS if light else FPS); sharing, share = share, None
     for k in range(4):                                                         # the graphics card's copy of the game's screen, as in record.py
         g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={fps}:draw_mouse={0 if light else 1}"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
         for a, b in zip(chain, chain[1:]): a.link_to(b)
@@ -78,7 +78,7 @@ def watch(minutes, prefix="player", stop=None, light=False):
     except Exception:
         pass
     fmt = "nv12" if light and codec == "h264_amf" else "yuv420p"             # nv12 is the graphics card's own format: nothing converted on the way in
-    if light:
+    if light and sharing:                                                      # my own films only: the player's hand tests have no loop to feed
         try: import shared_frame; share = shared_frame.Writer()
         except Exception as e: print(f"No shared picture ({type(e).__name__}: {e}): my loop copies the screen itself.", flush=True)
     v = box.add_stream(codec, rate=fps); v.width, v.height, v.pix_fmt, v.time_base = 1280, 720, fmt, Fraction(1, 1000); v.options = {"b": "8000000"} if codec == "h264_amf" else {"preset": "veryfast", "crf": "24"}
@@ -136,4 +136,7 @@ def test():
 if __name__ == "__main__":
     a = sys.argv[1:]
     if a == ["test"]: test()
-    else: watch(min(120, float(a[0]) if a else 5))
+    else:
+        light = "light" in a; a = [x for x in a if x != "light"]
+        if len(a) > 1: raise SystemExit(f"watch_player.py [MINUTES] [light]; also given: {a[1:]}")
+        watch(min(120, float(a[0]) if a else 5), light=light, fps=FPS if light else None, share=False)
