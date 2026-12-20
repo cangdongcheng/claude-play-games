@@ -40,3 +40,27 @@ Rules that hold for every level:
 1. L0/L1: the player's way down a shaft (stand on the edge, one tile wide, always on a safe tile) against my drop.
 2. L2: by day among slimes, "stand and fight" against "run past with a jump": life and seconds per 100 tiles.
 Neither is asked until its level has passed.
+
+## Coordination across levels (the player, 20 Dec: "what about those where we need multiple levels coordination? i dont know how we gonna evaluate that and how you will evaluate yourself")
+Per-level V&V checks parts. Coordination faults live between parts: every part met its own prediction and the whole still missed.
+Today's examples: the smart cursor check ran before the first light pulse (tunnel run 3); the guard held the hand the dig needed;
+the tunnel finished and nobody held the body for 10 s (3 hits); I launched a leg into a slime my own picture showed.
+
+Three measures, all taken from logs I already write (events, tick trace, film), none needing my opinion:
+1. **The residual.** For every run with a stated measure: did the whole meet it, and did every unit meet its own prediction.
+   "All units met theirs, the whole missed" = a coordination fault, owned by whoever composed the units (a level above them, or me).
+   Counted per run; its share of all misses is the number to watch.
+2. **Handoff measures.** Seconds with no task and no stance between two tasks; channel conflicts (a unit refused a channel another
+   held); age of the picture I acted on; orders given against what the last picture showed.
+3. **Integration runs.** Short composed tasks with one end measure that no single level can meet alone (e.g. "from the surface by
+   day to 10 tiles underground, lit, no hit"). Each simulation level may only be composed into one after it passed alone; the
+   composed run is validated live like any other, and its misses go through the residual.
+
+## How I evaluate myself, and where I cannot
+- What I can judge alone: anything with a recorded number and a prediction stated before the run (purpose, measure, pass mark, stop
+  rule). The score is the prediction hit rate per level: how often what I said would happen did. I only compare; I do not grade.
+- Attribution is by rule (the lowest unit whose own prediction failed; if none, the residual), not by how the run felt.
+- What I cannot judge alone: whether the goal was the right one, and anything that rests on my reading of a picture: the eye that
+  played is the eye that reviews (today: an open shaft read as roofed, a ledge as a secret, a torch as the floor). There the judge
+  is outside me: the player's labels, their own play of the same scenario, or a second reading by an agent that has not seen mine.
+- Not built yet: the residual counter, the handoff measures, the integration runs.
