@@ -141,3 +141,18 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - 13 rows were reader faults (the smart cursor's box not seen, a frozen grab), counted apart: more than a third of all dig and tunnel rows. The digging itself is not what fails most; seeing the box is.
 - Limits I see in this test: terrain was read by eye by an agent that could see each run's outcome (not blind); 38 rows have no readable start; `descend` has no usable row.
 - What the simulations need from the next live session (a drill, by day, on flat ground, recorder on): 2+ walks over a step or a pit; about 10 digs with a picture before and after each (down, down_east, down_west, noting which column went); 3 descends from a visible start. Until then neither level answers questions.
+
+## Night, offline: the first coordination measure (`terraria/core/handoffs.py`, counts from today's tick traces; no opinion in it)
+54 loop runs, 1159 s of play, 89 hits (the same 89 the events hold).
+
+| Who held the body | seconds | share | hits | hits a minute |
+|---|---|---|---|---|
+| a task with the guard up | 215 | 19 % | 31 | 8.6 |
+| a task, no guard | 158 | 14 % | 5 | 1.9 |
+| the guard alone (standing guard, chosen) | 451 | 39 % | 33 | 4.4 |
+| nobody (no task, no guard) | 336 | 29 % | 20 | 3.6 |
+
+- 304 of the 336 "nobody" seconds came after a task ended inside a run: a handoff nobody took. 19 hits fell there: 21 % of the day's hits, in 26 % of its time, with every unit having met its own prediction. This is the coordination residual, measured for the first time.
+- The rates are not causes: the guard is up where enemies are (the night swarm runs), a bare task is the daytime walk.
+- A unit kept off a channel another held: 4 times.
+- What it points at (not built): a run's time is set by me in seconds, the task ends earlier, and the idle order was "carry on". Either the idle order raises the guard, or a task carries its successor ("then"), or the run ends when its task does. To be chosen and tried at the next live session; the measure above is its before-number.
