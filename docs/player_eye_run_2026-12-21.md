@@ -60,3 +60,7 @@ Read by three agents from one picture every 10-20 s plus closer looks (their not
 - No outcome (few lenses) got a cause hypothesis (my torches lower the spawn rate) and ONE change (move away). Whether it worked is not measured yet.
 - The measure in the swarm fight was a rate (kills per time), read within seconds, and the answer was a change of means.
 - The deaths: luck (trap chests) and, by their own word, stubbornness at the spider cave. Not a risk policy.
+
+### Added by them a little later (the spider cave)
+"I also really wanted the loot in the spider cave, but I wasn't ready. So I just took another round by digging around the spider cave, and without going into it and fighting the spiders. And in the end, I got it anyway."
+My correction: I had written "a too-hard prize is left for later". It was not left: the GOAL was kept and the ROUTE changed. The obstacle (the spiders) was not the goal, so they went round it by digging and took the loot without the fight. Where on film: not found yet.
