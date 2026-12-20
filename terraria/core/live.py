@@ -471,7 +471,7 @@ def dispatch(L, c, orders=ORDERS):
 REFUSED_CMD = "command refused"
 
 
-def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False):
+def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -500,7 +500,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
         if body.eyes.film: body.eyes.advance(1.0 / hz)
 
     kb = getattr(body, "keys", {}); kb = {k: kb.get(k) for k in ("Left", "Right", "Jump", "MouseLeft", "SmartSelect", "_profile")}
-    L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb))
+    L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb,
+                                      gap=None if front_at is None else round(time.time() - front_at, 2)))   # seconds the game ran before my first tick
+    for c in first: dispatch(L, c)                # the first commands are there at the first tick: no gap in which I stand with nothing held
     try:
         while True:
             t0 = time.time()
@@ -701,7 +703,7 @@ def main():
     a.add_argument("args", nargs="*"); a.add_argument("--tell", nargs=2, action="append", metavar=("NAME", "JSON"), help="do: state a reading just before the unit runs")
     a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float); a.add_argument("--until", choices=["day", "alive"])
     a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0)
-    a.add_argument("--hz", type=float, default=10.0); a.add_argument("--since", type=int, default=0); a.add_argument("--for-seconds", dest="for_seconds", type=float)
+    a.add_argument("--hz", type=float, default=10.0); a.add_argument("--since", type=int, default=0); a.add_argument("--for-seconds", dest="for_seconds", type=float); a.add_argument("--first", help="loop: a file of command lines (as send writes them) applied before the first tick")
     a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
     o = a.parse_args(); import readers, spine, units
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
@@ -720,14 +722,20 @@ def main():
         last = show_events(o.since); print(f"last: {last}  (next: live.py events --since {last})"); return
     if o.cmd == "loop":
         import bodies, game
+        first = [json.loads(l) for l in open(o.first, encoding="utf-8") if l.strip()] if o.first else []     # lines as `live.py send` writes them
+        body = bodies.loop_body(film=o.film, start=o.start)        # everything slow happens BEFORE the game is raised (it runs once in front)
+        front_at = None
         if not o.film:
-            if o.front: import gamepad; gamepad.front()
+            if o.front: import gamepad; gamepad.front(); front_at = time.time()
             g = game.Game(dry=True, life=None, source=None); ok = preflight(g); g.close()
-            if not ok: print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)"); sys.exit(1)
-        body = bodies.loop_body(film=o.film, start=o.start)
+            if not ok:
+                if o.front:
+                    try: import windows; windows.park()
+                    except Exception as e: print(f"could not park: {e}")
+                print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)" if not o.front else "NOT READY: the loop did not start; the game was raised: check it is frozen"); sys.exit(1)
         ev = event_writer(say=lambda e: print(f"{e['n']:5d} {e['event']:15s} {e.get('unit', '')} {e.get('why', '') or e.get('seen', '')}"[:200], flush=True))
         print(f"loop: events -> {ev.path}; commands <- {INBOX} (live.py send ...)", flush=True)
-        L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev)
+        L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at)
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
         if len(o.args) != 2: a.error("tell NAME JSON")
