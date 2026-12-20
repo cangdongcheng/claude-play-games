@@ -4,11 +4,11 @@ A side-on tile world in which the REAL loop.Loop and holds units run unchanged a
 no light: light() always says lit (a gap by construction: every live miss caused by a reader, e.g. the smart cursor's box not
 found in the dark, cannot appear here).
 
-Units: true tiles and seconds inside; x() and y() are given the way the body's reading (player.Feel) behaves: it assumes 16 px a
-tile (units.TILE = 1456/120 at zoom 1) while the game draws a tile at about 21 px (world_calib.json: tile_px), so every reading
-of distance is FEEL = 21/16 = 1.31 times the true tiles. The landmark note ("60" was about 40) gives 1.5 from one leg; the
-pixel geometry gives 1.31 from the pictures: I chose the geometry (measured, n in world_calib.json), the landmark is one rough leg.
-Speeds measured by Feel (run 7.72, jump 5.0 high, 8.8 long) are divided by FEEL to get true tiles.
+Units: tiles and seconds. A tile is 16 px on the 1920x1080 pictures (game config Zoom 1.0; a tree trunk is 16 px; my body about
+45 px for 3 tiles): units.TILE is right, so the body's reading (player.Feel) counts true tiles and x(), y() are given in them.
+The note "60 read was about 40 by landmarks" (validation doc) stays UNEXPLAINED. Run 7.72 t/s, jump 5.0 high / 8.8 long are true tiles.
+Timing of the keys (world_calib.json, tune rows only): the first key goes down START_LAG s after the first task of a loop is set
+(the body's first sweep), and the game answers a legs key RESPONSE s later.
 
 Grid: column c spans [c, c+1) in x; row r spans [r, r+1) up. My body is 2 wide by 3 high, its centre x: it stands on columns
 floor(x-1) and floor(x-1)+1, i.e. at x=0 on columns -1 (west foot) and 0 (east foot).
@@ -35,11 +35,11 @@ CAL = json.load(open(os.path.join(HERE, "world_calib.json"), encoding="utf8"))
 def v(k): return float(CAL[k]["value"])
 
 
-FEEL = v("feel_per_true_tile")
-RUN = v("run_speed_feel") / FEEL                 # true tiles/s
+RUN = v("run_speed")                             # tiles/s
 T_FULL = v("time_to_full_speed")
-JH = v("jump_height_feel") / FEEL                # true tiles
-JL = v("jump_length_feel") / FEEL
+JH = v("jump_height")
+JL = v("jump_length")
+START_LAG, RESPONSE = v("start_lag"), v("legs_response")
 AIR = JL / RUN                                   # s in the air on a full jump at full speed
 G = 8 * JH / AIR ** 2; V0 = 4 * JH / AIR
 FALL_FREE, FALL_PER = v("fall_free_tiles"), v("fall_damage_per_tile")
@@ -54,7 +54,7 @@ class Reading:
 
 
 class World:
-    def __init__(self, terrain=None, life=100.0, item="sword"):
+    def __init__(self, terrain=None, life=100.0, item="sword", first=True, smart_cached=False):
         t = terrain or {}; prof = t.get("profile") or [0] * 25
         self.solid = np.zeros((X1 - X0, Y1 - Y0), bool); self.tree = set(t.get("trees", ()))
         for c in range(X0, X1):
@@ -69,6 +69,8 @@ class World:
         self.item, self.want_item, self.item_at = item, item, 0.0
         self.hist, self.last_cmd, self.refusals, self.falls, self.broken = [], {}, [], [], []
         self.dig_on, self.dig_t = None, 0.0; self.y0 = self.my
+        self.smart_cached = smart_cached                 # gamepad.smart_on: once seen on, later calls in the same loop return at once
+        self.lag = START_LAG if first else 0.0; self.legq = []                   # keys not yet down; legs commands in flight
 
     # ---- tiles
     def s(self, c, r):
@@ -94,8 +96,8 @@ class World:
     def need(self, names): return []
     def freeze(self): self.frozen = True
     def picture(self): return None
-    def x(self): return self.mx * FEEL * TILE
-    def y(self): return (self.y0 - self.my) * FEEL
+    def x(self): return self.mx * TILE
+    def y(self): return self.y0 - self.my
     def light(self): return 0.0, .3
     def allow_dark(self, seconds, why=""): pass
     def lit_is(self, word): return self.item == word
@@ -124,8 +126,9 @@ class World:
 
     def smart(self, way):
         """As the game: a box exists or not. Live the confirmation blocks about SMART_S s while the world runs: so here."""
-        for _ in range(int(round(SMART_S / DT))): self.apply({})
-        return self.target(way) is not None
+        if not self.smart_cached:
+            for _ in range(int(round(SMART_S / DT))): self.apply({})
+        ok = self.target(way) is not None; self.smart_cached = self.smart_cached or ok; return ok
     def patch(self, way, half=40):
         a, b = self.feet(self.mx); ft = int(round(self.my)); dx = {"down": 0, "down_west": -1, "down_east": 1}.get(way, 2 if "east" in way else -2)
         cx = b + (dx if dx >= 0 else dx + 1) if way in WAYC else (b + 1 if "east" in way else a - 1)
@@ -134,13 +137,19 @@ class World:
 
     def apply(self, c):
         if self.frozen or self.life <= 0: return
-        self.last_cmd = dict(c); legs, hand, ptr = c.get("legs") or {}, c.get("hand") or {}, c.get("pointer") or {}
+        self.last_cmd = dict(c)
+        if self.t < self.lag - 1e-9: c = {}                                    # the body's first sweep: no key down yet
+        legs, hand, ptr = c.get("legs") or {}, c.get("hand") or {}, c.get("pointer") or {}
+        self.legq.append((self.t, legs))
         want = hand.get("item")
         if want and want != self.want_item: self.want_item, self.item_at = want, self.t
         if self.want_item != self.item and self.t - self.item_at >= SEL_S: self.item = self.want_item
         dig = bool(hand.get("use")) and self.item in ("pick", "pickaxe") and ptr.get("toward")
-        way = {"east": 1, "west": -1}.get(legs.get("move"), 0); jump = bool(legs.get("jump"))
-        for _ in range(SUB): self._step(DT / SUB, way, jump, ptr.get("toward") if dig else None)
+        for _ in range(SUB):                                                    # the game answers a legs key RESPONSE s late
+            while len(self.legq) > 1 and self.legq[1][0] <= self.t - RESPONSE + 1e-9: self.legq.pop(0)
+            lg = self.legq[0][1] if self.legq[0][0] <= self.t - RESPONSE + 1e-9 else {}
+            way = {"east": 1, "west": -1}.get(lg.get("move"), 0); jump = bool(lg.get("jump"))
+            self._step(DT / SUB, way, jump, ptr.get("toward") if dig else None)
         self.hist = (self.hist + [(round(self.t, 3), self.x())])[-100:]
 
     def _step(self, dt, way, jump, dig):
@@ -215,7 +224,7 @@ def selftest():
     W.my = 0.0; [W.apply({}) for _ in range(40)]
     assert W.falls and abs(W.falls[0][2] - CAL["fall_damage_measured"]["value"]) <= 5, W.falls
     W = World(dict(profile=[0] * 25)); [W.apply({}) for _ in range(40)]; assert W.life == 100              #    no fall, no damage
-    print(f"world selftest: ALL OK (flat 20 read-tiles in {t_flat} s; fall of {W and drop:.0f} tiles -> {CAL['fall_damage_measured']['value']})")
+    print(f"world selftest: ALL OK (flat 20 tiles in {t_flat} s; fall of {W and drop:.0f} tiles -> {CAL['fall_damage_measured']['value']})")
 
 
 if __name__ == "__main__":

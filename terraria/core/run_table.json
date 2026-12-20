@@ -20,44 +20,10 @@
   "life_start": null,
   "life_end": null,
   "look": "20261220_173921_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "dark",
-   "profile": [
-    1,
-    1,
-    1,
-    1,
-    2,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    -1,
-    -1,
-    -2,
-    -2,
-    -2,
-    -1,
-    -2,
-    0,
-    -1,
-    -1,
-    -1,
-    -1
-   ],
-   "trees": [
-    -5,
-    10
-   ],
-   "terrain": "read",
-   "picture": "20261220_173921_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "validation doc: the grab returned one frozen picture for 60 s; the film shows me moving"
  },
  {
   "n": 277,
@@ -84,44 +50,10 @@
   "life_start": 61.911764705882355,
   "life_end": 31.911764705882355,
   "look": "20261220_180257_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "dark",
-   "profile": [
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    -1,
-    -1,
-    -1,
-    -1,
-    0,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1
-   ],
-   "trees": [
-    -3,
-    11
-   ],
-   "terrain": "read",
-   "picture": "20261220_180257_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 304,
@@ -144,7 +76,9 @@
   "life_end": 16.363636363636363,
   "look": "20261220_180358_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 318,
@@ -167,7 +101,9 @@
   "life_end": 0.0,
   "look": "20261220_180755_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 338,
@@ -197,7 +133,9 @@
   "life_end": 0.0,
   "look": "20261220_180831_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 396,
@@ -218,7 +156,9 @@
   "life_end": 60.294117647058826,
   "look": "20261220_183753_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 404,
@@ -242,7 +182,9 @@
   "life_end": 43.088235294117645,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": "away from what? the side of the last hit was not read (no hi"
  },
  {
   "n": 411,
@@ -266,7 +208,9 @@
   "life_end": 32.64705882352941,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": "away from what? the side of the last hit was not read (no hi"
  },
  {
   "n": 418,
@@ -287,7 +231,9 @@
   "life_end": 21.029411764705884,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 429,
@@ -312,44 +258,10 @@
   "life_start": null,
   "life_end": null,
   "look": "20261220_184303_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "dark",
-   "profile": [
-    4,
-    4,
-    4,
-    3,
-    3,
-    3,
-    3,
-    3,
-    2,
-    2,
-    1,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -9,
-    6
-   ],
-   "terrain": "read",
-   "picture": "20261220_184303_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 477,
@@ -372,44 +284,10 @@
   "life_start": 100.0,
   "life_end": 100.0,
   "look": "20261220_190518_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "dark",
-   "profile": [
-    3,
-    3,
-    3,
-    3,
-    2,
-    2,
-    2,
-    2,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -6,
-    10
-   ],
-   "terrain": "read",
-   "picture": "20261220_190518_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "night: my body and the ground round me too dark to read on the 16 px grid",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 480,
@@ -430,7 +308,9 @@
   "life_end": 100.0,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 517,
@@ -453,7 +333,9 @@
   "life_end": 64.11764705882354,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start"
+  "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 564,
@@ -474,7 +356,9 @@
   "life_end": 67.05882352941177,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 574,
@@ -498,18 +382,19 @@
   "life_end": null,
   "look": "20261220_191239_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "dark",
    "profile": [
-    4,
-    4,
-    4,
-    4,
-    4,
+    6,
+    6,
+    6,
+    5,
     4,
     3,
     2,
     1,
+    1,
+    0,
     0,
     0,
     0,
@@ -521,8 +406,7 @@
     -1,
     -1,
     -2,
-    -3,
-    -4,
+    -2,
     -4,
     -5,
     -5
@@ -530,7 +414,9 @@
    "terrain": "read",
    "picture": "20261220_191239_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 577,
@@ -552,9 +438,11 @@
   "picture": null,
   "life_start": null,
   "life_end": null,
-  "look": null,
+  "look": "film",
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "film claude_23 6.16 s: night, a shaft edge under me, too dark to tell solid from back wall",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 581,
@@ -584,7 +472,9 @@
   "life_end": null,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 597,
@@ -605,7 +495,9 @@
   "life_end": null,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 608,
@@ -629,43 +521,45 @@
   "life_end": null,
   "look": "20261220_191812_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid (graveyard; I stand in a dip, col 0 one lower)",
    "light": "dim",
    "profile": [
+    4,
+    4,
+    4,
     3,
     3,
-    2,
-    2,
-    2,
+    3,
     2,
     2,
     1,
     1,
-    0,
-    0,
     0,
     0,
     -1,
-    1,
-    1,
-    0,
-    0,
-    0,
+    -1,
+    2,
     1,
     1,
     1,
     1,
     1,
-    1
+    1,
+    2,
+    2,
+    2,
+    2
    ],
    "trees": [
-    -8,
-    7
+    -12,
+    9
    ],
    "terrain": "read",
    "picture": "20261220_191812_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 670,
@@ -686,7 +580,9 @@
   "life_end": null,
   "look": "20261220_192317_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 678,
@@ -708,9 +604,11 @@
   "picture": null,
   "life_start": null,
   "life_end": null,
-  "look": null,
+  "look": "film",
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "film claude_24 122.13 s: dusk, my body not visible in the frame",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 691,
@@ -733,43 +631,10 @@
   "life_start": 83.08823529411765,
   "life_end": 83.23529411764707,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on (its box not seen): no dig"
  },
  {
   "n": 695,
@@ -792,43 +657,10 @@
   "life_start": 82.94117647058825,
   "life_end": 82.35294117647058,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 696,
@@ -851,43 +683,10 @@
   "life_start": 86.17647058823529,
   "life_end": 87.35294117647058,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 697,
@@ -910,43 +709,10 @@
   "life_start": 86.32352941176471,
   "life_end": 87.35294117647058,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 698,
@@ -969,43 +735,10 @@
   "life_start": 91.91176470588235,
   "life_end": 92.64705882352942,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 701,
@@ -1027,43 +760,10 @@
   "life_start": 90.73529411764707,
   "life_end": 83.08823529411765,
   "look": "20261220_192411_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_192411_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 705,
@@ -1084,7 +784,9 @@
   "life_end": 84.11764705882354,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 718,
@@ -1107,43 +809,10 @@
   "life_start": 81.91176470588235,
   "life_end": 80.0,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand (its box n"
  },
  {
   "n": 724,
@@ -1166,43 +835,10 @@
   "life_start": 69.26470588235294,
   "life_end": 70.58823529411765,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 727,
@@ -1225,43 +861,10 @@
   "life_start": 62.94117647058823,
   "life_end": 62.94117647058823,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 728,
@@ -1284,43 +887,10 @@
   "life_start": 62.35294117647059,
   "life_end": 62.35294117647059,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 729,
@@ -1343,43 +913,10 @@
   "life_start": 62.05882352941177,
   "life_end": 61.76470588235294,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 730,
@@ -1402,43 +939,10 @@
   "life_start": 62.94117647058823,
   "life_end": 63.088235294117645,
   "look": "20261220_194801_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1
-   ],
-   "trees": [
-    -1
-   ],
-   "terrain": "read",
-   "picture": "20261220_194801_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 762,
@@ -1461,44 +965,10 @@
   "life_start": 52.794117647058826,
   "life_end": 51.911764705882355,
   "look": "20261220_195250_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0
-   ],
-   "trees": [
-    -1,
-    -7
-   ],
-   "terrain": "read",
-   "picture": "20261220_195250_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
  },
  {
   "n": 788,
@@ -1522,15 +992,13 @@
   "life_end": 50.14705882352941,
   "look": "20261220_195651_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "day",
    "profile": [
     -1,
     -1,
     -1,
     -1,
-    -1,
-    -1,
     0,
     0,
     0,
@@ -1538,7 +1006,9 @@
     0,
     0,
     0,
-    -1,
+    0,
+    0,
+    0,
     -1,
     -1,
     -1,
@@ -1552,13 +1022,16 @@
     -1
    ],
    "trees": [
-    -2,
-    1
+    -3,
+    1,
+    5
    ],
    "terrain": "read",
    "picture": "20261220_195651_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 792,
@@ -1580,9 +1053,55 @@
   "picture": null,
   "life_start": 50.588235294117645,
   "life_end": 52.5,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_29 44.10 s",
+   "light": "day",
+   "profile": [
+    -1,
+    -1,
+    -1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "trees": [
+    -3,
+    1,
+    5
+   ],
+   "air": [
+    [
+     -1,
+     -2,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 796,
@@ -1604,9 +1123,55 @@
   "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_195726_loop.png",
   "life_start": 52.64705882352941,
   "life_end": 60.0,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_29 46.56 s",
+   "light": "day",
+   "profile": [
+    -1,
+    -1,
+    -1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1,
+    -1
+   ],
+   "trees": [
+    -3,
+    1,
+    5
+   ],
+   "air": [
+    [
+     -1,
+     -3,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 808,
@@ -1632,7 +1197,9 @@
   "life_end": 67.20588235294117,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start"
+  "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
  },
  {
   "n": 831,
@@ -1656,7 +1223,9 @@
   "life_end": 62.64705882352941,
   "look": "20261220_195944_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 835,
@@ -1678,9 +1247,55 @@
   "picture": null,
   "life_start": 62.64705882352941,
   "life_end": 62.35294117647059,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_30 7.30 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    -2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6,
+    -2
+   ],
+   "air": [
+    [
+     0,
+     -2,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 839,
@@ -1702,9 +1317,55 @@
   "picture": null,
   "life_start": 65.88235294117646,
   "life_end": 65.1470588235294,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_30 10.23 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    -2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6,
+    -2
+   ],
+   "air": [
+    [
+     0,
+     -3,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 843,
@@ -1726,9 +1387,60 @@
   "picture": null,
   "life_start": 66.47058823529412,
   "life_end": 67.20588235294117,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_30 13.17 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    -2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6,
+    -2
+   ],
+   "air": [
+    [
+     0,
+     -3,
+     0
+    ],
+    [
+     1,
+     -2,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 847,
@@ -1750,9 +1462,65 @@
   "picture": "C:\\Users\\CANG_DONGCHENG\\project\\claude-play-games\\terraria\\core\\runs\\20261220_200107_loop.png",
   "life_start": 70.88235294117646,
   "life_end": 76.32352941176471,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_30 17.05 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    -2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6,
+    -2
+   ],
+   "air": [
+    [
+     0,
+     -3,
+     0
+    ],
+    [
+     1,
+     -2,
+     0
+    ],
+    [
+     2,
+     -1,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 851,
@@ -1776,7 +1544,9 @@
   "life_end": 80.0,
   "look": null,
   "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "terrain_null_why": "an earlier task in this loop moved me or changed the ground",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 860,
@@ -1799,9 +1569,65 @@
   "picture": null,
   "life_start": 87.5,
   "life_end": 90.14705882352942,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "no frozen look between the previous live loop's end and this loop's start"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_31 1.56 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    -2,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6,
+    -2
+   ],
+   "air": [
+    [
+     0,
+     -3,
+     0
+    ],
+    [
+     1,
+     -2,
+     0
+    ],
+    [
+     2,
+     -1,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 864,
@@ -1823,9 +1649,64 @@
   "picture": null,
   "life_start": 92.94117647058825,
   "life_end": 97.20588235294117,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_31 5.37 s (the pit now west of me)",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0
+   ],
+   "trees": [
+    -10,
+    -6
+   ],
+   "air": [
+    [
+     -4,
+     -3,
+     0
+    ],
+    [
+     -3,
+     -2,
+     0
+    ],
+    [
+     -2,
+     -1,
+     0
+    ]
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 868,
@@ -1847,9 +1728,47 @@
   "picture": null,
   "life_start": 100.0,
   "life_end": 100.0,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_31 10.15 s (I stand one tile under the surface in my hole)",
+   "light": "day",
+   "profile": [
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    -1,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "trees": [
+    -10,
+    -6
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 872,
@@ -1871,9 +1790,47 @@
   "picture": null,
   "life_start": 100.0,
   "life_end": 100.0,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_31 13.92 s",
+   "light": "day",
+   "profile": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    0,
+    -2,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1
+   ],
+   "trees": [
+    -10,
+    -6
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 876,
@@ -1895,9 +1852,47 @@
   "picture": null,
   "life_start": 100.0,
   "life_end": 100.0,
-  "look": null,
-  "terrain": null,
-  "terrain_null_why": "an earlier task in this loop moved me or changed the ground"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_31 16.92 s (two under the surface now)",
+   "light": "day",
+   "profile": [
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    -1,
+    -1,
+    1,
+    0,
+    0,
+    1,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2,
+    2
+   ],
+   "trees": [
+    -10,
+    -6
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 886,
@@ -1922,7 +1917,9 @@
   "life_end": 68.97058823529412,
   "look": "20261220_200314_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 909,
@@ -1946,42 +1943,44 @@
   "life_end": 63.23529411764706,
   "look": "20261220_202421_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "day",
    "profile": [
-    3,
-    3,
-    3,
+    5,
+    5,
+    5,
+    5,
+    4,
     3,
     3,
     3,
     2,
-    2,
     1,
     1,
     0,
-    0,
-    0,
-    0,
+    -1,
     -1,
     -2,
+    -4,
+    -4,
+    -4,
     -3,
-    -3,
     -2,
     -2,
-    -1,
-    -1,
-    -1,
+    -2,
+    -2,
     -1,
     -1
    ],
    "trees": [
-    8
+    10
    ],
    "terrain": "read",
    "picture": "20261220_202421_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 919,
@@ -2005,42 +2004,44 @@
   "life_end": 66.02941176470588,
   "look": "20261220_202501_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid (my shaft cols 4-7 east)",
    "light": "day",
    "profile": [
-    3,
-    3,
     0,
     0,
-    0,
-    -2,
-    -2,
-    -2,
-    -1,
-    -1,
-    -1,
-    -1,
-    0,
-    0,
-    0,
-    "S",
-    "S",
-    "S",
-    "S",
     -1,
     -2,
     -3,
+    -3,
+    -3,
+    -2,
+    -1,
+    -1,
+    -1,
+    0,
+    -1,
+    -1,
+    -2,
+    -2,
+    "S",
+    "S",
+    "S",
+    "S",
     -4,
-    -5,
-    -5
+    -2,
+    -2,
+    -1,
+    -1
    ],
    "trees": [
-    0
+    -1
    ],
    "terrain": "read",
    "picture": "20261220_202501_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 949,
@@ -2063,44 +2064,10 @@
   "life_start": 60.14705882352941,
   "life_end": 61.17647058823529,
   "look": "20261220_202642_look.png",
-  "terrain": {
-   "by": "by eye (shaft cols -3..-1, me on its east rim)",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    "S",
-    "S",
-    "S",
-    0,
-    0,
-    -1,
-    -2,
-    -3,
-    -4,
-    -5,
-    -5,
-    -6,
-    -6,
-    -6,
-    -6,
-    -6
-   ],
-   "trees": [
-    -7,
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_202642_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
  },
  {
   "n": 956,
@@ -2125,44 +2092,10 @@
   "life_start": 52.64705882352941,
   "life_end": 36.1764705882353,
   "look": "20261220_202642_look.png",
-  "terrain": {
-   "by": "by eye (shaft cols -3..-1, me on its east rim)",
-   "light": "day",
-   "profile": [
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    "S",
-    "S",
-    "S",
-    0,
-    0,
-    -1,
-    -2,
-    -3,
-    -4,
-    -5,
-    -5,
-    -6,
-    -6,
-    -6,
-    -6,
-    -6
-   ],
-   "trees": [
-    -7,
-    8
-   ],
-   "terrain": "read",
-   "picture": "20261220_202642_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
  },
  {
   "n": 974,
@@ -2188,7 +2121,9 @@
   "life_end": 32.64705882352941,
   "look": "20261220_202739_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 980,
@@ -2214,18 +2149,18 @@
   "life_end": 32.05882352941177,
   "look": "20261220_202830_look.png",
   "terrain": {
-   "by": "by eye; the ledge 5 down in col -1 from the next picture (202957)",
+   "by": "by eye, 16 px grid: shaft cols -4..-1 (back wall only), I stand on its east rim, col 0",
    "light": "day",
    "profile": [
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
     0,
     0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
+    "S",
     "S",
     "S",
     "S",
@@ -2235,28 +2170,24 @@
     -2,
     -3,
     -4,
-    -5,
-    -5,
     -6,
-    -6,
-    -6,
-    -6,
-    -6
-   ],
-   "blocks": [
-    [
-     -1,
-     -6
-    ]
+    -7,
+    -7,
+    -7,
+    -7,
+    -7,
+    -7
    ],
    "trees": [
-    -7,
-    8
+    -10,
+    10
    ],
    "terrain": "read",
    "picture": "20261220_202830_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 991,
@@ -2281,40 +2212,10 @@
   "life_start": 40.0,
   "life_end": 36.3235294117647,
   "look": "20261220_202957_look.png",
-  "terrain": {
-   "by": "by eye: in the shaft on a one-tile ledge (col -1); shaft cols -1..+1, walls 5 high",
-   "light": "day",
-   "profile": [
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    0,
-    "S",
-    "S",
-    "S",
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5
-   ],
-   "terrain": "read",
-   "picture": "20261220_202957_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "in the shaft: what I stand on is not visible (dark under me)",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1010,
@@ -2337,40 +2238,10 @@
   "life_start": 21.176470588235293,
   "life_end": 21.176470588235293,
   "look": "20261220_203026_look.png",
-  "terrain": {
-   "by": "by eye: as 202957 (box under my feet not seen by me either)",
-   "light": "day",
-   "profile": [
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    0,
-    "S",
-    "S",
-    "S",
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5
-   ],
-   "terrain": "read",
-   "picture": "20261220_203026_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no dig (s"
  },
  {
   "n": 1014,
@@ -2393,40 +2264,10 @@
   "life_start": 22.352941176470587,
   "life_end": 22.941176470588232,
   "look": "20261220_203026_look.png",
-  "terrain": {
-   "by": "by eye: as 202957 (box under my feet not seen by me either)",
-   "light": "day",
-   "profile": [
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    0,
-    "S",
-    "S",
-    "S",
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5
-   ],
-   "terrain": "read",
-   "picture": "20261220_203026_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": false,
+  "reader_fault": null
  },
  {
   "n": 1023,
@@ -2450,34 +2291,34 @@
   "life_end": 23.970588235294116,
   "look": "20261220_203143_look.png",
   "terrain": {
-   "by": "by eye: the box on one tile under my east foot (my old roof); shaft cols -2..0 below it, floor off the picture",
+   "by": "by eye, 16 px grid: the box on the one tile under my east foot (old roof); shaft cols -3..0, floor off the picture",
    "light": "day",
    "profile": [
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
+    8,
+    8,
+    8,
+    7,
+    7,
+    7,
+    7,
+    7,
+    7,
     "S",
     "S",
     "S",
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5,
-    5
+    "S",
+    7,
+    8,
+    7,
+    6,
+    4,
+    3,
+    1,
+    0,
+    0,
+    1,
+    1,
+    1
    ],
    "blocks": [
     [
@@ -2488,7 +2329,9 @@
    "terrain": "read",
    "picture": "20261220_203143_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1034,
@@ -2510,9 +2353,47 @@
   "picture": null,
   "life_start": null,
   "life_end": null,
-  "look": "20261220_203428_look.png",
-  "terrain": null,
-  "terrain_null_why": "taken 15 min before the 20:49 run, after death 79 and a respawn; that the run started where it shows is not proven"
+  "look": "film",
+  "terrain": {
+   "by": "by eye, film claude_38 0.18 s (graveyard, I stand in a dip)",
+   "light": "dim",
+   "profile": [
+    4,
+    4,
+    4,
+    3,
+    3,
+    3,
+    2,
+    2,
+    2,
+    1,
+    0,
+    0,
+    0,
+    -1,
+    2,
+    1,
+    1,
+    1,
+    1,
+    1,
+    1,
+    2,
+    2,
+    2,
+    2
+   ],
+   "trees": [
+    -12,
+    9
+   ],
+   "terrain": "read",
+   "picture": "film"
+  },
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1044,
@@ -2536,7 +2417,7 @@
   "life_end": 100.0,
   "look": "20261220_204917_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "day",
    "profile": [
     0,
@@ -2545,33 +2426,35 @@
     0,
     0,
     0,
-    0,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
     1,
     1,
     1,
     1,
     0,
-    0
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    0,
+    1,
+    1,
+    1
    ],
    "trees": [
-    5
+    6
    ],
    "terrain": "read",
    "picture": "20261220_204917_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1054,
@@ -2595,7 +2478,7 @@
   "life_end": 100.0,
   "look": "20261220_204954_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "day",
    "profile": [
     -1,
@@ -2625,13 +2508,15 @@
     0
    ],
    "trees": [
-    -5,
-    9
+    -6,
+    11
    ],
    "terrain": "read",
    "picture": "20261220_204954_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1064,
@@ -2655,19 +2540,19 @@
   "life_end": 100.0,
   "look": "20261220_205031_look.png",
   "terrain": {
-   "by": "by eye",
+   "by": "by eye, 16 px grid",
    "light": "day",
    "profile": [
     0,
+    -3,
+    -3,
+    -2,
+    -1,
+    -2,
+    -3,
+    -2,
     0,
     0,
-    0,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
-    -1,
     0,
     0,
     0,
@@ -2680,18 +2565,19 @@
     -2,
     -3,
     -4,
-    -4,
     -5,
-    -5
+    -5,
+    -6
    ],
    "trees": [
-    -12,
-    -9
+    -12
    ],
    "terrain": "read",
    "picture": "20261220_205031_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1092,
@@ -2716,34 +2602,34 @@
   "life_end": 91.47058823529412,
   "look": "20261220_205209_look.png",
   "terrain": {
-   "by": "by eye (a slime on the mound east)",
+   "by": "by eye, 16 px grid: a 2-tile step at col 3 (a slime on it)",
    "light": "day",
    "profile": [
-    6,
+    8,
+    8,
+    7,
     6,
     5,
     5,
     4,
+    4,
     3,
     3,
     2,
-    2,
-    1,
-    1,
     0,
     0,
     0,
+    0,
+    2,
+    2,
+    2,
+    2,
+    3,
+    2,
+    2,
     1,
-    1,
-    2,
-    2,
-    2,
-    2,
-    2,
-    -5,
-    -5,
-    -5,
-    -5
+    "S",
+    "S"
    ],
    "trees": [
     6
@@ -2751,7 +2637,9 @@
    "terrain": "read",
    "picture": "20261220_205209_look.png"
   },
-  "terrain_null_why": null
+  "terrain_null_why": null,
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1102,
@@ -2777,43 +2665,10 @@
   "life_start": 100.0,
   "life_end": 83.08823529411765,
   "look": "20261220_205243_look.png",
-  "terrain": {
-   "by": "by eye",
-   "light": "day",
-   "profile": [
-    5,
-    4,
-    4,
-    3,
-    3,
-    2,
-    2,
-    1,
-    1,
-    1,
-    0,
-    0,
-    0,
-    0,
-    0,
-    0,
-    2,
-    2,
-    2,
-    2,
-    "S",
-    "S",
-    "S",
-    "S",
-    1
-   ],
-   "trees": [
-    4
-   ],
-   "terrain": "read",
-   "picture": "20261220_205243_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1116,
@@ -2837,9 +2692,11 @@
   "picture": null,
   "life_start": 83.23529411764707,
   "life_end": 82.64705882352942,
-  "look": "20261220_205321_look.png",
+  "look": "film",
   "terrain": null,
-  "terrain_null_why": "in the shaft, what I stand on is not visible (dark under me)"
+  "terrain_null_why": "film claude_39 39.48 s: in the shaft, what I stand on is not visible",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1125,
@@ -2861,40 +2718,10 @@
   "life_start": 85.88235294117646,
   "life_end": 87.05882352941175,
   "look": "20261220_205358_look.png",
-  "terrain": {
-   "by": "by eye: shaft cols -3..0 round me, I stand on its dirt floor, walls high",
-   "light": "dark (torch lit)",
-   "profile": [
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    0,
-    0,
-    0,
-    0,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16
-   ],
-   "terrain": "read",
-   "picture": "20261220_205358_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "in my shaft: it goes on below my feet in the picture; what holds me is not visible",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1134,
@@ -2918,40 +2745,10 @@
   "life_start": null,
   "life_end": null,
   "look": "20261220_205449_look.png",
-  "terrain": {
-   "by": "by eye: shaft bottom, solid wall east from col +1 up (box seen at col +1)",
-   "light": "dark (torch lit)",
-   "profile": [
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    0,
-    0,
-    0,
-    0,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16,
-    16
-   ],
-   "terrain": "read",
-   "picture": "20261220_205449_look.png"
-  },
-  "terrain_null_why": null
+  "terrain": null,
+  "terrain_null_why": "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
  },
  {
   "n": 1143,
@@ -2972,7 +2769,9 @@
   "life_end": 100.0,
   "look": "20261220_211136_look.png",
   "terrain": null,
-  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test"
+  "terrain_null_why": "not read: a refused, cut or replaced row is not in the gap test",
+  "first_in_loop": true,
+  "reader_fault": null
  },
  {
   "n": 1158,
@@ -2997,7 +2796,9 @@
   "life_end": 100.0,
   "look": "20261220_211315_look.png",
   "terrain": null,
-  "terrain_null_why": "dark: my body and the ground round me are not visible"
+  "terrain_null_why": "dark: my body and the ground round me are not visible",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
  },
  {
   "n": 1171,
@@ -3022,7 +2823,9 @@
   "life_end": 100.0,
   "look": "20261220_211454_look.png",
   "terrain": null,
-  "terrain_null_why": "dark: my body and the ground round me are not visible"
+  "terrain_null_why": "dark: my body and the ground round me are not visible",
+  "first_in_loop": true,
+  "reader_fault": "smart cursor not confirmed on with 'pick' in hand: no tunnel"
  },
  {
   "n": 1183,
@@ -3046,8 +2849,10 @@
   "picture": null,
   "life_start": null,
   "life_end": null,
-  "look": "20261220_211607_look.png",
+  "look": "film",
   "terrain": null,
-  "terrain_null_why": "dark: my body and the ground round me are not visible"
+  "terrain_null_why": "film claude_44 4.17 s: dark, solid and dug air not told apart",
+  "first_in_loop": true,
+  "reader_fault": null
  }
 ]

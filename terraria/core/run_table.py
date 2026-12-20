@@ -24,37 +24,73 @@ CUT = "20:20:00"
 # ---- terrain by eye (pictures 1920x1080, my body at the centre, a tile about 21 px). Profile: ground height in tiles relative to
 # the ground under my feet, columns -12..+12 west to east (index 12 = my column), None = not readable (dark, off screen, UI).
 # Each entry names its picture and says "by eye". Filled after looking at each picture.
-TERRAIN = {   # all "by eye" on the picture named (crop +-12 tiles round the centre, 21 px grid drawn), heights +-1 tile at best
- "20261220_173921_look.png": dict(by="by eye", light="dark", profile=[1,1,1,1,2,1,1,1,1,1,0,0, 0, -1,-1,-2,-2,-2,-1,-2,0,-1,-1,-1,-1], trees=[-5, 10]),
- "20261220_180257_look.png": dict(by="by eye", light="dark", profile=[1]*10+[0,0, 0, 0,-1,-1,-1,-1,0,-1,-1,-1,-1,-1,-1], trees=[-3, 11]),
- "20261220_184303_look.png": dict(by="by eye", light="dark", profile=[4,4,4,3,3,3,3,3,2,2,1,0, 0, 0,1,1,1,1,1,1,1,1,1,1,1], trees=[-9, 6]),
- "20261220_190518_look.png": dict(by="by eye", light="dark", profile=[3,3,3,3,2,2,2,2,1,1,1,0, 0, 0,0,0,0,0,0,0,0,1,1,1,1], trees=[-6, 10]),
- "20261220_191239_look.png": dict(by="by eye", light="dark", profile=[4,4,4,4,4,4,3,2,1,0,0,0, 0, 0,0,0,0,-1,-1,-2,-3,-4,-4,-5,-5]),
- "20261220_191812_look.png": dict(by="by eye", light="dim", profile=[3,3,2,2,2,2,2,1,1,0,0,0, 0, -1,1,1,0,0,0,1,1,1,1,1,1], trees=[-8, 7]),
- "20261220_192411_look.png": dict(by="by eye", light="day", profile=[0]*25, trees=[8]),
- "20261220_194801_look.png": dict(by="by eye", light="day", profile=[0]*12+[0, 0,0,0,1,1,1,1,1,1,1,1,1], trees=[-1]),
- "20261220_195250_look.png": dict(by="by eye", light="day", profile=[0]*12+[0, 0,1,1,1,1,1,1,1,0,0,0,0], trees=[-1, -7]),
- "20261220_195651_look.png": dict(by="by eye", light="day", profile=[-1]*6+[0]*6+[0, -1]+[-1]*11, trees=[-2, 1]),
- "20261220_202421_look.png": dict(by="by eye", light="day", profile=[3,3,3,3,3,3,2,2,1,1,0,0, 0, 0,-1,-2,-3,-3,-2,-2,-1,-1,-1,-1,-1], trees=[8]),
- "20261220_202501_look.png": dict(by="by eye", light="day", profile=[3,3,0,0,0,-2,-2,-2,-1,-1,-1,-1, 0, 0,0,"S","S","S","S",-1,-2,-3,-4,-5,-5], trees=[0]),
- "20261220_202642_look.png": dict(by="by eye (shaft cols -3..-1, me on its east rim)", light="day", profile=[0]*9+["S","S","S", 0, 0,-1,-2,-3,-4,-5,-5,-6,-6,-6,-6,-6], trees=[-7, 8]),
- "20261220_202830_look.png": dict(by="by eye; the ledge 5 down in col -1 from the next picture (202957)", light="day", profile=[0]*9+["S","S","S", 0, 0,-1,-2,-3,-4,-5,-5,-6,-6,-6,-6,-6], blocks=[(-1, -6)], trees=[-7, 8]),
- "20261220_202957_look.png": dict(by="by eye: in the shaft on a one-tile ledge (col -1); shaft cols -1..+1, walls 5 high", light="day", profile=[5]*11+[0, "S", "S", "S"]+[5]*10),
- "20261220_203026_look.png": dict(by="by eye: as 202957 (box under my feet not seen by me either)", light="day", profile=[5]*11+[0, "S", "S", "S"]+[5]*10),
- "20261220_203143_look.png": dict(by="by eye: the box on one tile under my east foot (my old roof); shaft cols -2..0 below it, floor off the picture", light="day", profile=[5]*10+["S","S","S", 5]+[5]*11, blocks=[(0, -1)]),
- "20261220_203428_look.png": dict(terrain=None, why="taken 15 min before the 20:49 run, after death 79 and a respawn; that the run started where it shows is not proven"),
- "20261220_204917_look.png": dict(by="by eye", light="day", profile=[0,0,0,0,0,0,0,1,1,1,0,0, 0, 0,0,0,0,0,0,1,1,1,1,0,0], trees=[5]),
- "20261220_204954_look.png": dict(by="by eye", light="day", profile=[-1]*11+[0, 0]+[0]*12, trees=[-5, 9]),
- "20261220_205031_look.png": dict(by="by eye", light="day", profile=[0,0,0,0,-1,-1,-1,-1,-1,-1,0,0, 0, 0,0,0,0,0,-1,-2,-3,-4,-4,-5,-5], trees=[-12, -9]),
- "20261220_205209_look.png": dict(by="by eye (a slime on the mound east)", light="day", profile=[6,6,5,5,4,3,3,2,2,1,1,0, 0, 0,1,1,2,2,2,2,2,-5,-5,-5,-5], trees=[6]),
- "20261220_205243_look.png": dict(by="by eye", light="day", profile=[5,4,4,3,3,2,2,1,1,1,0,0, 0, 0,0,0,2,2,2,2,"S","S","S","S",1], trees=[4]),
+# Second pass (the coordinator: a tile is 16 px, not 21): every profile re-read on a 16 px grid drawn on a 2x crop, 12 tiles each side,
+# columns -12..+12 (my body on columns -1 and 0; profile index 12 = column 0), heights in tiles from my feet. "S" = open shaft, its
+# floor not in the picture. air = [(col, row0, row1)] dug cells. Rows of a reader fault or with a hit are out of the gap test and
+# were not re-read (terrain None, said so).
+_OUT = "not re-read on 16 px: its row is a reader fault or had a hit (out of the gap test)"
+TERRAIN = {
+ "20261220_173921_look.png": dict(terrain=None, why=_OUT),
+ "20261220_180257_look.png": dict(terrain=None, why=_OUT),
+ "20261220_184303_look.png": dict(terrain=None, why=_OUT),
+ "20261220_190518_look.png": dict(terrain=None, why="night: my body and the ground round me too dark to read on the 16 px grid"),
+ "20261220_191239_look.png": dict(by="by eye, 16 px grid", light="dark", profile=[6,6,6,5,4,3,2,1,1,0,0,0, 0, 0,0,0,0,0,-1,-1,-2,-2,-4,-5,-5]),
+ "20261220_191812_look.png": dict(by="by eye, 16 px grid (graveyard; I stand in a dip, col 0 one lower)", light="dim", profile=[4,4,4,3,3,3,2,2,1,1,0,0, -1, -1,2,1,1,1,1,1,1,2,2,2,2], trees=[-12, 9]),
+ "20261220_192411_look.png": dict(terrain=None, why=_OUT),
+ "20261220_194801_look.png": dict(terrain=None, why=_OUT),
+ "20261220_195250_look.png": dict(terrain=None, why=_OUT),
+ "20261220_195651_look.png": dict(by="by eye, 16 px grid", light="day", profile=[-1,-1,-1,-1,0,0,0,0,0,0,0,0, 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1], trees=[-3, 1, 5]),
+ "20261220_202421_look.png": dict(by="by eye, 16 px grid", light="day", profile=[5,5,5,5,4,3,3,3,2,1,1,0, -1, -1,-2,-4,-4,-4,-3,-2,-2,-2,-2,-1,-1], trees=[10]),
+ "20261220_202501_look.png": dict(by="by eye, 16 px grid (my shaft cols 4-7 east)", light="day", profile=[0,0,-1,-2,-3,-3,-3,-2,-1,-1,-1,0, -1, -1,-2,-2,"S","S","S","S",-4,-2,-2,-1,-1], trees=[-1]),
+ "20261220_202642_look.png": dict(terrain=None, why=_OUT),
+ "20261220_202830_look.png": dict(by="by eye, 16 px grid: shaft cols -4..-1 (back wall only), I stand on its east rim, col 0", light="day", profile=[1,1,1,1,1,1,0,0,"S","S","S","S", 0, 0,-1,-2,-3,-4,-6,-7,-7,-7,-7,-7,-7], trees=[-10, 10]),
+ "20261220_202957_look.png": dict(terrain=None, why="in the shaft: what I stand on is not visible (dark under me)"),
+ "20261220_203026_look.png": dict(terrain=None, why=_OUT),
+ "20261220_203143_look.png": dict(by="by eye, 16 px grid: the box on the one tile under my east foot (old roof); shaft cols -3..0, floor off the picture", light="day", profile=[8,8,8,7,7,7,7,7,7,"S","S","S", "S", 7,8,7,6,4,3,1,0,0,1,1,1], blocks=[(0, -1)]),
+ "20261220_203428_look.png": dict(terrain=None, why="taken 15 min before the 20:49 run (film claude_38 frame used instead)"),
+ "20261220_204917_look.png": dict(by="by eye, 16 px grid", light="day", profile=[0,0,0,0,0,0,1,1,1,1,0,0, 0, 0,0,0,0,0,0,0,0,0,1,1,1], trees=[6]),
+ "20261220_204954_look.png": dict(by="by eye, 16 px grid", light="day", profile=[-1]*11+[0, 0]+[0]*12, trees=[-6, 11]),
+ "20261220_205031_look.png": dict(by="by eye, 16 px grid", light="day", profile=[0,-3,-3,-2,-1,-2,-3,-2,0,0,0,0, 0, 0,0,0,0,0,-1,-2,-3,-4,-5,-5,-6], trees=[-12]),
+ "20261220_205209_look.png": dict(by="by eye, 16 px grid: a 2-tile step at col 3 (a slime on it)", light="day", profile=[8,8,7,6,5,5,4,4,3,3,2,0, 0, 0,0,2,2,2,2,3,2,2,1,"S","S"], trees=[6]),
+ "20261220_205243_look.png": dict(terrain=None, why=_OUT),
  "20261220_205321_look.png": dict(terrain=None, why="in the shaft, what I stand on is not visible (dark under me)"),
- "20261220_205358_look.png": dict(by="by eye: shaft cols -3..0 round me, I stand on its dirt floor, walls high", light="dark (torch lit)", profile=[16]*9+[0,0,0, 0]+[16]*12),
- "20261220_205449_look.png": dict(by="by eye: shaft bottom, solid wall east from col +1 up (box seen at col +1)", light="dark (torch lit)", profile=[16]*9+[0,0,0, 0]+[16]*12),
+ "20261220_205358_look.png": dict(terrain=None, why="in my shaft: it goes on below my feet in the picture; what holds me is not visible"),
+ "20261220_205449_look.png": dict(terrain=None, why=_OUT),
  "20261220_211315_look.png": dict(terrain=None, why="dark: my body and the ground round me are not visible"),
  "20261220_211454_look.png": dict(terrain=None, why="dark: my body and the ground round me are not visible"),
  "20261220_211607_look.png": dict(terrain=None, why="dark: my body and the ground round me are not visible"),
 }
+# Rows with no valid picture: the film frame at the task's start (E:/Claude Play Games/videos/claude_NN.mkv, frame at events t - begin,
+# 1280x720, 10.67 px a tile, 16 px grid scaled), by eye. Key = row n.
+_PIT30 = [(0, -3, 0)]
+FILM_TERRAIN = {
+ 577: dict(terrain=None, why="film claude_23 6.16 s: night, a shaft edge under me, too dark to tell solid from back wall"),
+ 678: dict(terrain=None, why="film claude_24 122.13 s: dusk, my body not visible in the frame"),
+ 792: dict(by="by eye, film claude_29 44.10 s", light="day", profile=[-1,-1,-1,0,0,0,0,0,0,0,0,0, 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1], trees=[-3, 1, 5], air=[(-1, -2, 0)]),
+ 796: dict(by="by eye, film claude_29 46.56 s", light="day", profile=[-1,-1,-1,0,0,0,0,0,0,0,0,0, 0, 0,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1,-1], trees=[-3, 1, 5], air=[(-1, -3, 0)]),
+ 835: dict(by="by eye, film claude_30 7.30 s", light="day", profile=[1,1,1,1,-2,1,1,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6, -2], air=[(0, -2, 0)]),
+ 839: dict(by="by eye, film claude_30 10.23 s", light="day", profile=[1,1,1,1,-2,1,1,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6, -2], air=_PIT30),
+ 843: dict(by="by eye, film claude_30 13.17 s", light="day", profile=[1,1,1,1,-2,1,1,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6, -2], air=_PIT30 + [(1, -2, 0)]),
+ 847: dict(by="by eye, film claude_30 17.05 s", light="day", profile=[1,1,1,1,-2,1,1,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6, -2], air=_PIT30 + [(1, -2, 0), (2, -1, 0)]),
+ 860: dict(by="by eye, film claude_31 1.56 s", light="day", profile=[1,1,1,1,-2,1,1,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6, -2], air=_PIT30 + [(1, -2, 0), (2, -1, 0)]),
+ 864: dict(by="by eye, film claude_31 5.37 s (the pit now west of me)", light="day", profile=[1,1,1,1,0,0,0,0,0,0,0,0, 0]+[0]*12, trees=[-10, -6], air=[(-4, -3, 0), (-3, -2, 0), (-2, -1, 0)]),
+ 868: dict(by="by eye, film claude_31 10.15 s (I stand one tile under the surface in my hole)", light="day", profile=[2,1,1,1,1,1,1,-1,0,0,0,0, 0, 1,1,1,1,1,1,1,1,1,1,1,1], trees=[-10, -6]),
+ 872: dict(by="by eye, film claude_31 13.92 s", light="day", profile=[1,1,1,1,1,1,1,0,-2,0,0,0, 0, 0,1,1,1,1,1,1,1,1,1,1,1], trees=[-10, -6]),
+ 876: dict(by="by eye, film claude_31 16.92 s (two under the surface now)", light="day", profile=[2,2,2,2,2,2,2,2,-1,-1,1,0, 0, 1,2,2,2,2,2,2,2,2,2,2,2], trees=[-10, -6]),
+ 1034: dict(by="by eye, film claude_38 0.18 s (graveyard, I stand in a dip)", light="dim", profile=[4,4,4,3,3,3,2,2,2,1,0,0, 0, -1,2,1,1,1,1,1,1,2,2,2,2], trees=[-12, 9]),
+ 1116: dict(terrain=None, why="film claude_39 39.48 s: in the shaft, what I stand on is not visible"),
+ 1183: dict(terrain=None, why="film claude_44 4.17 s: dark, solid and dug air not told apart"),
+}
+# Reader faults (the coordinator's rule): the live miss was a reader's, not the body's: the smart cursor's box not seen ('not
+# confirmed'), 'away from what' (the throw side not read), and row 16 (validation doc: one frozen picture for 60 s, the measure read
+# -0.0 while the film shows me moving west).
+READER_FAULT_DOC = {16: "validation doc: the grab returned one frozen picture for 60 s; the film shows me moving"}
+def reader_fault(r):
+    s = str(r.get("seen") or "")
+    if "not confirmed" in s or s.startswith("away from what"): return s[:60]
+    return READER_FAULT_DOC.get(r["n"])
+for _k, _v in list(TERRAIN.items()) + list(FILM_TERRAIN.items()):
+    assert "profile" not in _v or len(_v["profile"]) == 25, (_k, len(_v["profile"]))
 for _k, _v in TERRAIN.items(): _v.setdefault("terrain", "read"); _v["picture"] = _k
 
 
@@ -118,13 +154,21 @@ def build():
                     if b: r["life_end"] = b[-1]["vitals"].get("life")
             # the start picture
             before = [l for l in looks if l[9:15] < st["wall"].replace(":", "") + "" and (prev_end is None or l[9:15] > prev_end.replace(":", ""))]
-            if moved: r["terrain_null_why"] = "an earlier task in this loop moved me or changed the ground"
+            r["first_in_loop"] = not any(f["event"] == "task set" for f in ev[:i])
+            r["reader_fault"] = None
+            ft = FILM_TERRAIN.get(r["n"])
+            if ft is not None:
+                r["look"] = "film"
+                if "profile" not in ft: r["terrain_null_why"] = ft["why"]
+                else: ft = dict(ft, terrain="read", picture="film"); r["terrain"] = ft
+            elif moved: r["terrain_null_why"] = "an earlier task in this loop moved me or changed the ground"
             elif not before: r["terrain_null_why"] = "no frozen look between the previous live loop's end and this loop's start"
             else:
                 r["look"] = before[-1]; tr = TERRAIN.get(before[-1])
                 if tr is None: r["terrain_null_why"] = "not read: a refused, cut or replaced row is not in the gap test"
                 elif tr.get("terrain") is None: r["terrain_null_why"] = tr.get("why", "start not readable")
                 else: r["terrain"] = tr
+            r["reader_fault"] = reader_fault(r)
             noeff = r["outcome"] == "refused" or (r["outcome"] == "no outcome" and str(r["seen"]).startswith(("smart cursor not confirmed", "away from what")))
             if not noeff: moved = True
             rows.append(r)

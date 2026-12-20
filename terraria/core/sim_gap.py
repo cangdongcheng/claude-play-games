@@ -10,6 +10,7 @@ outcome right 8 of 10 AND depth within 1 tile (where depth was read). Under 10 h
     python -X utf8 sim_gap.py          prints and writes runs/sim_gap_L0_L1.txt
 """
 import io, json, os, re, sys
+# second pass (16 px tiles: readings are true tiles; key start lag and legs response from tune rows, world_calib.json)
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
 import world
 
@@ -20,16 +21,24 @@ def tiles(seen):
     m = re.search(r"([+-]\d+\.\d) (?:of \d+ )?tiles", str(seen or "")); return float(m.group(1)) if m else None
 
 
-def simulate(r):
-    W = world.World(r["terrain"]); p = dict(r["settings"]); p.pop("override", None)
+def simulate(r, rows):
+    # the body carries over inside one loop (general, from gamepad.smart_on and the hand): after an earlier pick task in the same
+    # loop that was not a reader fault, the pick is in hand and the smart cursor is known on
+    before = [q for q in rows if q["loop"] == r["loop"] and q["n"] < r["n"] and q["unit"] in L1 and q["outcome"] in ("done", "no outcome") and not q.get("reader_fault")]
+    W = world.World(r["terrain"], first=r.get("first_in_loop", True), item="pick" if before else "sword", smart_cached=bool(before)); p = dict(r["settings"]); p.pop("override", None)
     out = world.run(W, r["unit"], p, seconds=80.0)
     return out, W
 
 
 def main():
-    rows = json.load(open(os.path.join(HERE, "run_table.json"), encoding="utf8"))
+    rows = json.load(open(os.path.join(HERE, "run_table.json"), encoding="utf8")); allrows = rows
     buf = io.StringIO(); P = lambda *a: (print(*a), print(*a, file=buf))
-    use = [r for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and r["settings"] and not r["hits"]]
+    rf = [r for r in rows if r.get("reader_fault")]
+    use = [r for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and r["settings"] and not r["hits"] and not r.get("reader_fault")]
+    from collections import Counter
+    P(f"reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): {len(rf)} rows {dict(Counter((r['unit'], r['set']) for r in rf))}")
+    for r in rf: P(f"   reader fault {r['n']:>5} {r['wall']} {r['set']:8} {r['unit']:7} {r['reader_fault']}")
+    rows = [r for r in rows if not r.get("reader_fault")]
     out_of = {"no terrain": sum(1 for r in rows if not r["terrain"]), "refused/cut/replaced": sum(1 for r in rows if r["terrain"] and r["outcome"] not in ("done", "no outcome")),
               "a hit during it (L2)": sum(1 for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and r["hits"]),
               "settings unknown": sum(1 for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and not r["hits"] and not r["settings"])}
@@ -38,7 +47,7 @@ def main():
     P(f"{'n':>5} {'wall':8} {'set':8} {'unit':7} {'settings':44} | {'observed':34} | {'simulated':34} | ok")
     res = []
     for r in use:
-        o, W = simulate(r)
+        o, W = simulate(r, allrows)
         st = {k: v for k, v in r["settings"].items() if k not in ("smart", "item")}
         ot, stl = tiles(r["seen"]), tiles(o["seen"])
         ok_out = o["outcome"] == r["outcome"]
