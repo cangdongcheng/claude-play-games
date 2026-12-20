@@ -3,7 +3,7 @@ bottom left). ups = game updates a second: 60 is full speed, and ups / 60 is the
 moment, where my sword's swing (speed_probe.py, game_speed.py) is a clock only while I swing.
 
     read(frame)      frame: the whole game picture, RGB, 1920 x 1080 -> {"fps": n, "ups": n} or None (timer off, another size, unreadable)
-    ups.py selftest  12 corners copied from the screen while the player played, the numbers read by me by eye
+    ups.py selftest  15 corners copied from the screen while the player played, the numbers read by me by eye
     ups.py log MINUTES OUT.jsonl   one reading a second from the screen, with the clock, while anyone plays (no input; one
                      small corner copied, about 5 ms a second). For comparing with a film's other clocks afterwards.
 
@@ -86,7 +86,7 @@ def read_corner(corner):
     m = _mask(np.asarray(corner)[..., :3]); W = _words(_spans(m))
     if len(W) < 2 or W[0][0][0] > 9: return None         # the text starts at the left edge (x 6 in 60 of 60 samples; "1" sits a little in)
     f, u = _number(m, W[0], "f"), _number(m, W[1], "u")
-    if f is None or u is None or not (1 <= u <= 60) or not (1 <= f <= 400): return None
+    if f is None or u is None or not (1 <= u <= 65) or not (1 <= f <= 400): return None
     return {"fps": f, "ups": u}
 
 
@@ -102,7 +102,7 @@ def selftest():
         nonlocal ok; ok &= bool(c); print("ok  " if c else "BAD ", what)
     z = np.load(FIXTURE); pics, truth = z["pics"], [int(x) for x in z["truth"]]
     got = [read_corner(p) for p in pics]
-    check([g and g["ups"] for g in got] == truth and [g and g["fps"] for g in got] == truth, f"12 corners read by eye (fps = ups in all of them): {truth} -> {[g and (g['fps'], g['ups']) for g in got]}")
+    check([g and g["ups"] for g in got] == truth and [g and g["fps"] for g in got] == truth, f"15 corners read by eye, three of them 61 (fps = ups in all of them): {truth} -> {[g and (g['fps'], g['ups']) for g in got]}")
     frame = np.zeros((1080, 1920, 3), np.uint8); check(read(frame) is None, "the timer off (a black corner): None")
     frame[BOX[1]:BOX[3], BOX[0]:BOX[2]] = pics[0]; check(read(frame) == {"fps": truth[0], "ups": truth[0]}, "from a whole 1920 x 1080 picture")
     check(read(np.zeros((720, 1280, 3), np.uint8)) is None, "another picture size: None, not a guess")
