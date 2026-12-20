@@ -239,6 +239,35 @@ def board_line(board, name, mode="live"):
     return f"{name:8s} level {U.level}  {mode} {good} of {n}  {'HOLDS' if board.holds(name, mode) else 'does not hold'}"
 
 
+def conditions(read):
+    """The conditions a live count belongs to (spine.Board cond), from readings that hold or were told, never guessed:
+    'day|night|time unknown, lit|dark|light unknown, enemy near|no enemy|enemy unknown'. read: name -> readers.Reading."""
+    def r(n):
+        try: return read(n)
+        except Exception: return None
+    n, s, b, e = r("night"), r("sight"), r("blind"), r("enemy")
+    t = "night" if n and n.known and n.value else "day" if n and n.known else "time unknown"
+    lit = "lit" if s and s.known and s.value else "dark" if b and b.known and b.value else "light unknown"
+    en = ("enemy near" if any(math.hypot(*x[:2]) < 6 for x in (e.value or [])) else "no enemy") if e and e.known else "enemy unknown"
+    return f"{t}, {lit}, {en}"
+
+
+def board_blocks(board, names, say=print):
+    """Per unit two blocks, never one total that mixes them: VALIDATION (live, one line per conditions) and VERIFICATION
+    (practice and film, each on its own)."""
+    import spine
+    for name in names:
+        say(name)
+        w = board.where(name, "live"); g0, n0 = board.score(name, "live")
+        g0 -= sum(g for g, n, h in w.values()); n0 -= sum(n for g, n, h in w.values())
+        say("  VALIDATION (live, by conditions):" + ("" if w or n0 else " none: not validated in any conditions"))
+        for c, (g, n, h) in sorted(w.items()): say(f"    {c:45s} {g} of {n}  {'HOLDS' if h else 'does not hold'}")
+        if n0 > 0: say(f"    {'conditions not recorded (counted before cond)':45s} {g0} of {n0}  validates no conditions")
+        say("  VERIFICATION (stand-ins and films):")
+        for m in ("practice", "film"):
+            g, n = board.score(name, m); say(f"    {m:9s} {g} of {n}  {'holds' if board.holds(name, m) else 'does not hold'}")
+
+
 def next_unit(board, mode="live"):
     """The lowest unit that does not hold yet and whose parts all hold: what can be practised now."""
     import units
@@ -275,7 +304,7 @@ def show(r, say, depth=0):
 def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None, need=None, say=print):
     """One unit through spine.Run. Prints expected, seen, result, owner, picture, the board line. Keeps the missed set."""
     import spine
-    board = board if board is not None else spine.Board()
+    board = board if board is not None else spine.Board(cond=lambda: conditions(body.read))
     R = make_run(body, mode, board, state, need, trace); r = R.do(name, **target); save_state(R, state)
     show(r, say); own = spine.owner(r)
     say(f"result:   {r.got}" + (f"; owner of the fix: {own}" + ("" if r.got == spine.REFUSED else "; reflect, then `live.py found \"why\"` before this call again") if own else ""))
@@ -450,6 +479,8 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     import loop, holds
     emit = emit or event_writer()
     S, T = holds.make()
+    if board is None:
+        import spine; board = spine.Board(cond=lambda: conditions(body.reading))
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
     mine = body.hands.cursor(); why, graceful = None, False
@@ -485,7 +516,8 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     except EOFError:
         why, graceful = "film over", True
     except Exception as e:
-        why = f"error {type(e).__name__}: {e}"
+        import traceback
+        tb = traceback.extract_tb(e.__traceback__)[-1]; why = f"error {type(e).__name__}: {e} ({os.path.basename(tb.filename)}:{tb.lineno} {tb.line})"
     finally:
         try:
             L._emit("loop ending", why=why)
@@ -629,6 +661,17 @@ def interface_selftest(check):
     check("record.cut" not in body_do and "film_me.stop" not in body_do, "a do call never cuts the filmer (no record.cut, no film_me.stop)")
     lg = os.path.join(d, "film_me.log"); open(lg, "w", encoding="utf-8").write("Waiting ... F8 stops. Files: E:\\Claude Play Games\\videos\\claude_13.*\nRecording.\n")
     check(film_path(lg) == "E:\\Claude Play Games\\videos\\claude_13.mkv", f"the film path keeps its spaces: {film_path(lg)}")
+    import readers
+    Rd = lambda v, k=True: readers.Reading("x", v, k, "", 0.0, None)
+    tab = {"night": Rd(True), "sight": Rd(None, False), "blind": Rd(True), "enemy": Rd([[3, 0]])}
+    check(conditions(tab.get) == "night, dark, enemy near", f"conditions from readings: {conditions(tab.get)}")
+    tab = {"night": Rd(False), "sight": Rd(True), "enemy": Rd(None, False)}
+    check(conditions(tab.get) == "day, lit, enemy unknown" and conditions(lambda n: Rd(None, False)) == "time unknown, light unknown, enemy unknown",
+          f"unknown is said, never guessed: {conditions(tab.get)}")
+    bb = spine.Board(None, cond=lambda: "night, dark, enemy near"); bb.count("key", "live", True); bb.count("key", "film", True); out = []
+    board_blocks(bb, ["key"], say=out.append)
+    check(any("VALIDATION" in x for x in out) and any("night, dark, enemy near" in x and "1 of 1" in x for x in out) and any("film" in x and "1 of 1" in x for x in out)
+          and not any("2 of 2" in x for x in out), "board: validation by conditions and verification apart, no mixed total")
     check(parse_target(["way=down", "n=6", "item=Copper Pickaxe"]) == {"way": "down", "n": 6, "item": "Copper Pickaxe"}, "key=value targets: numbers as numbers")
 
 
@@ -696,7 +739,8 @@ def main():
     if o.cmd in ("board", "next"):
         b = spine.Board()
         if o.cmd == "board":
-            for U in sorted(units.UNITS, key=lambda u: u.level): print(board_line(b, U.name) + f"   (film {b.score(U.name, 'film')[0]} of {b.score(U.name, 'film')[1]}, practice {b.score(U.name, 'practice')[0]} of {b.score(U.name, 'practice')[1]})")
+            import holds
+            board_blocks(b, [U.name for U in sorted(units.UNITS, key=lambda u: u.level)] + [x.name for x in holds.STANCES + holds.TASKS])
             st = load_state(); print(f"locked until found: {st.get('missed') or 'none'}\nALARM: {st.get('alarm') or 'none'}")
         else:
             U = next_unit(b); print(f"next: {U.name} (level {U.level}): needs {', '.join(U.needs) or '-'}; {U.expect}" if U else "next: every unit holds")

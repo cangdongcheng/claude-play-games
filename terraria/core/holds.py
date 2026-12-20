@@ -17,6 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 from loop import Stance, Task
 
 TILE = 1456 / 120                    # one tile in reference points (units.TILE)
+LIT = .10                            # (units.LIT, the dark guard's cut) a bright share round me at least this = already lit
 CHANGED = 12.0                       # (units / gamepad.dig_toward) mean change of the patch ahead that counts as "it changed"
 OPP = {"east": "west", "west": "east"}
 
@@ -57,7 +58,9 @@ class Guard(Stance):
 class LightPulse(Stance):
     name, channels, priority, needs = "light_pulse", ("hand",), 2, ()
     every, lasts = 3.0, .4
-    holds = "during each look the bright share round me is higher than just before (or it is day)"
+    holds = "during each look the bright share round me is higher than just before (or it is day, or already lit)"
+    # A passing look renews the dark allowance (body.allow_dark) for min(every + lasts, 5) s: sword and legs may act in the dark
+    # because the look showed the ground. A look that showed nothing gives none: they stay blocked and the stance is broken.
     weak = ("brightness only: a torch already in hand, a lit cave or text beside me leave nothing to add, and a pulse then reads "
             "as broken; by day it is not judged at all")
 
@@ -77,10 +80,14 @@ class LightPulse(Stance):
         if self.k is None or self.judged: return None
         self.judged = True
         n = L.body.reading("night")
-        if n.known and not n.value: return None
-        if self.best is None: return f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
-        if self.best <= self.before + .01:
-            return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it: it showed nothing more"
+        day, lit = n.known and not n.value, self.before >= LIT
+        if not day and not lit:
+            if self.best is None: return f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
+            if self.best <= self.before + .01:
+                return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it: it showed nothing more"
+        # the check passed (day, already lit, or the share rose): the information allows acting in the dark until the next look
+        allow = getattr(L.body, "allow_dark", None)
+        if allow: allow(min(self.every + self.lasts, 5.0), "the last look showed the ground")
         return None
 
 

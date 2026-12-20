@@ -223,15 +223,16 @@ class LiveHands:
         import windows; return windows.park()
     def smart(self, dx, dy): return self.gp.smart_on(dx, dy, say=lambda m: None)      # blocks about 1 s: taps Ctrl, moves the pointer
     def allow_look(self, why):
-        self.gp.allow_dark(why, .15)                    # the look IS getting light (as a torch click is): its key-down only, logged
+        self.gp.allow_dark(why, .15)
+    def allow(self, why, seconds): self.gp.allow_dark(why, seconds)          # one line in dark_overrides.log per renewal                    # the look IS getting light (as a torch click is): its key-down only, logged
 
 
 class PaperHands:
     """Sends nothing: records what would have been sent, with the clock given."""
     paper = True
-    def __init__(self, clock=lambda: 0.0): self.clock, self.log, self.at = clock, [], (0, 0); self.dark = None
+    def __init__(self, clock=lambda: 0.0): self.clock, self.log, self.at = clock, [], (0, 0); self.dark = None; self.until = -1.0
     def down(self, k, on):
-        if on and self.dark and self.dark(k): raise DarkPaper(f"dark guard (paper): key {k}")
+        if on and self.dark and self.clock() >= self.until and self.dark(k): raise DarkPaper(f"dark guard (paper): key {k}")
         self.log.append((round(self.clock(), 2), "down" if on else "up", k))
     def point(self, x, y): self.at = (round(x), round(y)); self.log.append((round(self.clock(), 2), "point", self.at)); return self.at
     def wheel(self, n): self.log.append((round(self.clock(), 2), "wheel", n))
@@ -240,6 +241,7 @@ class PaperHands:
     def let_go(self): self.log.append((round(self.clock(), 2), "let go", None))
     def park(self): self.log.append((round(self.clock(), 2), "park", None)); return True
     def allow_look(self, why): self.log.append((round(self.clock(), 2), "allow look", why))
+    def allow(self, why, seconds): self.until = self.clock() + min(5.0, seconds); self.log.append((round(self.clock(), 2), "allow dark", round(min(5.0, seconds), 2), why))
     def smart(self, dx, dy): self.log.append((round(self.clock(), 2), "smart cursor confirm", (dx, dy))); return True
 
 
@@ -317,6 +319,12 @@ class LoopBody:
 
     def x(self): return self.feel.x
 
+    def allow_dark(self, seconds, why="the last look showed the ground"):
+        """Information makes it allowed (not an exemption): after a look whose check passed, keys may go down in the dark for
+        min(seconds, 5) s (gamepad.allow_dark, logged once per renewal). Called by light_pulse, once per passing pulse."""
+        try: self.hands.allow(why, min(5.0, float(seconds))); self.sent.append((round(self.now(), 2), "allow dark", round(min(5.0, float(seconds)), 2)))
+        except Exception as e: self.refuse("hand", f"allow_dark: {type(e).__name__}: {e}")
+
     def smart(self, way):
         """Smart cursor confirmed on by its box (gamepad.smart_on: blocking, about 1 s; it moves the pointer, which is mine)."""
         try: ok = bool(self.hands.smart(*WAYXY[way]))
@@ -382,6 +390,7 @@ class LoopBody:
                     d, before, _ = self.pending; self.km.saw(d, before, lit.value); self.pending = None
                 if slot is None: self.refuse("hand", f"no '{hand['item']}' on the bar by names {self.bar or '(unknown)'}"); ready = False
                 elif not lit.known: self.refuse("hand", f"lit unknown ({lit.why})"); ready = False
+                elif lit.value is None: self.refuse("hand", "no slot lit (the bag or a menu open?): no key pressed"); ready = False
                 elif lit.value != slot: self._select(slot, lit.value, now, wanted); ready = False
             if ready and hand.get("use"):
                 if "MouseLeft" in self.keys: wanted.add(self.keys["MouseLeft"])

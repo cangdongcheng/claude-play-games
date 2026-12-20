@@ -40,10 +40,12 @@ class Stand(bodies.LoopBody):
         return down
     def look(self): self.fast = {}; self.t_fast = self.now(); self.hist.append((self.now(), 0.0)); return self.fast
     def reading(self, name):
+        if name == "lit": return readers.Reading(name, self.lit, True, "stand-in", 0.0, None)     # known, may be None (nothing lit)
         v = {"lit": self.lit, "life": self.life, "slain": False, "menu": False, "night": self.night}.get(name)
         return readers.Reading(name, v, v is not None, "stand-in", 0.0, None)
     def need(self, names): return []
-    def light(self): return 1 - self.bright, self.bright + (.3 if 0xA0 in self.held else 0.0)
+    rise = .3                                                                  # what the look adds round me (0: it shows nothing)
+    def light(self): return 1 - self.bright, self.bright + (self.rise if 0xA0 in self.held else 0.0)
     def x(self): return 0.0
 
 
@@ -74,6 +76,8 @@ def stand():
     B.e.advance(.2); B.apply({"hand": {"item": "sword", "use": True}, "legs": {"move": "east"}, "pointer": {"toward": "west", "far": True}})
     pts = [x for x in B.hands.log if x[1] == "point"]
     check(pts and pts[-1][2][0] <= 728 - .25 * 1456 + 1, f"pointer far west: at least a quarter of the picture from me ({pts[-1][2]})")
+    Bn = Stand(); Bn.lit = None; Bn.apply({"hand": {"item": "torch", "use": True}})
+    check(not Bn.held and "no slot lit" in Bn.refusals[-1]["why"], "no slot lit (bag open, film claude_02): refused, no key, no crash")
     B.freeze("test"); check(not B.held and B.hands.log[-1][1] == "park", "freeze: every key let go, then parked")
     B3 = Stand(keys={k: v for k, v in KEYS.items() if k != "SmartSelect"}); B3.apply({"hand": {"look": True}})
     check(not B3.held and B3.refusals and "SmartSelect" in B3.refusals[-1]["why"], f"look with no readable auto-select key: refused, said ({B3.refusals[-1]['why'][:60]})")
@@ -110,12 +114,32 @@ def stand():
     B6.look = boom; ev6 = []
     live.run_loop(B6, mode="practice", inbox=inbox + ".none", orders={}, emit=ev6.append, board=spine.Board(os.path.join(d, "b6.json")))
     check(not B6.held and ev6[-1]["event"] == "loop ended" and "a reader broke" in ev6[-1]["why"], f"an exception: frozen, nothing down ({ev6[-1]['why']})")
+    # the dark allowance: information makes it allowed. Night, dark round me; the dark guard (paper) blocks every key but the look
+    import loop, holds
+    def night_run(pulse, rise):
+        B = Stand(); B.rise = rise; B.picture = lambda tag="": None; B.hands.dark = lambda k: k != 0xA0
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "n.json")))
+        if pulse: L.set_stance("light_pulse", every=1.0)
+        L.set_stance("guard", item="sword"); L.set_task("go", way="east", tiles=50); downs = []
+        for _ in range(35):
+            B.look(); L.tick(); downs.append(set(B.held)); B.e.advance(.1)
+        return B, L, downs
+    B, L, downs = night_run(True, .3); allows = [x for x in B.hands.log if x[1] == "allow dark"]
+    check(len(allows) == 4 and all(x[2] == 1.4 for x in allows) and any({"L", 0x44} <= h for h in downs) and not any(e["event"] == "stance broken" for e in L.events),
+          f"a look that showed the ground: allowance renewed once per pulse ({len(allows)} pulses judged in 3.5 s, {allows[0][2]} s each), then sword and legs act in the dark")
+    B, L, downs = night_run(True, 0.0)
+    check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs)
+          and any(e["event"] == "stance broken" and e["unit"] == "light_pulse" for e in L.events) and any("dark guard" in r["why"] for r in B.refusals),
+          "a look that showed nothing: no allowance, sword and legs stay blocked, 'stance broken: light_pulse' raised")
+    B, L, downs = night_run(False, .3)
+    check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs), "no light_pulse held at night: nothing allowed, blocked")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 
 def film(name, which, hz=10.0):
     """The loop over a whole film, in mode film (PaperHands: nothing sent). which: default ({} = freeze on a hit) or player
-    (holds.PLAYER_ORDER). After any freeze the loop is told found() so that it goes on watching on paper. The bar's names are
+    (holds.PLAYER_ORDER). After a freeze the harness (as the pilot) says found() only once its cause is over: the next tick for a
+    hit, the respawn for a death; the loop itself never un-freezes. The bar's names are
     given as a pilot told them in the live check (sword 1, pick 2, torch 7)."""
     import live, spine, holds
     os.makedirs(OUT, exist_ok=True); d = tempfile.mkdtemp()
@@ -123,9 +147,19 @@ def film(name, which, hz=10.0):
                             names={"1": "Wooden Sword", "2": "Pickaxe", "7": "Torch"})   # the bar as a pilot told it (live check, 20 Dec)
     body.picture = lambda tag="": f"(film {name} at {body.now():.1f} s)"
     orders = {} if which == "default" else holds.PLAYER_ORDER; ev = []
+    pending = []                     # the harness plays the pilot: after a freeze it says found only once the cause is over
     def emit(e):
         ev.append(e)
-        if e["event"] == "frozen": L_[0].found("film: watch on (paper)")          # on paper the film runs on: keep watching
+        if e["event"] == "frozen": pending[:] = [e["why"]]
+    real_look = body.look
+    def look():
+        f = real_look()
+        if pending and L_[0] is not None:
+            v = body.vitals()
+            if pending[0] != "dead" or (not v["slain"] and v["life"]):          # dead: only after the respawn (no death text, life read)
+                L_[0].found(f"film harness: {pending[0]} over, watching on (paper)"); pending.clear()
+        return f
+    body.look = look
     L_ = [None]
     import loop as loopmod
     real = loopmod.Loop.__init__
