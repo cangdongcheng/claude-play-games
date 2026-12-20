@@ -8,9 +8,15 @@
  },
  "time_to_full_speed": {
   "value": 0.62,
-  "status": "measured",
-  "n": 12,
-  "how": "calib_player.json time_to_full_speed median"
+  "status": "measured (true speed)",
+  "n": 6,
+  "how": "the simulation's own model (no motion, then a straight ramp to full) fitted to 6 starts from rest: ramp .623 s median (.52-.68); key to 95 % of full .619 s (.567-.658); player_true.json (player_true.py, 21 Dec): the player's film player_10, 0-1800 s, game at about .95-1.00 of full speed (sword clock .99, on-screen counter 53-61 ups); raw film seconds, nothing divided. Same as the old value by chance: the old one was a median of my slowed-time starts",
+  "was": {
+   "value": 0.62,
+   "status": "measured",
+   "n": 12,
+   "how": "calib_player.json time_to_full_speed median"
+  }
  },
  "fall_damage_measured": {
   "value": 40,
@@ -70,22 +76,40 @@
   "how": "live 21:17, up_east while walking east (by its own reading)"
  },
  "run_speed": {
-  "value": 7.72,
-  "status": "measured",
+  "value": 11.48,
+  "status": "measured (true speed)",
   "n": 49,
-  "how": "calib_player.json run_speed_mine p90 (Feel tiles/s) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  "how": "median of 49 flat-ground .5 s windows in 16 side-key holds without the Happy! buff (range 6.0-13.0, IQR 11.1-11.7); terrain scroll by phase correlation against a reference picture; player_true.json (player_true.py, 21 Dec): the player's film player_10, 0-1800 s, game at about .95-1.00 of full speed (sword clock .99, on-screen counter 53-61 ups); raw film seconds, nothing divided. With the sunflowers' Happy! buff: 13.5 (n 30), not used. The old 7.72 was in my recorder-slowed time",
+  "was": {
+   "value": 7.72,
+   "status": "measured",
+   "n": 49,
+   "how": "calib_player.json run_speed_mine p90 (Feel tiles/s) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  }
  },
  "jump_height": {
-  "value": 5.0,
-  "status": "measured",
-  "n": 101,
-  "how": "calib_player.json jump_height median (Feel) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  "value": 6.13,
+  "status": "measured (true speed)",
+  "n": 56,
+  "how": "top of every jump with the key held >= .3 s that rose >= 5 tiles (lower ones met a ceiling): median 6.13, range 5.1-10.3 (the high ones end on a rising slope); the 4 that landed back at the start height: 6.17 (6.06-6.19); player_true.json (player_true.py, 21 Dec): the player's film player_10, 0-1800 s, game at about .95-1.00 of full speed (sword clock .99, on-screen counter 53-61 ups); raw film seconds, nothing divided. The old 5.0 was my body's Feel reading, which counted the top differently",
+  "was": {
+   "value": 5.0,
+   "status": "measured",
+   "n": 101,
+   "how": "calib_player.json jump_height median (Feel) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  }
  },
  "jump_length": {
-  "value": 8.83,
-  "status": "measured",
-  "n": 13,
-  "how": "calib_player.json jump_length_at_run median (Feel) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  "value": 10.24,
+  "status": "derived from two measured numbers (no clean jump at full speed measured)",
+  "n": 4,
+  "how": "run_speed 11.48 x air time .892 s (median of 4 jumps landing at the start height, .879-.906 s): world.py takes AIR = jump_length / run_speed, so this keeps the measured air time. The jumps at a run seen did not land at the start height (e.g. 1118.48 s, Happy! buff: 13.4 tiles, landing 2.1 lower). player_true.json (player_true.py, 21 Dec): the player's film player_10, 0-1800 s, game at about .95-1.00 of full speed (sword clock .99, on-screen counter 53-61 ups); raw film seconds, nothing divided",
+  "was": {
+   "value": 8.83,
+   "status": "measured",
+   "n": 13,
+   "how": "calib_player.json jump_length_at_run median (Feel) = true tiles (Feel counts 16 px tiles, which is the game's tile)"
+  }
  },
  "landmark_60_was_40": {
   "value": "unexplained",

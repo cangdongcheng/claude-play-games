@@ -1,0 +1,2332 @@
+{
+ "_how": "core/player_true.py   The body's movement at TRUE game speed, measured on the player's films (player_10..12). Offline only; reads films. Film player_10, 0-1800 s (no movement accessory then, by another reader's notes; not checked by me beyond the buff slots). Tile = 10.667 film px, checked on the dig: reference-matched steps 1.000 tile each.",
+ "game_speed": {
+  "ups_log": "player_10_ups.jsonl covers film 2198-3600 s only: none of the stretches used (0-1800 s)",
+  "sword_clock": "Wooden Sword swing, use held, 126.7-144.7 s: period .332-.350 s (n 6, median .335); at the wiki's 20 ticks = .333 s that is game speed .95-1.00 (median .99)",
+  "on_screen_counter": "the game's own counter (bottom left, shown from about 1100 s) read by eye on crops at 1118, 1144, 1214, 1277, 1475, 1643, 1659, 1760 s: 53, 58, 61, 60, 60, 56, 60, 59 ups, i.e. .88-1.00 of 60 (median 60)",
+  "rule": "every number here is in RAW FILM SECONDS (nothing divided by game speed). Game speed in these stretches was about .95-1.00, so full-speed values are at most about 5 % above the raw ones (speeds) / below them (times)"
+ },
+ "summary": {
+  "run_speed_no_buff": {
+   "n": 49,
+   "median": 11.48,
+   "min": 6.01,
+   "max": 13.02,
+   "unit": "tiles/s, raw film",
+   "holds": 16
+  },
+  "run_speed_happy_buff": {
+   "n": 30,
+   "median": 13.485,
+   "min": 6.21,
+   "max": 14.42,
+   "unit": "tiles/s, raw film; the Happy! buff (sunflowers near home) is an item/place effect",
+   "holds": 9
+  },
+  "start_first_move": {
+   "n": 6,
+   "median": 0.116,
+   "min": 0.094,
+   "max": 0.142,
+   "unit": "s from the side key (key log) to .05 tile of motion"
+  },
+  "start_to_95": {
+   "n": 6,
+   "median": 0.619,
+   "min": 0.567,
+   "max": 0.658,
+   "unit": "s from the side key to 95 % of full speed"
+  },
+  "start_fit_lag": {
+   "n": 6,
+   "median": 0.033,
+   "min": 0.005,
+   "max": 0.055,
+   "unit": "s: the simulation's model fitted (no motion for lag, then a straight ramp)"
+  },
+  "start_fit_ramp": {
+   "n": 6,
+   "median": 0.623,
+   "min": 0.52,
+   "max": 0.68,
+   "unit": "s: ramp from rest to full speed in the same fit"
+  },
+  "jump_height_free": {
+   "n": 56,
+   "median": 6.13,
+   "min": 5.1,
+   "max": 10.34,
+   "unit": "tiles: top of every jump held >= .3 s that rose >= 5 (lower ones met a ceiling)"
+  },
+  "jump_height_same_height": {
+   "n": 4,
+   "median": 6.17,
+   "min": 6.06,
+   "max": 6.19,
+   "unit": "tiles, jumps that landed back at the start height"
+  },
+  "jump_air": {
+   "n": 4,
+   "median": 0.892,
+   "min": 0.879,
+   "max": 0.906,
+   "unit": "s, press to landing at the start height"
+  },
+  "jump_length_at_run": {
+   "n": 0,
+   "unit": "tiles; no clean jump at full speed landing at the start height was found"
+  },
+  "jump_length_derived": {
+   "value": 10.24,
+   "unit": "tiles, INFERRED = run_speed_no_buff median x jump_air median"
+  },
+  "fall_gravity": {
+   "n": 7,
+   "median": 85.0,
+   "min": 45.0,
+   "max": 190.0,
+   "unit": "tiles/s/s, model fit per fall"
+  },
+  "fall_terminal": {
+   "n": 5,
+   "median": 35.0,
+   "min": 23.5,
+   "max": 38.0,
+   "unit": "tiles/s, falls lasting >= .6 s"
+  },
+  "fall_after_05s": {
+   "n": 7,
+   "median": 10.51,
+   "min": 5.62,
+   "max": 12.46,
+   "unit": "tiles fallen .5 s after leaving the ground (from each fall's fit)"
+  },
+  "fall_after_1s": {
+   "n": 0,
+   "unit": "tiles; no clean fall lasted 1 s (the model gives about 27-29)"
+  },
+  "dig_copper_row": {
+   "n": 7,
+   "seconds_per_row": 1.113,
+   "seconds_per_dirt_tile": 0.556,
+   "t": [
+    147.19,
+    155.1
+   ],
+   "note": "Annoying Copper Pickaxe (hotbar name), surface dirt ('Dirt Block' picked up), straight down, mouse still; one row = 2 dirt tiles (the body is 2 wide; 14 Dirt Blocks picked up for 7 rows). Reference only: my pickaxe is another one. No stone dig seen."
+  },
+  "sword_swing_period": {
+   "n": 6,
+   "median": 0.335,
+   "min": 0.332,
+   "max": 0.35,
+   "unit": "s",
+   "note": "Wooden Sword (hotbar name), use held, walking right"
+  }
+ },
+ "detail": {
+  "film": "player_10",
+  "span": [
+   0.0,
+   1800.0
+  ],
+  "px_per_tile": 10.667,
+  "run_speed": {
+   "no_buff": {
+    "windows": {
+     "n": 49,
+     "median": 11.48,
+     "min": 6.01,
+     "max": 13.02
+    },
+    "holds": {
+     "n": 16,
+     "median": 11.383,
+     "min": 6.01,
+     "max": 11.975
+    },
+    "hold_starts": [
+     499.41,
+     652.74,
+     667.54,
+     744.09,
+     1155.08,
+     1189.81,
+     1212.25,
+     1474.18,
+     1507.38,
+     1552.94,
+     1602.17,
+     1642.18,
+     1656.57,
+     1662.76,
+     1745.29,
+     1759.4
+    ]
+   },
+   "happy_buff": {
+    "windows": {
+     "n": 30,
+     "median": 13.485,
+     "min": 6.21,
+     "max": 14.42
+    },
+    "holds": {
+     "n": 9,
+     "median": 13.515,
+     "min": 7.61,
+     "max": 14.08
+    },
+    "hold_starts": [
+     158.8,
+     168.89,
+     437.07,
+     638.24,
+     652.74,
+     1142.26,
+     1146.38,
+     1258.33,
+     1474.18
+    ]
+   },
+   "how": "side key held >= 1.4 s alone; from 1 s after the key down, .5 s windows (step .25) whose height range is under .2 tile, slope of the terrain scroll; windows under 6 t/s (blocked, digging) dropped; buff slot read per window (the sun-face Happy! buff of sunflowers: normalised correlation >= .45 in slots 1-3; windows with the inventory open, where the buffs move, are left out: happy = null)",
+   "windows": [
+    {
+     "hold": 168.89,
+     "t": 170.64,
+     "v": 13.56,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 168.89,
+     "t": 170.89,
+     "v": 13.66,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 168.89,
+     "t": 172.89,
+     "v": 13.47,
+     "happy": true,
+     "ncc": 0.83
+    },
+    {
+     "hold": 168.89,
+     "t": 173.14,
+     "v": 13.24,
+     "happy": true,
+     "ncc": 0.83
+    },
+    {
+     "hold": 499.41,
+     "t": 503.91,
+     "v": 8.69,
+     "happy": false,
+     "ncc": 0.22
+    },
+    {
+     "hold": 916.08,
+     "t": 918.08,
+     "v": 8.23,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 1142.26,
+     "t": 1143.76,
+     "v": 14.03,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 1142.26,
+     "t": 1144.01,
+     "v": 13.84,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 1142.26,
+     "t": 1144.26,
+     "v": 14.42,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 1212.25,
+     "t": 1214.75,
+     "v": 11.53,
+     "happy": false,
+     "ncc": 0.14
+    },
+    {
+     "hold": 1212.25,
+     "t": 1215.0,
+     "v": 11.14,
+     "happy": false,
+     "ncc": 0.08
+    },
+    {
+     "hold": 1258.33,
+     "t": 1259.33,
+     "v": 13.99,
+     "happy": true,
+     "ncc": 0.93
+    },
+    {
+     "hold": 1258.33,
+     "t": 1260.08,
+     "v": 14.15,
+     "happy": true,
+     "ncc": 0.93
+    },
+    {
+     "hold": 1258.33,
+     "t": 1260.33,
+     "v": 13.94,
+     "happy": true,
+     "ncc": 0.93
+    },
+    {
+     "hold": 1258.33,
+     "t": 1262.08,
+     "v": 14.01,
+     "happy": true,
+     "ncc": 0.93
+    },
+    {
+     "hold": 1474.18,
+     "t": 1475.44,
+     "v": 14.08,
+     "happy": true,
+     "ncc": 0.56
+    },
+    {
+     "hold": 1474.18,
+     "t": 1477.44,
+     "v": 13.52,
+     "happy": true,
+     "ncc": 0.56
+    },
+    {
+     "hold": 1474.18,
+     "t": 1478.68,
+     "v": 14.24,
+     "happy": true,
+     "ncc": 0.56
+    },
+    {
+     "hold": 1474.18,
+     "t": 1481.44,
+     "v": 11.32,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1474.18,
+     "t": 1482.94,
+     "v": 11.4,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1474.18,
+     "t": 1483.18,
+     "v": 11.66,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1474.18,
+     "t": 1483.94,
+     "v": 11.46,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1507.38,
+     "t": 1510.38,
+     "v": 11.5,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1552.94,
+     "t": 1578.19,
+     "v": 11.57,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1552.94,
+     "t": 1578.44,
+     "v": 11.49,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1602.17,
+     "t": 1603.42,
+     "v": 6.01,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1642.18,
+     "t": 1643.18,
+     "v": 10.37,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1656.57,
+     "t": 1658.82,
+     "v": 12.06,
+     "happy": false,
+     "ncc": 0.31
+    },
+    {
+     "hold": 1656.57,
+     "t": 1659.07,
+     "v": 11.78,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1656.57,
+     "t": 1659.32,
+     "v": 11.47,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1662.76,
+     "t": 1669.02,
+     "v": 8.96,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1669.26,
+     "v": 10.68,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1669.52,
+     "v": 11.68,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1669.76,
+     "v": 11.51,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1671.26,
+     "v": 10.97,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 1662.76,
+     "t": 1671.52,
+     "v": 11.11,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1672.52,
+     "v": 11.98,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1672.76,
+     "v": 11.39,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1662.76,
+     "t": 1673.02,
+     "v": 7.88,
+     "happy": false,
+     "ncc": 0.28
+    },
+    {
+     "hold": 1745.29,
+     "t": 1746.54,
+     "v": 10.18,
+     "happy": false,
+     "ncc": 0.3
+    },
+    {
+     "hold": 158.8,
+     "t": 160.3,
+     "v": 13.19,
+     "happy": true,
+     "ncc": 0.91
+    },
+    {
+     "hold": 158.8,
+     "t": 160.56,
+     "v": 13.5,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 158.8,
+     "t": 160.8,
+     "v": 13.58,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 158.8,
+     "t": 161.06,
+     "v": 13.22,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 437.07,
+     "t": 439.32,
+     "v": 13.44,
+     "happy": true,
+     "ncc": 0.89
+    },
+    {
+     "hold": 437.07,
+     "t": 440.07,
+     "v": 13.37,
+     "happy": true,
+     "ncc": 0.91
+    },
+    {
+     "hold": 443.37,
+     "t": 444.87,
+     "v": 13.68,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 445.12,
+     "v": 13.45,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 445.37,
+     "v": 13.49,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 445.62,
+     "v": 13.66,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 445.87,
+     "v": 13.53,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 446.12,
+     "v": 12.54,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 443.37,
+     "t": 446.37,
+     "v": 12.13,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 638.24,
+     "t": 639.49,
+     "v": 10.82,
+     "happy": true,
+     "ncc": 0.86
+    },
+    {
+     "hold": 638.24,
+     "t": 640.99,
+     "v": 10.6,
+     "happy": true,
+     "ncc": 0.9
+    },
+    {
+     "hold": 638.24,
+     "t": 641.99,
+     "v": 11.7,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 638.24,
+     "t": 642.99,
+     "v": 7.87,
+     "happy": true,
+     "ncc": 0.91
+    },
+    {
+     "hold": 638.24,
+     "t": 643.24,
+     "v": 7.95,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 638.24,
+     "t": 643.49,
+     "v": 10.13,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 638.24,
+     "t": 643.74,
+     "v": 10.82,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 652.74,
+     "t": 655.49,
+     "v": 13.83,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 652.74,
+     "t": 655.74,
+     "v": 13.02,
+     "happy": false,
+     "ncc": 0.0
+    },
+    {
+     "hold": 652.74,
+     "t": 655.99,
+     "v": 10.93,
+     "happy": false,
+     "ncc": 0.0
+    },
+    {
+     "hold": 667.54,
+     "t": 671.54,
+     "v": 11.69,
+     "happy": false,
+     "ncc": 0.0
+    },
+    {
+     "hold": 715.47,
+     "t": 716.97,
+     "v": 12.73,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 715.47,
+     "t": 717.22,
+     "v": 11.3,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 715.47,
+     "t": 717.47,
+     "v": 13.19,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 715.47,
+     "t": 717.72,
+     "v": 14.05,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 715.47,
+     "t": 717.97,
+     "v": 12.98,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 715.47,
+     "t": 718.22,
+     "v": 12.55,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 725.3,
+     "t": 727.55,
+     "v": 12.81,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 725.3,
+     "t": 727.8,
+     "v": 10.86,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 725.3,
+     "t": 728.05,
+     "v": 11.17,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 725.3,
+     "t": 731.3,
+     "v": 6.24,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 725.3,
+     "t": 733.05,
+     "v": 11.6,
+     "happy": null,
+     "ncc": null
+    },
+    {
+     "hold": 744.09,
+     "t": 745.09,
+     "v": 7.12,
+     "happy": false,
+     "ncc": 0.0
+    },
+    {
+     "hold": 744.09,
+     "t": 747.09,
+     "v": 11.73,
+     "happy": false,
+     "ncc": 0.0
+    },
+    {
+     "hold": 1146.38,
+     "t": 1149.64,
+     "v": 9.01,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 1146.38,
+     "t": 1150.64,
+     "v": 6.21,
+     "happy": true,
+     "ncc": 0.92
+    },
+    {
+     "hold": 1155.08,
+     "t": 1163.08,
+     "v": 6.06,
+     "happy": false,
+     "ncc": 0.34
+    },
+    {
+     "hold": 1155.08,
+     "t": 1163.33,
+     "v": 11.2,
+     "happy": false,
+     "ncc": 0.27
+    },
+    {
+     "hold": 1155.08,
+     "t": 1163.58,
+     "v": 11.07,
+     "happy": false,
+     "ncc": -0.06
+    },
+    {
+     "hold": 1155.08,
+     "t": 1163.83,
+     "v": 11.65,
+     "happy": false,
+     "ncc": 0.15
+    },
+    {
+     "hold": 1155.08,
+     "t": 1164.08,
+     "v": 11.7,
+     "happy": false,
+     "ncc": 0.08
+    },
+    {
+     "hold": 1155.08,
+     "t": 1164.33,
+     "v": 11.74,
+     "happy": false,
+     "ncc": -0.06
+    },
+    {
+     "hold": 1155.08,
+     "t": 1164.58,
+     "v": 11.74,
+     "happy": false,
+     "ncc": 0.21
+    },
+    {
+     "hold": 1155.08,
+     "t": 1164.83,
+     "v": 11.89,
+     "happy": false,
+     "ncc": 0.06
+    },
+    {
+     "hold": 1155.08,
+     "t": 1165.08,
+     "v": 11.46,
+     "happy": false,
+     "ncc": 0.29
+    },
+    {
+     "hold": 1155.08,
+     "t": 1165.33,
+     "v": 11.59,
+     "happy": false,
+     "ncc": 0.38
+    },
+    {
+     "hold": 1155.08,
+     "t": 1165.58,
+     "v": 11.84,
+     "happy": false,
+     "ncc": 0.28
+    },
+    {
+     "hold": 1155.08,
+     "t": 1165.83,
+     "v": 11.43,
+     "happy": false,
+     "ncc": 0.44
+    },
+    {
+     "hold": 1155.08,
+     "t": 1169.08,
+     "v": 11.48,
+     "happy": false,
+     "ncc": 0.14
+    },
+    {
+     "hold": 1155.08,
+     "t": 1170.83,
+     "v": 11.69,
+     "happy": false,
+     "ncc": -0.15
+    },
+    {
+     "hold": 1155.08,
+     "t": 1172.83,
+     "v": 11.9,
+     "happy": false,
+     "ncc": 0.12
+    },
+    {
+     "hold": 1189.81,
+     "t": 1192.56,
+     "v": 11.61,
+     "happy": false,
+     "ncc": 0.27
+    },
+    {
+     "hold": 1189.81,
+     "t": 1192.81,
+     "v": 11.45,
+     "happy": false,
+     "ncc": 0.25
+    },
+    {
+     "hold": 1759.4,
+     "t": 1760.65,
+     "v": 11.49,
+     "happy": false,
+     "ncc": 0.27
+    },
+    {
+     "hold": 1759.4,
+     "t": 1760.9,
+     "v": 11.14,
+     "happy": false,
+     "ncc": 0.27
+    }
+   ]
+  },
+  "start": {
+   "first_move": {
+    "n": 6,
+    "median": 0.116,
+    "min": 0.094,
+    "max": 0.142
+   },
+   "to_95_full": {
+    "n": 6,
+    "median": 0.619,
+    "min": 0.567,
+    "max": 0.658
+   },
+   "fit_lag": {
+    "n": 6,
+    "median": 0.033,
+    "min": 0.005,
+    "max": 0.055
+   },
+   "fit_ramp": {
+    "n": 6,
+    "median": 0.623,
+    "min": 0.52,
+    "max": 0.68
+   },
+   "to_95_no_buff": {
+    "n": 4,
+    "median": 0.642,
+    "min": 0.606,
+    "max": 0.658
+   },
+   "rows": [
+    {
+     "t": 1212.25,
+     "happy": false,
+     "height_range": 2.03,
+     "first_move": 0.133,
+     "to_95": 0.63,
+     "fit_lag": 0.04,
+     "fit_ramp": 0.605,
+     "fit_rms": 0.047
+    },
+    {
+     "t": 1474.18,
+     "happy": true,
+     "height_range": 1.02,
+     "first_move": 0.099,
+     "to_95": 0.567,
+     "fit_lag": 0.055,
+     "fit_ramp": 0.52,
+     "fit_rms": 0.103
+    },
+    {
+     "t": 1656.57,
+     "happy": false,
+     "height_range": 0.0,
+     "first_move": 0.142,
+     "to_95": 0.606,
+     "fit_lag": 0.04,
+     "fit_ramp": 0.615,
+     "fit_rms": 0.059
+    },
+    {
+     "t": 158.8,
+     "happy": true,
+     "height_range": 1.01,
+     "first_move": 0.111,
+     "to_95": 0.608,
+     "fit_lag": 0.025,
+     "fit_ramp": 0.63,
+     "fit_rms": 0.062
+    },
+    {
+     "t": 520.79,
+     "happy": false,
+     "height_range": 1.01,
+     "first_move": 0.122,
+     "to_95": 0.654,
+     "fit_lag": 0.01,
+     "fit_ramp": 0.635,
+     "fit_rms": 0.076
+    },
+    {
+     "t": 1207.56,
+     "happy": false,
+     "height_range": 1.5,
+     "first_move": 0.094,
+     "to_95": 0.658,
+     "fit_lag": 0.005,
+     "fit_ramp": 0.68,
+     "fit_rms": 0.048
+    }
+   ],
+   "how": "side key down (key log) after >= .5 s with no side key, body still .4 s before (x range < .05), no jump and a height range under 2.1 tiles (one-tile auto-steps allowed) for 1.2 s after; first move = |x| > .05 tile; to_95 = first time the .2 s slope reaches 95 % of the group's full speed (no buff 'run_speed.no_buff', Happy! 'happy_buff'); holds that never got there within 1.2 s dropped (blocked); fit_lag / fit_ramp = ramp_fit (the simulation's own model: no motion for `lag` s after the key, then a straight speed ramp to full in `ramp` s), least squares over the first 1.2 s"
+  },
+  "jump": {
+   "height_free": {
+    "n": 56,
+    "median": 6.13,
+    "min": 5.1,
+    "max": 10.34
+   },
+   "air_same_height": {
+    "n": 4,
+    "median": 0.892,
+    "min": 0.879,
+    "max": 0.906
+   },
+   "height_same_height": {
+    "n": 4,
+    "median": 6.17,
+    "min": 6.06,
+    "max": 6.19
+   },
+   "rows": [
+    {
+     "t": 155.58,
+     "hold": 0.7,
+     "vx": -2.74,
+     "height": 6.68,
+     "air": 0.632,
+     "land_dh": 6.97,
+     "length": 0.6,
+     "side_held": false
+    },
+    {
+     "t": 162.3,
+     "hold": 0.33,
+     "vx": -11.26,
+     "height": 6.15,
+     "air": 1.602,
+     "land_dh": 7.5,
+     "length": 15.1,
+     "side_held": false
+    },
+    {
+     "t": 173.9,
+     "hold": 0.35,
+     "vx": 14.09,
+     "height": 6.15,
+     "air": 0.841,
+     "land_dh": 2.03,
+     "length": 11.56,
+     "side_held": true
+    },
+    {
+     "t": 442.41,
+     "hold": 0.38,
+     "vx": -14.62,
+     "height": 5.37,
+     "air": 0.914,
+     "land_dh": -0.81,
+     "length": 10.25,
+     "side_held": false
+    },
+    {
+     "t": 497.54,
+     "hold": 1.32,
+     "vx": -5.62,
+     "height": 4.33,
+     "air": 1.307,
+     "land_dh": 5.75,
+     "length": 8.02,
+     "side_held": true
+    },
+    {
+     "t": 501.94,
+     "hold": 0.7,
+     "vx": 5.94,
+     "height": 2.27,
+     "air": 0.112,
+     "land_dh": -1.37,
+     "length": 0.73,
+     "side_held": true
+    },
+    {
+     "t": 537.06,
+     "hold": 0.54,
+     "vx": 2.73,
+     "height": 1.35,
+     "air": 0.184,
+     "land_dh": 1.35,
+     "length": 0.22,
+     "side_held": false
+    },
+    {
+     "t": 538.03,
+     "hold": 0.54,
+     "vx": 0.0,
+     "height": 2.89,
+     "air": 0.827,
+     "land_dh": -0.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 539.08,
+     "hold": 0.61,
+     "vx": 0.0,
+     "height": 2.89,
+     "air": 0.766,
+     "land_dh": 0.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 555.88,
+     "hold": 0.35,
+     "vx": -0.45,
+     "height": 10.34,
+     "air": 1.197,
+     "land_dh": 6.13,
+     "length": 14.84,
+     "side_held": false
+    },
+    {
+     "t": 558.34,
+     "hold": 0.68,
+     "vx": 22.11,
+     "height": 3.47,
+     "air": 0.536,
+     "land_dh": 3.46,
+     "length": 1.28,
+     "side_held": false
+    },
+    {
+     "t": 561.29,
+     "hold": 0.63,
+     "vx": -1.84,
+     "height": 4.59,
+     "air": 1.025,
+     "land_dh": 4.22,
+     "length": 2.64,
+     "side_held": false
+    },
+    {
+     "t": 575.18,
+     "hold": 0.55,
+     "vx": 3.84,
+     "height": 6.19,
+     "air": 0.734,
+     "land_dh": 6.0,
+     "length": 4.16,
+     "side_held": false
+    },
+    {
+     "t": 576.06,
+     "hold": 0.37,
+     "vx": 11.61,
+     "height": 3.39,
+     "air": 1.225,
+     "land_dh": -5.99,
+     "length": 7.0,
+     "side_held": false
+    },
+    {
+     "t": 582.16,
+     "hold": 0.74,
+     "vx": -0.42,
+     "height": 6.19,
+     "air": 0.889,
+     "land_dh": 0.26,
+     "length": 0.22,
+     "side_held": false,
+     "happy": null
+    },
+    {
+     "t": 597.1,
+     "hold": 0.4,
+     "vx": -4.33,
+     "height": 6.23,
+     "air": 0.677,
+     "land_dh": 5.03,
+     "length": 1.66,
+     "side_held": true
+    },
+    {
+     "t": 604.26,
+     "hold": 0.36,
+     "vx": -5.25,
+     "height": 4.34,
+     "air": 0.262,
+     "land_dh": 4.05,
+     "length": 3.49,
+     "side_held": false
+    },
+    {
+     "t": 607.7,
+     "hold": 0.31,
+     "vx": 1.42,
+     "height": 6.74,
+     "air": 1.01,
+     "land_dh": 9.44,
+     "length": 6.86,
+     "side_held": false
+    },
+    {
+     "t": 612.62,
+     "hold": 0.57,
+     "vx": 0.74,
+     "height": 6.11,
+     "air": 0.731,
+     "land_dh": 6.97,
+     "length": 2.92,
+     "side_held": true
+    },
+    {
+     "t": 614.32,
+     "hold": 0.39,
+     "vx": 8.2,
+     "height": 7.02,
+     "air": 1.388,
+     "land_dh": 6.87,
+     "length": 9.37,
+     "side_held": false
+    },
+    {
+     "t": 640.57,
+     "hold": 0.78,
+     "vx": -12.28,
+     "height": 0.75,
+     "air": 0.243,
+     "land_dh": -1.24,
+     "length": 3.26,
+     "side_held": true
+    },
+    {
+     "t": 645.18,
+     "hold": 0.49,
+     "vx": -13.38,
+     "height": 5.1,
+     "air": 0.74,
+     "land_dh": 5.36,
+     "length": 6.6,
+     "side_held": true
+    },
+    {
+     "t": 668.11,
+     "hold": 0.34,
+     "vx": 0.05,
+     "height": 0.0,
+     "air": -0.264,
+     "land_dh": 0.0,
+     "length": 0.01,
+     "side_held": false
+    },
+    {
+     "t": 675.5,
+     "hold": 0.75,
+     "vx": -7.61,
+     "height": 4.22,
+     "air": 0.176,
+     "land_dh": -1.82,
+     "length": 1.02,
+     "side_held": true
+    },
+    {
+     "t": 682.54,
+     "hold": 0.67,
+     "vx": 0.0,
+     "height": 6.37,
+     "air": 1.173,
+     "land_dh": 4.01,
+     "length": 6.56,
+     "side_held": false
+    },
+    {
+     "t": 689.08,
+     "hold": 0.33,
+     "vx": -0.0,
+     "height": 6.11,
+     "air": 0.87,
+     "land_dh": 4.99,
+     "length": 1.61,
+     "side_held": true
+    },
+    {
+     "t": 718.86,
+     "hold": 0.43,
+     "vx": -11.2,
+     "height": 7.57,
+     "air": 0.62,
+     "land_dh": 8.02,
+     "length": 8.69,
+     "side_held": true
+    },
+    {
+     "t": 744.29,
+     "hold": 0.4,
+     "vx": -0.06,
+     "height": 0.01,
+     "air": 0.387,
+     "land_dh": 0.01,
+     "length": 0.03,
+     "side_held": false
+    },
+    {
+     "t": 751.6,
+     "hold": 0.37,
+     "vx": -1.66,
+     "height": 5.93,
+     "air": 0.812,
+     "land_dh": 2.82,
+     "length": 8.06,
+     "side_held": true
+    },
+    {
+     "t": 758.39,
+     "hold": 0.62,
+     "vx": -0.49,
+     "height": 6.26,
+     "air": 1.12,
+     "land_dh": 4.2,
+     "length": 6.45,
+     "side_held": false
+    },
+    {
+     "t": 787.88,
+     "hold": 0.55,
+     "vx": -0.0,
+     "height": 6.19,
+     "air": 0.895,
+     "land_dh": -0.0,
+     "length": 0.0,
+     "side_held": false,
+     "happy": null
+    },
+    {
+     "t": 789.93,
+     "hold": 0.34,
+     "vx": 0.0,
+     "height": 6.11,
+     "air": 0.677,
+     "land_dh": 4.99,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 861.92,
+     "hold": 0.31,
+     "vx": -0.29,
+     "height": 0.11,
+     "air": -0.212,
+     "land_dh": 0.01,
+     "length": 0.02,
+     "side_held": false
+    },
+    {
+     "t": 871.16,
+     "hold": 0.5,
+     "vx": 3.9,
+     "height": 4.2,
+     "air": 0.777,
+     "land_dh": -1.1,
+     "length": 7.06,
+     "side_held": true
+    },
+    {
+     "t": 882.8,
+     "hold": 0.37,
+     "vx": -0.04,
+     "height": 0.02,
+     "air": 0.44,
+     "land_dh": 0.02,
+     "length": 0.06,
+     "side_held": true
+    },
+    {
+     "t": 884.08,
+     "hold": 0.49,
+     "vx": -0.05,
+     "height": 0.01,
+     "air": 0.065,
+     "land_dh": 0.01,
+     "length": 0.0,
+     "side_held": true
+    },
+    {
+     "t": 886.86,
+     "hold": 0.58,
+     "vx": -3.49,
+     "height": 6.44,
+     "air": 0.256,
+     "land_dh": -1.24,
+     "length": 1.53,
+     "side_held": true
+    },
+    {
+     "t": 887.88,
+     "hold": 0.83,
+     "vx": 8.77,
+     "height": 2.26,
+     "air": 0.258,
+     "land_dh": 2.25,
+     "length": 1.88,
+     "side_held": false
+    },
+    {
+     "t": 889.24,
+     "hold": 0.31,
+     "vx": 5.8,
+     "height": 5.93,
+     "air": 1.235,
+     "land_dh": -1.38,
+     "length": 6.18,
+     "side_held": false
+    },
+    {
+     "t": 891.21,
+     "hold": 0.4,
+     "vx": 3.09,
+     "height": 6.71,
+     "air": 1.166,
+     "land_dh": 2.03,
+     "length": 5.05,
+     "side_held": true
+    },
+    {
+     "t": 893.87,
+     "hold": 0.36,
+     "vx": -0.0,
+     "height": 0.45,
+     "air": 0.804,
+     "land_dh": 1.47,
+     "length": 4.9,
+     "side_held": false
+    },
+    {
+     "t": 897.8,
+     "hold": 0.33,
+     "vx": 3.82,
+     "height": 5.39,
+     "air": 0.806,
+     "land_dh": 6.33,
+     "length": 4.5,
+     "side_held": false
+    },
+    {
+     "t": 901.72,
+     "hold": 0.87,
+     "vx": 0.24,
+     "height": 0.28,
+     "air": 0.401,
+     "land_dh": -0.49,
+     "length": 0.3,
+     "side_held": true
+    },
+    {
+     "t": 902.97,
+     "hold": 0.63,
+     "vx": -0.06,
+     "height": 0.05,
+     "air": 0.339,
+     "land_dh": 0.04,
+     "length": 0.03,
+     "side_held": false
+    },
+    {
+     "t": 905.42,
+     "hold": 0.55,
+     "vx": 0.34,
+     "height": 3.79,
+     "air": 0.722,
+     "land_dh": -0.0,
+     "length": 0.1,
+     "side_held": false
+    },
+    {
+     "t": 910.74,
+     "hold": 0.4,
+     "vx": -0.0,
+     "height": 3.79,
+     "air": 0.674,
+     "land_dh": 0.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 911.6,
+     "hold": 0.54,
+     "vx": -0.0,
+     "height": 3.79,
+     "air": 0.756,
+     "land_dh": -0.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 912.7,
+     "hold": 0.49,
+     "vx": -0.0,
+     "height": 3.79,
+     "air": 0.677,
+     "land_dh": -0.0,
+     "length": 0.48,
+     "side_held": false
+    },
+    {
+     "t": 916.2,
+     "hold": 0.31,
+     "vx": 1.07,
+     "height": 4.31,
+     "air": 0.726,
+     "land_dh": 3.52,
+     "length": 1.04,
+     "side_held": false
+    },
+    {
+     "t": 917.11,
+     "hold": 0.49,
+     "vx": 0.0,
+     "height": 6.19,
+     "air": 0.877,
+     "land_dh": 3.98,
+     "length": 2.74,
+     "side_held": true
+    },
+    {
+     "t": 920.12,
+     "hold": 0.48,
+     "vx": 0.01,
+     "height": 6.11,
+     "air": 0.7,
+     "land_dh": 6.0,
+     "length": 1.98,
+     "side_held": true
+    },
+    {
+     "t": 1118.48,
+     "hold": 0.37,
+     "vx": -10.96,
+     "height": 6.02,
+     "air": 0.97,
+     "land_dh": -2.12,
+     "length": 13.38,
+     "side_held": true
+    },
+    {
+     "t": 1140.94,
+     "hold": 0.39,
+     "vx": 0.0,
+     "height": 6.11,
+     "air": 0.685,
+     "land_dh": 4.99,
+     "length": 2.21,
+     "side_held": false
+    },
+    {
+     "t": 1154.04,
+     "hold": 0.36,
+     "vx": -3.18,
+     "height": 5.14,
+     "air": 0.38,
+     "land_dh": 4.88,
+     "length": 2.3,
+     "side_held": false
+    },
+    {
+     "t": 1154.92,
+     "hold": 0.52,
+     "vx": 0.02,
+     "height": 0.87,
+     "air": 0.565,
+     "land_dh": 0.87,
+     "length": 0.97,
+     "side_held": false
+    },
+    {
+     "t": 1156.35,
+     "hold": 0.36,
+     "vx": 0.04,
+     "height": 3.81,
+     "air": -0.207,
+     "land_dh": -0.01,
+     "length": 0.02,
+     "side_held": false
+    },
+    {
+     "t": 1189.96,
+     "hold": 0.49,
+     "vx": 0.0,
+     "height": 6.11,
+     "air": 0.547,
+     "land_dh": 6.03,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1191.41,
+     "hold": 0.49,
+     "vx": 0.02,
+     "height": 6.19,
+     "air": 0.872,
+     "land_dh": 7.02,
+     "length": 3.0,
+     "side_held": false
+    },
+    {
+     "t": 1194.3,
+     "hold": 0.38,
+     "vx": -12.41,
+     "height": 6.18,
+     "air": 1.515,
+     "land_dh": 7.01,
+     "length": 17.81,
+     "side_held": true
+    },
+    {
+     "t": 1224.09,
+     "hold": 0.53,
+     "vx": -0.0,
+     "height": 6.11,
+     "air": 0.554,
+     "land_dh": 6.04,
+     "length": 0.6,
+     "side_held": false
+    },
+    {
+     "t": 1224.96,
+     "hold": 0.33,
+     "vx": -8.5,
+     "height": 5.44,
+     "air": 0.411,
+     "land_dh": 2.78,
+     "length": 1.84,
+     "side_held": true
+    },
+    {
+     "t": 1228.72,
+     "hold": 0.38,
+     "vx": -0.02,
+     "height": 0.26,
+     "air": 0.46,
+     "land_dh": 0.26,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1229.55,
+     "hold": 0.39,
+     "vx": -0.02,
+     "height": 0.19,
+     "air": 0.529,
+     "land_dh": 0.18,
+     "length": 0.02,
+     "side_held": false
+    },
+    {
+     "t": 1234.8,
+     "hold": 0.44,
+     "vx": -8.95,
+     "height": 7.47,
+     "air": 1.414,
+     "land_dh": 11.82,
+     "length": 15.12,
+     "side_held": true
+    },
+    {
+     "t": 1247.59,
+     "hold": 0.34,
+     "vx": -0.09,
+     "height": 0.01,
+     "air": 0.191,
+     "land_dh": 0.01,
+     "length": 0.0,
+     "side_held": true
+    },
+    {
+     "t": 1248.82,
+     "hold": 0.73,
+     "vx": 0.15,
+     "height": 0.1,
+     "air": -0.232,
+     "land_dh": -0.0,
+     "length": 0.04,
+     "side_held": false
+    },
+    {
+     "t": 1251.98,
+     "hold": 0.31,
+     "vx": -0.08,
+     "height": 0.96,
+     "air": 0.434,
+     "land_dh": 0.96,
+     "length": 2.25,
+     "side_held": true
+    },
+    {
+     "t": 1306.02,
+     "hold": 0.42,
+     "vx": -4.39,
+     "height": 2.51,
+     "air": 0.124,
+     "land_dh": -0.94,
+     "length": 0.69,
+     "side_held": true
+    },
+    {
+     "t": 1314.07,
+     "hold": 1.2,
+     "vx": 0.01,
+     "height": 5.81,
+     "air": 0.972,
+     "land_dh": 8.21,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1324.07,
+     "hold": 0.37,
+     "vx": 0.0,
+     "height": 5.18,
+     "air": 1.074,
+     "land_dh": 6.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1325.0,
+     "hold": 0.37,
+     "vx": 0.01,
+     "height": 0.0,
+     "air": 0.139,
+     "land_dh": -0.38,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1350.3,
+     "hold": 0.32,
+     "vx": -0.52,
+     "height": 0.19,
+     "air": -0.228,
+     "land_dh": 0.11,
+     "length": 0.04,
+     "side_held": true
+    },
+    {
+     "t": 1357.2,
+     "hold": 0.43,
+     "vx": 0.11,
+     "height": 6.15,
+     "air": 0.879,
+     "land_dh": 0.0,
+     "length": 0.87,
+     "side_held": false,
+     "happy": false
+    },
+    {
+     "t": 1401.34,
+     "hold": 0.37,
+     "vx": -1.92,
+     "height": 6.32,
+     "air": 0.871,
+     "land_dh": 3.59,
+     "length": 5.93,
+     "side_held": false
+    },
+    {
+     "t": 1431.05,
+     "hold": 0.58,
+     "vx": -2.68,
+     "height": 2.55,
+     "air": 1.03,
+     "land_dh": -4.25,
+     "length": 3.0,
+     "side_held": false
+    },
+    {
+     "t": 1432.5,
+     "hold": 0.85,
+     "vx": -0.7,
+     "height": 0.36,
+     "air": 0.443,
+     "land_dh": 0.36,
+     "length": 0.03,
+     "side_held": false
+    },
+    {
+     "t": 1435.79,
+     "hold": 0.31,
+     "vx": -6.07,
+     "height": 4.54,
+     "air": 1.328,
+     "land_dh": 0.0,
+     "length": 2.1,
+     "side_held": false
+    },
+    {
+     "t": 1458.14,
+     "hold": 0.33,
+     "vx": -1.23,
+     "height": 5.81,
+     "air": 0.972,
+     "land_dh": 3.0,
+     "length": 7.46,
+     "side_held": false
+    },
+    {
+     "t": 1480.49,
+     "hold": 0.57,
+     "vx": 14.78,
+     "height": 5.45,
+     "air": 0.684,
+     "land_dh": 3.04,
+     "length": 2.44,
+     "side_held": true
+    },
+    {
+     "t": 1520.83,
+     "hold": 0.51,
+     "vx": 1.25,
+     "height": 5.85,
+     "air": 1.219,
+     "land_dh": 4.51,
+     "length": 9.73,
+     "side_held": true
+    },
+    {
+     "t": 1521.65,
+     "hold": 0.51,
+     "vx": 12.53,
+     "height": 5.4,
+     "air": 0.4,
+     "land_dh": 0.35,
+     "length": 0.9,
+     "side_held": true
+    },
+    {
+     "t": 1553.2,
+     "hold": 0.46,
+     "vx": 3.64,
+     "height": 3.6,
+     "air": 0.621,
+     "land_dh": 3.67,
+     "length": 2.4,
+     "side_held": false
+    },
+    {
+     "t": 1555.79,
+     "hold": 0.44,
+     "vx": 9.69,
+     "height": 6.15,
+     "air": 1.165,
+     "land_dh": 11.7,
+     "length": 12.16,
+     "side_held": true
+    },
+    {
+     "t": 1570.93,
+     "hold": 0.5,
+     "vx": 11.68,
+     "height": 7.23,
+     "air": 0.858,
+     "land_dh": 7.15,
+     "length": 6.93,
+     "side_held": true
+    },
+    {
+     "t": 1580.52,
+     "hold": 0.45,
+     "vx": 0.23,
+     "height": 1.18,
+     "air": -0.165,
+     "land_dh": 0.02,
+     "length": 0.04,
+     "side_held": true
+    },
+    {
+     "t": 1581.15,
+     "hold": 0.55,
+     "vx": 0.04,
+     "height": 0.0,
+     "air": 0.003,
+     "land_dh": -0.0,
+     "length": 0.0,
+     "side_held": true
+    },
+    {
+     "t": 1581.93,
+     "hold": 0.41,
+     "vx": -0.07,
+     "height": 0.18,
+     "air": 0.284,
+     "land_dh": 0.18,
+     "length": 0.02,
+     "side_held": false
+    },
+    {
+     "t": 1583.88,
+     "hold": 0.59,
+     "vx": -0.01,
+     "height": 6.27,
+     "air": 0.88,
+     "land_dh": 6.94,
+     "length": 0.86,
+     "side_held": false
+    },
+    {
+     "t": 1586.24,
+     "hold": 0.59,
+     "vx": -0.14,
+     "height": 6.99,
+     "air": 0.783,
+     "land_dh": 6.39,
+     "length": 8.9,
+     "side_held": false
+    },
+    {
+     "t": 1587.1,
+     "hold": 0.54,
+     "vx": -0.03,
+     "height": 4.68,
+     "air": 0.458,
+     "land_dh": 0.84,
+     "length": 0.4,
+     "side_held": false
+    },
+    {
+     "t": 1602.93,
+     "hold": 0.58,
+     "vx": 0.15,
+     "height": 6.11,
+     "air": 0.582,
+     "land_dh": 6.0,
+     "length": 0.18,
+     "side_held": true
+    },
+    {
+     "t": 1605.54,
+     "hold": 0.6,
+     "vx": 0.17,
+     "height": 0.11,
+     "air": 0.614,
+     "land_dh": 0.11,
+     "length": 0.14,
+     "side_held": false
+    },
+    {
+     "t": 1608.37,
+     "hold": 0.43,
+     "vx": 3.01,
+     "height": 7.2,
+     "air": 0.711,
+     "land_dh": 5.51,
+     "length": 4.17,
+     "side_held": false
+    },
+    {
+     "t": 1661.31,
+     "hold": 0.67,
+     "vx": 0.16,
+     "height": 1.95,
+     "air": 0.53,
+     "land_dh": 0.19,
+     "length": 0.18,
+     "side_held": true
+    },
+    {
+     "t": 1663.33,
+     "hold": 1.19,
+     "vx": -0.38,
+     "height": 5.56,
+     "air": 0.285,
+     "land_dh": -5.4,
+     "length": 0.1,
+     "side_held": false
+    },
+    {
+     "t": 1664.83,
+     "hold": 0.74,
+     "vx": -0.13,
+     "height": 0.55,
+     "air": -0.052,
+     "land_dh": 0.0,
+     "length": 0.0,
+     "side_held": false
+    },
+    {
+     "t": 1665.97,
+     "hold": 0.33,
+     "vx": 2.49,
+     "height": 3.75,
+     "air": -0.053,
+     "land_dh": -0.0,
+     "length": 0.19,
+     "side_held": true
+    },
+    {
+     "t": 1673.82,
+     "hold": 0.4,
+     "vx": 6.87,
+     "height": 4.17,
+     "air": 0.705,
+     "land_dh": 0.98,
+     "length": 7.07,
+     "side_held": false
+    },
+    {
+     "t": 1684.74,
+     "hold": 0.59,
+     "vx": 4.32,
+     "height": 6.11,
+     "air": 0.804,
+     "land_dh": 3.0,
+     "length": 7.9,
+     "side_held": true
+    },
+    {
+     "t": 1704.26,
+     "hold": 0.31,
+     "vx": 6.2,
+     "height": 3.79,
+     "air": 1.085,
+     "land_dh": -4.35,
+     "length": 8.91,
+     "side_held": true
+    },
+    {
+     "t": 1705.72,
+     "hold": 0.39,
+     "vx": 6.11,
+     "height": 4.03,
+     "air": 0.951,
+     "land_dh": 1.3,
+     "length": 6.44,
+     "side_held": true
+    },
+    {
+     "t": 1708.41,
+     "hold": 0.53,
+     "vx": 0.0,
+     "height": 4.87,
+     "air": 0.711,
+     "land_dh": 5.51,
+     "length": 1.31,
+     "side_held": false
+    },
+    {
+     "t": 1709.3,
+     "hold": 0.54,
+     "vx": 0.03,
+     "height": 3.75,
+     "air": 0.516,
+     "land_dh": 1.97,
+     "length": 2.85,
+     "side_held": true
+    },
+    {
+     "t": 1712.3,
+     "hold": 0.52,
+     "vx": 16.74,
+     "height": 5.25,
+     "air": 1.475,
+     "land_dh": 9.0,
+     "length": 8.96,
+     "side_held": false
+    },
+    {
+     "t": 1731.48,
+     "hold": 0.5,
+     "vx": 6.92,
+     "height": 6.19,
+     "air": 1.333,
+     "land_dh": -9.0,
+     "length": 13.59,
+     "side_held": true
+    },
+    {
+     "t": 1733.02,
+     "hold": 0.33,
+     "vx": 5.48,
+     "height": 1.69,
+     "air": -0.201,
+     "land_dh": 0.68,
+     "length": 1.28,
+     "side_held": true
+    },
+    {
+     "t": 1734.07,
+     "hold": 0.34,
+     "vx": 8.32,
+     "height": 6.06,
+     "air": 0.906,
+     "land_dh": -0.02,
+     "length": 1.57,
+     "side_held": false,
+     "happy": false
+    },
+    {
+     "t": 1735.02,
+     "hold": 0.36,
+     "vx": 7.88,
+     "height": 4.31,
+     "air": -0.041,
+     "land_dh": -0.0,
+     "length": 0.25,
+     "side_held": true
+    },
+    {
+     "t": 1736.06,
+     "hold": 0.4,
+     "vx": -0.36,
+     "height": 6.09,
+     "air": 0.747,
+     "land_dh": 5.51,
+     "length": 7.33,
+     "side_held": false
+    },
+    {
+     "t": 1736.92,
+     "hold": 0.42,
+     "vx": -0.04,
+     "height": 6.11,
+     "air": 1.953,
+     "land_dh": 11.91,
+     "length": 0.52,
+     "side_held": false
+    },
+    {
+     "t": 1737.62,
+     "hold": 0.47,
+     "vx": 6.19,
+     "height": 6.45,
+     "air": 1.252,
+     "land_dh": 6.36,
+     "length": 0.91,
+     "side_held": true
+    },
+    {
+     "t": 1738.32,
+     "hold": 0.45,
+     "vx": -7.96,
+     "height": 1.01,
+     "air": 0.555,
+     "land_dh": 0.93,
+     "length": 3.45,
+     "side_held": false
+    }
+   ],
+   "how": "jump key held >= .3 s; height = top of the scroll track above the press within .6 s (the top comes about .4 s in); landing = first .1 s with the height still (range < .05) after the top; 'free' = height >= 5 tiles (lower ones hit a ceiling: 912.70 checked by eye, a sloped tunnel); air = press to landing on jumps landing within .3 tile of the start height"
+  },
+  "jump_run": {
+   "rows": [],
+   "length": {
+    "n": 0
+   },
+   "length_no_buff": {
+    "n": 0
+   },
+   "derived_no_buff": 10.24,
+   "how": "free jumps landing at the start height, the same side key held from .3 s before the press to the landing, |vx| >= 85 % of the group's full speed at the press; length = x from press to landing. derived_no_buff = run_speed.no_buff median x jump.air_same_height median (INFERRED, not a measured jump)"
+  },
+  "fall": {
+   "g": {
+    "n": 7,
+    "median": 85.0,
+    "min": 45.0,
+    "max": 190.0
+   },
+   "terminal": {
+    "n": 5,
+    "median": 35.0,
+    "min": 23.5,
+    "max": 38.0
+   },
+   "terminal_all": {
+    "n": 7,
+    "median": 34.5,
+    "min": 23.5,
+    "max": 38.0
+   },
+   "d_after_05": {
+    "n": 7,
+    "median": 10.51,
+    "min": 5.62,
+    "max": 12.46
+   },
+   "d_after_10": {
+    "n": 0
+   },
+   "rows": [
+    {
+     "t0": 508.11,
+     "drop": 16.2,
+     "seconds": 0.64,
+     "g": 105.0,
+     "terminal": 35.0,
+     "rms": 0.25,
+     "d05": 11.67,
+     "d10": 29.17,
+     "v05": 35.0,
+     "keys": [
+      "left",
+      "right",
+      "smart",
+      "use"
+     ]
+    },
+    {
+     "t0": 681.13,
+     "drop": 15.0,
+     "seconds": 0.62,
+     "g": 85.0,
+     "terminal": 38.0,
+     "rms": 0.13,
+     "d05": 10.51,
+     "d10": 29.51,
+     "v05": 38.0,
+     "keys": [
+      "left"
+     ]
+    },
+    {
+     "t0": 685.56,
+     "drop": 10.0,
+     "seconds": 0.69,
+     "g": 45.0,
+     "terminal": 23.5,
+     "rms": 0.15,
+     "d05": 5.62,
+     "d10": 17.36,
+     "v05": 22.5,
+     "keys": [
+      "left",
+      "smart"
+     ]
+    },
+    {
+     "t0": 1285.5,
+     "drop": 10.0,
+     "seconds": 0.48,
+     "g": 90.0,
+     "terminal": 33.5,
+     "rms": 0.14,
+     "d05": 10.52,
+     "d10": 27.27,
+     "v05": 33.5,
+     "keys": [
+      "left",
+      "right",
+      "smart"
+     ]
+    },
+    {
+     "t0": 1334.21,
+     "drop": 21.9,
+     "seconds": 0.83,
+     "g": 85.0,
+     "terminal": 34.5,
+     "rms": 0.25,
+     "d05": 10.25,
+     "d10": 27.5,
+     "v05": 34.5,
+     "keys": [
+      "left",
+      "right"
+     ]
+    },
+    {
+     "t0": 1393.03,
+     "drop": 13.5,
+     "seconds": 0.64,
+     "g": 70.0,
+     "terminal": 36.0,
+     "rms": 0.32,
+     "d05": 8.75,
+     "d10": 26.74,
+     "v05": 35.0,
+     "keys": [
+      "right",
+      "smart"
+     ]
+    },
+    {
+     "t0": 1663.06,
+     "drop": 9.7,
+     "seconds": 0.42,
+     "g": 190.0,
+     "terminal": 29.5,
+     "rms": 0.35,
+     "d05": 12.46,
+     "d10": 27.21,
+     "v05": 29.5,
+     "keys": [
+      "jump",
+      "right",
+      "smart"
+     ]
+    }
+   ],
+   "how": "stretches with the vertical scroll under -15 t/s for >= .3 s, fitted from the last rest before (4 pictures with a height range < .05, at most 1 s before), no jump key from .5 s before that; least squares of y0 - fall_model(t - t0, g, vt) (constant gravity g to a terminal speed vt), kept when rms < .35 tile; 'terminal' only from falls lasting >= .6 s; d_after_10 only from falls lasting >= 1 s"
+  },
+  "dig": {
+   "rows": [
+    {
+     "t": [
+      147.19,
+      155.1
+     ],
+     "rows_sunk": 7,
+     "s_per_row": 1.113,
+     "note": "Annoying Copper Pickaxe (hotbar name), surface dirt ('Dirt Block' picked up), straight down, mouse still"
+    }
+   ],
+   "how": "straight dig down: whole tiles sunk by the scroll track, time from the use key down to the last whole-tile drop, divided by the rows; each row is 2 dirt tiles (the body is 2 wide; the picked-up count 'Dirt Block' read by eye: 2 at 148.6 s, 8 at 152.0 s, 14 at 155.2 s), so seconds per dirt tile = s_per_row / 2"
+  },
+  "sword_swing": {
+   "period": {
+    "n": 6,
+    "median": 0.335,
+    "min": 0.332,
+    "max": 0.35
+   },
+   "rows": [
+    {
+     "t": 126.72,
+     "period": 0.3324,
+     "strength": 0.41
+    },
+    {
+     "t": 132.72,
+     "period": 0.3318,
+     "strength": 0.9
+    },
+    {
+     "t": 134.72,
+     "period": 0.3354,
+     "strength": 0.9
+    },
+    {
+     "t": 136.72,
+     "period": 0.3505,
+     "strength": 0.76
+    },
+    {
+     "t": 138.72,
+     "period": 0.3447,
+     "strength": 0.76
+    },
+    {
+     "t": 140.72,
+     "period": 0.3346,
+     "strength": 0.87
+    }
+   ],
+   "note": "Wooden Sword (hotbar name), use held, walking right",
+   "how": "speed_probe.period (changed-pixel centroid round the body, autocorrelation) on 4 s windows, step 2 s, strength >= .4"
+  }
+ }
+}

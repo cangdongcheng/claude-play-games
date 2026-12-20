@@ -6,7 +6,8 @@ found in the dark, cannot appear here).
 
 Units: tiles and seconds. A tile is 16 px on the 1920x1080 pictures (game config Zoom 1.0; a tree trunk is 16 px; my body about
 45 px for 3 tiles): units.TILE is right, so the body's reading (player.Feel) counts true tiles and x(), y() are given in them.
-The note "60 read was about 40 by landmarks" (validation doc) stays UNEXPLAINED. Run 7.72 t/s, jump 5.0 high / 8.8 long are true tiles.
+The note "60 read was about 40 by landmarks" (validation doc) stays UNEXPLAINED. Run, jump height and length: world_calib.json (since 21 Dec
+from the player's true-speed film, player_true.py: 11.48 t/s, 6.13 high, 10.24 long; before, 7.72 / 5.0 / 8.83 in my recorder-slowed time).
 Timing of the keys (world_calib.json, tune rows only): the first key goes down START_LAG s after the first task of a loop is set
 (the body's first sweep), and the game answers a legs key RESPONSE s later.
 
