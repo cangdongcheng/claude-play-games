@@ -22,7 +22,18 @@ FRESH = {"names": 120.0, "counts": 120.0, "blind": 5.0, "enemy": 2.0, "ground": 
 FRESH_DEFAULT = 10.0
 
 Reading = collections.namedtuple("Reading", "name value known why age hint")
+TOLD = os.path.join(HERE, "readers_told.json")                # what the looking layer told, kept across programs (one call = one program)
 _told = {}                                                  # name -> (value, t, by)
+
+
+def _load():
+    try: _told.update({k: tuple(v) for k, v in json.load(open(TOLD)).items()})
+    except Exception: pass
+
+
+def _save():
+    try: json.dump(_told, open(TOLD, "w"), indent=1)
+    except Exception: pass
 
 
 def fast_all(crop):
@@ -59,6 +70,7 @@ def holds(name, sc=None):
 def tell(name, value, by="look", now=None):
     """The looking layer (or the player) states a reading. It is known until it is stale (FRESH)."""
     _told[name] = (value, time.time() if now is None else now, by)
+    if now is None: _save()                                 # a real telling (not a test with its own clock) is kept
 
 
 def forget(name=None):
@@ -67,6 +79,7 @@ def forget(name=None):
 
 def read(name, crop=None, now=None, sc=None, fast=None):
     """One reading by name. crop: the picture source (default: the live game). fast: a ready fast_all dict (one grab for many reads)."""
+    if now is None: _load()
     now = time.time() if now is None else now; sc = scores() if sc is None else sc
     if name in _told:
         v, t, by = _told[name]; age = now - t
@@ -84,6 +97,7 @@ def read(name, crop=None, now=None, sc=None, fast=None):
 
 def need(names, crop=None, now=None, sc=None, fast=None):
     """Of these readings, the ones unknown now, with why. Empty = everything the skill needs is known."""
+    if now is None: _load()
     now = time.time() if now is None else now; sc = scores() if sc is None else sc; out = []
     for n in names:
         if n in FAST and holds(n, sc) and n not in _told: continue          # a proven fast reader: known whenever it is read
