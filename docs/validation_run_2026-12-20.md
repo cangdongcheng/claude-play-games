@@ -133,3 +133,11 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - A number I passed on without measuring it cost one agent run. Rule already mine ("nothing said as fact before checked"): it holds for briefs too.
 - Fixed (verified by stand-in only, not yet seen live): a hit in the gap before a run's first tick was never reported (the fight table found it in film claude_45: 66 -> 59 at .1 s, no hit event). A live run now starts from the life the last run ended with (`last_life.json`, ignored after 20 minutes), so its first reading can be a hit.
 - Enemy data, first pass (agent, by eye; my check of contact damage on the events agrees: median 9, n 26): 42 fights in `guard_runs.json` (22 tune, 20 held-out) with starts read from film. Slime movement n = 2-3: too few; a tracker pass is running.
+
+## Night, offline: L0/L1 second pass (16 px tile), read by me line by line (`terraria/core/runs/sim_gap_L0_L1.txt`)
+- Verification: `world.py selftest` passes when I run it; the real loop and units run on it unchanged.
+- Validation, L0 (walks): held-out 8 rows: outcome right 8 of 8, time within 25 % 7 of 7. By my own mark (8 of 10) n is 2 short: NOT PASSED, close.
+- Validation, L1 (digs): held-out 1 row. NOT PASSED: no data. On tune rows: outcome 9 of 11, time within 25 % 4 of 9 (diagonal digs take .8-1.2 s live against .6 simulated; two digs done in the simulation had no outcome live: which foot `down` digs is not known).
+- 13 rows were reader faults (the smart cursor's box not seen, a frozen grab), counted apart: more than a third of all dig and tunnel rows. The digging itself is not what fails most; seeing the box is.
+- Limits I see in this test: terrain was read by eye by an agent that could see each run's outcome (not blind); 38 rows have no readable start; `descend` has no usable row.
+- What the simulations need from the next live session (a drill, by day, on flat ground, recorder on): 2+ walks over a step or a pit; about 10 digs with a picture before and after each (down, down_east, down_west, noting which column went); 3 descends from a visible start. Until then neither level answers questions.
