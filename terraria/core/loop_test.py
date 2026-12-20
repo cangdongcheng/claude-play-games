@@ -194,6 +194,20 @@ def stand():
     check(miss and "cooldown" in miss[0]["seen"] and "bag" in miss[0]["seen"] and miss[0]["seconds"] <= 1.6, f"no rise: no outcome by 1.5 s, the causes named, none guessed ({miss[0]['seen'] if miss else None})")
     B, L, r, cmds = heal_run(keys={k: v for k, v in KEYS.items() if k != "QuickHeal"})
     check(r["event"] == "refused" and "QuickHeal" in r["why"] and not any(x[2] == 0x48 for x in B.hands.log if x[1] == "down"), f"no QuickHeal bound: refused, said ({r['why'][:90]})")
+    # 20 Dec, deaths 76 and 78: the guard of a body on the move points the way it goes; a hit while moving backs off, then hops
+    class LL: pass
+    Lx = LL(); G, Gg = holds.Go(), holds.Guard(); Lx.T = {"go": G}; Lx.task = {"name": "go"}; Lx.clock = lambda: 0.0
+    class Bx:
+        def x(self): return 0.0
+        def reading(self, n): return type("R", (), {"known": False, "value": None})()
+    Lx.body = Bx(); Lx.events = []; Lx.held = {}
+    G.before(Lx, way="east", tiles=30)
+    try: side = Gg.want(Lx, 0.0, item="sword")["pointer"]["toward"]
+    except Exception as e: side = f"{type(e).__name__}: {e}"
+    check(side == "east", f"guard with no side and no reading points the way the task goes ({side})")
+    G.want(Lx, 1.0, G.before(Lx, way="east", tiles=30)); G.on_hit(Lx, 2.0)
+    b = G.want(Lx, 2.1, dict(x=0.0, best=0.0)); a = G.want(Lx, 2.8, dict(x=0.0, best=0.0))
+    check(b["legs"]["move"] == "west" and a["legs"]["move"] == "east" and a["legs"]["jump"], f"go after a hit: backs off ({b['legs']}), then on with a hop ({a['legs']})")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 

@@ -195,7 +195,12 @@ class Loop:
             if allow:
                 try: allow(5.0, "a hit: something is on me; the standing order acts now")
                 except Exception: pass
-            self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now)); self._apply("hit")
+            self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now))
+            f = self.task and getattr(self.T[self.task["name"]], "on_hit", None)       # the running task reflects too (its own correction)
+            if f:
+                try: f(self, now)
+                except Exception: pass
+            self._apply("hit")
         at = self.orders.get("low_at")
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
         if at is not None and life > at + LOSS: self.low = False            # not on a reading that wobbles round the mark (20 Dec: 'low' 14 times)

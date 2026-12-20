@@ -54,6 +54,11 @@ class Guard(Stance):
     def want(self, L, now, item="sword", side=None):
         if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
             side = enemy_side(L)
+        # 20 Dec, films claude_18 and claude_23 (deaths 76, 78), the frame before each of 14 hits: 11 times the thing was AHEAD of
+        # me, in touch, while I held the move key into it and pointed the sword behind (walkers behind are slower than I am). With no
+        # reading, the guard of a body on the move points the way it goes: side="ahead", and the default when a task has a way.
+        k = getattr(L, "task", None); way = getattr(getattr(L, "T", {}).get(k["name"]), "way", None) if k else None
+        if side in (None, "ahead"): side = way if way in OPP else (None if side == "ahead" else side)
         side = side or last_hit_side(L) or getattr(self, "side", None) or "east"
         # 20 Dec, death 78: told "west", I was hit 5 times in 7 s from the other side and kept pointing west. A hit while I guard one
         # side says the thing is not there: each hit turns the guard round (until the caller names a side again or a reading knows).
@@ -141,7 +146,13 @@ class Go(Task):
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
+        self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         x = L.body.x(); return dict(x=x, best=x)
+
+    BACK = .6                        # seconds of backing off after a hit taken while moving
+
+    def on_hit(self, L, now):
+        if self.way: self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
 
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
@@ -152,6 +163,12 @@ class Go(Task):
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
             elif now - self.t0 > self.AWAY: self.budget = 0.0
         if not self.way: return {}
+        # a hit while I press this way: I ran into it (see Guard). Do not press in again: back off to the sword's reach for BACK
+        # seconds, unless the land threw me forward (the blow came from behind: keep going), then go on with a jump over it.
+        if now < getattr(self, "back_till", -9):
+            if last_hit_side(L) == OPP[self.way]: self.back_till = -9
+            else: self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
+        if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4
         x = L.body.x(); side = 1 if self.way == "east" else -1
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
