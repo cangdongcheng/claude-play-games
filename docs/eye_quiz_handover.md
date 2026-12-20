@@ -196,10 +196,14 @@ After the kill: do not claim it until the chat line "Eye of Cthulhu has been def
 
 1. Night = no surface walking. At the first dusk sign, dig in 20+ tiles away from spawn and tombstones, before any enemy arrives.
 2. In the dark the torch is in hand; switch to the sword yourself when a fight comes (the user's way).
-   Light is a need, not an item (the user, 20 Dec): the torch is one means. Prefer light that leaves the hand free, so the sword
-   stays out: a Mining Helmet (Merchant; price from memory 4 gold, UNVERIFIED), a Shine or Night Owl Potion from a pot or chest
-   (drink before cave or night work). To see a far place before going there (a pit's bottom, the far side): a Flare Gun or a
-   thrown Glowstick. After using any of them, check that you actually see more; if not, use the next one.
+   Light is a need, not an item (the user, 20 Dec); facts from terraria.wiki.gg 1.4.4, read today (`terraria/core/means.py`).
+   Hands free first, so the sword stays out: Mining Helmet, head slot, 4 gold from the Merchant (also Undead Miner 1/20).
+   Shine Potion: light for 10 min, no shop on its page; Bottled Water + Daybloom + Glowing Mushroom at a bottle, or from pots and chests.
+   Night Owl Potion (10 min) only widens other light; Hunter (8 min) shows enemies, Spelunker (5 min) ores: neither gives light.
+   Far places (pit bottom, far side): Flare Gun (underground gold chests; Flares 7 copper from the Merchant once you
+   carry the gun; a flare sticks to blocks, lights 10 min) or a thrown Glowstick (Merchant at night, 10 copper, 5 min).
+   Torch: Merchant 50 copper. After switching any of them on, check you see more within ~2 s; if not, use the next one.
+   Live: `live.py walk east --own "Mining Helmet"` keeps the sword in hand at night (nothing reads armour or buffs yet).
 3. Outnumbered or hit by something unseen: dig in or pull back first, then light, then look; never stand among enemies running
    small scripts (deaths 68, 69).
 4. Senses disagree (hit but "no foe", dig held but nothing mined): light and look before acting.

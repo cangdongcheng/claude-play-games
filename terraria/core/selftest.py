@@ -5,20 +5,26 @@ import sys, os
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 from overworld import Overworld, DAY
-from agent import Run, walk, cross, in_cave
+from agent import Run, walk, cross, in_cave, light_far, NEED_OF
+import means
 
 
-def episode(seed, policy, clock, pressure=(1.0, 1.0), budget=400, sight=True, torch=True):
+def episode(seed, policy, clock, pressure=(1.0, 1.0), budget=400, sight=True, torch=True, own=None):
     """policy 'pass+cross': a stop at a pit is followed by the careful crossing, and a crossing by the walk again (at most 3 pits).
+    own: what I carry for light (means.py names); None = the torch or nothing, by `torch` (the old rows). A crossing that ends on
+    something unseen asks means.py for a far light (flare, glowstick), lights it and tries once more.
     The row returned is the last verb's, with the seconds, keys and life lost of all of them."""
-    w = Overworld(seed=seed, clock=clock, pressure=pressure, night_sight=sight)
+    own = list(own) if own is not None else (["Torch"] if torch else [])
+    w = Overworld(seed=seed, clock=clock, pressure=pressure, night_sight=sight, have=own); lamp = means.Light(own); w.lamp = lamp
     def tick():
         for _ in range(3): w.step()
     r = Run(w, tick=tick); pol = policy.split("+")[0]; cave = in_cave(); rows = []
     for _ in range(4):
-        row = r.do("walk east", "inside a cave", walk(1, pol, until=cave, budget=budget, torch=torch)); rows.append(row)
+        row = r.do("walk east", "inside a cave", walk(1, pol, until=cave, budget=budget, light=lamp)); rows.append(row)
         if row.got != "sheer drop" or "cross" not in policy: break
         c = r.do("cross the pit", "the far side", cross(1)); rows.append(c)
+        if c.got in NEED_OF and r.do("light it", NEED_OF[c.got], light_far(1, NEED_OF[c.got], lamp)).hit:
+            c = r.do("cross the pit", "the far side", cross(1)); rows.append(c)
         if not c.hit:
             row.got = "sheer drop" if c.got not in ("dead", "fell", "blocked") else c.got; break
     row.seconds = round(sum(x.seconds for x in rows), 1); row.keys = sum(x.keys for x in rows); row.life_lost = round(sum(x.life_lost for x in rows), 1)

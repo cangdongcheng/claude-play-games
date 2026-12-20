@@ -51,3 +51,12 @@ x jumps of 2-3 tiles that come back within a look or two (4-32 a minute: Feel, n
 film, 4-15 % of things seen right over my head (maybe pickup text). Max life read from the hearts is wrong (180-960 for 5 hearts): use `--life`.
 Not yet seen live: the keeper re-send, `not in front` / `mouse moved` / `bag open` through game.Game(leave=True), the sword role on
 Claude 4's bar (only `Wooden Sword#lit` is in the icon library), the recorder start, Claude 4's hearts against `full.txt` (680 = 5 full hearts).
+
+## Light: telling the system what I own (20 Dec, `means.py`)
+The walker no longer hardcodes the torch: it asks `means.py` how to see the ground ahead, from what I own. Hands-free light first
+(helmet, Shine Potion, light pet: the sword stays in hand), then the torch in hand. What is read: the bar (`limbs/hotbar.py`);
+the torch is assumed on it. Armour, accessories, pets and buffs are read by nothing yet, so the pilot says what is ON:
+    live.py walk east --cave --own "Mining Helmet"            worn: no torch in hand at night
+    live.py walk east --own "Shine Potion"                     drunk by the pilot just before (10 min, wiki)
+An item not in the table: `--own "Fairy Bell:worn"` (kinds worn / hand / placed / far). Covered by `live.py selftest` (--own line).
+Untested live. Far lights (Flare Gun, Glowstick) are used only in the practice world (`agent.light_far`); live, shoot one yourself.

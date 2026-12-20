@@ -15,6 +15,7 @@ from dataclasses import dataclass, asdict
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(HERE, "..", "limbs"))
 from world import Intent, EMPTY, SOLID, PLATFORM, WATER, DARK, WHIP, TORCH
+sys.path.insert(0, HERE); import means
 
 LOW_LIFE = .4                                   # below this share of life a verb ends: the agent decides, not the verb
 REACH = 2.6                                     # tiles my sword covers ahead (Wooden Sword)
@@ -165,11 +166,14 @@ def ahead(floor, x, y, vx, side, vy=0.0):
     return "walk"
 
 
-def walk(side, policy="pass", until=None, budget=600.0, torch=True):
+def walk(side, policy="pass", until=None, budget=600.0, torch=True, light=None):
     """Walk one way until `until(s, floor)` says I am there. One tool (the sword), the walk key held.
     A step is jumped ahead of time, an obstacle when I bump it; a creature in reach is struck in passing ('pass': I never stop
     for it) or fought to the end ('stand': the old way, kept to measure it).
+    Light: the walk needs to see the 'ground ahead' (means.NEEDS); `light` (a means.Light: what I own) says how. Default: a torch
+    when torch=True, nothing when False (the old behaviour).
     Ends: there / blocked / sheer drop / sea / life low / dead / blind / no weapon / over budget."""
+    lamp = light if light is not None else means.Light(["Torch"] if torch else [])
     s = yield Intent(slot=WHIP)
     floor = Floor(); t0 = s.t; still = 0.0; jumps = 0; jump_till = -1.0; last = s; best = s.x; life = s.life; hit_t = -9.0; low = 0; gone = 0; drop = 0
     harmless = []; struck = {}; calm = s.t; hold_gap = -1.0; use_till = -1.0; aim = None; vxs = []; unarmed = None; again = None
@@ -199,8 +203,10 @@ def walk(side, policy="pass", until=None, budget=600.0, torch=True):
         # fight comes and for 3 s after it, so the bar is not switched back and forth (the player, 20 Dec, on switching all the time)
         dark = bool(getattr(s, "night", False)); threat = any(evidence(s, k, now - hit_t < 1.5, harmless) and abs(f[0] - s.x) < 9 for k, f in enumerate(s.foes))
         if threat or now - hit_t < 1.5: sword_till = now + 3.0
-        hand = TORCH if dark and torch and now > sword_till else WHIP
+        want, item = lamp.step("ground ahead", dark, now, means.seen(floor.grid, floor.at, s.x, s.y, "ground ahead", side, DARK), TORCH, s.slot == TORCH)
+        hand = TORCH if want == TORCH and now > sword_till else WHIP           # a hands-free light (helmet, potion, pet) leaves the sword in hand
         i = Intent(slot=hand, side=side)
+        if item: i.item = item                                                    # switch a means on (equip, drink, summon): the world or the pilot does it
         # --- creatures: evidence first
         harmless = [h for h in harmless if now < h[2]]; struck = {k: v for k, v in struck.items() if now - v < 4.0}
         bars = getattr(s, "bars", None)
@@ -333,6 +339,29 @@ def cross(side, budget=30.0):
         if s.life <= 0: return False, "dead"
         if (s.x - x0) * side < .5: continue                                       # the jump did not happen: look again
         return False, "fell"
+
+
+NEED_OF = {"far side unseen": "far side", "ground unseen": "pit bottom"}       # a verb's ending that is a question of light: what it needed to see
+
+
+def light_far(side, need, lamp):
+    """Light a far place I must see before going there (the far side of a pit, its bottom), with a light at a distance (flare,
+    glowstick). The aim: down and ahead, where the pit is when cross() stopped. Ends: lit / no better / no means (-> the goal) ."""
+    s = yield Intent(slot=WHIP)
+    what, r = means.choose(need, lamp.owned, dict(failed=lamp.failed))
+    if what != "use": return False, what + ": " + r
+    floor = Floor(); t0 = s.t
+    while s.grid is None and s.t - t0 < 1.0: s = yield Intent(slot=WHIP); floor.look(s)
+    floor.look(s); count = lambda: means.seen(floor.grid, floor.at, s.x, s.y, need, side, DARK)
+    chk = means.Check(r["name"], need, count(), s.t, r["on"]); i = Intent(slot=WHIP, aim=(side * 5.0, 6.0)); i.item = r["name"]
+    s = yield i
+    while True:
+        floor.look(s); v = chk.look(s.t, count())
+        if v != "wait":
+            lamp.log.append((round(s.t, 1), r["name"], v))
+            if v == "failed": lamp.failed.add(r["name"]); return False, "no better"
+            return True, "lit"
+        s = yield Intent(slot=WHIP)
 
 
 def in_cave(tiles=8):

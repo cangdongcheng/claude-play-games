@@ -3,7 +3,7 @@
     live.py selftest                                          the guards on a stand-in game; no game, no key
     live.py preflight [--film PATH --start S]                 the checklist only; no key
     live.py look      [--film PATH --start S]                 one sense, in plain words; no key
-    live.py walk  east|west [--seconds N] [--cave] [--dry] [--film PATH --start S]
+    live.py walk  east|west [--seconds N] [--cave] [--dry] [--film PATH --start S] [--own "Mining Helmet,Shine Potion"]
     live.py cross east|west [--seconds N]           [--dry] [--film PATH --start S]
 
 Keys go to the game only without --dry and --film. --dry: live senses, no key, no recorder. --film: the same senses on a film
@@ -210,7 +210,15 @@ def recorder(seconds):
     return proc, path
 
 
-def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=None, again=False, front=False, park=False):
+def lamp_of(own):
+    """--own: light means the pilot has switched on already (worn, drunk, summoned); nothing reads armour or buffs yet. The torch
+    on the bar is assumed owned. -> a means.Light for agent.walk: a hands-free means on = the sword stays in hand at night."""
+    import means
+    on = [o.strip() for o in (own or "").split(",") if o.strip()]
+    return means.Light(["Torch"] + on, on=on)
+
+
+def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=None, again=False, front=False, park=False, own=None):
     import game
     side = 1 if way == "east" else -1; live = film is None and not dry; where = "film" if film else "dry" if dry else "live"
     base = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{where}_{name}_{way}")
@@ -231,7 +239,7 @@ def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=N
         run = Run(tape, Ledger(base + ".ledger.jsonl", where=where)); ANSWERS.clear(); k0 = len(g.keys.log); t_start = time.time()
         ends = []; s = s0 = first = None; row = None; why = "broke"
         while True:                                                                # live and dry: once. Film with again: the verb again until the stretch is over
-            gen = agent.walk(side, budget=seconds, until=agent.in_cave() if cave else None) if name == "walk" else agent.cross(side, budget=seconds)
+            gen = agent.walk(side, budget=seconds, until=agent.in_cave() if cave else None, light=lamp_of(own)) if name == "walk" else agent.cross(side, budget=seconds)
             s0 = None; hit, why = False, "broke"; kk = run.keys
             try:
                 s = s0 = tape.sense(); first = first or s0; i = gen.send(None)
@@ -350,6 +358,9 @@ def selftest():
     try: io.sense(); check(False, "game.Away ends the verb")
     except Stop as e: check(str(e) == "bag open", "game.Game(leave=True) raising Away ends the verb: " + str(e))
     io.free(); check(not g.keys.down and g.keys.log[-1][1:] == (0x44, False), "free(): D let go, nothing down")
+    L = lamp_of("Mining Helmet, Shine Potion"); k = (0, 48)
+    check(L.step("ground ahead", True, 0.0, k, TORCH) == (None, None) and lamp_of(None).step("ground ahead", True, 0.0, k, TORCH) == (TORCH, None),
+          "--own: a worn helmet keeps the torch out of the hand at night; without --own the torch as before")
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -357,7 +368,7 @@ def selftest():
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0]); a.add_argument("cmd", choices=["preflight", "look", "walk", "cross", "selftest"]); a.add_argument("way", nargs="?", choices=["east", "west"])
-    a.add_argument("--seconds", type=float); a.add_argument("--dry", action="store_true"); a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0); a.add_argument("--cave", action="store_true"); a.add_argument("--front", action="store_true", help="raise the game before the verb"); a.add_argument("--park", action="store_true", help="the desktop in front after the verb (the game stands still)"); a.add_argument("--again", action="store_true", help="film only: the verb again after each end, until --seconds of film are done"); a.add_argument("--life", type=float, help="max life (live default 100, Claude 4; a film reads the hearts)")
+    a.add_argument("--seconds", type=float); a.add_argument("--dry", action="store_true"); a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0); a.add_argument("--cave", action="store_true"); a.add_argument("--front", action="store_true", help="raise the game before the verb"); a.add_argument("--park", action="store_true", help="the desktop in front after the verb (the game stands still)"); a.add_argument("--again", action="store_true", help="film only: the verb again after each end, until --seconds of film are done"); a.add_argument("--life", type=float, help="max life (live default 100, Claude 4; a film reads the hearts)"); a.add_argument("--own", help='light means already on: "Mining Helmet,Shine Potion" (worn or drunk by the pilot; see LIVE.md)')
     o = a.parse_args()
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
     if o.front and not o.film:
@@ -374,7 +385,7 @@ def main():
         if o.park and not o.film: import gamepad; gamepad.park()
         return
     if not o.way: a.error("east or west")
-    verb(o.cmd, o.way, o.seconds or (20.0 if o.cmd == "walk" else 30.0), dry=o.dry, film=o.film, start=o.start, cave=o.cave, life=o.life, again=o.again, front=o.front, park=o.park)
+    verb(o.cmd, o.way, o.seconds or (20.0 if o.cmd == "walk" else 30.0), dry=o.dry, film=o.film, start=o.start, cave=o.cave, life=o.life, again=o.again, front=o.front, park=o.park, own=o.own)
 
 
 if __name__ == "__main__":

@@ -80,13 +80,14 @@ def land(seed, width=700, h=110, pits=1, mouths=1, pools=1):
 
 
 class Overworld(World):
-    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None, night_sight=True):
+    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None, night_sight=True, have=()):
         """clock: seconds after dawn at the start. pressure: how many times the game's own arrival rate, by day and by night
         (1.0 = the game, SPAWN; until 20 Dec this was arrivals a minute, a guess)."""
         k, self.tops, self.spawn, self.feats = land(seed, width, pits=pits, mouths=mouths, pools=pools); self.night_sight = night_sight
         world.SWORD.update(WEAPONS[weapon]); self.clock0, self.pressure, self.dark = clock, pressure, None; self.slain = []; self.last_hit = -9999; self.hits = 0
         super().__init__(k, np.zeros(k.shape, bool), (self.spawn + .5, float(self.tops[self.spawn])), seed=seed, foes=0, noise=noise, sky=k.shape[1], life=life)
         self.slot = self.want_slot = WHIP; self.torches = 11; self.ropes = 0
+        self.have = {h.lower() for h in have}; self.glow = 0.0; self.glow_on = None; self.glow_till = 0; self.flares = []      # lights besides the hand torch (means.py): what I carry, a light on me, lights far away
         if guide:
             self.foes.append(dict(kind="guide", x=(self.spawn + 4) * 16.0, y=self.tops[self.spawn + 4] * 16.0, vx=.4, vy=0.0, life=250, rest=0, stun=0, home=(self.spawn + 4) * 16.0))
         self.beasts()
@@ -98,12 +99,15 @@ class Overworld(World):
     def relight(self):
         self.light = self.sun * (NIGHT_SUN if self.dark else 1.0)
         for c, r in self.lamps: self.light[c, r] = 1
+        for t0, c, r, b, t1 in getattr(self, "flares", []):
+            if t0 <= self.tick < t1: self.light[c, r] = max(self.light[c, r], b)
         self.spread(self.light, self.k)
 
     def step(self):
         """Life comes back as in the game (wiki, Health regeneration), not by the cave world's steady .7 a second: a clock runs since
         the last hit; each 300 ticks of it (600 past 1800, 9 steps at most) add to the rate; standing still x 1.25, moving x .5;
         100 life earns .3625 of it; rounded; 120 of it are one life. So: nothing for 10 s, then .5, 1, 1.5, 2 life a second standing."""
+        if self.flares: self.lights_far()
         pre = self.life; self.took = 0.0; super().step()
         if self.life <= 0: return
         self.life = pre - self.took                                                # the cave world's own healing, undone
@@ -115,6 +119,44 @@ class Overworld(World):
         self.took = getattr(self, "took", 0.0) + n; self.regen_t = 0               # any damage sets the healing clock back to nothing (wiki)
         if not quiet: self.last_hit = self.tick; self.hits += 1
         super().bite(n, who, quiet)
+
+    # ---- lights besides the hand torch: the means of core/means.py. Light only; nothing here moves me or a creature.
+    def act(self, intent):
+        item = getattr(intent, "item", None)
+        if item and item.lower() in self.have:
+            import means
+            r = means.row(item); delay = 17 if r["on"] == "drink" else 20                    # (wiki) use time 17 a potion, 20 a pet; equip (guess) the same
+            if r["kind"] == means.WORN:
+                self.glow_on = (self.tick + delay, r["light"], self.tick + delay + int(r["seconds"] * 60) if r["seconds"] else None)
+            elif r["kind"] == means.FAR and intent.aim is not None:                           # it flies on my aim and sticks to the first block (wiki: a flare sticks)
+                x0, y0 = self.x / 16, self.y / 16 - 1.5; dx, dy = intent.aim; n = math.hypot(dx, dy) or 1
+                for k in range(1, 41):                                                         # 40 tiles at most (guess); straight, no drop (guess)
+                    c, rr = int(x0 + dx / n * k), int(y0 + dy / n * k)
+                    if not (0 <= c < self.w and 0 <= rr < self.h) or self.k[c, rr] == SOLID:
+                        c, rr = int(x0 + dx / n * (k - 1)), int(y0 + dy / n * (k - 1)); break
+                self.flares.append((self.tick + 30 + k, c, rr, r["light"], self.tick + 30 + k + int((r["seconds"] or 60) * 60)))      # flight .5 s (guess)
+        super().act(intent)
+
+    def body_light(self):
+        """The hands-free light on me now: its brightness, 0 if none."""
+        g = self.glow_on
+        if g and self.tick >= g[0] and (g[2] is None or self.tick < g[2]): return g[1]
+        return 0.0
+
+    def read(self):
+        """As the cave world's, with a hands-free light on me (helmet, potion, pet) spread like the hand torch's, at its brightness."""
+        b = self.body_light()
+        if not b or self.slot == world.TORCH: return super().read()
+        c, r = int(np.clip(self.x // 16, 0, self.w - 1)), int(np.clip(self.y // 16 - 2, 0, self.h - 1)); x0, y0, x1, y1 = max(0, c - 30), max(0, r - 30), min(self.w, c + 31), min(self.h, r + 31)
+        old = self.light[x0:x1, y0:y1].copy(); a = np.zeros(old.shape, np.float32); a[c - x0, r - y0] = b
+        self.light[x0:x1, y0:y1] = np.maximum(old, self.spread(a, self.k[x0:x1, y0:y1]))
+        try: return super().read()
+        finally: self.light[x0:x1, y0:y1] = old
+
+    def lights_far(self):
+        """Far lights land and go out: the light is laid anew when one does."""
+        due = [f for f in self.flares if f[0] == self.tick or f[4] == self.tick]
+        if due: self.relight()
 
     # ---- creatures
     def ground_row(self, c):
@@ -228,8 +270,9 @@ class Overworld(World):
         """As the cave world's, and for each thing seen whether it shows a health bar (it does once struck), and whether it is night."""
         s = super().sense(); s.bars = []
         if self.dark and not self.night_sight:                                   # the hard night: only what stands within 3.5 tiles, or in the light of a torch in my hand.
-            lit = self.slot == world.TORCH and self.torches > 0                   # Which night is the real one is not known (the player, 20 Dec: "not sure how you see the zombie at far"):
-            s.foes = [f for f in s.foes if abs(f[0] - s.x) + abs(f[1] - s.y) < 3.5 or lit and .91 ** (abs(f[0] - s.x) + abs(f[1] - s.y)) > .1]      # a way of playing has to hold in both
+            lit = max(1.0 if self.slot == world.TORCH and self.torches > 0 else 0.0, self.body_light())                  # Which night is the real one is not known (the player, 20 Dec: "not sure how you see the zombie at far"):
+            s.foes = [f for f in s.foes if abs(f[0] - s.x) + abs(f[1] - s.y) < 3.5 or lit * .91 ** (abs(f[0] - s.x) + abs(f[1] - s.y)) > .1
+                      or any(t0 <= self.tick < t1 and b * .91 ** (abs(f[0] - c) + abs(f[1] - r)) > .1 for t0, c, r, b, t1 in self.flares)]      # a way of playing has to hold in both
         for x, y, vx, vy in s.foes:
             f = min(self.foes, key=lambda q: abs(q["x"] / 16 - x) + abs(q["y"] / 16 - y), default=None); s.bars.append(bool(f and f.get("bar")))
         s.night = bool(self.dark); return s
