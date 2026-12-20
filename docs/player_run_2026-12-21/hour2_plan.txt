@@ -1,0 +1,45 @@
+player_11 (second hour, 01:24-02:24), film seconds / minutes. Read from 1 picture per 20 s (180), all 1-s key pictures scanned for hearts/death text, closer looks at 40+ moments. Recorder gap 3397.8-3460.3 s (62 s, key log). "inferred" = not seen directly.
+
+(a) PHASE TIMELINE
+ 0-11.5 min (0-690 s)  Underground, Caverns layer. Cave sweep: stone caves 0-80 s, mushroom biome 180-340 s (bag open at 240: Hasty Shackle hovered), then a region drawn with red tile outlines (inferred: an evil-biome highlight; not determined) 360-540, dark caves 540-690. Depth lines say "Caverns" throughout.
+ 11.5 min (690-702)  Lava pool: picks up "Huge Dragon Egg" (697), opens bag beside lava (699-701), DEATH 1 in lava (702).
+ 12-13 (720-790)     Night, surface base (respawn): chest work at base ("Dead Man's Chest" label 760).
+ 13-15 (795-890)     Night: goes straight up above the base into "Space" (820-880, depth line), pink objects (inferred fallen stars) in sky; fallen stars in bag 1 (900) -> 13 (2720) -> 15 (2980+). Map open 880-906.
+ 15-19.5 (900-1170)  Back down: caves (940-1020), mushroom biome (1040-1120), red-outline area (1160). DEATH 2 by explosives (1169).
+ 19.5-31.5 (1180-1890) Day 1 (sky light at 1900). Respawn at base 1180, then a long descent: caves 1220-1300, mushroom 1320-1360, red-outline area 1380-1700 (chest 1380 "Dead Man's Chest"), lava-pool caverns 1700-1890. Hearts 8->9 (1300-1600), 9->10 (1600-1800), 10->11 (1880-1890).
+ 31.5 (1889->1893)   From lava caverns to surface base in <4 s with bag open (inferred: recall item).
+ 32-35 (1900-2080)   Surface, day->dusk, rain: ARENA building: two long wood-platform rows with stairs and torches over the base (1905-2060). Platform stack 590-610 at 900 is gone by 1920 (wood platforms, inferred).
+ 35-45 (2080-2700)   Night 2 at the surface arena: standing on the platform rows, 1-2 enemies listed; crafting window open at base 2160-2180; Guide help window ("Place a material here") 2500; chest 2220, 2302. Short cave trip 2310-2440 (arrived underground within 8 s of the chest at 2302; how not determined). Back on arena 2460-2700. Hearts 11->12 between 2100 and 2400.
+ 45-49 (2720-2960)   Dawn: base chest/crafting 2700-2790, then up to the sky: floating islands 2840-2980, Skyware house chest 2980.
+ 50-53 (3000-3170)   Back at arena 3000, then a surface run EAST (map lines "East"): hills 3020-3100, desert pyramid 3120 (passed), pond 3140, jungle surface 3155-3170 (riding something, mount key; inferred mount).
+ 53-60 (3170-3600)   Underground jungle (depth "Underground"->"Caverns"): Rich Mahogany Chest 3240, Ivy chest/loot 3360-3530 (Mining Potion hovered 3360; Dynamite in pickup text 3522; Life Crystal icon appears in bag 3520). DEATH 3 by explosives under water (3595, breath bubbles, piranha). Film ends at surface respawn 3600, dusk.
+
+(b) STATE TABLE (icons read from the open bag; names "inferred" where only the icon is seen)
+ min  | hearts | defence (shield no.)| best melee              | ranged + ammo                         | mobility                          | potions                              | torches | lenses
+ 0-4  | 7 (8th partly) | 4 or 14 (unclear) | grey broadsword (Shadewood per earlier notes, unverified) | Flare Gun (inferred) + 53 flares; arrows ~341 in ammo slot, no bow seen | rope 196, wood platforms 600, Hasty Shackle (+3% speed) | red 6 (healing, inferred), blue 25, more blue/purple stacks | 511 | 0 seen
+ 15   | 8      | 10 or 11            | same grey sword          | Flare Gun + 61 flares, arrows ~341    | rope 196, platforms 590           | red 10, blue 30, purple 2-3          | 546     | 0 seen
+ 32   | 11     | ~11                 | same grey sword          | Flare Gun + 23, arrows 416            | rope 196, platforms used (0)      | red 10, blue 29, others              | 610     | 0 seen
+ 45   | 12     | ~14                 | slot1 a gold staff; red/white BOW in bag | bow + arrows 485, Flare Gun        | rope 196, Lucky Horseshoe-like accessory by 3540 | red 10 (+2 red), blue 28         | 610     | 1 (inferred icon)
+ 59   | 12 (+1 unused Life Crystal in bag) | ~14 (10 at 3600) | pink broadsword (from ~2980; name not determined) | bow + arrows 485, Flare Gun | rope 196, Magic Mirror-like item slot 0 (inferred), mount (inferred) | red 10, Mining, others | 876 | 1 (inferred icon)
+ Armour: body slot red shirt at 240, grey chain-type body by 900 (inferred iron/lead); helmet slot same dark icon throughout. Accessories (icons): gauge/radar-type, green device, ruler-type bar, red band, Hasty Shackle; horseshoe added by 3540. Hook key pressed 554 times in the hour (min 0-1, 17, 22, 39-40, 57); hook item not identified.
+
+(c) DEATHS
+ 1) 702 s  "demo 2 tried to swim in lava" - beside lava right after picking up Huge Dragon Egg, bag open 699-701.
+ 2) 1169 s "demo 2 succumbed to a fatal injury by Explosives" - mushroom/red-outline cave edge (inferred own explosive; source not seen).
+ 3) 3595 s "demo 2 was shredded to bits by Explosives" - underground jungle, under water; Dynamite picked up at 3522; keys use 3593-3594, use2 3594.2 (inferred own dynamite).
+
+(d) NIGHT
+ Night 1 (film start? -> ~1190): mostly UNDERGROUND before and after; at the surface only ~720-900, of which 795-890 spent high in the sky ("Space"), no Demon Eye fight seen.
+ Night 2 (~2080-2700): SURFACE, on the new arena platforms over the base, rain; 1-2 enemies listed; no clear Demon Eye kill seen in the 20-s samples. One Lens icon appears in the bag by 2720 (inferred). Short underground trip 2310-2440 in the middle.
+ Not determined: number of Demon Eyes killed; whether the platform time was meant as lens farming.
+
+(e) STATIONS / CHESTS / CRAFTING
+ Base chests 740-780, 2220, 2302, 2786; crafting window 2160-2180 and 2770-2780 (what was made not determined; tooltips "Tungsten Ore", "Copper Coin" at 2770-2774); Guide help 2480-2500. Underground chests 1380 ("Dead Man's Chest"), 3240 (Rich Mahogany), 3400-3520 (jungle). Sky chest 2980. No altar visit seen.
+
+DECISION POINTS (contact sheets q_1..q_6.png)
+ Q1 795 s  Night, at the base after death 1 -> goes up into Space (820-880) and back; why up at night (stars?).
+ Q2 1895 s Deep in lava caverns, life full -> instant return to surface and builds the arena platforms before dusk. What triggered the switch?
+ Q3 2300 s Night 2, standing on arena -> chest, then an underground cave trip 2310-2440, back to arena 2460. Why leave the arena mid-night?
+ Q4 2780 s Dawn after night 2 with ~1 Lens -> goes up to sky islands rather than lens/altar work.
+ Q5 3165 s Long surface run east passes the pyramid, enters the jungle and goes underground. Why the jungle?
+ Q6 3520 s Life Crystal in bag (new at 3520) still unused at 3600 while hearts stay 12.

@@ -1,0 +1,47 @@
+# The player's second Eye of Cthulhu run (21 Dec 2026)
+
+A new character ("demo 2") in a new world, 00:19 to the kill at 02:53: **2 h 34 min, 8 deaths**. The first run (19 Dec, `player_eye_run_2026-12-19.md`) took 2 h 11 with none.
+Films with keys: `E:\Claude Play Games\videos\player_10` (60 min, 5 recorder pauses), `player_11` (60 min), `player_12` (29 min); game speed about 0.95 (`*_ups.jsonl`).
+Read by three agents from one picture every 10-20 s plus closer looks (their notes: `docs/player_run_2026-12-21/hourN_plan.txt`). **Seen by me:** deaths 2 and 4 of hour one, the third cave descent, the goblin army (a sheet every 12 s), the Eye fight (12 pictures). Everything else is the agents' reading, not checked.
+
+## Their own account (their words, afterwards)
+- "this time luck comes quite late, where i found star fury only about 2 hours into the game, and didnt find good weapons and accessories, or hearts early on, then i had to build my strength slowly, including digging for ores etc."
+- "i found lots of gems and thought about using magic to fight boss but realized i only have platinum and could not craft the staff i want, and i had lots of boring digging"
+- "i also had to farm the lens"; earlier: "bad luck, i havent got enough lens to fight the eye yet".
+- "i also fought the goblin army ... i realized the swarm fight took too long and purposefully swapped my arrow for group damage, then i could clear it. else its gonna take forever"
+- On walking on at one heart: "both" (the respawn was cheap, and nothing to heal with).
+
+## State against time (run minutes), beside the first run
+| State | 21 Dec (late luck) | 19 Dec (early luck) |
+|---|---|---|
+| Hearts | 6 at 13 min, 7 at 47, 8 at 80, 11 at 97, 12 at 110, 14 at the fight | 7 at 13, 12 at 27, 17 at 31, 20 at 81 |
+| Defence | 4 at 15, 7 at 45 (Shadewood armour crafted at 37), 11 at 60, 14 at the fight | 5 until 64, 9 at the fight |
+| Weapon for the fight | Platinum Bow (ore dug), about 180 arrows fired | Gold Bow, Flaming Arrows found at 10 min |
+| Arena | two lit platform rows with stairs over the base, built at 97-99 min | the same shape, at 43-46 min |
+| Mobility | mount at the fight; hook key used a lot in hour two; Rocket Boots recipe looked up 2.5 min before the summon, not made | boots searched and dropped; hook dropped |
+| Lenses | 0 at 65 min, 1 at 110 and at 124; the summon at 153 | not an issue |
+| Deaths | 8: slime (11), explosives (12, 84, 125), piranha (15), Wall Creeper (53), lava (77), Goblin Thief (142) | 0 |
+| The fight | one try, 77 s, lowest life 13.5 of 14 hearts, no heal | one try |
+
+## Timeline (run minutes)
+- **0-13** wood, sword, the cave on the hillside three times (three deaths), first crystal at 13.
+- **15-35** dusk and night one: cave chests, a recall, 32 Fallen Stars on the surface, storage at an open base.
+- **35-38** over the surface to the crimson; Shadewood armour.
+- **38-77** caverns (second crystal at 47; killed from full life by a Wall Creeper at 1920 ft at 53; lava at 77).
+- **78-80** night at the base, up into Space.
+- **80-97** the long descent to the lava level: hearts 8 to 11. Recall at 96.7.
+- **97-99** the arena. **100-110** night two on it (one Lens by 110), with a cave trip in the middle.
+- **111-115** sky islands (Starfury, by their account at about two hours). **115-125** the jungle and its chests underground; killed by explosives at 125.
+- **127-139** night three: on the rows, then the crimson and the underground desert.
+- **139-144.5** the Goblin Army at the base by day. **144.5-152** chests sorted, about four minutes of waiting for night.
+- **152.8** summon. **154.1** "Eye of Cthulhu has been defeated!".
+
+## The Goblin Army, measured by me (cleared share on the screen, every 12 s)
+0 % at 852 s of the third film, 5 % at 876 (bag open: the arrows changed here, 24 s in), 12 % at 900, 20 % at 936, 32 % at 972, 52 % at 1008, 55 % at 1020-1032 (death at 1033), 65 % at 1068, 81 % at 1104, 95 % at 1140, over by 1152. So 300 s in all, and a steady 0.4-0.5 % a second from the change on. The 24 s before it are too short, and the army was still arriving, to measure the rate before against the rate after. In hand: Starfury on the ground (most of the time), the Platinum Bow in between; three heals.
+
+## What I read from it (mine, not theirs; to be checked with them)
+1. The target states did not change between the runs (hearts, defence, a bow, the two-row arena, a means to move). Only the way to each changed with what the world gave: ore instead of chest loot, armour early instead of late, more deaths accepted.
+2. Bad luck cost 23 minutes, not hours: each state has a slow, sure way (dig ore, farm lenses, wait for night) beside the lucky one.
+3. An alternative (magic from gems) was weighed against one hard missing part and dropped; it did not get half built first.
+4. Waiting was never empty: night two's lens wait had a cave trip in it, the last day's wait had the chests and a recipe looked up.
+5. The fight itself was the short, safe end of the plan in both runs (77 s, no heal). The risk was all in the preparation.

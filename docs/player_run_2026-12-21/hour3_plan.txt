@@ -1,0 +1,47 @@
+player_12 (21 Dec, 02:24-02:53 clock, 1757 s of film). Character name "demo 2" (death message at 1033 s).
+Sources: keyframes every 1 s (kf/), all frames 1520-1757 s at 0.5 s (ff/), key log player_12.jsonl.
+Film seconds unless stated. "inferred" = not directly seen.
+
+KILL IS ON FILM: boss bar first seen 1669.37 s, last 1747.4 s; "Eye of Cthulhu has been defeated!" in chat at 1746-1748 s.
+After it the Settings menu (Escape) is open at 1756 s; film ends 1757.3 s.
+
+(a) PHASE TIMELINE (film min:s)
+0:00-1:55  Dusk, at the home base: bag and chest work (chest with Zealous Boomstick seen at 30 s, left in chest), Platinum Bow tooltip read at 50 s (13 ranged damage, fast). 80-90 % idle keys.
+~2:00      Night falls.
+2:00-4:20  Night on/near the platform rows over the base (two lit rows already built at the start of this film). Mostly idle keys (66-82 %). Lens hunting here: inferred, Demon Eyes not identified by name.
+4:20-7:50  Night trip west along the surface (red/crimson grass), fighting all the way (use 51-76 %). Mana Crystal crafted at 8:00 (crafting tooltip).
+8:00-8:40  Underground crimson: Dynamite/Bomb tooltips, "Crimson Rod" pickup at 520 s (Crimson Heart broken: inferred), green chat lines at 518-524 s; at 522 s back at the base (Magic Mirror: inferred).
+8:45-9:30  Base: chest ("Dead Man's Chest" label) and bag work, map at 565-571 s.
+9:40-14:00 Down into sand tunnels, then a long underground desert sweep (orange sandstone caves), back at base ~14:10 (still night until ~14:00, day by 850 s).
+14:10-19:30 GOBLIN ARMY invasion at the base in daytime (event bar bottom right 850-1170 s), fought on the platforms with the Platinum Bow. Heal key at 972, 1015, 1138 s. DEATH 1033 s: "demo 2's meat was ripped off the bone by Goblin Thief." Respawn and back to the fight.
+19:40-21:00 Bag/chest sorting, ores listed (copper, lead, gold, silver, iron, tungsten, tin, platinum, sturdy fossil), chest storing.
+21:00-25:00 Daytime at the base, keys 90-100 % idle for about 4 min (waiting for night: inferred).
+24:00-25:00 Dusk. 1510 s talks to the Guide (Starfury selected), 1520 s asks the Guide's recipe for Rocket Boots (needs Tinkerer's Workshop).
+25:30-27:49 Night, standing on the upper platform row with the bag open; hover over all equipment 1579-1589 s (accessory tooltips). Keys 74-86 % idle.
+27:49      Summon (1669.26 "use" with the Suspicious Looking Eye held on the cursor from the open bag; "Eye of Cthulhu has awoken!" 1669.5).
+Lens count, altar and crafting of the Suspicious Looking Eye: NOT seen on this film (not determined; earlier film).
+
+(b) STATE AT THE FIGHT (1668.5 s, bag open, and tooltips 1578-1588 s)
+Hearts: 14 (full).
+Defence: 14 (shield icon). Armour: 3 pieces worn, names not determined (not hovered).
+Accessories/equipment hovered: Wild Lucky Horseshoe, Wild Aglet, Warding Depth Meter (+4 def), Guarding Compass (+2 def), Wild Radar, Armored Band of Regeneration (+3 def), Hasty Shackle; Cow Bell in a vanity slot.
+Weapon in the fight: Platinum Bow (13 ranged damage) only; hotbar also Starfury (slot 1, named at 1510), pickaxe, Magic Mirror (slot 0).
+Ammunition: ammo slots 404 / 196 / 31 (arrow types not read by name); 903 of another arrow-like item in the bag. Bow slot count about 556 at the summon, about 37x at the kill (low-res digits): about 180 arrows fired. Fire trails on the shots: Flaming Arrows inferred.
+Potions in bag: 8 red healing potions (type not read), a blue potion. Heal key not pressed in the fight.
+Buffs: 4 icons under the hotbar; one is a campfire (Cozy Fire, inferred); others not named.
+Mobility: riding a light-blue mount during the fight (mount name not determined); Aglet + Hasty Shackle. Hook: not seen used (hook key not pressed after 836 s).
+Pet/light: a fish-in-bubble companion (not named).
+
+(c) THE FIGHT
+Summon 1669.3. Phase 2: health 1452 at 1720.0, 1378 at 1722, open toothed mouth seen at 1725 -> change ~1722-1725. End: bar gone/defeat text 1746-1747.4. Total ~77 s (phase 1 ~53 s, phase 2 ~23 s).
+Boss health (bar text): 2800@1670, 2594@1680, 2326@1690, 2019@1700, 1745@1710, 1452@1720, 1289@1725, 1023@1730, 723@1735, 347@1740, 67@1745.
+Place: the built arena over the base near spawn (compass "24' East / 242' Surface" at 1724): two long wooden platform rows, joined by diagonal stairs, torches along both rows, the base (campfire, chests) on the ground below. Night (moon), about 2.7 min after dusk ended (~10 pm game time, inferred). Player stayed on the two rows the whole fight.
+Movement (key log, 1669.4-1746): use held 93 % (phase 1 90 %, phase 2 100 %); left 18 %, right 17 % (P1 19/21 %, P2 16/7 %); jump 1 % (4 presses, all phase 1); down 1 % (8 presses, dropping through platforms); direction changes 2.3 per 10 s in phase 1, 5.0 per 10 s in phase 2; aim left of centre 51 % (P2 61 %). Mount key 1717-1718 (2 presses).
+Attack: Platinum Bow in both phases (bow selected in every fight frame).
+Hearts every 10 s (of 14): 1670 14, 1680 ~13.7, 1690 ~13.7, 1700 14, 1710 14, 1720 14, 1730 14, 1740 ~13.8, 1745 14. Lowest ~13.5.
+Heals pressed: 0. Deaths: 0. Attempts: 1.
+
+(d) AFTER
+1747-1755 picking up the drop (pickup text includes "Lesser Healing Potion"), "use2" at 1751, side2 1749; 1756 Settings menu open; film ends 1757.3 (last key line 1757.7 with use).
+
+NOT DETERMINED: lens count, where/when the Suspicious Looking Eye was crafted; armour names; arrow types by name; buff names except campfire; mount name; exact arena size in tiles (zoom unknown).

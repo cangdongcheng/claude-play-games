@@ -1,0 +1,107 @@
+player_10 (21 Dec, 00:19-01:19), character "demo 2". Film seconds (s) and film minutes (min).
+Sources: one key picture every 20 s (k20/, 156 pictures), 3-s pictures in six windows (w_*/), exact frames at
+28 inventory-hover moments (hov/), deaths (dth/), key log counts (keys.py).
+"inferred" = not read directly from a picture or the key log. Not filmed: 4.9-75.7, 180.4-437.4, 929.4-1071.9,
+1076.8-1116.4, 1842.3-1957.6 s.
+
+(a) PHASE TIMELINE (film minutes)
+ 0.0-3.0   Surface, day, at spawn. Wood (192 Wood + 12 Acorns at 2.0), crafting window open at 2.0, a 1-wide shaft
+           dug down at 2.5 (the shaft is next to the later base; the Guide stands in it at 33.7).
+ 3.0-7.3   not filmed.
+ 7.3-10.6  Into a mossy natural cave on a hillside near spawn (7.6), chest at ~7.9, down dirt/stone tunnels and
+           pools. Heal key at 10.1. Death 1 at 10.6.
+10.6-11.8  Respawn (surface, day), straight back down the same cave. Death 2 at 11.75.
+11.9-15.4  Third descent, same mouth (11.9-12.2). Dead Man's Chest at 13.0 (Dead Man's Sweater, 4 defence, by
+           tooltip at 37.7). Life Crystal picked up 13.1, used 13.4 (5 -> 6 hearts). Red-lit caves 14.3-15.3 at
+           1-2 hearts. Death 3 at 15.4.
+15.5-20.0  Surface at dusk (partly not filmed), walking over hills away from spawn.
+20.0-21.3  Night. Into a mossy cave mouth, chest open at 20.1 (pickup list incl. Lesser Healing Potion), climbs
+           back out to the night surface by 20.5.
+21.4-24.5  Underground at night, red-lit caves (21.7-22.0), digging.
+24.5       Uses the item in hotbar slot 0 (blue bottle) from the open bag at 1472.3 s; at the spawn by 1472.9 s
+           (inferred Recall Potion; tooltip not seen).
+24.5-29.7  Surface at night: Fallen Stars collected (32 in the bag at 30.0), Flare Gun fired (Flare Gun in hand
+           at 26.3), crimson grass patch 26.6-27.0, a surface chest in a jungle-like area at 28.0-28.3 (pickup
+           list: Glowstick, Throwing Knife, Grenade, Wooden Arrow, Lesser Healing Potion).
+29.7-35.0  Dawn (29.7). Base at spawn: open-air chests, workbench, no house seen. Bag sorting, storage into a
+           chest (33.4-34.0), Hasty Shackle at 30.4, Cactus Sword at 34.5. 30.7-32.6 not filmed.
+35.0-37.3  Day trip over the surface: map open 34.8-35.1, then over forest, grey stone hills / floating rock
+           (35.3-36.0) to the crimson surface (36.3-37.0).
+37.3-38.3  Base: crafting Shadewood armour (Shadewood Helmet tooltip 37.6), defence 6 by 37.6.
+38.3-52.6  Long cavern trip through the mossy cave: crafting window open at 38.3 and 42.7, cobweb areas
+           (43.0-43.7, 51-52.6), a lit vertical shaft 44.6-45.3, 2nd Life Crystal used 47.1 (6 -> 7 hearts),
+           3 of 7 hearts at 51.7 (heal key 51.8), "1,9xx' Caverns" on the depth line at 52.3-52.6.
+           Death 4 at 52.6.
+52.8-56.5  Respawn at the base at night: bag/chest work, crafting (Grenade 53.3), anvil, furnace, campfire, chests
+           under a wooden platform roof (55.6).
+56.5-60.0  Down the same mossy cave at night (56.4-56.7), Sticky Grenades crafted 56.9, caverns ("688' Caverns"
+           at 57.6), Sticky Grenades in hand 59.7.
+
+(b) STATE TABLE (nearest readable picture)
+                 0 min (76-120 s)   15 min (840 s)        30 min (1799 s)          45 min (2839 s)         60 min (3559 s)
+ Hearts          5                  6                     6                        7 (since 2827 s)        7
+ Defence         not shown          4                     4 (5 at 2019 s)          7                       11 (10 at 3299 s)
+ Armour          none seen          red body item         same                     head+body+legs items    same (head icon changed)
+                                    (Dead Man's Sweater,  (Shadewood Helmet made
+                                    inferred)             2253 s)
+ Best melee      copper short-      a sword (not named)   Spear in slot 1 (icon,   Shadewood Sword (named   Shadewood Sword, Spear
+                 sword (icon)                             inferred); Savage Copper at 3585 s), Spear
+                                                          Shortsword; Umbrella
+ Ranged/ammo     none               ammo 133 (arrow-like  Flare Gun (named 2005 s);  Flare Gun; ammo 321;   Flare Gun; ammo 334; red-tip
+                                    icon); 9 Bombs; no    red-tip stack 39         red-tip 88; Grenades   stack 60; Sticky Grenades 15,
+                                    bow seen              (inferred Flares); ammo  16 (named 3197 s)      Grenade 1
+                                                          321 (inferred Wooden
+                                                          Arrows); 6 Bombs; no bow
+ Mobility        none               not determined        Umbrella; Quick Step     Umbrella; rope 196      Umbrella; rope 196
+                                                          Stool / Step Stool; Hasty
+                                                          Shackle (+3% speed);
+                                                          196 rope-like stack
+ Potions         none               7 red, 2 green        5 + 20 red (Lesser       5 + 21 red, 1 green     4 red, 1 green, 1 blue,
+                                                          Healing by pickup text),                         Eggnog
+                                                          2 green
+ Light           -                  173 torches(inferred) 531 torches, 140         Glowsticks 137;          511 torches, 126 glowsticks
+                                    56 glowsticks         glowsticks               (531 torches at 2537 s)
+ Lenses          none seen          none seen             none seen                none seen                none seen
+ Accessories     -                  Radar ("enemies       same 4; Fallen Stars 32  same                     radar, depth line (by
+                                    nearby" from 459 s),  in bag                                            3140 s), a gauge-icon item
+                                    book (Jagged Guide to                                                   replaced the book
+                                    Plant Fiber Cordage,
+                                    named 3134 s), 2 unnamed
+ Heal key presses (whole film): 605.0, 3106.1, 3157.3-3157.8 (x4), 3585.0. Hook key: 3.7, 3336.9-3545.9 (x7);
+ no hook chain seen in the three frames checked (3337, 3490, 3492); hook ownership not determined.
+
+(c) DEATHS (death text read from the frame)
+ 1. 635 s  (10.6 min) "had their home remodeled by Black Slime" - underground, after ~25 s at about 1 heart.
+ 2. 705 s  (11.75)    "vital organs were ruptured by Explosives" - underground pool area, full 5 hearts at 704.4;
+                      prior notes report a Dart Trap and dropped Bombs nearby; key "use2" at 705.2. Trap or own
+                      bomb: not determined.
+ 3. 924 s  (15.4)     "got murked by Piranha" - in water, red-lit cave, at 1 heart.
+ 4. 3158 s (52.6)     "had their head removed by Wall Creeper" - cobweb pit in the caverns (~1,9xx ft);
+                      7 full hearts at 3152, about 2 at 3156, dead 3158; heal key x4 at 3157.
+ Respawn at the surface spawn each time; each time they went back down the same mossy cave (deaths 1-3).
+
+(d) NIGHT
+ Night 1 (~1200-1780 s): mostly not avoided and not spent at base: cave mouth chest (20 min), underground 21.4-
+ 24.5 min, then recall to spawn and roam the surface at night collecting Fallen Stars, firing the Flare Gun,
+ opening a surface chest. Fighting at night: not determined from the 20-s pictures.
+ Night 2 (seen 3166-3390 s at the surface; dusk itself was underground, not seen): at the base sorting chests
+ and crafting grenades, then down the mossy cave at 3383-3400 s and underground to the end.
+ No Lens or Demon Eye kill seen in this film.
+
+DECISION POINTS (sheets q_1..q_6.png, 6 pictures each, ~10 s before to ~10 s after)
+ Q1  714 s   After the 2nd death in 70 s, respawns and goes straight back into the same mossy cave
+             (third time) within ~5 s.
+ Q2  1212 s  Night: in the mossy cave mouth, loots a chest, then climbs back out to the night surface and
+             walks on instead of going down.
+ Q3  1472 s  Underground at night with 6/6 hearts, uses the slot-0 bottle (inferred Recall Potion) to the
+             spawn, then spends ~5 min on the night surface collecting Fallen Stars.
+ Q4  2097 s  Opens the map at the base (2090-2105), then sets off over the surface to the crimson
+             (shadewood armour follows); destination choice not visible.
+ Q5  3148 s  Full 7 hearts, drops into a narrow cobweb pit toward a green glow below; ~5 s later about
+             2 hearts, dead at 3158 (Wall Creeper).
+ Q6  3390 s  Night at the base after stashing and crafting grenades: goes down the mossy cave rather than
+             staying on the night surface (where Demon Eyes would be - inferred).
+
+NOT DETERMINED: names of several items (spear, red-tip stack, ammo stack, green/blue potions, two accessories,
+head/leg armour pieces at 45-60 min, source of +4 defence after 47 min); whether a grappling hook was owned;
+cause of death 2 (trap vs own bomb); what happened 3-7 min (not filmed); whether they fought at night.
