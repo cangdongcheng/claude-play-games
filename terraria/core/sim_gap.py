@@ -41,6 +41,8 @@ def main():
     rf = [r for r in rows if r.get("reader_fault")]
     use = [r for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and r["settings"] and not r["hits"] and not r.get("reader_fault")]
     from collections import Counter
+    P("NOTE (21 Dec): the 3 descend rows of 23:19-23:24 were dug live by the OLD descend unit; they are replayed here with the NEW one "
+      "(rewritten 20 Dec night, commit 06c28cc). Left as they are: their gap mixes the unit change with the simulator's gap.")
     P(f"reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): {len(rf)} rows {dict(Counter((r['unit'], r['set']) for r in rf))}")
     for r in rf: P(f"   reader fault {r['n']:>5} {r['wall']} {r['set']:8} {r['unit']:7} {r['reader_fault']}")
     rows = [r for r in rows if not r.get("reader_fault")]
@@ -103,6 +105,28 @@ def main():
     for x in off:
         r, o = x["r"], x["o"]
         P(f"   true speed {r['n']} {r['unit']:7} {(r.get('drill') or {}).get('name', ''):13} observed {r['seconds']:5.2f} s, simulated {o['seconds']:5.2f} s, obs/sim {r['seconds'] / o['seconds'] if o['seconds'] else float('nan'):.2f}")
+    P("")
+    P("TIME IN GAME SECONDS (21 Dec; beside the lines above, verdicts unchanged): game seconds = observed seconds x game_speed, "
+      "game_speed measured on film from my sword's swing (game_speed.py; run_table.py game_speed_by film | near), 1.0 with the recorder off. "
+      "Rows without a measured speed are left out. ratio = game seconds / simulated seconds, on rows whose outcome matched and both have seconds.")
+    for x in res:
+        r, o = x["r"], x["o"]; gs = r.get("game_speed")
+        if not isinstance(gs, (int, float)) or not r["seconds"] or not o["seconds"]: continue
+        x["gr"] = r["seconds"] * gs / o["seconds"] if x["ok_out"] else None
+        x["gt"] = (abs(r["seconds"] * gs - o["seconds"]) <= .25 * r["seconds"] * gs) if (r["outcome"] == "done" and o["outcome"] == "done") else None
+        P(f"   game time {r['n']:>5} {r['wall']} {r['set']:8} {r['unit']:7} speed {gs:4.2f} ({r.get('game_speed_by', '')[:4]}, n={r.get('game_speed_n')})"
+          f"  observed {r['seconds']:5.2f} s real = {r['seconds'] * gs:5.2f} s game; simulated {o['seconds']:5.2f} s; game/sim "
+          + ("%.2f" % x["gr"] if x["gr"] is not None else "- (outcome differs)") + ("" if x["gt"] is None else (", within 25 %" if x["gt"] else ", OFF > 25 %")))
+    for name, units in (("L0", L0), ("L1", L1)):
+        for s_ in ("tune", "held-out", "all"):
+            R = [x for x in res if x["r"]["unit"] in units and (s_ == "all" or x["r"]["set"] == s_) and x.get("gr") is not None]
+            for rc in (("on", "off") if s_ != "all" else ("on",)):
+                Q = sorted(x["gr"] for x in R if x["r"].get("recorder") == rc)
+                T = [x["gt"] for x in R if x["r"].get("recorder") == rc and x.get("gt") is not None]
+                med = ("median %.2f, range %.2f-%.2f, n=%d" % ((Q[len(Q) // 2] if len(Q) % 2 else (Q[len(Q) // 2 - 1] + Q[len(Q) // 2]) / 2), Q[0], Q[-1], len(Q))) if Q else "n=0"
+                P(f"{name} {s_:8} recorder {rc:3}: game/sim ratio {med}; done-done within 25 % in game time {sum(T)} of {len(T)}")
+    P("FINDING to read: the tune numbers (run_speed 7.72 t/s, start_lag, legs_response, dig_seconds_dirt) were fitted in SLOWED time on filmed "
+      "rows. A recorder-on game/sim cluster away from 1 is the correction those numbers need (to be applied later, not here; nothing refitted).")
     open(os.path.join(HERE, "runs", "sim_gap_L0_L1.txt"), "w", encoding="utf8").write(buf.getvalue())
 
 

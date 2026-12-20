@@ -225,6 +225,14 @@ def main():
             foes.OVERRIDE.update(over); N = foes.Numbers()
         P("")
         res = run_rows(pool, use, scripts, SEEDS, over)
+        # GAME TIME (21 Dec): the same replay, its clock shrunk to game seconds (real seconds x the run's measured game_speed):
+        # the run's length, the commands' offsets and the start gap all x game_speed. Only rows with a measured speed.
+        gsr = [r for r in use if isinstance(r.get("game_speed"), (int, float))]
+        sg = {r["run"]: ([(t_ * r["game_speed"],) + tuple(x_) for t_, *x_ in scripts[r["run"]][0]], scripts[r["run"]][1],
+                         dict(scripts[r["run"]][2], gap=scripts[r["run"]][2]["gap"] * r["game_speed"],
+                              smart_no=[(a_ * r["game_speed"], b_ * r["game_speed"]) for a_, b_ in scripts[r["run"]][2]["smart_no"]])) for r in gsr}
+        gro = [dict(r, seconds=r["seconds"] * r["game_speed"]) for r in gsr]
+        res_g = run_rows(pool, gro, sg, SEEDS, over) if gro else {}
     P(f"{'run':>5} {'set':8} {'film':9} {'units':22} {'terrain':38} {'enemies (x tiles, air)':26} | hits obs  sim 10-90% (med) | life lost obs/sim | kills obs/sim | ok")
     J = {}
     for r in use:
@@ -258,6 +266,20 @@ def main():
              "holding the sword live.")
     out = [r for r in use if not J[r["run"]]["ok"] and r not in un]
     if out: P("UNEXPLAINED (out of band, not looked into on film yet): " + "; ".join(f"{r['run']} obs {r['hits_film']} vs band {J[r['run']]['lo']}-{J[r['run']]['hi']}" for r in out))
+    P("")
+    P("GAME TIME (21 Dec; beside the verdict above, which is unchanged): each row replayed again for its GAME seconds = film seconds x "
+      "game_speed (guard_runs.json, measured from my sword's swing on film by game_speed.py; by 'film' = inside the run, 'near' = within 60 s)")
+    for r in use:
+        if r["run"] not in res_g: P(f"{r['run']:>5} {r['set']:8} no measured game speed ({r.get('game_speed_by')}): left out"); continue
+        jg = judge(r, res_g[r["run"]]); j = J[r["run"]]; r["_jg"] = jg
+        P(f"{r['run']:>5} {r['set']:8} speed {r['game_speed']:.2f} ({str(r.get('game_speed_by'))[:4]}, n={r.get('game_speed_n')}) {r['seconds']:5.1f} s real = "
+          f"{r['seconds'] * r['game_speed']:5.1f} s game | hits obs {r['hits_film']}; sim real-time {j['lo']}-{j['hi']} ({j['med']:.1f}); sim game-time "
+          f"{jg['lo']}-{jg['hi']} ({jg['med']:.1f}) {'IN BAND' if jg['ok'] else 'OUT'} | obs/sim-median hits: real {r['hits_film'] / j['med'] if j['med'] else float('nan'):.2f}, "
+          f"game {r['hits_film'] / jg['med'] if jg['med'] else float('nan'):.2f}")
+    for s in ("tune", "held-out"):
+        R = [r for r in use if r["set"] == s and "_jg" in r]
+        if R: P(f"{s:8} game time: observed hits inside the band {sum(r['_jg']['ok'] for r in R)} of {len(R)} (real time: {sum(J[r['run']]['ok'] for r in R)} of {len(R)})")
+    P("")
     P("rerun after foes_calib.json improves: python -X utf8 sim_gap_L2.py   (in terraria/core)")
     P(""); P("numbers, source and n:")
     for k_, v in N.src.items(): P(f"   {k_:18} {v}")

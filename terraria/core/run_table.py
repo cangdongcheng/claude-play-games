@@ -16,6 +16,9 @@ A row = a `task set` of go | dig | descend | tunnel in a loop whose mode is live
     recorder  on | off: on when a film E:/Claude Play Games/videos/claude_NN.json {begin} .. its key log's last t (claude_NN.jsonl)
               overlaps the run's time. game_speed 1.0 when off (swing .33 s, live probe 23:10-23:14); "unknown, 0.55-0.91" when on
               (the recorder slows the game by an amount that changes run to run: validation doc, 23:10-23:14).
+    game_speed  (since 21 Dec) MEASURED on film when the recorder was on: game_speed.json (the sword's swing, .33 s / period on film);
+              the median of the readings inside the run (game_speed_by "film"), else of the nearest readings within 60 s in the same
+              film ("near"), else null ("none within 60 s"). game_speed_n = readings used. Recorder off: 1.0 (live probe, n=2).
     drill     rows named in runs/drill_20261220.txt (23:15-23:27, recorder off): name, BEFORE and AFTER pictures, and what changed
               between them read by eye on the 16 px grid (DRILL_AFTER).
 
@@ -178,11 +181,31 @@ def films():
     return out
 
 
+GS = os.path.join(HERE, "game_speed.json")
+
+
+def measured_speed(film, t0, t1, near=60.0):
+    """(speed, n, by) from game_speed.json's sword readings ('guard' phase) of that film: inside [t0, t1], else nearest within `near` s."""
+    if not os.path.exists(GS): return None, 0, "game_speed.json missing"
+    R = [r for r in json.load(open(GS, encoding="utf8")).get(film, {}).get("kept", []) if r[4] == "guard"]
+    med = lambda xs: round(sorted(xs)[len(xs) // 2] if len(xs) % 2 else (sorted(xs)[len(xs) // 2 - 1] + sorted(xs)[len(xs) // 2]) / 2, 3)
+    ins = [r[2] for r in R if t0 - 2.0 <= r[0] <= t1 + 2.0]                       # a window's middle within 2 s of the run (a 4 s window)
+    if ins: return med(ins), len(ins), "film"
+    d = sorted((min(abs(r[0] - t0), abs(r[0] - t1)), r[2]) for r in R)
+    d = [x for x in d if x[0] <= near]
+    if d:
+        close = [v for dd, v in d if dd <= d[0][0] + 5.0]                          # the nearest readings: those within 5 s of the nearest
+        return med(close), len(close), "near"
+    return None, 0, f"no sword reading within {near:g} s"
+
+
 def recorder(F, t0, t1):
     if not F: return dict(recorder=None, game_speed=None, film=None, recorder_why="films not found (" + VIDEOS + ")")
     hit = [n for n, b, e in F if b <= t1 and e >= t0]
-    if hit: return dict(recorder="on", game_speed="unknown, 0.55-0.91", film=hit[0])
-    return dict(recorder="off", game_speed=1.0, film=None)
+    if hit:
+        sp, n, by = next((m for m in (measured_speed(h, t0, t1) for h in hit) if m[0] is not None), measured_speed(hit[0], t0, t1))
+        return dict(recorder="on", game_speed=sp, game_speed_n=n, game_speed_by=by, film=hit[0])
+    return dict(recorder="off", game_speed=1.0, game_speed_n=2, game_speed_by="recorder off: live probe 23:10-23:14", film=None)
 
 
 def drill():
@@ -268,6 +291,7 @@ def main():
     c = Counter((r["unit"], r["set"]) for r in rows)
     print("rows per unit and set:", {f"{u}/{s}": n for (u, s), n in sorted(c.items())}, " total", len(rows))
     print("outcomes:", dict(Counter((r["unit"], r["outcome"]) for r in rows)))
+    print("game speed by:", dict(Counter(str(r.get("game_speed_by"))[:30] for r in rows)))
     print("recorder:", dict(Counter((r["set"], r["recorder"]) for r in rows)), " drill rows:", [r["drill"]["name"] for r in rows if r.get("drill")])
     for f in ("settings", "seconds", "picture", "life_start", "life_end", "look", "terrain"):
         print(f"null {f}: {sum(1 for r in rows if r[f] is None)} of {len(rows)}")
