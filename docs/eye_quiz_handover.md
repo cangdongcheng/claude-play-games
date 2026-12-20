@@ -217,6 +217,7 @@ After the kill: do not claim it until the chat line "Eye of Cthulhu has been def
 | `terraria/gamepad.py` | the only window/key/mouse code | seen working live 19-20 Dec |
 | `terraria/limbs/day.py chop / fight` | wood, slimes | seen working live (4 chop runs 20 Dec; false fights fixed); no "blocked" check |
 | `terraria/limbs/day.py hide` | 6-row pocket, wood roof | live once: dug, but death 66 (did not look round first) |
+| `terraria/core/live.py hide / fight / chop` | the only way to start `day.py`: fear gate, light first, outcome judged, NO OUTCOME blocks a rerun | stand-in test only (20 Dec) |
 | `terraria/limbs/dig_down.py N` | 2-wide shaft | seen working live 18 Dec (30 tiles, roofed); fails once hit; stone needs `DIGHOLD=1.9` |
 | `terraria/limbs/hotbar.py` | read the bar; `learn N NAME` new icons | seen working live after the 20 Dec fix; must learn new items |
 | `terraria/limbs/guard_radar.py now` | life, radar enemies, slot | live; its life reading disagreed with another reader once |
