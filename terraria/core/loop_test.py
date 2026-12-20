@@ -368,6 +368,7 @@ def timing(limit=.1, n=30):
     took = took[3:]; worst = max(took)
     # the stored pictures change life from one to the next: the loop feels a hit and freezes (no order), so light_pulse is rarely
     # judged here. The look's own cost is measured directly: body.remember on each stored live picture, as light_pulse calls it.
+    B.eyes.film = False                                              # the write is part of a live look
     for i, p in enumerate(pics * 3):
         B.cost.pop("scene", None); B.remember(p, float(i), 0.0); sc.append(B.cost["scene"])
     ws = max(sc); good_sc = worst + ws <= limit

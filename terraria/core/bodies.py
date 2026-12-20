@@ -378,7 +378,8 @@ class LoopBody:
         t0 = time.perf_counter()
         try:
             if getattr(self, "mem", None) is None: self.mem = scene.Memory()
-            self.mem.take(a, t, x); self.lit_path = scene.save_lit(a)
+            self.mem.take(a, t, x)
+            self.lit_path = None if self.eyes.film else scene.save_lit(a)      # films and stand-ins never overwrite the live one
         except Exception as e: self.refuse("eyes", f"scene: {type(e).__name__}: {str(e)[:80]}")
         self.cost["scene"] = time.perf_counter() - t0
 
