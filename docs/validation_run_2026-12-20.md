@@ -84,3 +84,9 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - Live, validated (night, dark): `go` 60, 60 and 30 tiles done on its own measure (3 of 7 live); the idle order restarts a task; Shift tap under a held sword swing: .3-.4 s lit 4 of 6, .7 s lit 10 of 11; select 3 of 3; a hit and a death are felt within a second.
 - Live, failed: guard (its side is a guess); the mind's look is slower than a flyer's kill (7 s).
 - Faults found by gaps and fixed: `wait --park` did not park; the dark guard's torch check cost 1 s a tick; one missed tap blocked the legs; after a hit the dark guard refused the sword for 4 s.
+
+## First daylight (films claude_24, claude_25), after respawn at dawn
+- The player's hypothesis checked on film before going on: in the frame before each hit of deaths 76 and 78, the enemy was ahead of me and in touch while I held the move key into it, 11 of 14 times, sword pointed behind. Changed: guard points the way I travel, each hit turns it, `go` backs off .6 s after a hit and hops (stand-in tests only; not yet seen live).
+- Live by day: `go` 80 tiles east out of the graveyard, no hit (4 of 8 live); slot selection: 7 real changes of slot, 7 right, .4-.6 s each (the board says 11 of 11, but 4 were "sword" when the sword was already lit: such a call must not count; open). Two hits by day from something small during the drill (100 -> 83); the standing order defended and left, `go` 30 tiles done.
+- Pilot errors of mine in these runs: a check in my shell script matched the word "hit" in the orders list and ended a drill; I left the guard holding the hand during the next drill (the loop named it: "never got the hand (held by guard)", not counted). A drill must be a command with its own preconditions, not typed by hand.
+- Could not leave the world: the Settings label on the death screen did not open by mouse (3 tries), and Escape is not mine to press.
