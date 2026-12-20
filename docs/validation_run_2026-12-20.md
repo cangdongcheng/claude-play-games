@@ -193,3 +193,13 @@ Purpose: does the game run slower than real time under my load. Measure: the per
 - Limits: 2 runs each way; the live probe gave no reading with the recorder on (so on/off are read by two instruments, checked against each other only on claude_28); the 3-a-second loop condition was not run (not needed: 10 a second already gives full speed).
 - What follows: every time I measured on today's films is in slowed game time (hop times, swing period, walking speed 5.5-8.7 tiles/s against 11, the "0.6-0.8 s longer" short walks). The rule "never play live without the recorder" trades fidelity for a record; the recorder needs to become lighter, and every run needs its own game-speed number (the swing gives one whenever I swing). The simulations should count in game ticks.
 - One hit in A1b (60 -> 49), reported by the loop. Life 73 at the end (a heart picked up).
+
+## 23:15-23:27, live: the dig drill at dusk, and death 80
+Recorder off for the calibration rows (true game speed), a frozen picture before and after each (`terraria/core/runs/drill_20261220.txt`).
+- Digs: 4 of 4 done (down, down, down_east, down_west). Three hits fell during the fourth: a present slime landed on me while the pick was in my hand and no guard was up.
+- Descends: 3 done (4.9 tiles in 8.1 s; 3.9 in 6.6 s; 3.0 in 3.9 s), 2 refused before them by the smart cursor check in the dark shaft. Fixed at the root and committed: what was seen about the smart cursor is kept across runs, and a dig's own miss forgets it (stand-in cases pass; seen working live in the two descends after it).
+- Fights from a frozen picture with the slime in it: 3 (blue slime 7 tiles east: gone, 0 hits; present slime above my pit: 1 run, not gone; two slimes west: one gone, 0 hits). Films claude_48 to claude_51.
+- Heal: 1 of 1 live (26 -> 42, .2 s after the low order): the first time it has worked live.
+- Death 80 at 23:27: I held the bottom of my open 14-tile shaft at night; zombies and a slime fell in on me (deaths.md). The drill's daytime items (walks over a step, more digs by light, single-slime fights standing and walking past) were not run: the night came first.
+- Not done and mine: a block-placing unit (a roof); a lighter recorder; a stop rule in every unattended stretch.
+- State: the game frozen on my death, night, Claude 4 will respawn at spawn when the game next runs.
