@@ -64,3 +64,20 @@ Three measures, all taken from logs I already write (events, tick trace, film), 
   played is the eye that reviews (today: an open shaft read as roofed, a ledge as a secret, a torch as the floor). There the judge
   is outside me: the player's labels, their own play of the same scenario, or a second reading by an agent that has not seen mine.
 - Not built yet: the residual counter, the handoff measures, the integration runs.
+
+## State at the end of 20 Dec (offline work only; nothing here was seen live after 21:18)
+| Level | Verification | Validation | May it answer questions |
+|---|---|---|---|
+| L0 body alone (`world.py`) | self-test passes; real loop on it | held-out walks: outcome 8 of 8, time 7 of 7; n 8, mark needs 10 | no: 2 rows short; and its run speed fits on average for a reason not yet known (below) |
+| L1 tools on land (`world.py`) | self-test passes | 1 held-out dig | no: no data |
+| L2 one enemy (`foes.py`) | self-test passes; every row replays my timed commands and the item I really held | held-out fights 5 of 6 in band; 2 numbers unmeasured | no (see the amendment) |
+| L3 scenarios, L4 decisions | not built | not built | no |
+| Coordination | `handoffs.py` self-test passes | first numbers: 304 s and 19 of 89 hits in handoffs nobody took | it is a count of live play, usable as a before-number |
+
+**Amendment to the L2 pass mark (my own review, 20 Dec night).** "Observed hits inside the simulated band" is too weak for fights of 5-15 s: the observed hits were 1, 0, 1, 0, 2, 1 and the bands 0-1 or 0-2, so a guess of "0 to 2 hits, always" scores 6 of 6, better than the simulation. From now on a level's validation must also beat a null guess (the tune rows' typical outcome applied to every held-out row) on the same rows, on a measure that can tell them apart: for L2, the life I lost and whether the slime died, per fight. On the life lost the simulation is not yet close (its median says no hit in 3 of the 4 standing-guard fights where I took one).
+
+**One cause may sit under several gaps: the game may run slower than real time while I play.** Three clues, none a proof: my sword's swing takes .433 s on film (n 3) against .333 documented; my sustained walk is 5.5-8.7 tiles/s against 11 documented and 10.7 for the player; the slowest walk came with my loop's slowest ticks and dropped film frames. A game at 50-77 % speed under my loop's screen grabs and the recorder would explain all three, and would stretch every number I measure in seconds by a factor that changes from run to run. To split at the next live session before any other calibration: the swing period and a flat 5 s walk, with the recorder on and off, and with my loop's grabs at 10 and at 3 a second.
+
+**What the sword measurement says about play (by eye, n 3 swings, `l2_by_eye.json`):** the blade is in front of me at body height for 36 % of a swing, over my head 36 %, behind me 23 %; it reaches 3 tiles in front, 3 behind, 3.5 up. So a held swing is not a wall in front of me: walking into a slime meets it with the blade elsewhere about two times in three (the player's contact-damage point, with a number), and it does cover my back and overhead part of the time.
+
+**What the next live session must supply before these levels can pass** (a drill by day, flat ground, recorder on, each item with a picture before and after): the game-speed split above; 2+ walks over a step or pit; about 10 digs (down, down_east, down_west); 3 descends from a visible start; 6+ single-slime fights standing and 6+ walking past, each started from a frozen picture with the slime in it.
