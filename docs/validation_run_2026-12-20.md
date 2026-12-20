@@ -71,3 +71,10 @@ What held live in these runs: ticks at 0.10 s, start-up gap 0.2 s, every hit and
 profile's bindings (sword; the mushroom key did not light its slot). What is missing: a reading of WHERE the enemies are (no
 reader exists), so the guard points where I guessed; the light reader is wrong (the Shift tap does light, seen on film).
 Stop rule reached (two deaths in ten minutes): no more live runs until the enemy reading exists and is scored on these films.
+
+## While the player was at dinner (films claude_19, claude_20; death 77)
+- The enemy reading (agent, c6b0002) does NOT hold on films: held-out 27 of 37 on "something within 6 tiles", 5 of 11 on its side. It stays unknown; the layer that looks tells the side.
+- Verification fault found by a live gap: `wait --park` did not park (f7dac9c). Every picture I "studied frozen" after a respawn today was of a running world.
+- Validated live in the last run (night, dark, enemy near, told from a truly frozen picture): `go` 60 tiles west in 8 s, done on its own measure (1 of 5 live); 20 s without a hit on 5 life; guard held 22 s.
+- Not validated: select x10 (2 of 2 so far), anything at 9 of 10.
+- Missing, shown by the death: what the body does when its task ends while exposed; healing; the death text reader said "not slain" on the fading death screen.
