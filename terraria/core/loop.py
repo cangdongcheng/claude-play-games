@@ -34,6 +34,7 @@ from spine import DONE, NO_OUTCOME, REFUSED, CALLER, LOSS, Board
 
 CHANNELS = ("legs", "hand", "pointer")
 ORDERS = "the orders"
+IDLE = 1.0                                   # seconds with no task before the body says it has nothing to do
 FREEZE = {"freeze": True}
 
 
@@ -64,6 +65,7 @@ class Loop:
         self.orders = dict(orders or {})
         self.held, self.task, self.missed, self.notes, self.events = {}, None, set(), [], []
         self.frozen, self.alarm, self.life, self.low = False, None, None, False
+        self.idle_at, self.idle_said = None, False
         self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
 
     # ---- down ----
@@ -122,6 +124,14 @@ class Loop:
         if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen))
         if v: self._watch(v, now)
         if self.frozen: return {}
+        # 20 Dec, death 77: `go` was done after 60 tiles, no task was left, the body stood 13 s at 5 life and a zombie walked up. A body
+        # with nothing to do says so once (with a picture), and the standing order "idle", if the mind left one, starts at once.
+        if self.task is None:
+            if self.idle_at is None: self.idle_at = now
+            elif not self.idle_said and now - self.idle_at >= IDLE:
+                self.idle_said = True; self._emit("idle", seen=f"no task for {IDLE:.0f} s; held: {sorted(self.held) or 'nothing'}", owner=ORDERS)
+                if self.orders.get("idle"): self._apply("idle")
+        if self.task is not None: self.idle_at, self.idle_said = None, False
         # 20 Dec, first live run of the loop: I died twice in 60 s and the loop raised neither a hit nor a death, and it ticked about
         # once a second where ten were meant. A fast layer that cannot feel or is not fast may not act: unknown is not clear.
         self.blind = 0 if v and (v.get("life") is not None or v.get("slain")) else self.blind + 1
@@ -182,7 +192,7 @@ class Loop:
             self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now)); self._apply("hit")
         at = self.orders.get("low_at")
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
-        if at is not None and life > at: self.low = False
+        if at is not None and life > at + LOSS: self.low = False            # not on a reading that wobbles round the mark (20 Dec: 'low' 14 times)
 
     def _hit_owner(self, now):
         g = [n for n in self.held if self.S[n].guards]
@@ -210,7 +220,7 @@ class Loop:
     def _emit(self, event, **kw):
         e = dict(t=round(self.clock(), 2), event=event, **{k: v for k, v in kw.items() if v not in (None, "")})
         pic = getattr(self.body, "picture", None)
-        if pic and event in (NO_OUTCOME, "hit", "dead", "stance broken", "low"):
+        if pic and event in (NO_OUTCOME, "hit", "dead", "stance broken", "low", "idle"):
             try: e["picture"] = pic()
             except Exception: pass
         self.events.append(e)
@@ -316,6 +326,15 @@ def selftest():
     L.S["nosuch_needs"] = Needy(); W.need = lambda names: list(names)
     for _ in range(60): L.tick()
     assert ev(L, "hit") and L.frozen and "could not be carried out" in ev(L, "frozen")[-1]["why"], L.events[-3:]
+    W = World(); L = loop(W, orders={"idle": {"task": ["go", {"x": 3}]}})                                                 # 12. nothing to do: said once, the order starts
+    for _ in range(30): L.tick()
+    i = ev(L, "idle"); assert len(i) == 1 and i[0]["owner"] == ORDERS and ev(L, "task set"), (i, L.events[-3:])
+    W = World(); L = loop(W, orders={})
+    for _ in range(40): L.tick()
+    assert len(ev(L, "idle")) == 1 and not ev(L, "task set"), [(e["event"], e.get("why")) for e in L.events]                                            #     no order: the mind is told, nothing starts
+    W = World(); L = loop(W, orders={"low_at": 30, "low": {"drop": []}}); W.life = 29
+    for d in (1, -1, 1, -1, 1): W.life += d; L.tick()
+    assert len(ev(L, "low")) == 1, ev(L, "low")                                                                          # 13. a wobble round the mark is one "low"
     print("loop selftest: ALL OK")
 
 
