@@ -25,11 +25,11 @@ Bottom-up, because each level consumes the numbers of the one below.
 2. By me (design, contracts, review): the rate check in the loop; the needs-and-means table widened; the goal table and its rule; then the comparison of my play with theirs level by level.
 3. Nothing of this is validated until it has been seen live. Live play stays off until the player says it resumes.
 
-## Added 03:35: a new means is calibrated before it changes habits
+## Added 03:22: a new means is calibrated before it changes habits
 The player on their mount (first time using it; ridden through the goblin army and the Eye fight, 4 jumps in 77 s): "having the mount and feeling comfortable with it after doing my own calibration and adjustments, I guess it also changes the mobility habit."
 For my levels: a new means of moving changes L0's numbers (speed, jump, fall) before anything else. The order is fixed: measure the body with the new means in a safe place (L0), only then let the situation level (L3) use it and change how I move. A means that is in the bag but not calibrated does not count as owned by the chooser. To measure on their film: when the mount was first used, and how long before it was first used in a fight.
 
-## Done 03:50-04:05: the rate check (the loop, every level)
+## Done 03:23-03:30: the rate check (the loop, every level)
 - `loop.py` `_slow`: a task may give `progress` (a number that grows) and `rate` (expected a second, over a span). Under half of the expected rate over the last span the loop says **"slow"** once for that task, with the numbers, owned by the task. The standing order "slow" decides what happens (another task, or freeze so that I look); with no order the task goes on to its own deadline and I have been told. (No order = no freeze for now, so that replays of old runs do not change; to be made a freeze by default once the replays state the old rule themselves.)
 - `holds.py`: walking (4 tiles/s expected, 3 s), digging down (0.9 tiles/s from the player's hand, 6 s), tunnelling (0.4 tiles/s, 8 s). Not while backing off or standing to fight after a hit. Fighting and farming have no progress reading yet: my senses do not count kills.
 - Verification: loop self-test case 17 (3 where 10 are expected: said once after one span, not after the budget; with the order: frozen; 3 where 5 are expected: silent). All other self-tests ALL OK.
