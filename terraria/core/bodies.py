@@ -295,6 +295,11 @@ class LoopBody:
         self.recent = [(t, a) for t, a in getattr(self, "recent", []) if self.t_fast - t <= self.ENEMY_SPAN][-3:] + [(self.t_fast, self.a)]
         try: self.fast["enemy"] = readers.enemy_from([a for _, a in self.recent]) if len(self.recent) >= 3 else None
         except Exception as e: self.fast["enemy"] = None; self.enemy_error = str(e)[:80]      # unknown, and why (for the trace)
+        # the game's own speed number (the player's timer, bottom left; ups.py): once a second, kept for the trace. None = not shown.
+        if self.t_fast - getattr(self, "t_ups", -9) >= 1.0:
+            self.t_ups = self.t_fast
+            try: import ups; self.ups = ups.read(self.a)
+            except Exception: self.ups = None
         t2e = time.perf_counter()
         sig = self.a[::16, ::16].tobytes()                # a stale grab returns the very same pixels; a running game never does for 1 s
         self.same = (self.same + (self.t_fast - self.t_sig)) if sig == self.sig else 0.0; self.sig, self.t_sig = sig, self.t_fast
@@ -340,7 +345,8 @@ class LoopBody:
         if dead and self.fast.get("hearts_empty") and not self.fast.get("slain_text") and "told" not in d.why:
             dead = self.empty_run >= self.EMPTY_LOOKS
             if not dead: life = None                     # not yet sure: life unknown for these ticks, not "a hit to 0"
-        return dict(life=life, slain=dead, night=n.value if n.known else None)
+        u = getattr(self, "ups", None)
+        return dict(life=life, slain=dead, night=n.value if n.known else None, ups=u and u["ups"], fps=u and u["fps"])
 
     EMPTY_LOOKS = 3                  # about .2-.3 s at 10 ticks a second (films of 20 Dec: the hearts stay dark for the whole death)
     empty_run = 0
