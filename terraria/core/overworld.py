@@ -33,7 +33,17 @@ KINDS = dict(                                   # (wiki, Classic) life, damage, 
     blue=dict(life=25, dmg=7, armour=2, push=1.0, move="hop", box=(24, 18)),
     zombie=dict(life=45, dmg=14, armour=6, push=.5, move="walk", box=(18, 40)),
     eye=dict(life=60, dmg=18, armour=2, push=.8, move="fly", box=(30, 32)),
-    guide=dict(life=250, dmg=0, armour=15, push=0, move="stroll", box=(18, 40), friendly=True))
+    guide=dict(life=250, dmg=0, armour=15, push=0, move="stroll", box=(18, 40), friendly=True),
+    # ---- strangers (fear.py's test, 20 Dec): kinds the walker has never met and has no rule for. ALL (guess), made up on purpose;
+    # they arrive only with Overworld(strangers=True). A flyer that flits, one that passes through blocks, a fast runner, one that
+    # strikes from range (its shots are not things the senses show).
+    bat=dict(life=16, dmg=12, armour=0, push=1.0, move="flit", box=(18, 16)),
+    ghost=dict(life=40, dmg=16, armour=4, push=.3, move="phase", box=(24, 36)),
+    runner=dict(life=30, dmg=14, armour=2, push=.7, move="dash", box=(18, 36)),
+    spitter=dict(life=35, dmg=12, armour=2, push=.5, move="spit", box=(20, 30)))
+STRANGE = dict(night=dict(zombie=.3, eye=.1, bat=.15, ghost=.15, runner=.15, spitter=.15),      # (guess) which kind arrives, with strangers=True
+               day=dict(green=.4, blue=.2, runner=.2, spitter=.2))
+SHOT = dict(every=150, speed=5.0, far=16, dmg=12)  # (guess) a spitter: one shot each 2.5 s when I am within 16 tiles, 19 tiles a second, stopped by solid ground
 DAY, NIGHT = 15 * 60.0, 9 * 60.0                # (wiki) seconds: day from 4:30 AM to 7:30 PM, 24 minutes in all
 SPAWN = dict(day=(600, 5), night=(360, 6),      # (wiki, Forest surface) one chance in N each tick; how many may be alive
              near=(62, 84),                     # (wiki) tiles to my side where a creature is born: outside the screen
@@ -80,12 +90,13 @@ def land(seed, width=700, h=110, pits=1, mouths=1, pools=1):
 
 
 class Overworld(World):
-    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None, night_sight=True, have=()):
+    def __init__(self, seed=0, width=700, clock=0.0, pressure=(1.0, 1.0), weapon="wooden sword", life=100, guide=True, pits=1, mouths=1, pools=1, noise=None, night_sight=True, have=(), strangers=False):
         """clock: seconds after dawn at the start. pressure: how many times the game's own arrival rate, by day and by night
         (1.0 = the game, SPAWN; until 20 Dec this was arrivals a minute, a guess)."""
         k, self.tops, self.spawn, self.feats = land(seed, width, pits=pits, mouths=mouths, pools=pools); self.night_sight = night_sight
         world.SWORD.update(WEAPONS[weapon]); self.clock0, self.pressure, self.dark = clock, pressure, None; self.slain = []; self.last_hit = -9999; self.hits = 0
         super().__init__(k, np.zeros(k.shape, bool), (self.spawn + .5, float(self.tops[self.spawn])), seed=seed, foes=0, noise=noise, sky=k.shape[1], life=life)
+        self.strangers = strangers; self.shots = []; self.unseen_hits = 0                # unseen_hits: hits by a thing my senses did not show at that moment (scoring only)
         self.slot = self.want_slot = WHIP; self.torches = 11; self.ropes = 0
         self.have = {h.lower() for h in have}; self.glow = 0.0; self.glow_on = None; self.glow_till = 0; self.flares = []      # lights besides the hand torch (means.py): what I carry, a light on me, lights far away
         if guide:
@@ -182,13 +193,24 @@ class Overworld(World):
             share = wild / cap; den = int(den * (.6 if share < .2 else .7 if share < .4 else .8 if share < .6 else .9 if share < .8 else 1))     # few alive: the next comes sooner
             town = sum(1 for f in self.foes if KINDS[f["kind"]].get("friendly") and abs(f["x"] - self.x) < 120 * 16 and abs(f["y"] - self.y) < 75 * 16)
             calm = (1, 1 / 3, 1 / 9, 0)[min(town, 3)]                              # a townsperson within 120 tiles: a third of the enemies; two: a ninth; three: none
-            if self.rnd.random() < self.pressure[dark] * calm / den:
+            roll = self.rnd.random() < self.pressure[dark] * calm / den                # one draw, as before strangers: default worlds are the same worlds
+            if roll and self.strangers:
+                q = STRANGE["night" if dark else "day"]; self.arrive(str(self.rnd.choice(list(q), p=list(q.values()))))
+            elif roll:
                 self.arrive(("eye" if self.rnd.random() < SPAWN["eye"] else "zombie") if dark else ("green" if self.rnd.random() < SPAWN["green"] else "blue"))
         for f in self.foes[:]:
             K = KINDS[f["kind"]]; bw, bh = K["box"]; move = K["move"]; fly = move == "fly"
             dx, dy = self.x - f["x"], self.y - 21 - (f["y"] if fly else f["y"] - bh / 2); s = 1 if dx > 0 else -1          # from its middle to mine
             flee = not dark and f["kind"] in ("zombie", "eye")                       # (wiki) the creatures of the night run or fly away when day starts
-            if fly:                                                                # a Demon Eye: heavy to turn. It flies through me, far past, and comes again
+            if move in ("flit", "phase"):                                         # a bat: fast and jittery, bounces off blocks; a ghost: slow, straight at me THROUGH blocks
+                top, acc = (3.0, .12) if move == "flit" else (1.2, .04); d = math.hypot(dx, dy) or 1
+                f["vx"] += acc * dx / d + (self.rnd.normal(0, .25) if move == "flit" else 0); f["vy"] += acc * dy / d + (self.rnd.normal(0, .25) if move == "flit" else 0)
+                v = math.hypot(f["vx"], f["vy"]); k = min(1, top / max(v, .01)); f["vx"] *= k; f["vy"] *= k
+                for ax, v in (("x", "vx"), ("y", "vy")):
+                    new = f[ax] + f[v]
+                    if move == "flit" and self.hard(int((new if ax == "x" else f["x"]) // 16), int((new if ax == "y" else f["y"]) // 16)): f[v] = -f[v] * .5
+                    else: f[ax] = new
+            elif fly:                                                              # a Demon Eye: heavy to turn. It flies through me, far past, and comes again
                 aim = (1 if f["vx"] > 0 else -1, -1) if flee else (s, 1 if dy > 0 else -1)
                 for i, v in enumerate(("vx", "vy")):
                     u = f[v] * aim[i]
@@ -200,10 +222,15 @@ class Overworld(World):
                     else: f[ax] = new
             else:
                 f["vy"] = min(10, f["vy"] + .3); ground = f["vy"] >= 0 and self.hard(int(f["x"] // 16), int((f["y"] + 2) // 16))       # standing: not thrown up by a blow
-                if move == "walk":                                                 # a Zombie: walks at me, jumps what is in its way
-                    d = -s if flee else s; u = f["vx"] * d
-                    if abs(f["vx"]) > WALK["top"]: f["vx"] *= WALK["drag"] if ground else 1
-                    elif u < WALK["top"]: f["vx"] = min(WALK["top"], u + WALK["gain"]) * d
+                if move == "spit" and abs(dx) < SHOT["far"] * 16 and not flee:     # a spitter: stops in range and shoots at me
+                    f["vx"] *= .8; f["shot"] = f.get("shot", 0) + 1
+                    if f["shot"] >= SHOT["every"]:
+                        f["shot"] = 0; ex, ey = self.x - f["x"], self.y - 21 - (f["y"] - bh / 2); d = math.hypot(ex, ey) or 1
+                        self.shots.append([f["x"], f["y"] - bh / 2, ex / d * SHOT["speed"], ey / d * SHOT["speed"], 240, id(f)])
+                elif move in ("walk", "dash", "spit"):                             # a Zombie: walks at me, jumps what is in its way
+                    d = -s if flee else s; u = f["vx"] * d; top = WALK["top"] * (2.4 if move == "dash" else 1)      # a runner: 2.4 times a zombie (guess)
+                    if abs(f["vx"]) > top: f["vx"] *= WALK["drag"] if ground else 1
+                    elif u < top: f["vx"] = min(top, u + WALK["gain"] * (3 if move == "dash" else 1)) * d
                     c = int((f["x"] + (bw / 2 + 2) * d) // 16); r = int((f["y"] - 1) // 16)
                     if ground and self.hard(c, r): f["vy"] = -float(4 + min(4, sum(1 for j in range(4) if self.hard(c, r - j))))      # -5 for one tile, -8 for four (source)
                     elif ground and dy <= 0 and u > 0 and not self.hard(c, r + 1) and not self.hard(c + d, r + 1): f["vy"] = -8.0; f["vx"] *= 1.5      # a hole ahead and I am not below it: it jumps the hole (wiki: 'jump over holes'; numbers: source)
@@ -232,12 +259,20 @@ class Overworld(World):
                 elif f["vy"] < 0 and self.hard(int(f["x"] // 16), int((ny - bh) // 16)): f["vy"] = 0.0
                 else: f["y"] = ny
             if K.get("friendly"): continue
+            fly = fly or move in ("flit", "phase")
             top = f["y"] - (bh / 2 if fly else bh)                                 # its box on mine: a hit, unless I was hit within HURT ticks
             if abs(self.x - f["x"]) < HALF + bw / 2 and top < self.y and top + bh > self.y - HIGH and self.tick > self.safe:
-                self.safe = self.tick + HURT; self.bite(float(round(K["dmg"] * self.rnd.uniform(.85, 1.15))), f["kind"])     # (wiki) damage +-15 %, less half my defense: I have none
+                self.safe = self.tick + HURT; self.unseen_hits += not self.visible(f["x"] / 16, f["y"] / 16); self.bite(float(round(K["dmg"] * self.rnd.uniform(.85, 1.15))), f["kind"])     # (wiki) damage +-15 %, less half my defense: I have none
                 self.vx = FLUNG[0] * s; self.vy = -FLUNG[1]; self.feet = False; self.top = self.y                              # thrown away from it; the throw starts my fall anew (wiki)
             f["left"] = SPAWN["kept"] if abs(dx) < SPAWN["keep"][0] * 16 + bw and abs(dy) < SPAWN["keep"][1] * 16 + bh else f["left"] - 1
             if f["left"] <= 0: self.foes.remove(f)
+        for q in self.shots[:]:                                                    # spitters' shots: straight, stopped by solid ground; never shown to my senses
+            q[0] += q[2]; q[1] += q[3]; q[4] -= 1
+            if q[4] <= 0 or self.hard(int(q[0] // 16), int(q[1] // 16)): self.shots.remove(q); continue
+            if abs(self.x - q[0]) < HALF + 4 and self.y - HIGH < q[1] < self.y and self.tick > self.safe:
+                src = next((f for f in self.foes if id(f) == q[5]), None); self.shots.remove(q)
+                self.safe = self.tick + HURT; self.unseen_hits += not (src and self.visible(src["x"] / 16, src["y"] / 16)); self.bite(float(SHOT["dmg"]), "spitter")
+                self.vx = FLUNG[0] * (1 if q[2] > 0 else -1); self.vy = -FLUNG[1]; self.feet = False; self.top = self.y
 
     def slash(self, face, hit):
         """A swing, each tick of it. (source) The blade's box moves: the first third of the swing it is over my head and BEHIND me, the
@@ -266,13 +301,24 @@ class Overworld(World):
             if f["life"] <= 0:
                 self.foes.remove(f); self.kills += 1; self.slain.append(f["kind"])
 
+    def visible(self, x, y):
+        """Would my senses show a thing at tile (x, y) now? The rule of World.sense and of sense() below (scoring only)."""
+        if abs(x - self.x / 16) >= 33 or abs(y - self.y / 16) >= 24: return False
+        lit = self.light[int(np.clip(x, 0, self.w - 1)), int(np.clip(y - 1, 0, self.h - 1))] > .1 or self.slot == world.TORCH and self.torches > 0 and .91 ** (abs(x - self.x / 16) + abs(y - self.y / 16)) > .1
+        if not lit: return False
+        if self.dark and not self.night_sight:
+            m = abs(x - self.x / 16) + abs(y - self.y / 16); hand = max(1.0 if self.slot == world.TORCH and self.torches > 0 else 0.0, self.body_light())
+            return m < 3.5 or hand * .91 ** m > .1 or any(t0 <= self.tick < t1 and b * .91 ** (abs(x - c) + abs(y - r)) > .1 for t0, c, r, b, t1 in self.flares) or any(.91 ** (abs(x - c) + abs(y - r)) > .1 for c, r in self.lamps)
+        return True
+
     def sense(self):
         """As the cave world's, and for each thing seen whether it shows a health bar (it does once struck), and whether it is night."""
         s = super().sense(); s.bars = []
         if self.dark and not self.night_sight:                                   # the hard night: only what stands within 3.5 tiles, or in the light of a torch in my hand.
             lit = max(1.0 if self.slot == world.TORCH and self.torches > 0 else 0.0, self.body_light())                  # Which night is the real one is not known (the player, 20 Dec: "not sure how you see the zombie at far"):
             s.foes = [f for f in s.foes if abs(f[0] - s.x) + abs(f[1] - s.y) < 3.5 or lit * .91 ** (abs(f[0] - s.x) + abs(f[1] - s.y)) > .1
-                      or any(t0 <= self.tick < t1 and b * .91 ** (abs(f[0] - c) + abs(f[1] - r)) > .1 for t0, c, r, b, t1 in self.flares)]      # a way of playing has to hold in both
+                      or any(t0 <= self.tick < t1 and b * .91 ** (abs(f[0] - c) + abs(f[1] - r)) > .1 for t0, c, r, b, t1 in self.flares)
+                      or any(.91 ** (abs(f[0] - c) + abs(f[1] - r)) > .1 for c, r in self.lamps)]      # a torch placed on the ground shows them too      # a way of playing has to hold in both
         for x, y, vx, vy in s.foes:
             f = min(self.foes, key=lambda q: abs(q["x"] / 16 - x) + abs(q["y"] / 16 - y), default=None); s.bars.append(bool(f and f.get("bar")))
         s.night = bool(self.dark); return s

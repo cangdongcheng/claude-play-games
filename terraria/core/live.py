@@ -162,10 +162,12 @@ def preflight(g=None, film=False, rec=None, say=print):
         x, y, w, hh = terra_io.client_rect(h); line(abs(w / max(1, hh) - 1456 / 819) < .02 and w >= 1280, "window size", f"{w} x {hh} (16:9, 1920 x 1080 wanted)")
     if g is None:
         g = game.Game(dry=True, life=None, source=None)
+    import fear as fearmod
     io = Live(g, film=film); s = None; grids = 0; t0 = time.time(); n = 0; cells = []
+    F = fearmod.Fear(live=True, recorder=None if rec is None else bool(rec[0].poll() is None and rec[1]), proven=fearmod.load_proven()); preflight.fear = F
     try:
         while n < 60 and time.time() - t0 < 4.0 and grids < 2:
-            s = io.sense(); n += 1; grids += s.grid is not None; cells.append(heart_cells(g.s.crop))
+            s = io.sense(); n += 1; grids += s.grid is not None; cells.append(heart_cells(g.s.crop)); F.feed(s, None, now=time.time() if not film else None)
     except Stop as e:
         line(False, "senses", str(e)); return False
     lit = hands.lit()
@@ -183,6 +185,7 @@ def preflight(g=None, film=False, rec=None, say=print):
         line(None, "recorder", "not asked (--dry, --film or preflight alone)")
     else:
         proc, path = rec; line(proc.poll() is None and bool(path), "recorder started", path or "no file named in core/film_me.log")
+    say("  " + fearmod.words(F).replace("\n", "\n  ") + f"\n  fear allows: " + (", ".join(v for v, t in fearmod.TOLERATE.items() if F.value <= t) or "nothing"))
     return ok
 
 
@@ -233,13 +236,19 @@ def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=N
         if not preflight(g, film=bool(film), rec=rec):
             if not film: print("REFUSED: a FAIL above. Nothing was pressed."); return None
             print("(film: the FAILs above are noted; the run goes on, keys on paper)")
+        F = getattr(preflight, "fear", None)
+        if F is not None and not F.allows(name):
+            msg = f"fear {F.value:.2f} is over what '{name}' tolerates ({__import__('fear').TOLERATE[name]}): only information verbs (look, preflight; light it, look both ways)"
+            if live: print("REFUSED: " + msg + ". Nothing was pressed."); return None
+            print("(not live: " + msg + "; the run goes on, keys on paper)")
         p = PLANS[name]; f = dict(way=way, sec=seconds, wall=wall, cave=" or a cave entered (8 tiles under a roof)" if cave else "")
         print(f"purpose:  {p[0].format(**f)}\nmeasure:  {p[1].format(**f)}\nsuccess:  {p[2].format(**f)}\nstop:     {p[3].format(**f)}\nkeys:     {'SENT TO THE GAME' if live else 'on paper (' + where + ')'}", flush=True)
-        io = Live(g, film=bool(film), wall=time.time() + wall if not film else None); tape = record.Tape(io, base, clock=time.time if live else None)
+        import fear as fearmod
+        io = Live(g, film=bool(film), wall=time.time() + wall if not film else None); fio = fearmod.FearIO(io, F) if F is not None else io; tape = record.Tape(fio, base, clock=time.time if live else None)
         run = Run(tape, Ledger(base + ".ledger.jsonl", where=where)); ANSWERS.clear(); k0 = len(g.keys.log); t_start = time.time()
         ends = []; s = s0 = first = None; row = None; why = "broke"
         while True:                                                                # live and dry: once. Film with again: the verb again until the stretch is over
-            gen = agent.walk(side, budget=seconds, until=agent.in_cave() if cave else None, light=lamp_of(own)) if name == "walk" else agent.cross(side, budget=seconds)
+            gen = agent.walk(side, budget=seconds, until=agent.in_cave() if cave else None, light=lamp_of(own), fear=F) if name == "walk" else agent.cross(side, budget=seconds)
             s0 = None; hit, why = False, "broke"; kk = run.keys
             try:
                 s = s0 = tape.sense(); first = first or s0; i = gen.send(None)
@@ -268,6 +277,10 @@ def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=N
         except Stop as e:
             rest = f"not seen ({e})"
         tape.close()
+        if F is not None:
+            if hit: F.succeed(name)
+            if live: fearmod.save_proven(F.proven)
+            ok_stop, why_not = F.safe_to_stop(); print("fear:     " + fearmod.words(F).replace("\n", "\n          ")); print("stop:     " + ("safe to stop" if ok_stop else "NOT SAFE TO LEAVE: " + "; ".join(why_not)))
         presses = [KEYNAME.get(w, str(w)) for _, w, on in g.keys.log[k0:] if on is True]; gaps = io.gaps or [0.0]
         dt = max(1e-6, (s.t - s0.t)) if s0 else 1e-6
         print(f"\nledger:   {json.dumps(row.__dict__) if row else 'no row: the verb never started'}")
@@ -294,10 +307,11 @@ def look(film=None, start=0.0):
     import game, little_hands as hands
     g = game.Game(dry=True, life=None, source=film_source(film, start) if film else None)
     if film: g.full = max(1, g.full)
-    io = Live(g, film=bool(film)); t = time.time(); s = None; floor = Floor()
+    import fear as fearmod
+    io = Live(g, film=bool(film)); t = time.time(); s = None; floor = Floor(); F = fearmod.Fear(live=True, proven=fearmod.load_proven())
     try:
         while time.time() - t < 3 and floor.grid is None:
-            s = io.sense(); floor.look(s)
+            s = io.sense(); floor.look(s); F.feed(s, None, now=time.time() if not film else None)
     except Stop as e:
         print("no look:", e); g.close(); return
     lit = hands.lit(); role = ROLE.get(s.slot, f"slot {lit} (no role)") if not film else f"slot {lit}"
@@ -311,6 +325,7 @@ def look(film=None, start=0.0):
         v, c = np.unique(np.asarray(floor.grid), return_counts=True); names = {EMPTY: "air", SOLID: "solid", PLATFORM: "platform", WATER: "water", DARK: "unknown"}
         print("tiles:    " + ", ".join(f"{names.get(int(a), a)} {n}" for a, n in zip(v, c)))
         print(f"ahead:    east '{agent.ahead(floor, s.x, s.y, s.vx, 1, s.vy)}', west '{agent.ahead(floor, s.x, s.y, s.vx, -1, s.vy)}' (as agent.ahead judges at this speed)")
+    print("fear:     " + fearmod.words(F).replace("\n", "\n          ") + "\nallows:   " + (", ".join(v for v, tl in fearmod.TOLERATE.items() if F.value <= tl) or "nothing"))
     g.close()
 
 

@@ -166,17 +166,19 @@ def ahead(floor, x, y, vx, side, vy=0.0):
     return "walk"
 
 
-def walk(side, policy="pass", until=None, budget=600.0, torch=True, light=None):
+def walk(side, policy="pass", until=None, budget=600.0, torch=True, light=None, fear=None):
     """Walk one way until `until(s, floor)` says I am there. One tool (the sword), the walk key held.
     A step is jumped ahead of time, an obstacle when I bump it; a creature in reach is struck in passing ('pass': I never stop
     for it) or fought to the end ('stand': the old way, kept to measure it).
     Light: the walk needs to see the 'ground ahead' (means.NEEDS); `light` (a means.Light: what I own) says how. Default: a torch
     when torch=True, nothing when False (the old behaviour).
-    Ends: there / blocked / sheer drop / sea / life low / dead / blind / no weapon / over budget."""
+    Fear (core/fear.py, fed by the io each look): my top speed follows it, and above what a walk tolerates, with no fight on, the
+    walk ends 'afraid' so that the chooser (fear.go) can look before I go on.
+    Ends: there / blocked / sheer drop / sea / life low / dead / blind / no weapon / over budget / afraid."""
     lamp = light if light is not None else means.Light(["Torch"] if torch else [])
     s = yield Intent(slot=WHIP)
     floor = Floor(); t0 = s.t; still = 0.0; jumps = 0; jump_till = -1.0; last = s; best = s.x; life = s.life; hit_t = -9.0; low = 0; gone = 0; drop = 0
-    harmless = []; struck = {}; calm = s.t; hold_gap = -1.0; use_till = -1.0; aim = None; vxs = []; unarmed = None; again = None
+    harmless = []; struck = {}; calm = s.t; hold_gap = -1.0; use_till = -1.0; aim = None; vxs = []; unarmed = None; again = None; afraid = 0.0
     COUNT.update(hops=0, bumps=0, pits=0, over=0, pools=0, slow=0); SAW.clear(); sword_till = -1.0; mem = []
     while True:
         floor.look(s); now = s.t; dt = max(1e-3, now - last.t); vxs = (vxs + [s.vx])[-5:]; vx = sorted(vxs)[len(vxs) // 2]      # my speed: the middle of five looks (live it jumps about)
@@ -242,6 +244,10 @@ def walk(side, policy="pass", until=None, budget=600.0, torch=True, light=None):
         if what in ("hop", "hop high") and now > jump_till + .25: jump_till = now + (.15 if what == "hop" else .45); COUNT["hops"] += 1
         if what == "back" and i.side: i.side = -side
         if what == "slow": i.side = 0; COUNT["slow"] = COUNT.get("slow", 0) + 1
+        if fear is not None:                                                      # fear: my speed is capped by it; too much of it and no fight on: stop and let the chooser look
+            if what == "walk" and fear.top_speed() < means_vmax(fear) and abs(vx) > fear.top_speed() and now > jump_till: i.side = 0
+            afraid = afraid + dt if not fear.allows("walk") and now > sword_till and not near and now > fear.brave_till else 0.0
+            if afraid > .3 and now - t0 > .5: return False, "afraid"
         # --- blocked: jump; three jumps without ground gained end the walk
         moved = abs(s.x - last.x) / dt
         still = still + dt if moved < 1.0 and now > jump_till else 0.0
@@ -393,3 +399,9 @@ class Run:
         finally:                                                                  # whatever happens, no key stays down
             i = Intent(); self.count(i); self.io.act(i)
         row = Row(name, meant, why, bool(hit), round(s.t - t0, 1), self.keys - k0, round(max(0.0, l0 - max(0.0, s.life)), 1)); self.ledger.add(row); return row
+
+
+def means_vmax(fear):
+    """The uncapped top speed of fear.py: a cap only below it (a run reads above 11 tiles/s now and then: no cap by day)."""
+    import fear as F
+    return F.C["vmax"]
