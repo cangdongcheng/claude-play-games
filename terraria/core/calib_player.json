@@ -1,0 +1,301 @@
+{
+ "_how": "run      a side key held alone >= 2 s (key log, 60 Hz): speed = Feel's slide in each 1 s window from key down + 1 s (n = windows;\n           windows where Feel lost the land are left out); the\n           time to full speed = key down (from under 1 tile/s) to 90 % of that hold's speed.\n  jump     the jump key's down edge: the highest rise of Feel's y in the next 1.2 s (tiles); its length = x travelled until y\n           is back within .5 tile of its start, only when a side key was held all the while at over 8 tiles/s.\n  hits     the loop's tick traces (runs/20261220_*.ticks.jsonl, live runs only; claude_14 had no trace): a hit = life down\n           >= 6 within .3 s; damage = the drop; the gap between hits = a top bound for the time I cannot be hit again.\n  thrown   Feel's x .5 s after a hit minus where the speed before the hit would have taken me (my films only).\nFeel is the land's slide: a scrolling backdrop, a long fall or a dark screen fool it (holds.Go's 'weak'). Player films were\n1920 x 1200 squeezed into 1280 x 720: one tile is 12.13 reference points across but 10.92 up (FilmBody maps 1280 x 720 to 1456 x 819).",
+ "_films": {
+  "claude_14": {
+   "runs": 10,
+   "starts": 0,
+   "jumps": 1
+  },
+  "claude_16": {
+   "runs": 11,
+   "starts": 0,
+   "jumps": 1
+  },
+  "claude_17": {
+   "runs": 1,
+   "starts": 0,
+   "jumps": 1
+  },
+  "claude_18": {
+   "runs": 20,
+   "starts": 0,
+   "jumps": 6
+  },
+  "claude_20": {
+   "runs": 7,
+   "starts": 1,
+   "jumps": 1
+  },
+  "player_05": {
+   "runs": 182,
+   "starts": 9,
+   "jumps": 85
+  },
+  "player_06": {
+   "runs": 0,
+   "starts": 0,
+   "jumps": 0
+  },
+  "player_07": {
+   "runs": 7,
+   "starts": 2,
+   "jumps": 6
+  }
+ },
+ "run_speed_mine": {
+  "n": 49,
+  "median": 1.8,
+  "p10": 0.0,
+  "p90": 7.72,
+  "unit": "tiles/s",
+  "how": "side key held >= 2 s on my films, Feel's slide from 1 s after the key"
+ },
+ "run_speed_player": {
+  "n": 189,
+  "median": 5.19,
+  "p10": 0.01,
+  "p90": 10.71,
+  "unit": "tiles/s",
+  "how": "the same on the player's films 05-07 (their character may wear boots)"
+ },
+ "time_to_full_speed": {
+  "n": 12,
+  "median": 0.62,
+  "p10": 0.25,
+  "p90": 1.26,
+  "unit": "s",
+  "how": "key down from under 1 tile/s to 90 % of that hold's speed, all films"
+ },
+ "jump_height": {
+  "n": 101,
+  "median": 5.0,
+  "p10": 1.58,
+  "p90": 6.9,
+  "unit": "tiles",
+  "how": "jump key down edge: the highest rise of Feel's y in 1.2 s, all films"
+ },
+ "jump_length_at_run": {
+  "n": 13,
+  "median": 8.83,
+  "p10": 7.98,
+  "p90": 9.9,
+  "unit": "tiles",
+  "how": "x travelled from the press until back within .5 tile of the start height, side key held, over 8 tiles/s"
+ },
+ "hit_damage": {
+  "n": 19,
+  "median": 16.01,
+  "p10": 9.83,
+  "p90": 18.76,
+  "unit": "life",
+  "how": "life drops >= 6 within .3 s in the live tick traces (kinds mixed: zombies and Demon Eyes, not told apart per hit)"
+ },
+ "hit_gap_under_3s": {
+  "n": 10,
+  "median": 1.0,
+  "p10": 0.83,
+  "p90": 1.76,
+  "unit": "s",
+  "how": "seconds between two hits under 3 s apart; the smallest bounds the time I cannot be hit again from above"
+ },
+ "hit_gap_min": {
+  "value": 0.79,
+  "n": 10,
+  "how": "the smallest gap between two hits in the traces"
+ },
+ "live_runs": {
+  "20261220_180342": {
+   "film": "claude_16",
+   "what": "guarded retreat east",
+   "start_life": 62,
+   "seconds": 14.9,
+   "hits": [
+    {
+     "t": 0.45,
+     "life": "61 -> 45"
+    },
+    {
+     "t": 2.08,
+     "life": "66 -> 49"
+    },
+    {
+     "t": 4.32,
+     "life": "51 -> 35"
+    }
+   ],
+   "dead": false
+  },
+  "20261220_180752": {
+   "film": "claude_17",
+   "what": "restart 1",
+   "start_life": 34,
+   "seconds": 1.7,
+   "hits": [
+    {
+     "t": 1.66,
+     "life": "35 -> 16"
+    }
+   ],
+   "dead": false
+  },
+  "20261220_180824": {
+   "film": "claude_17",
+   "what": "restart 2",
+   "start_life": 17,
+   "seconds": 5.8,
+   "hits": [
+    {
+     "t": 3.78,
+     "life": "18 -> 0"
+    }
+   ],
+   "dead": true
+  },
+  "20261220_181147": {
+   "film": "claude_18",
+   "what": "east from respawn",
+   "start_life": 100,
+   "seconds": 21.3,
+   "hits": [
+    {
+     "t": 0.64,
+     "life": "100 -> 81"
+    },
+    {
+     "t": 6.44,
+     "life": "81 -> 61"
+    },
+    {
+     "t": 7.23,
+     "life": "63 -> 46"
+    },
+    {
+     "t": 8.07,
+     "life": "48 -> 33"
+    },
+    {
+     "t": 9.03,
+     "life": "32 -> 20"
+    },
+    {
+     "t": 10.74,
+     "life": "31 -> 22"
+    },
+    {
+     "t": 11.78,
+     "life": "21 -> 8"
+    },
+    {
+     "t": 18.99,
+     "life": "10 -> 0"
+    }
+   ],
+   "dead": true
+  },
+  "20261220_183834": {
+   "film": "claude_19",
+   "what": "select at 67 life",
+   "start_life": 69,
+   "seconds": 3.4,
+   "hits": [
+    {
+     "t": 0.33,
+     "life": "68 -> 60"
+    },
+    {
+     "t": 1.61,
+     "life": "60 -> 42"
+    },
+    {
+     "t": 2.45,
+     "life": "44 -> 33"
+    },
+    {
+     "t": 3.38,
+     "life": "33 -> 21"
+    }
+   ],
+   "dead": false
+  },
+  "20261220_184340": {
+   "film": "claude_20",
+   "what": "west 60 tiles",
+   "start_life": 20,
+   "seconds": 21.8,
+   "hits": [
+    {
+     "t": 0.38,
+     "life": "20 -> 4"
+    },
+    {
+     "t": 20.92,
+     "life": "10 -> 0"
+    }
+   ],
+   "dead": false
+  }
+ },
+ "zombie_walk_speed": {
+  "n": 9,
+  "median": 3.3,
+  "p10": 2.6,
+  "p90": 3.7,
+  "unit": "tiles/s",
+  "how": "by eye, claude_20 12-20.5 s (I stood still, camera fixed: tree trunks unmoved): the Torch Zombie's x on one picture a second, 28-40 film px/s at 10.67 px a tile (8 one-second steps); a second zombie (Santa hat) 17-19 s, about 37 px/s. 2 zombies, walking downhill west; level or uphill not measured"
+ },
+ "zombie_climbs_steps": {
+  "value": "not measured",
+  "how": "claude_20: the Torch Zombie was 2+ tiles in the air at 12 s among the trees (a jump or a step down); no zombie climbing a step seen on these films. sim.py: climbs 1-tile steps, jumps 2-3 (from memory, unchecked)"
+ },
+ "demon_eye_speed_and_path": {
+  "value": "not measured",
+  "how": "claude_17 32-36 s and claude_18: the eyes are too dark to follow by eye on one picture every .5 s; no enemy reader holds (enemy.py held-out 27 of 37). The player's word 'they move faster than you' is NOT checked here. sim.py uses the game's code from memory (overworld.EYE: about 15 tiles/s sideways, overshoots and turns back), unchecked"
+ },
+ "demon_eye_damage": {
+  "n": 2,
+  "values": [
+   18,
+   "18+ (18 -> 0)"
+  ],
+  "unit": "life",
+  "how": "claude_17 restarts, where I told 'two Demon Eyes on me': 34 -> 16 and 18 -> 0 (tick traces)"
+ },
+ "knockback_thrown": {
+  "value": "not measured",
+  "how": "Feel loses the land on the dark films at the hit moments (claude_16, 18: x unchanged for seconds); claude_20's hit at .6 s is inside the start-up. From memory: about 8 tiles/s away and up for .3 s, unchecked"
+ },
+ "sword_throws_them": {
+  "value": "not measured",
+  "how": "no enemy reader holds; by eye too dark. From memory (wooden sword knockback 5, zombie half resistant): pushed about 2-3 tiles, unchecked"
+ },
+ "swings_to_kill": {
+  "value": "not measured",
+  "how": "no kill seen on claude_14-20 (the damage numbers 6, 7, 10 over enemies are swings; none died on film by eye). From memory: zombie 45 life, Hurtful Wooden Sword about 8 - 3 armour = 5 a swing: about 9 swings"
+ },
+ "night_arrivals": {
+  "value": "not measured",
+  "how": "claude_20 17 s: a second zombie enters the screen from the east edge about 54 tiles from me (1 event). Rate and distance from memory (overworld.SPAWN: 1 in 360 a game tick when few are alive, born 62-84 tiles away), unchecked; my graveyard (deaths.md) raises it"
+ },
+ "give_up_distance": {
+  "value": "not measured",
+  "how": "no enemy seen giving up on these films; from memory: zombies never give up at night, gone when far off screen (overworld SPAWN keep 60 tiles), unchecked"
+ },
+ "player_reaction_time": {
+  "value": "not measured",
+  "how": "needs 'an enemy came within N tiles' on the player's films: no enemy reader holds (enemy.py held-out 27 of 37); by eye over 20 minutes of film was beyond this session's budget"
+ },
+ "player_keeps_moving_near_enemies": {
+  "value": "not measured",
+  "how": "same reason: 'enemies near' is not read. Only the share of all key-log samples with a side key held is given (player_side_key_share), not conditioned on enemies"
+ },
+ "live_starts": {
+  "how": "what I told the loop at the time (events 'gate overridden' reasons), deaths.md and the first picture of each run by eye",
+  "claude_14": "26 life (look; 20 at preflight), a zombie 3 tiles east, a figure 9 tiles west; go west; the sword never came to hand and ticks came about 1 a second (validation doc)",
+  "claude_16": "61 life, 'two zombies on me' (told), graveyard; go east 40 with guard + light_pulse",
+  "claude_17a": "34 life, 'two Demon Eyes on me at 33 life in the dark' (told); go; low_at order: frozen at the first hit",
+  "claude_17b": "18 life, 'two Demon Eyes on me at 16 life in the dark' (told); go; jump keys refused by the dark guard",
+  "claude_18": "100 life, east with the sword pointed west; the group east (death 76): zombies and a Demon Eye",
+  "claude_19": "67 life at the first tick, zombies on me (3 damage numbers at once on the first picture), no stance; PLAYER_ORDER on hit; low_at froze it at 21",
+  "claude_20": "20 life, a zombie on me east; go west 60 tiles, sword pointed east, guard + light_pulse; no idle order"
+ }
+}

@@ -1,0 +1,22 @@
+{
+ "zombie_walk_speed": {"n": 9, "median": 3.3, "p10": 2.6, "p90": 3.7, "unit": "tiles/s",
+   "how": "by eye, claude_20 12-20.5 s (I stood still, camera fixed: tree trunks unmoved): the Torch Zombie's x on one picture a second, 28-40 film px/s at 10.67 px a tile (8 one-second steps); a second zombie (Santa hat) 17-19 s, about 37 px/s. 2 zombies, walking downhill west; level or uphill not measured"},
+ "zombie_climbs_steps": {"value": "not measured", "how": "claude_20: the Torch Zombie was 2+ tiles in the air at 12 s among the trees (a jump or a step down); no zombie climbing a step seen on these films. sim.py: climbs 1-tile steps, jumps 2-3 (from memory, unchecked)"},
+ "demon_eye_speed_and_path": {"value": "not measured", "how": "claude_17 32-36 s and claude_18: the eyes are too dark to follow by eye on one picture every .5 s; no enemy reader holds (enemy.py held-out 27 of 37). The player's word 'they move faster than you' is NOT checked here. sim.py uses the game's code from memory (overworld.EYE: about 15 tiles/s sideways, overshoots and turns back), unchecked"},
+ "demon_eye_damage": {"n": 2, "values": [18, "18+ (18 -> 0)"], "unit": "life", "how": "claude_17 restarts, where I told 'two Demon Eyes on me': 34 -> 16 and 18 -> 0 (tick traces)"},
+ "knockback_thrown": {"value": "not measured", "how": "Feel loses the land on the dark films at the hit moments (claude_16, 18: x unchanged for seconds); claude_20's hit at .6 s is inside the start-up. From memory: about 8 tiles/s away and up for .3 s, unchecked"},
+ "sword_throws_them": {"value": "not measured", "how": "no enemy reader holds; by eye too dark. From memory (wooden sword knockback 5, zombie half resistant): pushed about 2-3 tiles, unchecked"},
+ "swings_to_kill": {"value": "not measured", "how": "no kill seen on claude_14-20 (the damage numbers 6, 7, 10 over enemies are swings; none died on film by eye). From memory: zombie 45 life, Hurtful Wooden Sword about 8 - 3 armour = 5 a swing: about 9 swings"},
+ "night_arrivals": {"value": "not measured", "how": "claude_20 17 s: a second zombie enters the screen from the east edge about 54 tiles from me (1 event). Rate and distance from memory (overworld.SPAWN: 1 in 360 a game tick when few are alive, born 62-84 tiles away), unchecked; my graveyard (deaths.md) raises it"},
+ "give_up_distance": {"value": "not measured", "how": "no enemy seen giving up on these films; from memory: zombies never give up at night, gone when far off screen (overworld SPAWN keep 60 tiles), unchecked"},
+ "player_reaction_time": {"value": "not measured", "how": "needs 'an enemy came within N tiles' on the player's films: no enemy reader holds (enemy.py held-out 27 of 37); by eye over 20 minutes of film was beyond this session's budget"},
+ "player_keeps_moving_near_enemies": {"value": "not measured", "how": "same reason: 'enemies near' is not read. Only the share of all key-log samples with a side key held is given (player_side_key_share), not conditioned on enemies"},
+ "live_starts": {"how": "what I told the loop at the time (events 'gate overridden' reasons), deaths.md and the first picture of each run by eye",
+   "claude_14": "26 life (look; 20 at preflight), a zombie 3 tiles east, a figure 9 tiles west; go west; the sword never came to hand and ticks came about 1 a second (validation doc)",
+   "claude_16": "61 life, 'two zombies on me' (told), graveyard; go east 40 with guard + light_pulse",
+   "claude_17a": "34 life, 'two Demon Eyes on me at 33 life in the dark' (told); go; low_at order: frozen at the first hit",
+   "claude_17b": "18 life, 'two Demon Eyes on me at 16 life in the dark' (told); go; jump keys refused by the dark guard",
+   "claude_18": "100 life, east with the sword pointed west; the group east (death 76): zombies and a Demon Eye",
+   "claude_19": "67 life at the first tick, zombies on me (3 damage numbers at once on the first picture), no stance; PLAYER_ORDER on hit; low_at froze it at 21",
+   "claude_20": "20 life, a zombie on me east; go west 60 tiles, sword pointed east, guard + light_pulse; no idle order"}
+}
