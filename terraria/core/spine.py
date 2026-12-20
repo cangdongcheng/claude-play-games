@@ -18,7 +18,11 @@ Four rules live here, so no unit and no pilot can skip them:
   - unknown is not clear: a unit whose needs are unknown is refused ("needs a look"), the caller must look first;
   - no outcome is never retried: the same call again is refused until run.found(why);
   - a unit may only use units that hold: so what can be practised is always the lowest row that does not hold yet;
-  - every call leaves a trace with expected, seen, seconds, parts and owner: attribution is read from the trace, not guessed.
+  - every call leaves a trace with expected, seen, seconds, parts and owner: attribution is read from the trace, not guessed;
+  - my own state is watched round every call (20 Dec, first live practice: ten key taps were all "done" while my life fell from
+    100 to 26 and I died, and nothing noticed): life lost or a death during a unit sets the ALARM, the game is frozen
+    (on_danger), and every further call is refused until run.found(why). The unit's own result stays what it was: the key
+    did light its slot; the fault is the caller's, who acted while exposed.
 Nothing here knows about any item, creature or key: game content lives in readers and in the units' own act/seen."""
 import json, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,6 +30,7 @@ BOARD = os.path.join(HERE, "scoreboard.json")
 DONE, NO_OUTCOME, DANGER, REFUSED = "done", "no outcome", "danger", "refused"
 HOLD, MIN_N = .9, 10                       # a unit holds at 9 of 10 or better, on at least 10 attempts (docs/task_spectrum.md)
 CALLER = "the caller"
+LOSS = 5.0                                 # life points lost during one unit that set the alarm (a hit is 10+)
 
 
 class Danger(Exception):
@@ -83,7 +88,11 @@ class Board:
 
 
 class Run:
-    def __init__(self, units, mode="live", board=None, need=None, clock=time.time, sleep=time.sleep, picture=None, trace=None):
+    def __init__(self, units, mode="live", board=None, need=None, clock=time.time, sleep=time.sleep, picture=None, trace=None,
+                 vitals=None, on_danger=None, alarm=None):
+        self.vitals = vitals                                      # () -> dict(life=points or None, slain=bool): readings that hold
+        self.on_danger = on_danger                                # what to do at once when the alarm goes (live: freeze the game)
+        self.alarm = alarm                                        # why every call is refused now (kept between programs by the caller)
         self.units = {u.name: u for u in units}; self.mode = mode; self.board = board if board is not None else Board()
         self.need = need or (lambda names: [])                    # readers.need: [(name, why)] of the unknown ones
         self.clock, self.sleep, self.picture, self.trace = clock, sleep, picture, trace
@@ -91,7 +100,7 @@ class Run:
 
     def found(self, why):
         """I reflected on the last miss and this is the cause. Unlocks the missed calls; the note goes into the trace."""
-        self.notes.append(why); self.missed.clear()
+        self.notes.append(why); self.missed.clear(); self.alarm = None
         if self.trace: self.trace(dict(found=why))
 
     def _end(self, r, got, seen="", why="", blame=None, t0=None):
@@ -109,6 +118,12 @@ class Run:
     def do(self, name, **target):
         u = self.units[name]; r = Result(name, target, u.expect); key = (name, json.dumps(target, sort_keys=True, default=str))
         if self.stack: self.stack[-1].parts.append(r)
+        if self.alarm and not self.stack:
+            return self._end(r, REFUSED, why=f"ALARM: {self.alarm}. Look, find out, then run.found(why)")
+        v0 = self._vitals() if not self.stack else None
+        if v0 and v0.get("slain"):
+            self.alarm = "I am dead (the death text is on the screen)"
+            return self._end(r, REFUSED, why=f"ALARM: {self.alarm}. Wait for the respawn, look, then run.found(why)")
         if key in self.missed:
             return self._end(r, REFUSED, why="it gave no outcome with this target: find out why first (run.found), do not retry")
         for p in u.made_of:
@@ -135,7 +150,27 @@ class Run:
         if any(p.got in (NO_OUTCOME, DANGER) for p in r.parts) and not ok:
             saw = saw or "a part missed"
         if not ok: self.missed.add(key)
-        return self._end(r, DONE if ok else NO_OUTCOME, seen=saw, t0=t0)
+        r = self._end(r, DONE if ok else NO_OUTCOME, seen=saw, t0=t0)
+        if v0 is not None: self._watch(r, v0)
+        return r
+
+    def _vitals(self):
+        try: return self.vitals() if self.vitals else None
+        except Exception: return None
+
+    def _watch(self, r, v0):
+        """After a top-level unit: did I die, or lose life, while it ran? Then alarm, freeze, and nothing more until found()."""
+        v1 = self._vitals()
+        if not v1: return
+        a, b = v0.get("life"), v1.get("life")
+        if v1.get("slain"): self.alarm = f"I died during '{r.unit}'"
+        elif a is not None and b is not None and a - b >= LOSS: self.alarm = f"life fell {a:.0f} -> {b:.0f} during '{r.unit}'"
+        if self.alarm:
+            r.why = (r.why + "; " if r.why else "") + "ALARM: " + self.alarm
+            if self.trace: self.trace(dict(alarm=self.alarm, unit=r.unit, got=r.got))
+            if self.on_danger:
+                try: self.on_danger(self.alarm)
+                except Exception: pass
 
 
 def selftest():
@@ -167,6 +202,15 @@ def selftest():
     R.found("the pointer was near my own body"); world["aim_far"] = True; assert R.do("dig", way="down").ok   # after reflecting it may run
     world["keys_work"] = False; world["slot"] = 1
     r = run_().do("dig", way="down"); assert r.got == NO_OUTCOME and owner(r) == "key", (r.as_dict(), owner(r))   # a part missed: the part owns it
+    world.update(keys_work=True, slot=1); vit = dict(life=100.0, slain=False); froze = []
+    class Hurt(Key):
+        name = "hurtkey"
+        def act(self, run, **t): Key.act(self, run, **t); vit["life"] -= 30
+    R = Run([Hurt()], mode="practice", board=b, clock=tick, sleep=lambda s: None, vitals=lambda: dict(vit), on_danger=froze.append)
+    r = R.do("hurtkey", slot=3); assert r.ok and "ALARM" in r.why and froze and R.alarm, r.as_dict()          # the key worked, and I was hit
+    r = R.do("hurtkey", slot=4); assert r.got == REFUSED and "ALARM" in r.why and vit["life"] == 70          # nothing more until I found out
+    R.found("a zombie beside me: I practised in the open at night"); assert R.alarm is None
+    vit["slain"] = True; r = R.do("hurtkey", slot=4); assert r.got == REFUSED and "dead" in r.why and vit["life"] == 70   # no keys while dead
     print("spine selftest: ALL OK")
 
 
