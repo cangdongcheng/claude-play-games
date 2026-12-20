@@ -31,7 +31,7 @@ Read by me at 00:23-00:26 from the film and its keys file (the film went on afte
 - Against mine on 20 Dec (left-right pointer, a pickaxe with MORE power, recorder off): 0.6-0.8 tiles a second, ragged walls. The player's way is faster with a weaker tool. So the new `descend` (straight down, still) has a mark to meet live: at least 0.9 tiles a second in dirt.
 - This also agrees with the simulation rule changed tonight: `down` takes the tiles under both feet in turn.
 
-## The player's hour (player_10, 00:19-01:19): read 01:26-01:45
+## The player's hour (player_10, 00:19-01:19): read 01:26-01:39
 Timeline and sheets made by an agent at low load (`scratchpad/p10/`, not in the repo); the sheets of deaths 2 and 4 and of the third descent looked at by me. Deaths 1 and 3 are the agent's reading only.
 - **Objective met at film second 787** (Life Crystal picked up; sixth heart at 806; a second crystal at about 2827, seven hearts). Film is 1280x720, 30 a second; recorder gaps (Enter) at 5-76, 180-437, 929-1072, 1077-1116, 1842-1958 s.
 - **Route (seen):** a natural cave mouth on a hillside, found on the surface, then walking down sloping tunnels. No shaft dug. The third trip took 72 s from the respawn point to the chest beside the crystal (714 -> 786): the way was already lit by their torches of the first two trips and known. While walking down they had the bag open and equipped a Radar ("enemies nearby" count on the info line).
