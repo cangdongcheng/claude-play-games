@@ -287,3 +287,22 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - Hits to kill: 4 (n 1 each for two kinds); sword damage median 6 (5-7, n 8); a blue slime did 6, 7, 7 to the player.
 - L2 replay of my fights: tune 2 of 3 (was 3 of 3 with the throw tuned to 1.0), held-out 5 of 6 (unchanged), in game time 5 of 6 (was 4). Verdict of the script: n too small to pass (10 held-out rows needed). **L2 is still not validated.**
 - The human against one slime by day: 4.2 s, use held throughout, no walking, no jump, no hit taken (n 1).
+
+## L0 recalibrated in true time from the player's film (recorded 04:28, 21 Dec; agent's work, commit cb8c907; checks below by me)
+Source: player_10, film seconds 0-1800 (game at about full speed there: the sword swing reads 0.335 s, n 6, against 0.333).
+| Number | Was (my films, slowed game) | Now | n | Range | Cross-check |
+|---|---|---|---|---|---|
+| run speed, tiles/s | 7.72 | **11.48** | 49 windows | 6.0-13.0 (IQR 11.1-11.7) | wiki, read 20 Dec: 11; and 7.72 / 11.48 = 0.67, the slowdown measured on my films (median 0.68) |
+| jump height, tiles | 5.0 | **6.13** | 56 | 5.1-10.3 | wiki: 6.12 |
+| time to full speed, s | 0.62 | 0.62 | 6 | 0.52-0.68 | |
+| jump length, tiles | 8.83 | 10.24 | derived (run speed x air time 0.892 s, n 4), not measured | | |
+| dig, dirt, Copper Pickaxe | 0.6 s a tile | 0.556 s a tile (7 rows at 1.113 s) | 1 dig | | not changed in the file |
+Not changed: start lag (cannot be read from a film of someone else's keys), legs response (film suggests 0.03 s against 0.16). Not measurable there: a fall of a second or more, stone.
+**Verification after it (run by me):** `world.py selftest` ALL OK (flat 20 tiles in 2.5 s, was 3.3), `loop.py`, `loop_test.py stand`, `loop_test.py replay`, `scenario.py selftest` ALL OK. **`foes.py selftest` FAILS** (case 2: a slime touches me before my sword touches it).
+**Gap against my own filmed walks, in game time:** all rows median game/sim 0.75 -> **0.99** (0.73-1.25, n 9; within 25 %: 3 of 8 -> 6 of 8); held-out rows only: 0.79 -> 0.95 (5 of 7). Digs (L1) not improved: 0.65 (n 2), 0.77 (n 6): the dig time was not changed.
+
+**What the failing self-test tells: the levels are now in two time bases.** The body is in true time. The slime (hop air time, ground time between hops, my swing 0.4 s, the no-hit gap) was measured on my slowed films in film seconds, and its hops rise and fall with the body's gravity, which the new jump numbers doubled (30.6 -> 61.6 tiles/s2; the player's falls fitted 85, n 7; the game's own is about 90 as far as I know). So the slime now hops quicker than its own measured air time and beats the sword.
+Consequences:
+- Everything I ran in the scenario and one-enemy simulations tonight ran before 04:26 in the OLD numbers: one time base (the slowed game's), so the comparisons between my options stand as they were recorded, in a world about a third slower than the real one.
+- From 04:26 no one-enemy or scenario result is to be trusted until the slime, the sword and the no-hit gap are converted to game time with each source film's own speed (`game_speed.json`). That is the next piece of work at L2; then the L2 gap test again, then the scenario comparisons again.
+- The lesson for the method: a calibration number carries its time base with it (film seconds at what game speed), or it cannot be combined with another.
