@@ -7,10 +7,10 @@ A unit knows no slot numbers, no item table and no creature rule. What is where 
 the looking layer); the unit is given a word to look for there (item=WORD; defaults: torch, pick, block, sword). Light comes from
 brightness round my body, breaking from the pixels ahead of me. All a unit may use of the world:
     body.now()  body.read(name) -> readers.Reading  body.grab(box) -> pixels of a box in reference points (1456 x 819)
-    body.key(n)  body.use(x, y, seconds)  body.dig(dx, dy, seconds) -> bool  body.walk(side, tiles) -> (gained, why)
+    body.key(digit)  body.wheel(notches)  body.wait(s)  body.use(x, y, seconds)  body.dig(dx, dy, seconds) -> bool  body.walk(side, tiles) -> (gained, why)
 Each unit says in `weak` what its check cannot tell apart. A check that needs a look AFTER the act (strike, shelter) waits up to
 wait=SECONDS for the reading to be told again; nobody told = no outcome, "needs a look", said as such."""
-import os, sys
+import json, os, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
 sys.path[:0] = [p for p in (HERE, os.path.join(UP, "limbs"), UP) if p not in sys.path]
@@ -64,10 +64,51 @@ class Part(Unit):
     def __init__(self, body): self.body = body; self.n = {}
 
 
+KEYMAP = os.path.join(HERE, "keymap.json")       # measured: which digit key lit which slot, with counts (kept across programs)
+
+
+class KeyMap:
+    """Which digit key lights which slot, by observation only: {digit: {slot: times seen lit after it, "none": times nothing changed}}.
+    A key profile may map digit 1 to slot 10 (20 Dec): nothing here assumes digit n is slot n, it is only tried once to learn."""
+    def __init__(self, path=KEYMAP):
+        self.path = path
+        try: self.d = json.load(open(path, encoding="utf-8")) if path else {}
+        except Exception: self.d = {}
+
+    def saw(self, digit, before, after):
+        c = self.d.setdefault(str(digit), {}); k = str(after) if after is not None and after != before else "none"
+        c[k] = c.get(k, 0) + 1
+        if self.path: json.dump(self.d, open(self.path, "w", encoding="utf-8"), indent=1, sort_keys=True)
+
+    def key_for(self, slot):
+        """The digit seen to light `slot` most often, and more often than anything else it did; else None."""
+        best = None
+        for dg, c in self.d.items():
+            n = c.get(str(slot), 0)
+            if n and n > max([v for k, v in c.items() if k not in (str(slot), "none")] + [0]) and (best is None or n > best[1]): best = (int(dg), n)
+        return best and best[0]
+
+    def tried(self, digit): return str(digit) in self.d
+
+
 class Key(Part):
-    name, level, needs, expect, budget, settle = "key", 0, ("lit",), "the slot I pressed is lit", 1.0, .3
-    weak = "keys 2 and 9 were dead on one character: then this misses, and the key owns it rightly"
-    def act(self, run, slot): self.body.key(int(slot))
+    name, level, needs, expect, budget, settle = "key", 0, ("lit",), "the wanted slot is lit", 1.0, .3
+    weak = "the key that lights a slot is learned by observation (keymap.json); until known, the wheel turns one notch at a time"
+    STEPS, PAUSE = 14, .15
+    def lit(self):
+        r = self.body.read("lit"); return r.value if r.known else None
+    def act(self, run, slot):
+        """A closed loop on "lit": a key seen to light the slot, else the digit tried once (learned either way), else the wheel."""
+        slot = int(slot); km = KeyMap(getattr(self.body, "keymap", KEYMAP)); wait = getattr(self.body, "wait", lambda s: None)
+        for _ in range(self.STEPS):
+            now = self.lit()
+            if now == slot or now is None: return
+            d = km.key_for(slot)
+            if d is None and not km.tried(slot % 10): d = slot % 10
+            if d is not None:
+                self.body.key(d); wait(self.PAUSE); km.saw(d, now, self.lit())
+            else:
+                self.body.wheel(1 if (now - slot) % 10 <= 5 else -1); wait(self.PAUSE)     # one notch: +1 = the slot before
     def seen(self, run, before, slot):
         r = self.body.read("lit")
         return bool(r.known and r.value == int(slot)), (f"slot {r.value} lit" if r.known else f"lit unknown ({r.why})")
@@ -197,7 +238,8 @@ class StandIn:
     def __init__(self, clock, **w):
         import readers
         self.R = readers.Reading; self.clock = clock; self.w = dict(keys=True, torch=True, dig=True, place=True, strike=True, walk=True, looker=True, night=True); self.w.update(w)
-        self.pic = np.full((819, 1456, 3), 5 if self.w["night"] else 150, np.uint8); self.lit = 1; self.y = 40
+        self.pic = np.full((819, 1456, 3), 5 if self.w["night"] else 150, np.uint8); self.lit = 1; self.y = 40; self.keymap = None; self.life, self.slain, self.frozen = 100.0, False, []
+        self.profile = {d: d or 10 for d in range(10)}; self.profile.update(self.w.get("profile") or {})     # digit -> slot it lights
         self.names = {"1": "Copper Shortsword", "2": "Copper Pickaxe", "4": "Torch", "5": "Dirt Block"}
         self.told = {"enemy": ([[2, 0]], 0.0), "position": ([60, 40], 0.0)}; self.unknown = set(); self.log = []; self.acted = False
 
@@ -217,8 +259,16 @@ class StandIn:
 
     def held(self): return self.names.get(str(self.lit), "").lower()
     def key(self, n):
-        self.log.append(("key", n))
-        if self.w["keys"]: self.lit = n
+        self.log.append(("key", n)); self.life -= self.w.get("hurt", 0)
+        if self.w["keys"] and self.profile.get(n): self.lit = self.profile[n]
+
+    def wheel(self, notches):
+        self.log.append(("wheel", notches))
+        if self.w["keys"]: self.lit = (self.lit - 1 - notches) % 10 + 1
+
+    def wait(self, s): pass
+    def vitals(self): return dict(life=self.life, slain=self.slain, night=self.w["night"])
+    def freeze(self, why): self.frozen.append(why)
 
     def use(self, x, y, s):
         self.log.append(("use", round(x), round(y))); h = self.held()
@@ -287,6 +337,19 @@ def selftest():
     check(r.got == DONE and "aimed tile" in r.seen, f"torch by day: only the aimed tile can show, and it says so ({r.seen[:50]})")
     B = StandIn(clock); r = run(B, holding("key")).do("torch", way="right")
     check(B.lit == 1 and ("key", 4) in B.log, "torch: the torch put away again after placing (its light must stay without it in hand)")
+    # the key as a closed loop on "lit", learning the profile (20 Dec: digit 1 lit slot 10, digit 2 slot 9)
+    import tempfile; km = os.path.join(tempfile.mkdtemp(), "keymap.json"); prof = {1: 10, 2: 9, 9: 2, 0: 1}
+    B = StandIn(clock, profile=prof); B.keymap = km; r = run(B, Board(path=None)).do("key", slot=9)
+    check(r.ok and B.log[0] == ("key", 9) and B.lit == 9, f"key slot=9: digit 9 tried (lit 2), then the wheel to 9: {B.log}")
+    B = StandIn(clock, profile=prof); B.keymap = km; B.lit = 5; r = run(B, Board(path=None)).do("key", slot=2)
+    check(r.ok and B.log == [("key", 9)], f"key slot=2: digit 9 now known to light slot 2, pressed once ({B.log})")
+    B = StandIn(clock, profile=prof); B.keymap = km; B.lit = 5; r = run(B, Board(path=None)).do("key", slot=10)
+    check(r.ok and B.log[0] == ("key", 0) and B.lit == 10, f"key slot=10: digit 0 tried (lit 1), then the wheel ({B.log[:3]}...)")
+    B = StandIn(clock, profile=prof); B.keymap = km; B.lit = 3; r = run(B, Board(path=None)).do("key", slot=10)
+    check(r.ok and B.log[0] != ("key", 0), f"key slot=10 again: digit 0 is not tried twice ({B.log[:2]})")
+    m = KeyMap(km); check(m.key_for(2) == 9 and m.key_for(1) == 0 and m.key_for(10) is None, f"keymap.json is measured data: {m.d}")
+    B = StandIn(clock, keys=False); B.keymap = km; B.lit = 5; r = run(B, Board(path=None)).do("key", slot=2)
+    check(r.got == "no outcome" and owner(r) == "key", "keys that do nothing: the loop ends in its steps, no outcome, the key owns it")
     print("units selftest: ALL OK" if ok else "units selftest: SOMETHING IS WRONG"); return ok
 
 

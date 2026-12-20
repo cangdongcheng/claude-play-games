@@ -35,7 +35,28 @@ class LiveBody:
     def front(self):
         if not self.gp.playing(): raise RuntimeError("the game is not in front: nothing pressed")
 
-    def key(self, n): self.front(); self.gp.tap(0x30 + int(n) % 10)
+    def key(self, digit): self.front(); self.gp.tap(0x30 + int(digit) % 10)        # a digit key; which slot it lights is learned (units.KeyMap)
+
+    def wheel(self, notches):
+        """One wheel turn; the wheel reaches only the window under the pointer (little_hands.slot)."""
+        import win32api
+        self.front(); l, u, w, h = self.io.client_rect(self.gp.hwnd()); x, y = win32api.GetCursorPos()
+        if not (l < x < l + w and u < y < u + h): self.gp.point(800, 380); time.sleep(.1)
+        self.gp.wheel(notches)
+
+    def wait(self, s): time.sleep(s)
+
+    def vitals(self):
+        """life (points) and slain, the readings that hold, from one look. Unknown life = None."""
+        f = readers.fast_all(lambda _h, box: self.grab(box)); l, d = readers.read("life", fast=f), readers.read("slain", fast=f)
+        return dict(life=l.value if l.known else None, slain=bool(d.value) if d.known else False, night=f.get("night"))
+
+    def freeze(self, why=""):
+        """At once: every key up, the desktop in front, so the game stands still ("Pause When Unfocused"; freeze.py)."""
+        import windows
+        try: self.gp._release_all()
+        finally: ok = windows.park()
+        print(f"FROZEN ({why}): " + ("the desktop is in front, the game stands still" if ok else "could NOT park the game"), flush=True); return ok
 
     def use(self, x, y, seconds):
         self.front(); self.gp.point(x, y); time.sleep(.05); self.gp.mouse(True)
@@ -68,6 +89,8 @@ class LiveBody:
 
 class FilmBody:
     """A film as the world: grab reads its current picture; every act lets the film run on by its seconds. Nothing is pressed."""
+    keymap = None                                                       # a film teaches no key: nothing is written to keymap.json
+
     def __init__(self, path, start=0.0):
         import av
         self.path, self.av = path, av; self.open(); self.seek(start)
@@ -96,6 +119,10 @@ class FilmBody:
 
     def wait(self, s): self.seek(self.t + s)
     def key(self, n): self.wait(.1)
+    def wheel(self, n): self.wait(.1)
+    def vitals(self):
+        l, d = self.read("life"), self.read("slain"); return dict(life=l.value if l.known else None, slain=bool(d.value) if d.known else False)
+    def freeze(self, why=""): print(f"(film: would freeze: {why})")
     def use(self, x, y, s): self.wait(s)
     def dig(self, dx, dy, s): self.wait(s); return None
     def walk(self, side, tiles): self.wait(tiles / 10.0); return 0.0, "film: no walker on paper here"

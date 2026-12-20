@@ -5,6 +5,7 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
     live.py look [--for UNIT]                             a picture, and which readings that unit needs are unknown now; no key
     live.py tell NAME JSON                                the pilot states a reading (readers.tell)
     live.py found "why"                                   the pilot reflected on the miss: unlocks the missed calls (kept in live_state.json)
+    live.py wait SECONDS [--until day|alive]              no key: watch life and death; ends early on day / respawn, or on the ALARM
     live.py board | next                                  the scoreboard (unit, level, live k of n, holds?) | the lowest unit to practise now
     live.py light [east|west] | walk east|west [--tiles N] | dig WAY [--tiles N] | strike left|right [--seconds S --wait W] | roof
                                                           the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
@@ -151,9 +152,9 @@ def preflight(g=None, film=False, rec=None, say=print):
     lit = hands.lit()
     _, seen = hotbar.read(g.s.crop, lit) if lit else ([], {})
     roles = g.roles if not film else {getattr(sys.modules["world"], r): k for r, k in seen.items() if hasattr(sys.modules["world"], r)}
-    line(bool(lit) and bool(roles), "hotbar read with roles", f"lit {lit}; " + (", ".join(f"{ROLE.get(r, r)} {k}" for r, k in sorted(roles.items(), key=lambda q: q[1])) or "none"))
+    line(None, "hotbar (info: the item in hand is a need of the units that use it, by 'names')", f"lit {lit}; " + (", ".join(f"{ROLE.get(r, r)} {k}" for r, k in sorted(roles.items(), key=lambda q: q[1])) or "none"))
     sword = roles.get(WHIP)
-    line(sword is not None and sword == lit, "sword slot known and lit", f"sword {sword}, lit {lit}" + ("" if sword == lit else ": put the sword in hand yourself (the pilot never guesses a slot)"))
+    line(None, "in hand (info, not a check)", f"lit slot {lit}; the units select their own item by 'names' (strike: the sword)")
     if not getattr(g, "life_given", False) and cells and np.median(cells) > 0:
         g.most = 20.0 * float(np.median(cells))                                    # max life from the hearts, the middle of all looks (one look read 9 hearts for 5)
     cells = heart_cells(g.s.crop); red = hands.red()
@@ -185,16 +186,47 @@ def load_state(path=STATE):
 
 
 def make_run(body, mode="live", board=None, state=STATE, need=None, trace=None):
+    """A spine.Run on this body, with what earlier programs left: the missed set, the notes, the ALARM. Vitals ("life", "slain",
+    both readers hold) are watched round every top-level unit; on danger the body freezes the game at once."""
     import spine, units, readers
+    st = load_state(state)
     R = spine.Run(units.make(body), mode=mode, board=board, need=need or (lambda names: readers.need(names)),
+                  vitals=getattr(body, "vitals", None), on_danger=getattr(body, "freeze", None), alarm=st.get("alarm"),
                   picture=getattr(body, "picture", None), trace=trace or trace_to(), clock=body.now if mode != "live" else time.time,
                   sleep=getattr(body, "wait", time.sleep) if mode == "film" else (time.sleep if mode == "live" else (lambda s: None)))
-    st = load_state(state); R.missed = {tuple(m) for m in st.get("missed", [])}; R.notes = list(st.get("notes", []))
+    R.missed = {tuple(m) for m in st.get("missed", [])}; R.notes = list(st.get("notes", []))
     return R
 
 
 def save_state(R, state=STATE):
-    json.dump({"missed": sorted(list(m) for m in R.missed), "notes": R.notes[-50:]}, open(state, "w", encoding="utf-8"), indent=1)
+    json.dump({"missed": sorted(list(m) for m in R.missed), "notes": R.notes[-50:], "alarm": R.alarm}, open(state, "w", encoding="utf-8"), indent=1)
+
+
+def found(why, state=STATE, trace=None):
+    """The pilot reflected: the missed set and the ALARM are cleared, the note kept with what it unlocked."""
+    st = load_state(state); was = dict(missed=st.get("missed", []), alarm=st.get("alarm"))
+    st.update(missed=[], alarm=None); st.setdefault("notes", []).append(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=why, unlocked=was))
+    json.dump(st, open(state, "w", encoding="utf-8"), indent=1); (trace or trace_to())(dict(found=why, unlocked=was)); return was
+
+
+def wait(seconds, body, until=None, state=STATE, trace=None, clock=time.time, sleep=time.sleep, say=print):
+    """No key. Watch the vitals for `seconds`; end early when `until` holds (day: the night reader says day; alive: the death text
+    is gone) or on the ALARM (life lost 5+ while waiting: the alarm is kept and the game frozen). -> why it ended."""
+    import spine
+    v0 = v = body.vitals(); t0 = clock(); peak = None; why = f"{seconds:g} s over"
+    while clock() - t0 < seconds:
+        v = body.vitals(); life, dead = v.get("life"), v.get("slain")
+        if until == "alive" and not dead and life: why = "alive (no death text, life read)"; break
+        if until == "day" and v.get("night") is False: why = "day"; break
+        if dead or life is None: peak = None                                   # dead or unread: no loss is measured across it
+        elif peak is not None and peak - life >= spine.LOSS:
+            alarm = f"life fell {peak:.0f} -> {life:.0f} while waiting"; st = load_state(state); st["alarm"] = alarm
+            json.dump(st, open(state, "w", encoding="utf-8"), indent=1); (trace or trace_to())(dict(alarm=alarm, unit="wait"))
+            getattr(body, "freeze", lambda w: None)(alarm); why = "ALARM: " + alarm; break
+        else: peak = life if peak is None else max(peak, life)
+        sleep(1.0)
+    say(f"wait:     ended: {why}; life {v0.get('life')} -> {v.get('life')}, dead {v0.get('slain')} -> {v.get('slain')}")
+    return why
 
 
 def board_line(board, name, mode="live"):
@@ -286,15 +318,37 @@ def alias(cmd, way, tiles=None, seconds=None, wait=None):
     return ALIASES[cmd], t
 
 
-def recorder(seconds):
-    proc = record.film(minutes=max(2.0, seconds / 60 + 1.5)); log = os.path.join(HERE, "film_me.log"); path = None; t = time.time()
-    while time.time() - t < 6 and proc.poll() is None and not path:
-        time.sleep(.2)
-        try:
-            txt = open(log, encoding="utf-8").read(); path = txt.split("Files: ")[1].split()[0].rstrip(".*") if "Files: " in txt else None
-        except OSError:
-            pass
-    return proc, path
+def film_path(log=None):
+    """The film named in core/film_me.log ("Files: E:\\Claude Play Games\\videos\\claude_13.*" -> the .mkv). The folder has spaces:
+    the name runs to the end of the line, never to the first space (the `E:\\Claude.mkv` of 20 Dec)."""
+    try: txt = open(log or os.path.join(HERE, "film_me.log"), encoding="utf-8").read()
+    except OSError: return None
+    if "Files: " not in txt: return None
+    return txt.split("Files: ")[1].splitlines()[0].strip().rstrip("*").rstrip(".") + ".mkv"
+
+
+def filmers():
+    """Process ids of every running film_me.py (by command line), whoever started it."""
+    import subprocess
+    try:
+        out = subprocess.run(["powershell", "-NoProfile", "-Command", "Get-CimInstance Win32_Process -Filter \"Name like 'python%'\" | "
+                              "Where-Object { $_.CommandLine -like '*film_me.py*' } | ForEach-Object { $_.ProcessId }"],
+                             capture_output=True, text=True, timeout=20).stdout
+        return [int(x) for x in out.split() if x.strip().isdigit()]
+    except Exception:
+        return None
+
+
+def recorder(minutes=30, running=filmers, start=None, say=print):
+    """A film of every live call, without ever ending one: a running film_me.py (the pilot's, or one an earlier call started) is
+    used as it is; only when none runs is one started, and it is never cut here (20 Dec: each `do` wrote film_me.stop at its end,
+    and that stop file ended the pilot's background film_me.py too). It ends by its own minutes, F8, or the pilot's film_me.stop."""
+    ids = running()
+    if ids: return f"running (film_me.py pid {', '.join(map(str, ids))}): {film_path() or 'name in its own console'}"
+    if ids is None: say("film:     could not list processes; starting a filmer")
+    (start or (lambda: record.film(minutes=minutes)))(); t = time.time(); path = None
+    while time.time() - t < 6 and not path: time.sleep(.2); path = film_path()
+    return f"started film_me.py ({minutes} min, not cut by this call): {path or 'see core/film_me.log'}"
 
 
 def lamp_of(own):
@@ -391,6 +445,31 @@ def interface_selftest(check):
     check(stop_line(s).startswith("NOT SAFE") and "dark" in stop_line(s), f"stop line in the dark with no light: {stop_line(s)}")
     s = units.StandIn(clock, night=False); s.told["enemy"] = ([], s.now())
     check(stop_line(s) == "safe to stop", f"stop line by day, lit, nothing near: {stop_line(s)}")
+    # the ALARM (spine): life lost during a unit freezes the game and refuses every call, across programs, until found
+    for _ in range(10): call("key", units.StandIn(clock), slot=4)
+    s = units.StandIn(clock, hurt=30); s.lit = 2; r = call("key", s, slot=4)
+    check(r.ok and s.frozen and "life fell" in (load_state(st).get("alarm") or ""), f"key done while life fell 100 -> 70: frozen, ALARM kept in the state ({load_state(st).get('alarm')})")
+    s = units.StandIn(clock); r = call("key", s, slot=4)
+    check(r.got == spine.REFUSED and "ALARM" in r.why and not s.log, "the next program: refused by the ALARM, no key pressed")
+    found("a zombie beside me", st, tr); check(load_state(st).get("alarm") is None and "alarm" in str(load_state(st)["notes"][-1]["unlocked"]), "found clears the ALARM; the note keeps what it unlocked")
+    s = units.StandIn(clock); s.slain = True; r = call("key", s, slot=4)
+    check(r.got == spine.REFUSED and "dead" in r.why and not s.log and load_state(st).get("alarm"), "a call while the death text shows: refused, no key, ALARM")
+    found("death 72: respawned, looked", st, tr)
+    # wait: no key; ends on respawn, on day, or on the ALARM
+    s = units.StandIn(clock); s.slain = True; seq = iter([True, True, False]); s.vitals = lambda: dict(life=100.0, slain=next(seq, False), night=True)
+    w = wait(30, s, "alive", st, tr, clock=clock, sleep=lambda x: None, say=q); check(w.startswith("alive") and not s.log, f"wait --until alive: ends at the respawn ({w})")
+    s = units.StandIn(clock); lives = iter([100, 100, 96, 90, 90]); s.vitals = lambda: dict(life=float(next(lives, 90)), slain=False, night=True)
+    w = wait(30, s, "day", st, tr, clock=clock, sleep=lambda x: None, say=q)
+    check(w.startswith("ALARM") and s.frozen and load_state(st).get("alarm"), f"wait: life falls 10 while waiting -> ALARM, frozen ({w})"); found("stand-in", st, tr)
+    s = units.StandIn(clock); flips = iter([True, True, False]); s.vitals = lambda: dict(life=100.0, slain=False, night=next(flips, False))
+    check(wait(30, s, "day", st, tr, clock=clock, sleep=lambda x: None, say=q) == "day", "wait --until day: ends when the night reader says day")
+    # the recorder: a running filmer is used, never cut; one is started only when none runs
+    started = []; out = recorder(running=lambda: [4242], start=lambda: started.append(1), say=q)
+    check("4242" in out and not started, f"a running film_me.py is used as it is, nothing started or cut ({out[:40]})")
+    src = open(os.path.abspath(__file__), encoding="utf-8").read(); body_do = src[src.index("    if mode == \"live\":\n        import gamepad"):src.index("    sys.exit(0 if r.ok else 1)")]
+    check("record.cut" not in body_do and "film_me.stop" not in body_do, "a do call never cuts the filmer (no record.cut, no film_me.stop)")
+    lg = os.path.join(d, "film_me.log"); open(lg, "w", encoding="utf-8").write("Waiting ... F8 stops. Files: E:\\Claude Play Games\\videos\\claude_13.*\nRecording.\n")
+    check(film_path(lg) == "E:\\Claude Play Games\\videos\\claude_13.mkv", f"the film path keeps its spaces: {film_path(lg)}")
     check(parse_target(["way=down", "n=6", "item=Copper Pickaxe"]) == {"way": "down", "n": 6, "item": "Copper Pickaxe"}, "key=value targets: numbers as numbers")
 
 
@@ -416,9 +495,9 @@ def one_path_selftest(check):
 
 def main():
     a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "preflight", "selftest", "light", "walk", "dig", "strike", "roof"])
+    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof"])
     a.add_argument("args", nargs="*"); a.add_argument("--tell", nargs=2, action="append", metavar=("NAME", "JSON"), help="do: state a reading just before the unit runs")
-    a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float)
+    a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float); a.add_argument("--until", choices=["day", "alive"])
     a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0)
     a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
     o = a.parse_args(); import readers, spine, units
@@ -437,15 +516,12 @@ def main():
         print(f"told {o.args[0]} = {o.args[1]}\nsafe to stop (this call sent no key)"); return
     if o.cmd == "found":
         if not o.args: a.error('found "why"')
-        st = load_state(); why = " ".join(o.args); was = st.get("missed", [])
-        st["missed"] = []; st.setdefault("notes", []).append(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=why, unlocked=was))
-        json.dump(st, open(STATE, "w", encoding="utf-8"), indent=1); trace_to()(dict(found=why, unlocked=was))
-        print(f"noted: {why}\nunlocked: {was or 'nothing was locked'}\nsafe to stop (this call sent no key)"); return
+        was = found(" ".join(o.args)); print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
     if o.cmd in ("board", "next"):
         b = spine.Board()
         if o.cmd == "board":
             for U in sorted(units.UNITS, key=lambda u: u.level): print(board_line(b, U.name) + f"   (film {b.score(U.name, 'film')[0]} of {b.score(U.name, 'film')[1]}, practice {b.score(U.name, 'practice')[0]} of {b.score(U.name, 'practice')[1]})")
-            st = load_state(); print(f"locked until found: {st.get('missed') or 'none'}")
+            st = load_state(); print(f"locked until found: {st.get('missed') or 'none'}\nALARM: {st.get('alarm') or 'none'}")
         else:
             U = next_unit(b); print(f"next: {U.name} (level {U.level}): needs {', '.join(U.needs) or '-'}; {U.expect}" if U else "next: every unit holds")
         print("safe to stop (this call sent no key)"); return
@@ -454,6 +530,11 @@ def main():
     need = (lambda names: readers.need(names, crop=body.crop)) if o.film else None
     if o.cmd == "look":
         look_for(o.unit, body, say=print); print(stop_line(body)); return
+    if o.cmd == "wait":
+        if not o.args: a.error("wait SECONDS [--until day|alive]")
+        if o.front and not o.film: import gamepad; gamepad.front()
+        wait(float(o.args[0]), body, o.until, sleep=getattr(body, "wait", time.sleep) if o.film else time.sleep, clock=body.now if o.film else time.time)
+        st = load_state(); print(f"ALARM: {st['alarm']}" if st.get("alarm") else "", end="\n" if st.get("alarm") else ""); print(stop_line(body)); return
     if o.cmd == "do":
         if not o.args: a.error("do UNIT key=value ...")
         name, target = o.args[0], parse_target(o.args[1:])
@@ -462,17 +543,12 @@ def main():
         if o.cmd in ("walk", "dig", "strike") and not o.args: a.error(f"{o.cmd} needs a way")
     if name not in {u.name for u in units.UNITS}: a.error(f"no unit '{name}': one of {[u.name for u in units.UNITS]}")
     for n, v in (o.tell or []): readers.tell(n, json.loads(v), by="pilot")
-    rec = None
-    try:
-        if mode == "live":
-            import gamepad
-            if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
-            rec = recorder(60)
-            print(f"film:     {(rec[1] or 'see core/film_me.log') + '.mkv'}")
-        r = do(name, target, body=body, mode=mode, need=need)
-        print(f"trace:    {os.path.join(RUNS, time.strftime('%Y%m%d') + '.trace.jsonl')}")
-    finally:
-        if rec: record.cut(rec[0])
+    if mode == "live":
+        import gamepad
+        if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
+        print("film:     " + recorder())
+    r = do(name, target, body=body, mode=mode, need=need)
+    print(f"trace:    {os.path.join(RUNS, time.strftime('%Y%m%d') + '.trace.jsonl')}")
     print(stop_line(body))
     if o.park and mode == "live": import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
     sys.exit(0 if r.ok else 1)
