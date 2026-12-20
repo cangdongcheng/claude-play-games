@@ -283,6 +283,12 @@ def stop_line(body):
     import gamepad, units
     why = []
     try:
+        import bodies
+        real = type(body).__name__ in ("LiveBody", "LoopBody") and not getattr(body, "film", None) and not getattr(getattr(body, "eyes", None), "film", False)
+        if real and gamepad.playing():       # a picture of a running world is old at once
+            why.append("THE GAME IS RUNNING (in front): the world moves while I read this; park it or act")
+    except Exception as e: why.append(f"whether the game runs is not known ({type(e).__name__})")
+    try:
         if hasattr(body, "look") and not getattr(getattr(body, "eyes", None), "film", True): body.look()   # the loop body: a fresh picture
         read = getattr(body, "read", None) or body.reading                # LiveBody.read | LoopBody.reading (20 Dec: AttributeError)
         d, l = units.light(body)
@@ -798,11 +804,15 @@ def main():
     body = bodies.FilmBody(o.film, o.start) if o.film else bodies.LiveBody(); mode = "film" if o.film else "live"
     need = (lambda names: readers.need(names, crop=body.crop)) if o.film else None
     if o.cmd == "look":
-        look_for(o.unit, body, say=print); enemy_look(body); print(stop_line(body)); return
+        look_for(o.unit, body, say=print); enemy_look(body)
+        if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
+        print(stop_line(body)); return
     if o.cmd == "wait":
         if not o.args: a.error("wait SECONDS [--until day|alive]")
         if o.front and not o.film: import gamepad; gamepad.front()
         wait(float(o.args[0]), body, o.until, sleep=getattr(body, "wait", time.sleep) if o.film else time.sleep, clock=body.now if o.film else time.time)
+        # 20 Dec, death 77: `wait --park` took the flag and did not park; the world ran 44 s while I read a still picture of it
+        if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         st = load_state(); print(f"ALARM: {st['alarm']}" if st.get("alarm") else "", end="\n" if st.get("alarm") else ""); print(stop_line(body)); return
     if o.cmd == "do":
         if not o.args: a.error("do UNIT key=value ...")
