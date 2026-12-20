@@ -2,14 +2,14 @@
  "dig": {
   "last": "2026-12-20",
   "live": [
-   10,
-   16
+   11,
+   20
   ],
   "where": {
    "live": {
     "day, lit, enemy unknown": [
-     10,
-     16
+     11,
+     20
     ]
    }
   }
@@ -21,8 +21,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   7,
-   12
+   11,
+   16
   ],
   "where": {
    "film": {
@@ -33,8 +33,8 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     3,
-     3
+     7,
+     7
     ],
     "night, light unknown, enemy unknown": [
      4,
@@ -50,8 +50,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   25,
-   67
+   27,
+   78
   ],
   "where": {
    "film": {
@@ -62,14 +62,29 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     16,
-     21
+     18,
+     32
     ],
     "night, light unknown, enemy unknown": [
      9,
      45
     ],
     "night, light unknown, no enemy": [
+     0,
+     1
+    ]
+   }
+  }
+ },
+ "heal": {
+  "last": "2026-12-20",
+  "live": [
+   0,
+   1
+  ],
+  "where": {
+   "live": {
+    "day, lit, enemy unknown": [
      0,
      1
     ]

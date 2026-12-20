@@ -229,8 +229,14 @@ def stand():
     except Exception as e: side = f"{type(e).__name__}: {e}"
     check(side == "east", f"guard with no side and no reading points the way the task goes ({side})")
     G.want(Lx, 1.0, G.before(Lx, way="east", tiles=30)); G.on_hit(Lx, 2.0)
-    b = G.want(Lx, 2.1, dict(x=0.0, best=0.0)); a = G.want(Lx, 2.8, dict(x=0.0, best=0.0))
-    check(b["legs"]["move"] == "west" and a["legs"]["move"] == "east" and a["legs"]["jump"], f"go after a hit: backs off ({b['legs']}), then on with a hop ({a['legs']})")
+    b = G.want(Lx, 2.1, dict(x=0.0, best=0.0)); m = G.want(Lx, 2.8, dict(x=0.0, best=0.0)); a = G.want(Lx, 5.2, dict(x=0.0, best=0.0))
+    check(b["legs"]["move"] == "west" and m == {} and a["legs"]["move"] == "east" and a["legs"]["jump"], f"go after a hit: backs off ({b['legs']}), stands to fight ({m}), then on with a hop ({a['legs']})")
+    try: G.want(Lx, 6.0, G.before(Lx, way="east", tiles=2, jump="never", fight=0), way="east", tiles=2, jump="never", fight=0); G.seen(Lx, dict(x=0.0, best=0.0), way="east", tiles=2, jump="never", fight=0); okp = True
+    except TypeError as e: okp = str(e)
+    check(okp is True, f"go takes every one of its settings in before, want and seen ({okp})")      # 20 Dec: 'fight' crashed want live
+    G.before(Lx, way="east", tiles=30)
+    Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
+    Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s
     import scene, numpy as np
     class Sc(Stand):

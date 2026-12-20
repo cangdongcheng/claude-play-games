@@ -81,7 +81,11 @@ class Guard(Stance):
         self.side = side
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
 
-    def on_hit(self, L, now): self.turned = not getattr(self, "turned", False)
+    def on_hit(self, L, now):
+        # standing: the thing may be behind me, so each hit turns me round. On the move it is ahead (film claude_32, 3 hits of 3:
+        # the turn pointed the sword BEHIND while I walked into a slime): no turn while a task has a way.
+        k = getattr(L, "task", None); way = getattr(getattr(L, "T", {}).get(k["name"]), "way", None) if k else None
+        if way not in OPP: self.turned = not getattr(self, "turned", False)
 
     def broken(self, L, now, item="sword", side=None):
         mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
@@ -167,8 +171,9 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None, jump="blocked"):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None):
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
+        self.fight = self.FIGHT if fight is None else float(fight); self.fight_till = -9.0
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
@@ -177,14 +182,20 @@ class Go(Task):
 
     BACK = .6                        # seconds of backing off after a hit taken while moving
 
+    FIGHT = 2.5                      # seconds standing with the guard ahead after the back-off, before going on (fight=0: flee, no stand)
+    # 20 Dec, film claude_32: back-off and hop were seen live, and I walked straight back into the same slime twice (3 hits in 9 s).
+    # Standing guard runs the same hour: 3 slimes gone at 1 hit. So what stopped me is dealt with before I press on.
+
     def on_hit(self, L, now):
-        if self.way: self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
+        if not self.way: return
+        self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
+        self.fight_till = self.back_till + getattr(self, "fight", self.FIGHT); self.budget += self.BACK + getattr(self, "fight", self.FIGHT)
 
     AHEAD, PRE = 3, 2                # tiles of the remembered ground read ahead; a step this near (or nearer) is jumped at once
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked"):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None):
         if not self.way and way == "away":
             s = last_hit_side(L)
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
@@ -195,6 +206,7 @@ class Go(Task):
         if now < getattr(self, "back_till", -9):
             if last_hit_side(L) == OPP[self.way]: self.back_till = -9
             else: self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
+        if now < getattr(self, "fight_till", -9): self.last = None; self.t0 = now; return {}      # stand: the guard has the hand
         if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4
         x = L.body.x(); side = 1 if self.way == "east" else -1
         # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
@@ -219,7 +231,7 @@ class Go(Task):
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked"):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
         if getattr(self, "ahead", None):
             k, h, dx = self.ahead

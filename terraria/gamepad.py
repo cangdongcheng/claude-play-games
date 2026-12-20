@@ -335,7 +335,7 @@ def _yellow(a):
     return np.minimum(a[..., 0], a[..., 1]) - a[..., 2]                     # the box is see-through yellow (skill.yellowness)
 
 
-def _box(y, size=15, level=80, fill=.8):
+def _box(y, size=15, level=40, fill=.8):      # level 40: the box in a shaded shaft is dimmer (221 of 225 at 40, 44 at 80; film claude_34)
     """Where the smart cursor's box is in a yellowness picture of the 1456-wide frame: the top-left (x, y) of the fullest size x size
     square with at least `fill` of its pixels above `level`, or None. 20 Dec, by day: the box measured 213 pixels above 100 in a
     15 x 15 square (max 173); scenery near me (a pet's outline, flowers) had up to 89 such pixels, but scattered."""
