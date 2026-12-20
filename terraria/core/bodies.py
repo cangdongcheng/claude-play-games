@@ -299,6 +299,7 @@ class LoopBody:
         class S: pass
         s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
         self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
+        self.empty_run = self.empty_run + 1 if self.fast.get("hearts_empty") else 0      # looks in a row with every heart dark
         self.cost = dict(grab=t1 - t0, sweep=t2 - t1, enemy=t2e - t2, feel=time.perf_counter() - t2e)
         return self.fast
 
@@ -331,7 +332,15 @@ class LoopBody:
         if self.stale(): raise RuntimeError(f"the picture has not changed for {self.same:.1f} s: a stale grab, not the game")
         m, l, d, n = (self.reading(k) for k in ("menu", "life", "slain", "night"))
         life = None if (m.known and m.value) or not l.known else l.value
-        return dict(life=life, slain=bool(d.value) if d.known else False, night=n.value if n.known else None)
+        # dead by the hearts alone needs EMPTY_LOOKS pictures in a row (one dark picture is no death); the text, or a telling, at once
+        dead = bool(d.value) if d.known else False
+        if dead and self.fast.get("hearts_empty") and not self.fast.get("slain_text") and "told" not in d.why:
+            dead = self.empty_run >= self.EMPTY_LOOKS
+            if not dead: life = None                     # not yet sure: life unknown for these ticks, not "a hit to 0"
+        return dict(life=life, slain=dead, night=n.value if n.known else None)
+
+    EMPTY_LOOKS = 3                  # about .2-.3 s at 10 ticks a second (films of 20 Dec: the hearts stay dark for the whole death)
+    empty_run = 0
 
     def need(self, names):
         """Unknown readings among names. "names" counts as known while this run holds a bar map from an earlier told "names"

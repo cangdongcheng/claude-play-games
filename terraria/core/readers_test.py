@@ -2,7 +2,8 @@
 
     readers_test.py            score all readers; per reader and per condition (day / night / cave / menu)
     readers_test.py --show     also one line per missed frame and reader (truth -> read)
-    Two sets: 'first' (the 44 frames scored first) and 'fresh' (10 more, added after the fixes).
+    Sets: 'first' (the 44 frames scored first), 'fresh' (10 more, added after the fixes), 'death_tune' / 'death_held' (20 Dec night:
+    33 frames by eye, the first second after 6 deaths and alive at low life; "slain" = dead; tuned on the first, scored on the second).
 
 No game, no key: frames come from the films on E: (film_second in the truth file). Each frame is made into the LIVE view the readers
 expect (1920 x 1080 client, terra_io.grab's 1456 x 819 reference boxes scaled to it):
@@ -88,9 +89,13 @@ def main(show=False, which="first"):
 
 
 if __name__ == "__main__":
-    for w in ("first", "fresh"):
-        print(f"== {w} frames" + (" (20 Dec, before the fixes: the first 44)" if w == "first" else " (10 more, after the fixes)"))
+    for w in ("first", "fresh", "death_tune", "death_held"):
+        print(f"== {w} frames" + {"first": " (20 Dec, before the fixes: the first 44)", "fresh": " (10 more, after the fixes)",
+                                  "death_tune": " (the hearts rule tuned on these)", "death_held": " (scored once, after tuning)"}[w])
         main(show="--show" in sys.argv, which=w)
     import io, contextlib
     with contextlib.redirect_stdout(io.StringIO()): res = main(which="all")
-    json.dump({k: list(v) for k, v in res.items()}, open(os.path.join(HERE, "readers_score.json"), "w"), indent=1)     # core/readers.py reads it
+    path = os.path.join(HERE, "readers_score.json")
+    try: old = json.load(open(path))
+    except Exception: old = {}
+    old.update({k: list(v) for k, v in res.items()}); json.dump(old, open(path, "w"), indent=1)     # core/readers.py reads it; "enemy" is enemy_test.py's

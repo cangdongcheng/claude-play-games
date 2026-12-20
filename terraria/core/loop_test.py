@@ -8,7 +8,8 @@
                                        (b) the loop on my film NAME (claude_01, claude_02) in mode film; writes a result json
     loop_test.py table                 the short table from the result jsons: each hit, its owner, what each order commanded
     loop_test.py replay                (c) the first live run (claude_14, deaths 73-74) through the live path at 10 ticks a second:
-                                       both hits and the death raised within 1 s of the film showing them, nothing sent after it
+                                       the hit and the death raised within 1 s of the film showing them, nothing sent after it;
+                                       claude_20 (death 77): "dead" within 1 s of the hearts going dark, none at low life before
     loop_test.py replay18              (e) death 76 (claude_18): at each hit, where `guard side=auto` would point, and what the
                                        enemy reader saw (a report: the reading does not hold yet)
     loop_test.py timing                (d) one tick (look + vitals + stances + task) on stored live pictures (1920 x 1080): at most .1 s"""
@@ -197,7 +198,9 @@ def stand():
 
 
 FILM14 = os.path.join(VIDEOS, "claude_14.mkv")
-SHOWN14 = dict(hits=(1.2, 8.9), dead=11.9)          # film seconds where claude_14 shows them (readers.fast_all at 10 a second, this file's history)
+SHOWN14 = dict(hits=(1.2,), dead=8.85)             # film seconds where claude_14 shows them. By eye (20 Dec night): the hearts all go dark at
+                                                    # 8.83 (the death; "You were slain" only readable from about 11.9, the old reader's time)
+FILM20, DEAD20 = os.path.join(VIDEOS, "claude_20.mkv"), 21.2   # death 77: every heart dark from 21.20 by eye, the text fades in after
 FIRST14 = [dict(cmd="tell", name="names", value={"1": "Hurtful Wooden Sword", "2": "Heavy Candy Cane Pickaxe", "7": "Torch"}),
            dict(cmd="set_stance", name="light_pulse", p={}), dict(cmd="set_stance", name="guard", p={"item": "sword", "side": "east"}),
            dict(cmd="set_task", name="go", p={"way": "west", "tiles": 30})]
@@ -235,6 +238,13 @@ def replay():
     finally: readers._told.clear(); readers._told.update(readers_told)
     lost = [e for e in ev2 if e["event"] == "senses lost"]
     check(lost and lost[0]["t"] <= 2.0 and "has not changed" in lost[0].get("why", ""), f"one picture for ever (the live fault): 'senses lost' by 2 s ({lost[:1]})")
+    # death 77 (claude_20): 21 s alive at 5 life (one heart, the reader's lowest), then the death. "dead" within 1 s, none before it
+    body3 = bodies.loop_body(film=FILM20, start=0.0, keys=bodies.bindings() or KEYS); body3.picture = lambda tag="": "(film)"; ev3 = []
+    try: live.run_loop(body3, mode="film", hz=10, seconds=24, inbox=os.path.join(d, "none"), orders={}, emit=ev3.append,
+                       board=spine.Board(os.path.join(d, "b3.json")))
+    finally: readers._told.clear(); readers._told.update(readers_told)
+    dead3 = [e["t"] for e in ev3 if e["event"] == "dead"]
+    check(dead3 and DEAD20 <= dead3[0] <= DEAD20 + 1.0, f"claude_20: the death the film shows at {DEAD20} s raised within 1 s ({dead3}); none in the 21 s at low life before it")
     print("loop_test replay: ALL OK" if ok else "loop_test replay: SOMETHING IS WRONG"); return ok
 
 

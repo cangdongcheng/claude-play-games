@@ -20,6 +20,7 @@ SCORE = os.path.join(HERE, "readers_score.json")
 HOLD = .9                                                   # a reader holds at 9 of 10 or better (docs/task_spectrum.md)
 FRESH = {"names": 120.0, "counts": 120.0, "blind": 5.0, "enemy": 2.0, "ground": 2.0}     # seconds a told value stays known
 FRESH_DEFAULT = 10.0
+EMPTY = 1.0                                                 # life points under which every heart shown is dark: dead (fast_all)
 
 Reading = collections.namedtuple("Reading", "name value known why age hint")
 TOLD = os.path.join(HERE, "readers_told.json")                # what the looking layer told, kept across programs (one call = one program)
@@ -47,7 +48,12 @@ def fast_all(crop, skip=()):
     else: names, _ = hotbar.read(crop, lit) if lit else ([], {}); out["names"] = {str(n): nm for n, nm in names}
     cells = live.heart_cells(lambda _i, box: crop(None, box)); q = hands.life()
     out["life"] = q[0] if q else 0.0
-    out["slain"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
+    # "slain" = dead. The text alone missed every death of 20 Dec in its first second (18 of 18: "You were slain" fades in over 1-3 s,
+    # dim over a dark night; runs/20261220_184405_look.png). The hearts go dark at once: every heart shown and none with any red
+    # (life under EMPTY). Tuned on death_tune (dead 0.0, alive at low life 13-27), scored on death_held (readers_truth.json).
+    out["slain_text"] = bool(deathwatch.slain(crop(None, (0, 0, 1456, 819))))
+    out["hearts_empty"] = bool(cells > 0 and q is not None and q[0] < EMPTY)
+    out["slain"] = out["slain_text"] or out["hearts_empty"]
     out["night"] = bool(crop(None, (341, 68, 1138, 228)).mean() < live.NIGHT)
     full = crop(None, (0, 0, W, H)); hx, hy = 10.5 * 16 * W / full.shape[1], 7.5 * 16 * H / full.shape[0]      # gamepad.look_now
     d, l = gamepad.light_reading(crop(None, (W / 2 - hx, H / 2 - hy, W / 2 + hx, H / 2 + hy)), tile_w=16, tile_h=16)
