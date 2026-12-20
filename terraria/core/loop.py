@@ -168,11 +168,8 @@ class Loop:
     def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
 
     def _watch(self, v, now):
-        if self.frozen:                                           # frozen: I note my life, I start nothing
-            if v.get("life") is not None: self.life = v["life"]
-            return
-        if v.get("slain"):
-            if self.alarm != "dead": self._emit("dead", owner=self._hit_owner(now)); self._apply("dead")
+        if v.get("slain"):                                        # what I feel always goes up; while frozen it starts nothing (_apply)
+            if self.alarm != "dead": self._emit("dead", owner=self._hit_owner(now)); self._apply("dead"); self.alarm = "dead"
             return
         life, last = v.get("life"), self.life
         if life is None: return
@@ -189,6 +186,7 @@ class Loop:
         return g[0] if g else ORDERS
 
     def _apply(self, event):
+        if self.frozen: return None                               # frozen: no order starts anything
         o = FREEZE if event == "dead" else self.orders.get(event) or FREEZE
         if o.get("freeze"):
             self.frozen, self.alarm, self.task = True, event, None
@@ -305,7 +303,7 @@ def selftest():
     for _ in range(30): L.tick()
     b, f = ev(L, "stance broken"), ev(L, "stance failed"); assert len(b) == 2 and b[0]["owner"] == "select" and len(f) == 1 and L.frozen, (len(b), f)
     assert L.set_stance("flaky")["event"] == REFUSED; n = len(L.events)
-    W.life -= 30; L.tick(); assert not [e for e in L.events[n:] if e["event"] in ("hit", "order applied", "stance set")]  # 10. frozen: a hit starts nothing
+    W.life -= 30; L.tick(); assert [e for e in L.events[n:] if e["event"] == "hit"] and not [e for e in L.events[n:] if e["event"] in ("order applied", "stance set", "frozen")]  # 10. frozen: a hit starts nothing
     L.found("the slot key was wrong"); assert L.set_stance("flaky")["event"] == "stance set"
     W = World(); L = loop(W, orders={"hit": {"stances": [["nosuch_needs", {}]]}})                                         # 11. an order that cannot be carried out freezes
     class Needy(Stance): name, needs = "nosuch_needs", ("sight",)
