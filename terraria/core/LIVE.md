@@ -1,43 +1,45 @@
-# The one live path (since the subtraction of 20 Dec 2026)
+# The one live path: `terraria/core/live.py`
 
-Only `terraria/core/live.py` sends keys to the game. `gamepad.py` refuses a key-down, click, wheel or pointer move from any other
-program (`limbs/menu_click.py` for menus and `freeze.py` excepted) with an error naming `core/live.py`. Everything else that could
-press keys is in `terraria/retired/` (its README lists each file). `limbs/day.py` and `limbs/atlas.py` are retired in place: do not run.
+Two layers, one narrow interface. Fast code: units on the spine (`spine.py`, `units.py`), readings by name (`readers.py`).
+The pilot (a model that looks): picks the unit, looks, tells readings, reflects on misses. Only `live.py` sends keys
+(`gamepad.py` refuses any other program; `menu_click.py`, `freeze.py` excepted). Escape is never pressed.
+Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`. Add `--front --park` to live calls.
 
-One loop per call: **look, decide (me), act (one verb), check (the verb's outcome)**. What next is the pilot's choice.
-Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`. Add `--front --park` to every live call.
+## The interface (one call = one program = one unit)
+| call | keys? | what |
+|---|---|---|
+| `do UNIT key=value ... [--tell NAME JSON]` | YES | one unit through `spine.Run` (live): expected, seen, result, owner of the fix, picture, board line |
+| `look [--for UNIT]` | no | a picture; which readings that unit needs are unknown now |
+| `tell NAME JSON` | no | the pilot states a reading (`readers.tell`); `--tell` on `do` does it just before the unit runs |
+| `found "why"` | no | after reflecting on a miss: unlocks the locked calls (`live_state.json`; the note is kept) |
+| `board` / `next` | no | the scoreboard / the lowest unit that does not hold and whose parts all hold |
+| `light`, `walk`, `dig`, `strike`, `roof` | YES | old verbs, thin aliases of `do` (torch, walk, dig1 or dig with --tiles, strike, place) |
+| `preflight` / `selftest` | no | the checklist / stand-ins (also `units.py selftest`) |
+`--film PATH --start S`: the same on a film, mode film, nothing pressed. Every call ends `safe to stop` or `NOT SAFE TO LEAVE: why`
+and writes a trace line with the owner (`runs/YYYYMMDD.trace.jsonl`). Told readings go stale fast (enemy, ground 2 s,
+blind 5 s): a program starts in seconds, so tell them with `--tell` on the `do` itself.
 
-## The verbs
-| verb | keys? | what it does |
-|------|-------|--------------|
-| `selftest` | none | stand-ins: guards, small verbs, the one-path guard. Must end `ALL OK`. |
-| `preflight` | none | window, size, bar, sword lit, hearts, ground reader. Must end `ALL PASS`. |
-| `look` | none | life, in hand, dark, things seen, tiles, what `ahead()` says east and west |
-| `light [east\|west]` | YES | torch in hand, one placed beside me; lit only if the dark guard's reading says so |
-| `walk east\|west [--seconds N]` | YES | the walker (agent.walk), recorder on; `--dry` / `--film` keep keys on paper |
-| `dig left\|right\|down\|up [--seconds N]` | YES | pick in hand, then `gamepad.dig_toward` (smart cursor, pointer far) |
-| `strike left\|right [--seconds N]` | YES | sword in hand, swung that way for N s; fewer things on that side = success |
-| `roof` | YES | three blocks (platform role) over my head; roof read by the ground reader = success |
+## The units (`units.py`; the bar comes from "names", never slot numbers: `item=WORD` picks the slot)
+| unit | level | needs | made of | expect (what is seen) |
+|---|---|---|---|---|
+| key slot=N | 0 | lit | - | that slot is lit |
+| torch way=left/right | 2 | names | key | bright share round me rises and stays with the torch put away (day: the aimed tile changes) |
+| dig1 way=W [seconds=1.5] | 2 | names, sight | key | the picture just ahead that way changed (a block broke or I sank) |
+| place | 2 | names | key | the tile over my head changed (gap closed) |
+| strike way=W [seconds wait] | 2 | names, enemy | key | nothing within 3 tiles that side, by `enemy` told AFTER the swing; else "needs a look" |
+| walk way=east/west n=N | 3 | sight, ground | - | at least N-2 tiles gained, by the walker's own ledger |
+| dig way=W n=N | 3 | names, sight | dig1 | N digs with an outcome |
+| shelter [wait] | 3 | names, sight, position | torch, dig, place | 4+ tiles lower (position told before and after), closed over my head, lit |
+`sight`: known by day; at night only when the look told `blind` false. Weak checks are named in each unit's `weak`.
 
-Every verb prints `purpose / measure / success / stop` before, the outcome after, `NO OUTCOME` when its expectation failed, and ends
-with `safe to stop` or `NOT SAFE TO LEAVE: why`. After NO OUTCOME: look at the film and find out why. Never run the same verb again blind.
+## Rules the spine enforces
+- A need unknown: refused, "needs a look". Look, tell, then call.
+- No outcome: the same call is refused until `found "why"`. Owner of the fix = the lowest unit whose own prediction failed.
+- A unit runs live only when its parts hold live (9 of 10 or better, at least 10 tries). Refusals are not attempts.
+- Any preflight FAIL, `not in front`, the mouse moved, life lost with nothing seen: no more key calls; look at the film first.
 
-## Stop rules
-- Any preflight FAIL: fix it or stop. Never work around a FAIL.
-- NO OUTCOME, `not in front`, `mouse moved`, life lost with no enemy seen: no more key calls; look at the film first.
-- The user moving the mouse or switching windows ends the verb with keys up. Wait for them.
-- Never anything that presses Escape. Nothing in live.py can.
-
-## The ladder
-A rung counts only after it works several times in a row in the game, on film. Nothing new is added before the rung below holds.
-
-| # | rung | verbs | proven live |
-|---|------|-------|-------------|
-| 1 | stand, light, look at night | `preflight`, `light`, `look` | never |
-| 2 | walk 20 tiles by day | `walk` | never |
-| 3 | kill one slime by day | `look`, `strike` | never |
-| 4 | dig in by day: dig down 6, roof | `dig down`, `roof` | never |
-| 5 | dig in at night | `light`, `dig down`, `roof` | never |
-| 6 | chop a tree | (dig toward the trunk with the axe: not built) | never |
-
-Proof column: date, film name, and how many runs in a row.
+## How practice goes
+1. `live.py next` names the unit. Practise it by day, in a safe place (dug in, nothing near), 10 tries.
+2. Each try: `look --for UNIT`, look at the picture, `do UNIT ... --tell ...`. A miss: look at the picture and film,
+   find the cause, `found "why"`, then try again. Never the same call blind.
+3. The board counts; a unit holds at 9 of 10 live. Then `next` again. The board is the ladder; nothing holds by declaration.

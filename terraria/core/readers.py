@@ -55,6 +55,21 @@ def fast_all(crop):
 
 FAST = ("lit", "names", "life", "slain", "night", "blind", "menu")     # readings a fast reader exists for
 LOOK_ONLY = ("enemy", "ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
+DERIVED = ("sight",)                                                   # made from other readings by a rule, never guessed
+
+
+def _sight(crop, now, sc, fast):
+    """Can I see the ground and what comes? Known and true by day (the "night" reader holds); at night known only when the look
+    told "blind" = false within its freshness. Everything else: unknown."""
+    nf = fast if fast is not None and fast.get("night") is not None else None
+    n = read("night", crop, now, sc, nf)
+    if not n.known: return Reading("sight", None, False, f"day or night unknown ({n.why})", None, None)
+    if not n.value: return Reading("sight", True, True, f"day ({n.why})", n.age, None)
+    b = _told.get("blind")
+    if b is not None and now - b[1] <= FRESH["blind"]:
+        return Reading("sight", not b[0], not b[0], f"night; told blind={b[0]} by {b[2]} {now - b[1]:.0f} s ago", now - b[1], None) if not b[0] else \
+               Reading("sight", None, False, f"night and told blind by {b[2]}: light first, then look", None, False)
+    return Reading("sight", None, False, "night: look and tell blind (true/false)", None, None)
 
 
 def scores(path=SCORE):
@@ -84,6 +99,7 @@ def read(name, crop=None, now=None, sc=None, fast=None):
     if name in _told:
         v, t, by = _told[name]; age = now - t
         if age <= FRESH.get(name, FRESH_DEFAULT): return Reading(name, v, True, f"told by {by} {age:.0f} s ago", age, None)
+    if name == "sight": return _sight(crop, now, sc, fast)
     if name not in FAST: return Reading(name, None, False, "no proven reader: look at the picture", None, None)
     if fast is None:
         if crop is None:
@@ -111,6 +127,7 @@ def table(sc=None):
     for n in FAST:
         good, k = sc.get(n, (0, 0)); rows.append((n, "fast pixels" if holds(n, sc) else "LOOK (fast reader fails)", f"{good} of {k}", "holds" if holds(n, sc) else "unknown unless told"))
     for n in LOOK_ONLY: rows.append((n, "LOOK (no scored reader)", "-", "unknown unless told"))
+    rows.append(("sight", "day by 'night', else LOOK", "-", "known by day; at night only when told blind=false"))
     return rows
 
 
@@ -126,6 +143,14 @@ def selftest():
     tell("enemy", [], now=200); assert read("enemy", sc=sc, now=201).known and not read("enemy", sc=sc, now=203).known   # "none near" ages fast
     r = read("ground", sc=sc, now=0); assert not r.known and "look" in r.why
     assert not holds("lit", {"lit": (5, 5)})                                                                  # too few attempts is not proof
+    sc2 = dict(sc, night=(30, 31)); day, night = dict(pic, night=False), dict(pic, night=True)                 # "sight": derived, never guessed
+    r = read("sight", sc=sc2, fast=day, now=300); assert r.known and r.value and "day" in r.why, r
+    r = read("sight", sc=sc2, fast=night, now=300); assert not r.known and "blind" in r.why, r                  # night, nobody told
+    tell("blind", False, now=300); assert read("sight", sc=sc2, fast=night, now=302).known                     # told not blind: known
+    assert not read("sight", sc=sc2, fast=night, now=300 + FRESH["blind"] + 1).known                            # stale again
+    tell("blind", True, now=310); r = read("sight", sc=sc2, fast=night, now=311); assert not r.known and "light first" in r.why, r
+    assert not read("sight", sc={"night": (5, 10)}, fast=day, now=300).known                                    # night reader not proven: unknown
+    assert [n for n, _ in need(["sight"], sc=sc2, now=300, fast=day)] == []
     forget(); print("readers selftest: ALL OK")
 
 

@@ -1,31 +1,18 @@
-"""core/live.py   The new core (agent.py) on the real game: one verb per call, the recorder on, every key accounted for.
+"""core/live.py   The narrow interface between the two layers: fast code (units on the spine) and the pilot (a model that looks).
+One call = one program = one unit run; what next is the pilot's choice. The board is the ladder (LIVE.md).
 
-    live.py selftest                                          the guards on a stand-in game; no game, no key
-    live.py preflight [--film PATH --start S]                 the checklist only; no key
-    live.py look      [--film PATH --start S]                 one sense, in plain words; no key
-    live.py walk  east|west [--seconds N] [--cave] [--dry] [--film PATH --start S] [--own "Mining Helmet,Shine Potion"]
-    live.py light [east|west]                                 select the torch, place one beside me, lit by the dark guard's reading; KEYS
-    live.py dig   left|right|down|up [--seconds N]            the pick in hand, then gamepad.dig_toward (smart cursor, pointer far); KEYS
-    live.py strike left|right [--seconds N]                   the sword in hand, swung that way for N s; KEYS
-    live.py roof                                              three blocks (the platform role) over my head; KEYS
-The ONE live path since the subtraction of 20 Dec: gamepad.py refuses input from any other program (limbs/menu_click.py and freeze.py
-excepted). Every verb prints purpose / measure / success / stop, the outcome, NO OUTCOME when its expectation failed, and ends with
-"safe to stop" or NOT SAFE TO LEAVE.
-
-Keys go to the game only without --dry and --film. --dry: live senses, no key, no recorder. --film: the same senses on a film
-(limbs/game.Film), keys on paper: the whole path senses -> State -> verb -> Intent -> key layer runs, nothing is pressed.
-A verb call: preflight (refuses on any FAIL) -> the plan in four lines -> the verb -> the result -> the character standing, no key down.
-What the verb does next is not chosen here: that is the pilot's job.
-
-Guards against the live game (review 20 Dec), all here or in game.Game(leave=True):
-  life        hearts hidden (menu, map) = unknown, not dead: the last life read is kept. Dark hearts = dead.
-  bars/night  bars: a health bar per thing (player.Tracker); night: the upper picture is dark (film_test's day/night line, 40)
-  keeper      keeper.py lets go of all keys after .5 s without a beat; Held only sends changes: after a gap > .45 s every wanted key is sent again
-  not front   another window in front, the bag open or the mouse moved by the player: the verb ends, keys up
-  wall clock  State.t stands still while the game is not in front: the verb also ends after its seconds + 10 by the wall clock
-  blind       grid=None unless the ground reader gave a NEW reading (the same array twice is dropped), so agent.walk's 'blind' works
-Escape: nothing here names it; gamepad.key refuses it anyway.
-"""
+    live.py do UNIT key=value ... [--tell NAME JSON]...   one unit through spine.Run (live): expected, seen, result, owner, picture, board
+    live.py look [--for UNIT]                             a picture, and which readings that unit needs are unknown now; no key
+    live.py tell NAME JSON                                the pilot states a reading (readers.tell)
+    live.py found "why"                                   the pilot reflected on the miss: unlocks the missed calls (kept in live_state.json)
+    live.py board | next                                  the scoreboard (unit, level, live k of n, holds?) | the lowest unit to practise now
+    live.py light [east|west] | walk east|west [--tiles N] | dig WAY [--tiles N] | strike left|right [--seconds S --wait W] | roof
+                                                          the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
+    live.py preflight | selftest                          the checklist (no key) | stand-ins (no game, no key)
+--film PATH --start S: the same on a film (mode film, keys on paper). --front / --park: raise the game before, park it after.
+Every call ends with "safe to stop" or NOT SAFE TO LEAVE, and writes a trace line (runs/YYYYMMDD.trace.jsonl) with the owner.
+gamepad.py refuses input from any other program (limbs/menu_click.py and freeze.py excepted). Escape is never pressed.
+The guards of the walker (Live, below): hidden hearts are not death; not in front, mouse moved, bag open, the wall clock end it."""
 import argparse, collections, json, math, os, sys, time
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE); LIMBS = os.path.join(UP, "limbs")
@@ -40,18 +27,6 @@ GAP = .45                                         # seconds between two key call
 NIGHT = 40.0                                      # mean brightness of the upper picture under which it is dark (film_test.py: night 6-32, rain 51-61, day 77-200)
 ROLE = {WHIP: "sword", TORCH: "torch", PICK: "pick", BOW: "bow", STRAND: "rope", MIRROR: "mirror", PLANK: "platform"}
 KEYNAME = {0x41: "A", 0x44: "D", 0x53: "S", 0x57: "W", 0x20: "jump", 0x45: "hook", 0x48: "potion", "mouse": "mouse"}
-ANSWERS = collections.Counter()                   # every agent.ahead() answer this call
-
-
-def _count(f):
-    def g(*a, **k):
-        r = f(*a, **k); ANSWERS[r] += 1; return r
-    return g
-
-
-agent.ahead = _count(agent.ahead)                 # walk() calls the module's ahead: counted, not changed
-
-
 class Stop(Exception):
     """The verb ends from outside the verb: not in front, mouse moved, bag open, wall clock, film over."""
 
@@ -192,13 +167,123 @@ def preflight(g=None, film=False, rec=None, say=print):
     return ok
 
 
-# ---------------------------------------------------------------- one verb
-PLANS = {
-    "walk": ("walk {way} on the surface or through a cave, one tool (the sword), a step jumped ahead, a clean pit jumped",
-             "tiles gained {way} per second",
-             "the full {sec:g} s walked{cave}, or a right stop before a pit or the sea; no life lost",
-             "ends on: there / blocked / sheer drop / sea / life under 40 % / dead / blind 1.5 s / no weapon / {sec:g} s; outside the verb: not in front, mouse moved, bag open, wall clock {wall:g} s, Ctrl+C"),
-}
+# ---------------------------------------------------------------- the narrow interface: one unit per call (core/spine.py, core/units.py)
+STATE = os.path.join(HERE, "live_state.json")    # what missed and is not yet reflected on, and the notes of found: kept across calls
+WAYS = {"east": "right", "west": "left"}
+
+
+def trace_to(path=None):
+    path = path or os.path.join(RUNS, time.strftime("%Y%m%d") + ".trace.jsonl")
+    def w(d):
+        with open(path, "a", encoding="utf-8") as f: f.write(json.dumps(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), **d), default=str) + "\n")
+    w.path = path; return w
+
+
+def load_state(path=STATE):
+    try: return json.load(open(path, encoding="utf-8"))
+    except Exception: return {"missed": [], "notes": []}
+
+
+def make_run(body, mode="live", board=None, state=STATE, need=None, trace=None):
+    import spine, units, readers
+    R = spine.Run(units.make(body), mode=mode, board=board, need=need or (lambda names: readers.need(names)),
+                  picture=getattr(body, "picture", None), trace=trace or trace_to(), clock=body.now if mode != "live" else time.time,
+                  sleep=getattr(body, "wait", time.sleep) if mode == "film" else (time.sleep if mode == "live" else (lambda s: None)))
+    st = load_state(state); R.missed = {tuple(m) for m in st.get("missed", [])}; R.notes = list(st.get("notes", []))
+    return R
+
+
+def save_state(R, state=STATE):
+    json.dump({"missed": sorted(list(m) for m in R.missed), "notes": R.notes[-50:]}, open(state, "w", encoding="utf-8"), indent=1)
+
+
+def board_line(board, name, mode="live"):
+    import units
+    U = {u.name: u for u in units.UNITS}[name]; good, n = board.score(name, mode)
+    return f"{name:8s} level {U.level}  {mode} {good} of {n}  {'HOLDS' if board.holds(name, mode) else 'does not hold'}"
+
+
+def next_unit(board, mode="live"):
+    """The lowest unit that does not hold yet and whose parts all hold: what can be practised now."""
+    import units
+    for U in sorted(units.UNITS, key=lambda u: u.level):
+        if not board.holds(U.name, mode) and all(board.holds(p, mode) for p in U.made_of): return U
+    return None
+
+
+def stop_line(body):
+    """'safe to stop', or NOT SAFE TO LEAVE and why, from what can be read now (unknown is said, never taken as clear)."""
+    import gamepad, units
+    why = []
+    try:
+        d, l = units.light(body)
+        if gamepad.blind(d, l): why.append(f"dark round me and no light on me (dark {d:.0%}, light {l:.0%})")
+        if getattr(body, "keys_down", lambda: [])(): why.append(f"keys still down {body.keys_down()}")
+        n, e = body.read("night"), body.read("enemy")
+        if e.known and any(math.hypot(*x[:2]) < 6 for x in (e.value or [])): why.append("something told within 6 tiles")
+        if not n.known: why.append("day or night unknown")
+        elif n.value and not e.known: why.append("night, and what is near me is not told: look")
+    except Exception as x:
+        why.append(f"not seen ({type(x).__name__}: {x})")
+    return "safe to stop" if not why else "NOT SAFE TO LEAVE: " + "; ".join(why)
+
+
+def show(r, say, depth=0):
+    import spine
+    pad = "  " * depth; own = spine.owner(r)
+    say(f"{pad}{r.unit} {r.target}: {r.got.upper()}" + (f"  (owner of the fix: {own})" if own else ""))
+    say(f"{pad}  expected: {r.expected}"); say(f"{pad}  seen:     {r.seen or '-'}" + (f"\n{pad}  why:      {r.why}" if r.why else ""))
+    for p in r.parts: show(p, say, depth + 1)
+
+
+def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None, need=None, say=print):
+    """One unit through spine.Run. Prints expected, seen, result, owner, picture, the board line. Keeps the missed set."""
+    import spine
+    board = board if board is not None else spine.Board()
+    R = make_run(body, mode, board, state, need, trace); r = R.do(name, **target); save_state(R, state)
+    show(r, say); own = spine.owner(r)
+    say(f"result:   {r.got}" + (f"; owner of the fix: {own}" + ("" if r.got == spine.REFUSED else "; reflect, then `live.py found \"why\"` before this call again") if own else ""))
+    say(f"picture:  {r.picture or 'none (done, or refused before acting)'}")
+    say(f"board:    {board_line(board, name, mode)}")
+    return r
+
+
+def look_for(name, body, need=None, say=print):
+    """A picture, and which readings `name` needs that are unknown now: the pilot looks at the picture and tells them."""
+    import units, readers
+    U = {u.name: u for u in units.UNITS}.get(name); names = U.needs if U else readers.FAST + readers.LOOK_ONLY + readers.DERIVED
+    say(f"picture:  {body.picture('look')}")
+    for n in names:
+        r = body.read(n); say(f"  {n:9s} {'known ' + json.dumps(r.value, default=str) if r.known else 'UNKNOWN'}  ({r.why})")
+    if U:
+        unknown = [n for n in U.needs if not body.read(n).known]
+        say(f"{name} needs: " + (", ".join(unknown) + "  -> look at the picture and `live.py tell NAME JSON`" if unknown else "all known"))
+
+
+def parse_target(words):
+    out = {}
+    for w in words:
+        k, _, v = w.partition("=")
+        try: out[k] = json.loads(v)
+        except ValueError: out[k] = v
+    return out
+
+
+ALIASES = {"light": "torch", "roof": "place", "walk": "walk", "dig": "dig1", "strike": "strike"}
+
+
+def alias(cmd, way, tiles=None, seconds=None, wait=None):
+    """The old verbs as `do`: light [east|west], walk east|west [--tiles N], dig WAY [--tiles N], strike left|right, roof."""
+    t = {}
+    if cmd == "light": t["way"] = WAYS.get(way or "east", way or "right")
+    if cmd == "walk": t.update(way=way, n=int(tiles or 20))
+    if cmd == "dig": t["way"] = WAYS.get(way, way)
+    if cmd == "dig" and tiles: t["n"] = int(tiles); return "dig", t
+    if cmd == "strike":
+        t["way"] = WAYS.get(way, way)
+        if seconds: t["seconds"] = seconds
+        if wait: t["wait"] = wait
+    return ALIASES[cmd], t
 
 
 def recorder(seconds):
@@ -218,234 +303,6 @@ def lamp_of(own):
     import means
     on = [o.strip() for o in (own or "").split(",") if o.strip()]
     return means.Light(["Torch"] + on, on=on)
-
-
-def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=None, again=False, front=False, park=False, own=None):
-    import game
-    side = 1 if way == "east" else -1; live = film is None and not dry; where = "film" if film else "dry" if dry else "live"
-    base = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{where}_{name}_{way}")
-    life = life if life or film else 100.0                                         # Claude 4: 5 hearts, 100. Read from the hearts, max life came out 180 to 840 on films for 5 hearts
-    g = game.Game(dry=not live, life=life, source=film_source(film, start) if film else None, leave=live); g.life_given = life is not None
-    if film: g.full = max(1, g.full)
-    if front and not film:
-        import gamepad; print("front:", "the game is in front" if gamepad.front() else "could NOT raise the game")      # (an Alt tap: Windows allows a raise only after a key)
-    rec = recorder(seconds) if live else None
-    wall = seconds + 10
-    try:
-        if not preflight(g, film=bool(film), rec=rec):
-            if not film: print("REFUSED: a FAIL above. Nothing was pressed."); return None
-            print("(film: the FAILs above are noted; the run goes on, keys on paper)")
-        F = getattr(preflight, "fear", None)
-        if F is not None and not F.allows(name):
-            msg = f"fear {F.value:.2f} is over what '{name}' tolerates ({__import__('fear').TOLERATE[name]}): only information verbs (look, preflight; light it, look both ways)"
-            if live: print("REFUSED: " + msg + ". Nothing was pressed."); return None
-            print("(not live: " + msg + "; the run goes on, keys on paper)")
-        p = PLANS[name]; f = dict(way=way, sec=seconds, wall=wall, cave=" or a cave entered (8 tiles under a roof)" if cave else "")
-        print(f"purpose:  {p[0].format(**f)}\nmeasure:  {p[1].format(**f)}\nsuccess:  {p[2].format(**f)}\nstop:     {p[3].format(**f)}\nkeys:     {'SENT TO THE GAME' if live else 'on paper (' + where + ')'}", flush=True)
-        import fear as fearmod
-        io = Live(g, film=bool(film), wall=time.time() + wall if not film else None); fio = fearmod.FearIO(io, F) if F is not None else io; tape = record.Tape(fio, base, clock=time.time if live else None)
-        run = Run(tape, Ledger(base + ".ledger.jsonl", where=where)); ANSWERS.clear(); k0 = len(g.keys.log); t_start = time.time()
-        ends = []; s = s0 = first = None; row = None; why = "broke"
-        while True:                                                                # live and dry: once. Film with again: the verb again until the stretch is over
-            gen = agent.walk(side, budget=seconds, until=agent.in_cave() if cave else None, light=lamp_of(own), fear=F)
-            s0 = None; hit, why = False, "broke"; kk = run.keys
-            try:
-                s = s0 = tape.sense(); first = first or s0; i = gen.send(None)
-                while True:
-                    run.count(i); tape.act(i); s = tape.sense(); i = gen.send(s)
-            except StopIteration as e:
-                hit, why = e.value
-            except Stop as e:
-                why = str(e)
-            except KeyboardInterrupt:
-                why = "Ctrl+C"
-            finally:
-                run.count(Intent()); io.free()
-            if s0 is not None:
-                row = Row(f"{name} {way}", p[1].format(**f), why, bool(hit), round(s.t - s0.t, 1), run.keys - kk, round(max(0.0, s0.life - max(0.0, s.life)), 1)); run.ledger.add(row); ends.append((round(s0.t, 1), why, row.seconds))
-            if not (film and again) or why in ("film over", "Ctrl+C") or s is None or s.t >= start + seconds: break
-        if film and again: print(f"\nends on the film (start s, end, seconds): {ends}")
-        s0 = first
-        # after: let the body come to rest, no key down (looked at, not assumed)
-        rest = "unknown"
-        try:
-            t = time.time(); calm = 0
-            while time.time() - t < 1.5 and calm < 3:
-                q = io.sense(); calm = calm + 1 if abs(q.vx) < .3 and abs(q.vy) < .5 else 0
-            rest = "standing" if calm >= 3 else f"still moving (vx {q.vx:.1f}, vy {q.vy:.1f})"
-        except Stop as e:
-            rest = f"not seen ({e})"
-        tape.close()
-        if F is not None:
-            if hit: F.succeed(name)
-            if live: fearmod.save_proven(F.proven)
-            ok_stop, why_not = F.safe_to_stop(); print("fear:     " + fearmod.words(F).replace("\n", "\n          ")); print("stop:     " + ("safe to stop" if ok_stop else "NOT SAFE TO LEAVE: " + "; ".join(why_not)))
-        presses = [KEYNAME.get(w, str(w)) for _, w, on in g.keys.log[k0:] if on is True]; gaps = io.gaps or [0.0]
-        dt = max(1e-6, (s.t - s0.t)) if s0 else 1e-6
-        print(f"\nledger:   {json.dumps(row.__dict__) if row else 'no row: the verb never started'}")
-        if row:
-            gained = (s.x - s0.x) * side
-            print(f"seconds:  {s.t - s0.t:.1f} on the game's clock, {time.time() - t_start:.1f} by the wall clock\nmeasure:  {gained:+.1f} tiles {way}, {gained / dt:+.2f} tiles/s")
-        print(f"keys:     {run.keys} changes; presses {dict(collections.Counter(presses))}; {io.resends} re-sends after a keeper gap")
-        print(f"life:     lost {f'{max(0.0, s0.life - s.life):.1f}' if s0 else '?'} (of max {g.most:.0f}); hearts hidden on {io.unknown} looks (life kept, not death)")
-        print(f"looks:    {len(io.looks)}, {len(io.looks) / max(1e-6, time.time() - t_start):.1f}/s wall; longest gap {max(gaps):.2f} s; ground readings {sum(1 for q in io.looks if q[5])}; same grid dropped {io.same_grid}")
-        print(f"ahead():  {dict(ANSWERS)}")
-        print(f"tape:     {base}.looks.jsonl  ledger: {base}.ledger.jsonl")
-        print(f"film:     {(rec[1] or 'see core/film_me.log') + '.mkv' if rec else 'none (' + where + ')'}")
-        print(f"LAST: verb over ({why}); {rest}; keys down: {sorted(KEYNAME.get(k, str(k)) for k in g.keys.down) or 'none'}. What next is the pilot's choice.")
-        return dict(row=row, why=why, looks=io.looks, gaps=gaps, answers=dict(ANSWERS), resends=io.resends, unknown=io.unknown, same=io.same_grid, rest=rest, wall=time.time() - t_start)
-    finally:
-        if rec: record.cut(rec[0])
-        g.close()
-        if park and not film:
-            import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
-
-
-# ---------------------------------------------------------------- the small verbs (the subtraction, 20 Dec): light, dig, strike, roof
-# Each: the plan in four lines -> select the tool by its role (Intent.slot) -> act -> the outcome judged on the senses afterwards ->
-# NO OUTCOME when the expectation failed -> "safe to stop" or NOT SAFE TO LEAVE with the reasons. Keys go through game.Game and
-# gamepad (the dark guard; dig through gamepad.dig_toward). One call, one act; what next is the pilot's choice.
-SIDE = {"east": 1, "right": 1, "west": -1, "left": -1}
-DIG = {"left": (-1, 0), "right": (1, 0), "down": (0, 1), "up": (0, -1)}
-SMALL = {
-    "light": ("light: the torch in hand, one placed beside me ({way})", "the dark guard's light on me (share of bright tiles round my body)",
-              "not blind: light on me at least the guard's cut", "ends on: lit / torch not in hand / the guard says still dark"),
-    "dig": ("dig {way} with the pick, smart cursor, pointer far (gamepad.dig_toward)", "tiles moved; blocks broken (dig_toward's outcomes)",
-            "dig_toward did its {sec:g} s with outcomes", "ends on: {sec:g} s / NO OUTCOME 2.5 s / dark (light first) / smart cursor not confirmed"),
-    "strike": ("strike {way}: the sword in hand, swung that way for {sec:g} s", "things within 8 tiles on that side, before and after; life",
-               "fewer things on that side, under 30 life lost", "ends on: {sec:g} s / dark / not in front / mouse moved"),
-    "roof": ("roof: blocks (the platform role) over my head, three across", "ground over my head (Floor.roof) after",
-             "a roof read over me", "ends on: three placed / no block in hand / dark"),
-}
-
-
-def pick(io, role, tries=20):
-    """The tool by its role in hand (game.act turns the wheel); True when the senses say it is."""
-    for _ in range(tries):
-        io.act(Intent(slot=role)); s = io.sense()
-        if s.slot == role: return True
-    return False
-
-
-def near(s, side, reach=8):
-    return [f for f in s.foes if 0 < (f[0] - s.x) * side <= reach and abs(f[1] - s.y) < 4]
-
-
-def roofed(io, looks=12):
-    floor = Floor(); s = None
-    for _ in range(looks):
-        s = io.sense(); floor.look(s)
-        if floor.grid is not None: break
-    return s, (None if floor.grid is None else floor.roof(int(math.floor(s.x)), int(round(s.y))))
-
-
-def do_light(io, gp, way, seconds, sleep):
-    if not pick(io, TORCH): return False, "torch not in hand (no torch on the bar, or the bar unread)"
-    gp._seen["t"] = -1e9; r0 = dict(gp.look_now())
-    io.act(Intent(slot=TORCH, aim=(2 * SIDE.get(way, 1), 0), use=True)); sleep(.15); io.act(Intent(slot=TORCH)); sleep(.3)
-    gp._seen["t"] = -1e9; r = gp.look_now()
-    return (not r["blind"] and r["lit"] >= gp.LIT_SHARE), f"light on me {r0['lit']:.0%} -> {r['lit']:.0%}, dark round me {r['dark']:.0%}"
-
-
-def do_dig(io, gp, way, seconds, sleep):
-    if not pick(io, PICK): return False, "pick not in hand"
-    s0 = io.sense(); dx, dy = DIG[way]; ok = gp.dig_toward(dx, dy, seconds=seconds); io.cursor = None; s1 = io.sense()
-    return ok, f"moved {s1.x - s0.x:+.1f} across, {s1.y - s0.y:+.1f} down"
-
-
-def do_strike(io, gp, way, seconds, sleep, clock=time.time):
-    side = SIDE[way]
-    if not pick(io, WHIP): return False, "sword not in hand"
-    s0 = io.sense(); n0 = len(near(s0, side)); t = clock()
-    while clock() - t < seconds:
-        io.act(Intent(slot=WHIP, aim=(3 * side, -.5), use=True)); s = io.sense()
-    io.act(Intent(slot=WHIP)); s1 = io.sense(); n1 = len(near(s1, side)); lost = max(0.0, s0.life - s1.life)
-    return n0 > 0 and n1 < n0 and lost < 30, f"things on that side {n0} -> {n1}, life lost {lost:.0f}" + ("" if n0 else " (nothing there to strike)")
-
-
-def do_roof(io, gp, way, seconds, sleep):
-    if not pick(io, PLANK): return False, "no block in hand (the platform role)"
-    for dx in (-1, 0, 1):
-        io.act(Intent(slot=PLANK, aim=(dx, -3), use=True)); sleep(.2); io.act(Intent(slot=PLANK)); sleep(.15)
-    _, roof = roofed(io)
-    return bool(roof), "roof over me" if roof else "NO roof read over me" if roof is False else "roof unread (no ground reading)"
-
-
-ACTS = {"light": do_light, "dig": do_dig, "strike": do_strike, "roof": do_roof}
-
-
-def stop_line(io, gp):
-    """'safe to stop', or NOT SAFE TO LEAVE and why: dark with no light on me, life unread, something within 6 tiles, night without a roof."""
-    why = []
-    try:
-        s, roof = roofed(io)
-        gp._seen["t"] = -1e9; r = gp.look_now()
-    except Stop as e:
-        return f"NOT SAFE TO LEAVE: not seen ({e})"
-    if r["blind"]: why.append("dark, no light on me")
-    if not getattr(s, "life_known", True): why.append("life not read")
-    close = sum(1 for f in s.foes if math.hypot(f[0] - s.x, f[1] - s.y) < 6)
-    if close: why.append(f"{close} things within 6 tiles")
-    if getattr(s, "night", False) and not roof: why.append("night and no roof over me")
-    return "safe to stop" if not why else "NOT SAFE TO LEAVE: " + "; ".join(why)
-
-
-def small(name, way, seconds=3.0, g=None, gp=None, say=print, sleep=time.sleep, front=False, park=False):
-    """One small verb. g: a game.Game (made live here if None); gp: gamepad (or a stand-in). -> (came true, words, stop line)."""
-    live = g is None
-    if gp is None: import gamepad as gp
-    if live:
-        import game
-        g = game.Game(dry=False, life=100.0, leave=True); g.life_given = True
-        if front: say("front: " + ("the game is in front" if gp.front() else "could NOT raise the game"))
-    rec = recorder(seconds + 10) if live else None
-    p = SMALL[name]; f = dict(way=way, sec=seconds)
-    say(f"purpose:  {p[0].format(**f)}\nmeasure:  {p[1].format(**f)}\nsuccess:  {p[2].format(**f)}\nstop:     {p[3].format(**f)}\nkeys:     {'SENT TO THE GAME' if live else 'stand-in'}")
-    io = Live(g, wall=time.time() + seconds + 15); ok, got = False, "broke"
-    try:
-        ok, got = ACTS[name](io, gp, way, seconds, sleep)
-    except gp.Dark as e:
-        got = f"dark guard: {e}"
-    except Stop as e:
-        got = f"stopped from outside: {e}"
-    except KeyboardInterrupt:
-        got = "Ctrl+C"
-    finally:
-        io.free()
-    say(f"outcome:  {'CAME TRUE' if ok else 'NO OUTCOME: find out why before trying again'} ({got})")
-    io.wall = None; end = stop_line(io, gp); say(f"end:      {end}; keys down: {sorted(KEYNAME.get(k, str(k)) for k in g.keys.down) or 'none'}")
-    if rec: record.cut(rec[0])
-    if live:
-        g.close()
-        if park: gp.park(); say("parked: the desktop is in front, the game stands still")
-    return ok, got, end
-
-
-def look(film=None, start=0.0):
-    """One sense in plain words (a few looks until a ground reading comes, at most 3 s)."""
-    import game, little_hands as hands
-    g = game.Game(dry=True, life=None, source=film_source(film, start) if film else None)
-    if film: g.full = max(1, g.full)
-    import fear as fearmod
-    io = Live(g, film=bool(film)); t = time.time(); s = None; floor = Floor(); F = fearmod.Fear(live=True, proven=fearmod.load_proven())
-    try:
-        while time.time() - t < 3 and floor.grid is None:
-            s = io.sense(); floor.look(s); F.feed(s, None, now=time.time() if not film else None)
-    except Stop as e:
-        print("no look:", e); g.close(); return
-    lit = hands.lit(); role = ROLE.get(s.slot, f"slot {lit} (no role)") if not film else f"slot {lit}"
-    print(f"life:     {s.life:.0f} of {s.full:.0f}" + ("" if s.life_known else " (hearts hidden: last known)"))
-    print(f"in hand:  {role}; dark: {s.night}")
-    print(f"place:    x {s.x:.1f} y {s.y:.1f} tiles, moving {s.vx:+.1f} {s.vy:+.1f} tiles/s")
-    print(f"things:   " + (", ".join(f"{f[0] - s.x:+.1f} {f[1] - s.y:+.1f}" + (" (bar)" if s.bars and s.bars[k] else "") for k, f in enumerate(s.foes)) or "none"))
-    if floor.grid is None:
-        print("ground:   no reading in 3 s (the reader is blind or slow)")
-    else:
-        v, c = np.unique(np.asarray(floor.grid), return_counts=True); names = {EMPTY: "air", SOLID: "solid", PLATFORM: "platform", WATER: "water", DARK: "unknown"}
-        print("tiles:    " + ", ".join(f"{names.get(int(a), a)} {n}" for a, n in zip(v, c)))
-        print(f"ahead:    east '{agent.ahead(floor, s.x, s.y, s.vx, 1, s.vy)}', west '{agent.ahead(floor, s.x, s.y, s.vx, -1, s.vy)}' (as agent.ahead judges at this speed)")
-    print("fear:     " + fearmod.words(F).replace("\n", "\n          ") + "\nallows:   " + (", ".join(v for v, tl in fearmod.TOLERATE.items() if F.value <= tl) or "nothing"))
-    g.close()
 
 
 def selftest():
@@ -495,70 +352,50 @@ def selftest():
     L = lamp_of("Mining Helmet, Shine Potion"); k = (0, 48)
     check(L.step("ground ahead", True, 0.0, k, TORCH) == (None, None) and lamp_of(None).step("ground ahead", True, 0.0, k, TORCH) == (TORCH, None),
           "--own: a worn helmet keeps the torch out of the hand at night; without --own the torch as before")
-    small_selftest(check)
+    interface_selftest(check)
+    one_path_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
 
 
-def small_selftest(check):
-    """The small verbs and the one-path guard on stand-ins: a fake game (State/Intent), a fake gamepad reading. No key reaches Windows."""
-    import game, gamepad, win32api
-    from world import State
-    from types import SimpleNamespace as NS
+def interface_selftest(check):
+    """The narrow interface on the stand-in world (units.StandIn): do, the missed set kept across calls, found, board, next, aliases,
+    the stop line. Temporary state, board and trace files; no key reaches Windows."""
+    import tempfile, spine, units
+    d = tempfile.mkdtemp(); st, tr = os.path.join(d, "state.json"), trace_to(os.path.join(d, "t.jsonl"))
+    T = [0.0]
+    def clock(): T[0] += .05; return T[0]
+    b = spine.Board(os.path.join(d, "board.json")); q = lambda *a: None
+    def call(name, body, **t):
+        return do(name, t, body=body, mode="practice", board=b, state=st, trace=tr, need=lambda ns: [(n, "unknown") for n in ns if n in body.unknown], say=q)
+    r = call("torch", units.StandIn(clock), way="right")
+    check(r.got == spine.REFUSED and spine.owner(r) == "key", "do torch before the key holds: refused, owner key")
+    check(next_unit(b, "practice").name == "key", "next: the key (lowest, nothing under it)")
+    for _ in range(10): call("key", units.StandIn(clock), slot=4)
+    check(b.holds("key", "practice") and next_unit(b, "practice").name == "torch", "ten keys done: the key holds; next is the torch")
+    r = call("torch", units.StandIn(clock, torch=False), way="right")
+    check(r.got == spine.NO_OUTCOME and spine.owner(r) == "torch" and r.picture is None, "a torch that lights nothing: no outcome, owner torch")
+    r = call("torch", units.StandIn(clock), way="right")                       # a new program: the missed set came from the file
+    check(r.got == spine.REFUSED and "do not retry" in r.why, "the next call (a new Run, state from the file) is refused until found")
+    R = make_run(units.StandIn(clock), "practice", b, st, trace=tr); R.found("the stand-in torch was broken"); save_state(R, st)
+    check(load_state(st)["missed"] == [] and "broken" in load_state(st)["notes"][-1], "found: the missed set is empty, the note kept")
+    r = call("torch", units.StandIn(clock), way="right"); check(r.ok, "after found the torch runs, and comes true")
+    lines = [json.loads(x) for x in open(tr.path, encoding="utf-8")]
+    check(all("owner" in x for x in lines if "unit" in x) and any(x.get("found") for x in lines), "every call left a trace line with its owner; found is in the trace")
+    check(board_line(b, "key", "practice").endswith("HOLDS") and "0 of 0" in board_line(b, "walk"), "board lines: key holds (practice), walk 0 of 0 live")
+    check(alias("light", "west") == ("torch", {"way": "left"}) and alias("walk", "east", 12) == ("walk", {"way": "east", "n": 12}) and alias("dig", "down") == ("dig1", {"way": "down"})
+          and alias("dig", "down", 6) == ("dig", {"way": "down", "n": 6}) and alias("roof", None) == ("place", {}) and alias("strike", "west", None, 2.0, 5.0) == ("strike", {"way": "left", "seconds": 2.0, "wait": 5.0}),
+          "old verbs are aliases of do: light, walk, dig, strike, roof")
+    s = units.StandIn(clock); s.told["enemy"] = ([], 0.0); s.unknown = set()
+    check(stop_line(s).startswith("NOT SAFE") and "dark" in stop_line(s), f"stop line in the dark with no light: {stop_line(s)}")
+    s = units.StandIn(clock, night=False); s.told["enemy"] = ([], s.now())
+    check(stop_line(s) == "safe to stop", f"stop line by day, lit, nothing near: {stop_line(s)}")
+    check(parse_target(["way=down", "n=6", "item=Copper Pickaxe"]) == {"way": "down", "n": 6, "item": "Copper Pickaxe"}, "key=value targets: numbers as numbers")
 
-    class Pic:
-        def crop(self, h, box): return np.full((40, 200, 3), 200, np.uint8)
 
-    class G:
-        def __init__(self, slots=(WHIP, TORCH, PICK, PLANK)):
-            self.keys = game.Keys(True); self.s = Pic(); self.foe_bars = []; self.t = 0.0; self.slot = 0; self.slots = slots; self.foes = []; self.life = 100.0
-            self.acts = []; self.y = 40.0; self.roof = False; self.was = None; self.on_use = None
-        def sense(self):
-            self.t += .1; g = np.full((66, 120), EMPTY, np.int8); g[41:, :] = SOLID
-            if self.roof: g[34, 55:66] = SOLID
-            return State(t=self.t, x=60.0, y=self.y, life=self.life, full=100, slot=self.slot, grid=g, at=(0, 0), foes=list(self.foes))
-        def act(self, i):
-            self.acts.append(i)
-            if i.slot in self.slots: self.slot = i.slot
-            if i.use and self.on_use: self.on_use(self, i)
-    reading = {"blind": True, "dark": .9, "lit": .02}
-    gp = NS(_seen={"t": 0}, look_now=lambda: dict(reading), LIT_SHARE=gamepad.LIT_SHARE, Dark=gamepad.Dark, park=lambda: None, front=lambda: True,
-            dig_toward=lambda dx, dy, seconds=3.0: dug.append((dx, dy)) or bool(dig_ok[0]))
-    dug, dig_ok = [], [True]; q = lambda x: None; nap = lambda s: None
-    real_cursor = win32api.GetCursorPos; win32api.GetCursorPos = lambda: (500, 500)
-    try:
-        g = G(); g.on_use = lambda g, i: i.slot == TORCH and reading.update(blind=False, lit=.4)
-        ok, got, end = small("light", "east", g=g, gp=gp, say=q, sleep=nap)
-        check(ok and any(i.use and i.slot == TORCH and i.aim[0] > 0 for i in g.acts) and end.startswith("safe"), f"light: torch selected, placed east, lit by the guard's reading -> {got}; {end}")
-        reading.update(blind=True, lit=.02); g = G()
-        ok, got, end = small("light", "east", g=g, gp=gp, say=q, sleep=nap)
-        check(not ok and "NOT SAFE TO LEAVE" in end and "dark" in end, f"light that does not light: NO OUTCOME and NOT SAFE TO LEAVE ({end})")
-        g = G(slots=(WHIP, PICK)); ok, got, end = small("light", "west", g=g, gp=gp, say=q, sleep=nap)
-        check(not ok and "torch not in hand" in got, "light with no torch on the bar: NO OUTCOME, torch not in hand")
-        reading.update(blind=False, lit=.4)
-        g = G(); ok, got, end = small("dig", "down", seconds=1, g=g, gp=gp, say=q, sleep=nap)
-        check(ok and dug[-1] == (0, 1) and g.slot == PICK, "dig down: the pick in hand, then gamepad.dig_toward(0, +1)")
-        dig_ok[0] = False; g = G(); ok, got, end = small("dig", "left", seconds=1, g=g, gp=gp, say=q, sleep=nap)
-        check(not ok and dug[-1] == (-1, 0), "dig left with no outcome from dig_toward: NO OUTCOME")
-        def raise_dark(dx, dy, seconds=3.0): raise gamepad.Dark("stand-in dark")
-        gp.dig_toward = raise_dark; g = G(); ok, got, end = small("dig", "right", seconds=1, g=g, gp=gp, say=q, sleep=nap)
-        check(not ok and "dark guard" in got, "dig in the dark: the guard's Dark becomes NO OUTCOME, not a crash")
-        g = G(); g.foes = [(63.0, 40.0)]; g.on_use = lambda g, i: i.slot == WHIP and len(g.acts) > 6 and g.foes.clear()
-        clock = iter(np.arange(0, 100, .1)); ok, got, end = None, None, None
-        ok, got = do_strike(Live(g), gp, "right", 1.0, nap, clock=lambda: next(clock))
-        check(ok and all(i.aim[0] > 0 for i in g.acts if i.use), f"strike right: sword swung right until the thing on that side is gone ({got})")
-        g = G(); clock = iter(np.arange(0, 100, .1)); ok, got = do_strike(Live(g), gp, "left", .5, nap, clock=lambda: next(clock))
-        check(not ok and "nothing there" in got, "strike at nothing: NO OUTCOME (nothing there to strike)")
-        g = G(); g.on_use = lambda g, i: i.slot == PLANK and setattr(g, "roof", True)
-        ok, got, end = small("roof", "", g=g, gp=gp, say=q, sleep=nap)
-        check(ok and sum(1 for i in g.acts if i.use and i.slot == PLANK) == 3, f"roof: three blocks over my head, roof read ({got})")
-        g = G(); ok, got, end = small("roof", "", g=g, gp=gp, say=q, sleep=nap)
-        check(not ok and "NO roof" in got, "roof that does not appear: NO OUTCOME")
-        g = G(); g.foes = [(62.0, 40.0)]; ok, got, end = small("roof", "", g=g, gp=gp, say=q, sleep=nap)
-        check("NOT SAFE TO LEAVE" in end and "within 6 tiles" in end, f"something within 6 tiles at the end: NOT SAFE TO LEAVE ({end})")
-    finally:
-        win32api.GetCursorPos = real_cursor
+def one_path_selftest(check):
+    import gamepad, win32api
     # the one path: gamepad refuses real input from any program but the entry points
     sent = []; fake = lambda *a: sent.append(a); fake.__name__ = "keybd_event"
     old = gamepad._orig["kb"], gamepad._REAL.get("keybd_event"), sys.argv[0], dict(gamepad._override)
@@ -578,29 +415,67 @@ def small_selftest(check):
 
 
 def main():
-    a = argparse.ArgumentParser(description=__doc__.split("\n")[0]); a.add_argument("cmd", choices=["preflight", "look", "light", "walk", "dig", "strike", "roof", "selftest"]); a.add_argument("way", nargs="?")
-    a.add_argument("--seconds", type=float); a.add_argument("--dry", action="store_true"); a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0); a.add_argument("--cave", action="store_true"); a.add_argument("--front", action="store_true", help="raise the game before the verb"); a.add_argument("--park", action="store_true", help="the desktop in front after the verb (the game stands still)"); a.add_argument("--again", action="store_true", help="film only: the verb again after each end, until --seconds of film are done"); a.add_argument("--life", type=float, help="max life (live default 100, Claude 4; a film reads the hearts)"); a.add_argument("--own", help='light means already on: "Mining Helmet,Shine Potion" (worn or drunk by the pilot; see LIVE.md)')
-    o = a.parse_args()
+    a = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    a.add_argument("cmd", choices=["do", "look", "tell", "found", "board", "next", "preflight", "selftest", "light", "walk", "dig", "strike", "roof"])
+    a.add_argument("args", nargs="*"); a.add_argument("--tell", nargs=2, action="append", metavar=("NAME", "JSON"), help="do: state a reading just before the unit runs")
+    a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float)
+    a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0)
+    a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
+    o = a.parse_args(); import readers, spine, units
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
-    if o.front and not o.film and o.cmd in ("preflight", "look", "walk"):
-        import gamepad; gamepad.front()
     if o.cmd == "preflight":
         import game
+        if o.front and not o.film: import gamepad; gamepad.front()
         g = game.Game(dry=True, life=None, source=film_source(o.film, o.start) if o.film else None)
         if o.film: g.full = max(1, g.full)
         r = preflight(g, film=bool(o.film)); g.close(); print("ALL PASS" if r else "NOT READY")
         if o.park and not o.film: import gamepad; gamepad.park()
-        sys.exit(0 if r else 1)
+        print("safe to stop (preflight sends no key)" if r else "NOT SAFE TO LEAVE: preflight failed (see FAIL above)"); sys.exit(0 if r else 1)
+    if o.cmd == "tell":
+        if len(o.args) != 2: a.error("tell NAME JSON")
+        readers.tell(o.args[0], json.loads(o.args[1]), by="pilot"); trace_to()(dict(tell=o.args[0], value=json.loads(o.args[1])))
+        print(f"told {o.args[0]} = {o.args[1]}\nsafe to stop (this call sent no key)"); return
+    if o.cmd == "found":
+        if not o.args: a.error('found "why"')
+        st = load_state(); why = " ".join(o.args); was = st.get("missed", [])
+        st["missed"] = []; st.setdefault("notes", []).append(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=why, unlocked=was))
+        json.dump(st, open(STATE, "w", encoding="utf-8"), indent=1); trace_to()(dict(found=why, unlocked=was))
+        print(f"noted: {why}\nunlocked: {was or 'nothing was locked'}\nsafe to stop (this call sent no key)"); return
+    if o.cmd in ("board", "next"):
+        b = spine.Board()
+        if o.cmd == "board":
+            for U in sorted(units.UNITS, key=lambda u: u.level): print(board_line(b, U.name) + f"   (film {b.score(U.name, 'film')[0]} of {b.score(U.name, 'film')[1]}, practice {b.score(U.name, 'practice')[0]} of {b.score(U.name, 'practice')[1]})")
+            st = load_state(); print(f"locked until found: {st.get('missed') or 'none'}")
+        else:
+            U = next_unit(b); print(f"next: {U.name} (level {U.level}): needs {', '.join(U.needs) or '-'}; {U.expect}" if U else "next: every unit holds")
+        print("safe to stop (this call sent no key)"); return
+    import bodies
+    body = bodies.FilmBody(o.film, o.start) if o.film else bodies.LiveBody(); mode = "film" if o.film else "live"
+    need = (lambda names: readers.need(names, crop=body.crop)) if o.film else None
     if o.cmd == "look":
-        look(o.film, o.start)
-        if o.park and not o.film: import gamepad; gamepad.park()
-        return
-    if o.cmd in SMALL:
-        ways = {"light": ("east", "west", None), "dig": tuple(DIG), "strike": ("left", "right"), "roof": (None, "")}[o.cmd]
-        if o.way not in ways: a.error(f"{o.cmd}: way one of {[w for w in ways if w]}" if any(ways) else f"{o.cmd} takes no way")
-        ok, _, _ = small(o.cmd, o.way or "east", o.seconds or 3.0, front=o.front, park=o.park); sys.exit(0 if ok else 1)
-    if o.way not in ("east", "west"): a.error("east or west")
-    verb(o.cmd, o.way, o.seconds or 20.0, dry=o.dry, film=o.film, start=o.start, cave=o.cave, life=o.life, again=o.again, front=o.front, park=o.park, own=o.own)
+        look_for(o.unit, body, say=print); print(stop_line(body)); return
+    if o.cmd == "do":
+        if not o.args: a.error("do UNIT key=value ...")
+        name, target = o.args[0], parse_target(o.args[1:])
+    else:
+        name, target = alias(o.cmd, o.args[0] if o.args else None, o.tiles, o.seconds, o.wait)
+        if o.cmd in ("walk", "dig", "strike") and not o.args: a.error(f"{o.cmd} needs a way")
+    if name not in {u.name for u in units.UNITS}: a.error(f"no unit '{name}': one of {[u.name for u in units.UNITS]}")
+    for n, v in (o.tell or []): readers.tell(n, json.loads(v), by="pilot")
+    rec = None
+    try:
+        if mode == "live":
+            import gamepad
+            if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
+            rec = recorder(60)
+            print(f"film:     {(rec[1] or 'see core/film_me.log') + '.mkv'}")
+        r = do(name, target, body=body, mode=mode, need=need)
+        print(f"trace:    {os.path.join(RUNS, time.strftime('%Y%m%d') + '.trace.jsonl')}")
+    finally:
+        if rec: record.cut(rec[0])
+    print(stop_line(body))
+    if o.park and mode == "live": import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
+    sys.exit(0 if r.ok else 1)
 
 
 if __name__ == "__main__":
