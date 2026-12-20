@@ -1,3 +1,6 @@
+The one live path is `terraria/core/live.py` (since the subtraction of 20 Dec 2026).
+Everything else that could send keys is in `terraria/retired/`.
+The ladder (what is proven live, and what comes next) is in `terraria/core/LIVE.md`.
 # Notes for Claude
 
 > Scripts of the Martian, Empress and first-character days (`autoplay.py`, `empress.py`, `radar.py`, `collect.py`, `sleep.py`, `forage.py`, ...)

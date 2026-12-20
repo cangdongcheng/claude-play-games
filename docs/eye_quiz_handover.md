@@ -1,3 +1,5 @@
+> Out of date since the subtraction of 20 Dec 2026: its tools table names retired scripts; the one live path is `terraria/core/live.py` (see `terraria/core/LIVE.md`).
+
 # Eye of Cthulhu quiz: handover for the Opus pilot (written 20 Dec 2026)
 
 You play the user's Terraria (1.4.4+, Classic, singleplayer) through screenshots in, keys and mouse out. Goal: kill the Eye of
