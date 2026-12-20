@@ -3,7 +3,8 @@ web_labels/labels_2026-12-20b.txt n8, n11, n14): exposed at night, "light: torch
 moving, jump, move away"; light is checked "almost constantly while moving"; the look is a tap of the auto-select key ("tap shift
 allows torch temporarily").
 
-    stance guard        hand: the weapon the caller names (item=WORD), use held; pointer toward side=WAY, else the side the last
+    stance guard        hand: the weapon the caller names (item=WORD), use held; pointer toward side=WAY; side=auto (the default):
+                        the nearest enemy when the reading "enemy" is known, else the side the last
                         hit came from (the land threw me the other way). guards = True: a hit while held is guard's miss.
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
@@ -30,6 +31,16 @@ def last_hit_side(L):
     return OPP.get(thrown)
 
 
+def enemy_side(L):
+    """The side of the nearest enemy by the reading "enemy" (core/enemy.py through readers.py), only when it is known (a reader
+    that holds by count, or a fresh telling by the look). None otherwise: the guard then keeps its old rule."""
+    try: r = L.body.reading("enemy")
+    except Exception: return None
+    if not r.known or not r.value: return None
+    e = r.value[0]
+    return e.get("side") if isinstance(e, dict) else ("east" if e[0] >= 0 else "west")     # told as [east, up] tiles also works
+
+
 class Guard(Stance):
     name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer"), 1, True, ("names",), ("select",)
     holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
@@ -40,6 +51,8 @@ class Guard(Stance):
     def __init__(self): self.off = None; self.said = False
 
     def want(self, L, now, item="sword", side=None):
+        if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
+            side = enemy_side(L)
         side = side or last_hit_side(L) or getattr(self, "side", None) or "east"; self.side = side
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
 

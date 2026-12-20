@@ -9,6 +9,8 @@
     loop_test.py table                 the short table from the result jsons: each hit, its owner, what each order commanded
     loop_test.py replay                (c) the first live run (claude_14, deaths 73-74) through the live path at 10 ticks a second:
                                        both hits and the death raised within 1 s of the film showing them, nothing sent after it
+    loop_test.py replay18              (e) death 76 (claude_18): at each hit, where `guard side=auto` would point, and what the
+                                       enemy reader saw (a report: the reading does not hold yet)
     loop_test.py timing                (d) one tick (look + vitals + stances + task) on stored live pictures (1920 x 1080): at most .1 s"""
 import json, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
@@ -44,9 +46,11 @@ class Stand(bodies.LoopBody):
     def look(self): self.fast = {}; self.t_fast = self.now(); self.hist.append((self.now(), 0.0)); return self.fast
     def reading(self, name):
         if name == "lit": return readers.Reading(name, self.lit, True, "stand-in", 0.0, None)     # known, may be None (nothing lit)
+        if name == "enemy": return readers.Reading(name, self.enemy, self.enemy is not None, "stand-in", 0.0, None)   # None: unknown
         v = {"lit": self.lit, "life": self.life, "slain": False, "menu": False, "night": self.night}.get(name)
         return readers.Reading(name, v, v is not None, "stand-in", 0.0, None)
     def need(self, names): return []
+    enemy = None                                                               # the reading "enemy" (None: unknown)
     rise = .3                                                                  # what the look adds round me (0: it shows nothing)
     def light(self): return 1 - self.bright, self.bright + (self.rise if 0xA0 in self.held else 0.0)
     def x(self): return 0.0
@@ -154,6 +158,15 @@ def stand():
     for _ in range(12): Bf.apply({"hand": {"item": "sword", "use": True}}); Bf.e.advance(.1)
     check(1 in Bf.bound_failed and any("did not light slot 1" in r["why"] for r in Bf.refusals) and any(x[1] == "wheel" or x[2] == 0x31 for x in Bf.hands.log),
           "a binding seen not to light its slot: said, then the keymap and the wheel (the closed loop on lit decides)")
+    # guard side=auto: the nearest enemy when the reading is known; unknown = today's rule (the side given before, or east)
+    import holds
+    class L_: pass
+    L_.body, L_.events = Stand(), []; g = holds.Guard()
+    p0 = g.want(L_, 0, side="auto")["pointer"]["toward"]
+    L_.body.enemy = [{"side": "west", "tiles": 4.0, "up": 0.0, "moving": "toward"}, {"side": "east", "tiles": 9.0, "up": 1.0, "moving": "still"}]
+    p1 = g.want(L_, 0)["pointer"]["toward"]; p2 = g.want(L_, 0, side="east")["pointer"]["toward"]
+    L_.body.enemy = None; p3 = g.want(L_, 0)["pointer"]["toward"]
+    check((p0, p1, p2, p3) == ("east", "west", "east", "east"), f"guard side=auto: unknown -> east, known nearest west -> west, side=east given -> east, unknown again -> keeps the last side (east): {(p0, p1, p2, p3)}")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 
@@ -197,6 +210,36 @@ def replay():
     lost = [e for e in ev2 if e["event"] == "senses lost"]
     check(lost and lost[0]["t"] <= 2.0 and "has not changed" in lost[0].get("why", ""), f"one picture for ever (the live fault): 'senses lost' by 2 s ({lost[:1]})")
     print("loop_test replay: ALL OK" if ok else "loop_test replay: SOMETHING IS WRONG"); return ok
+
+
+FILM18 = os.path.join(VIDEOS, "claude_18.mkv")
+
+
+def replay18(seconds=40.0):
+    """Death 76 (claude_18): after the respawn I ran east into a group with the sword pointed WEST (my guess from the picture before).
+    The film through the loop body at 10 ticks a second (nothing sent); at each hit the film shows: the side `guard side=auto` would
+    point (the reading "enemy" when known, else the old rule: the last hit's side / the side given), what the enemy reader saw
+    (its hint while it does not hold), and the side I pointed live (west)."""
+    import holds, enemy
+    body = bodies.loop_body(film=FILM18, start=0.0, keys=bodies.bindings() or KEYS); body.picture = lambda tag="": "(film)"
+    class L: pass
+    L.body, L.events = body, []; g = holds.Guard(); g.side = "west"; last = None; rows = []
+    while body.now() < seconds:
+        try: body.look()
+        except EOFError: break
+        v = body.vitals(); life = v.get("life"); t = body.now()
+        if life is not None and last is not None and life <= last - 3 and not v.get("slain"):
+            L.events.append(dict(event="hit", t=t))
+            r = body.reading("enemy"); hint = body.fast.get("enemy")
+            auto = g.want(L, t, item="sword", side="auto")["pointer"]["toward"]
+            rows.append((t, last, life, auto, "known" if r.known else "unknown", enemy.line(hint)[7:] if hint is not None else "no pictures"))
+        if life is not None: last = life
+        body.eyes.advance(.1) if hasattr(body.eyes, "advance") else None
+    print("claude_18 (death 76): at each hit, the guard's side with side=auto; live I pointed west")
+    for t, a, b, auto, k, h in rows:
+        print(f"  {t:5.1f} s  life {a:.0f} -> {b:.0f}  auto: {auto:5s} (reading {k})  reader saw: {h}")
+    print(f"loop_test replay18: {len(rows)} hits shown (a report, not a pass mark: the reading does not hold yet)" if rows else "loop_test replay18: no hit found")
+    return bool(rows)
 
 
 LIVE_PICS = ("20261220_173912_look.png", "20261220_174147_loop.png", "20261220_174256_look.png")   # 1920 x 1080, the live game of 20 Dec
@@ -292,4 +335,5 @@ if __name__ == "__main__":
     elif a[:1] == ["table"]: table()
     elif a[:1] == ["replay"]: sys.exit(0 if replay() else 1)
     elif a[:1] == ["timing"]: sys.exit(0 if timing() else 1)
+    elif a[:1] == ["replay18"]: sys.exit(0 if replay18() else 1)
     else: print(__doc__)

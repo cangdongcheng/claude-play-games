@@ -277,6 +277,7 @@ class LoopBody:
     # ---- seeing (once per tick)
     def now(self): return self.eyes.now()
     NAMES_EVERY = 2.0                # s: the bar's names reader (about .3 s) runs at most this often, and never while names are told
+    ENEMY_SPAN = .5                  # s: pictures older than this are not "the last few" for the enemy reading (a slow tick: none)
     STALE = 1.0                      # s: the same picture this long while the game runs = I am not seeing (a stale grab): no vitals
 
     def look(self):
@@ -288,12 +289,17 @@ class LoopBody:
         try: self.fast = readers.fast_all(fr.crop, skip=("names",))
         finally: terra_io.grab, gamepad.hwnd = old
         t2 = time.perf_counter(); self.t_fast = self.now(); self.memo = {}; readers._load(); self.sc = readers.scores()
+        # "enemy" needs the last pictures (things that move against the land): kept here, read only when they are a tick apart
+        self.recent = [(t, a) for t, a in getattr(self, "recent", []) if self.t_fast - t <= self.ENEMY_SPAN][-3:] + [(self.t_fast, self.a)]
+        try: self.fast["enemy"] = readers.enemy_from([a for _, a in self.recent]) if len(self.recent) >= 3 else None
+        except Exception as e: self.fast["enemy"] = None; self.enemy_error = str(e)[:80]      # unknown, and why (for the trace)
+        t2e = time.perf_counter()
         sig = self.a[::16, ::16].tobytes()                # a stale grab returns the very same pixels; a running game never does for 1 s
         self.same = (self.same + (self.t_fast - self.t_sig)) if sig == self.sig else 0.0; self.sig, self.t_sig = sig, self.t_fast
         class S: pass
         s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
         self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
-        self.cost = dict(grab=t1 - t0, sweep=t2 - t1, feel=time.perf_counter() - t2)
+        self.cost = dict(grab=t1 - t0, sweep=t2 - t1, enemy=t2e - t2, feel=time.perf_counter() - t2e)
         return self.fast
 
     t_sig = 0.0

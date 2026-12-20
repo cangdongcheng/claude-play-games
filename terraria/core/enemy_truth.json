@@ -1,0 +1,725 @@
+{
+"how": "by eye on the middle of three frames .1 s apart, gamma-brightened crops, before any reader ran (20 Dec night); things = [east tiles, up tiles] of each creature that can hurt me, nearest first; the Guide, pets, my own body excluded; dead = death screen (not scored); skip = I could not tell where I am; frozen = the game paused by me (identical pictures)",
+"film_dir": "E:/Claude Play Games/videos",
+"frames": "C:/Users/CANG_DONGCHENG/AppData/Local/Temp/claude/s/458659044268/scratchpad/enemy",
+"moments": {
+"claude_14_0.6": {
+"state": "ok",
+"things": [
+[
+2.3,
+-0.5
+]
+]
+},
+"claude_14_2.8": {
+"state": "ok",
+"things": [
+[
+-2.8,
+3.7
+]
+]
+},
+"claude_14_5.0": {
+"state": "ok",
+"things": [
+[
+3.7,
+-1.4
+]
+]
+},
+"claude_14_7.2": {
+"state": "ok",
+"things": [
+[
+14.8,
+0.0
+]
+]
+},
+"claude_14_9.4": {
+"state": "ok",
+"things": [
+[
+6.0,
+0.5
+],
+[
+20.6,
+8.4
+]
+]
+},
+"claude_14_11.5": {
+"state": "dead"
+},
+"claude_14_13.7": {
+"state": "dead"
+},
+"claude_14_15.9": {
+"state": "dead"
+},
+"claude_14_18.1": {
+"state": "dead"
+},
+"claude_14_20.3": {
+"state": "dead"
+},
+"claude_14_22.5": {
+"state": "ok",
+"things": [
+[
+-15.5,
+4.7
+],
+[
+-18.3,
+4.7
+]
+]
+},
+"claude_14_24.7": {
+"state": "ok",
+"things": [
+[
+-9.4,
+4.2
+]
+]
+},
+"claude_14_26.9": {
+"state": "ok",
+"things": [
+[
+-0.9,
+0.0
+]
+]
+},
+"claude_14_29.1": {
+"state": "ok",
+"things": [
+[
+0.5,
+0.5
+]
+]
+},
+"claude_14_31.3": {
+"state": "skip"
+},
+"claude_14_33.4": {
+"state": "ok",
+"things": [
+[
+2.3,
+-1.9
+],
+[
+4.7,
+5.2
+]
+]
+},
+"claude_14_35.6": {
+"state": "dead"
+},
+"claude_14_37.8": {
+"state": "dead"
+},
+"claude_14_40.0": {
+"state": "dead"
+},
+"claude_14_42.2": {
+"state": "dead"
+},
+"claude_14_44.4": {
+"state": "dead"
+},
+"claude_14_46.6": {
+"state": "dead"
+},
+"claude_14_48.8": {
+"state": "ok",
+"things": [
+[
+-4.7,
+2.3
+],
+[
+-20.6,
+4.2
+]
+]
+},
+"claude_14_51.0": {
+"state": "skip"
+},
+"claude_14_53.2": {
+"state": "ok",
+"things": [
+[
+-1.9,
+0.5
+],
+[
+-4.2,
+6.1
+],
+[
+-7.0,
+10.3
+]
+]
+},
+"claude_14_55.3": {
+"state": "ok",
+"things": [
+[
+1.4,
+0.9
+]
+]
+},
+"claude_14_57.5": {
+"state": "dead"
+},
+"claude_14_59.7": {
+"state": "dead"
+},
+"claude_14_61.9": {
+"state": "dead"
+},
+"claude_14_64.1": {
+"state": "dead"
+},
+"claude_15_0.6": {
+"state": "dead"
+},
+"claude_15_3.0": {
+"state": "dead"
+},
+"claude_15_5.4": {
+"state": "ok",
+"things": [
+[
+-1.4,
+0.5
+],
+[
+-4.2,
+1.9
+]
+]
+},
+"claude_15_7.7": {
+"state": "ok",
+"things": [
+[
+2.3,
+-0.5
+]
+]
+},
+"claude_15_10.1": {
+"state": "ok",
+"things": [
+[
+0.0,
+5.6
+],
+[
+-1.9,
+7.0
+]
+]
+},
+"claude_15_12.5": {
+"state": "ok",
+"things": [
+[
+1.9,
+-0.5
+],
+[
+-2.3,
+-0.5
+]
+]
+},
+"claude_16_0.6": {
+"state": "ok",
+"things": [
+[
+-0.9,
+1.9
+],
+[
+1.9,
+5.6
+]
+]
+},
+"claude_16_2.9": {
+"state": "ok",
+"things": [
+[
+4.2,
+1.9
+],
+[
+-7.5,
+-1.4
+],
+[
+-23.0,
+3.3
+]
+]
+},
+"claude_16_5.3": {
+"state": "ok",
+"things": [
+[
+-6.6,
+-0.5
+],
+[
+4.2,
+9.4
+],
+[
+-25.3,
+-1.4
+]
+]
+},
+"claude_16_7.6": {
+"state": "ok",
+"things": [
+[
+-2.8,
+6.6
+],
+[
+-7.5,
+8.9
+]
+]
+},
+"claude_16_9.9": {
+"state": "ok",
+"things": [
+[
+0.5,
+5.2
+]
+]
+},
+"claude_16_12.3": {
+"state": "ok",
+"things": [
+[
+0.9,
+6.1
+]
+]
+},
+"claude_16_14.6": {
+"state": "ok",
+"things": [
+[
+3.3,
+6.1
+],
+[
+9.4,
+9.8
+]
+]
+},
+"claude_17_0.6": {
+"state": "ok",
+"things": [
+[
+1.9,
+5.2
+],
+[
+-5.6,
+5.6
+]
+]
+},
+"claude_17_2.8": {
+"state": "frozen",
+"things": []
+},
+"claude_17_4.9": {
+"state": "frozen",
+"things": []
+},
+"claude_17_7.1": {
+"state": "frozen",
+"things": []
+},
+"claude_17_9.3": {
+"state": "frozen",
+"things": []
+},
+"claude_17_11.4": {
+"state": "frozen",
+"things": []
+},
+"claude_17_13.6": {
+"state": "frozen",
+"things": []
+},
+"claude_17_15.8": {
+"state": "frozen",
+"things": []
+},
+"claude_17_17.9": {
+"state": "frozen",
+"things": []
+},
+"claude_17_20.1": {
+"state": "frozen",
+"things": []
+},
+"claude_17_22.2": {
+"state": "frozen",
+"things": []
+},
+"claude_17_24.4": {
+"state": "frozen",
+"things": []
+},
+"claude_17_26.6": {
+"state": "frozen",
+"things": []
+},
+"claude_17_28.7": {
+"state": "frozen",
+"things": []
+},
+"claude_17_30.9": {
+"state": "frozen",
+"things": []
+},
+"claude_17_33.1": {
+"state": "ok",
+"things": [
+[
+-13.6,
+1.9
+]
+]
+},
+"claude_17_35.2": {
+"state": "ok",
+"things": [
+[
+-3.7,
+-2.3
+],
+[
+-7.0,
+0.9
+]
+]
+},
+"claude_17_37.4": {
+"state": "dead"
+},
+"claude_18_0.6": {
+"state": "dead"
+},
+"claude_18_2.8": {
+"state": "dead"
+},
+"claude_18_5.0": {
+"state": "dead"
+},
+"claude_18_7.2": {
+"state": "dead"
+},
+"claude_18_9.4": {
+"state": "ok",
+"things": []
+},
+"claude_18_11.6": {
+"state": "ok",
+"things": []
+},
+"claude_18_13.8": {
+"state": "ok",
+"things": []
+},
+"claude_18_16.0": {
+"state": "ok",
+"things": [
+[
+-1.9,
+3.3
+]
+]
+},
+"claude_18_18.2": {
+"state": "ok",
+"things": [
+[
+8.4,
+4.2
+]
+]
+},
+"claude_18_20.4": {
+"state": "ok",
+"things": [
+[
+6.6,
+2.3
+]
+]
+},
+"claude_18_22.7": {
+"state": "ok",
+"things": [
+[
+5.6,
+7.5
+]
+]
+},
+"claude_18_24.9": {
+"state": "ok",
+"things": [
+[
+-2.3,
+9.8
+],
+[
+15.5,
+1.9
+]
+]
+},
+"claude_18_27.1": {
+"state": "ok",
+"things": [
+[
+2.3,
+-0.5
+],
+[
+12.7,
+0.9
+],
+[
+22.5,
+0.9
+]
+]
+},
+"claude_18_29.3": {
+"state": "skip"
+},
+"claude_18_31.5": {
+"state": "ok",
+"things": [
+[
+-3.7,
+-0.5
+],
+[
+-7.0,
+-0.5
+]
+]
+},
+"claude_18_33.7": {
+"state": "ok",
+"things": [
+[
+-14.1,
+5.2
+],
+[
+-15.5,
+0.0
+],
+[
+-17.8,
+0.0
+]
+]
+},
+"claude_18_35.9": {
+"state": "ok",
+"things": [
+[
+-8.4,
+3.7
+],
+[
+8.4,
+10.8
+]
+]
+},
+"claude_18_38.1": {
+"state": "ok",
+"things": [
+[
+-1.9,
+-1.9
+],
+[
+8.4,
+10.8
+]
+]
+},
+"claude_18_40.3": {
+"state": "dead"
+},
+"player_08_600.0": {
+"state": "ok",
+"things": [
+[
+12.2,
+-2.6
+]
+]
+},
+"player_08_1182.0": {
+"state": "ok",
+"things": []
+},
+"player_08_1764.0": {
+"state": "ok",
+"things": [
+[
+13.1,
+7.8
+]
+]
+},
+"player_08_2345.0": {
+"state": "ok",
+"things": []
+},
+"player_08_2927.0": {
+"state": "ok",
+"things": []
+},
+"player_08_3509.0": {
+"state": "ok",
+"things": []
+},
+"player_08_4091.0": {
+"state": "ok",
+"things": []
+},
+"player_08_4673.0": {
+"state": "ok",
+"things": [
+[
+8.9,
+0.0
+]
+]
+},
+"player_08_5255.0": {
+"state": "ok",
+"things": []
+},
+"player_08_5836.0": {
+"state": "ok",
+"things": []
+},
+"player_08_6418.0": {
+"state": "ok",
+"things": []
+},
+"player_08_7000.0": {
+"state": "ok",
+"things": []
+},
+"player_09_40.0": {
+"state": "ok",
+"things": []
+},
+"player_09_120.0": {
+"state": "ok",
+"things": []
+},
+"player_09_200.0": {
+"state": "ok",
+"things": []
+},
+"player_09_280.0": {
+"state": "ok",
+"things": [
+[
+17.3,
+-11.5
+]
+]
+},
+"player_09_360.0": {
+"state": "ok",
+"things": [
+[
+-7.0,
+-10.9
+]
+]
+},
+"player_09_440.0": {
+"state": "ok",
+"things": []
+},
+"player_09_520.0": {
+"state": "ok",
+"things": []
+},
+"player_09_600.0": {
+"state": "ok",
+"things": [
+[
+-8.9,
+9.9
+],
+[
+5.6,
+14.6
+],
+[
+-17.8,
+8.3
+],
+[
+-12.2,
+16.7
+]
+]
+},
+"player_09_680.0": {
+"state": "ok",
+"things": [
+[
+4.2,
+-0.5
+],
+[
+22.5,
+0.0
+]
+]
+}
+}
+}

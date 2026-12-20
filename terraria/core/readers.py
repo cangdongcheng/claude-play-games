@@ -53,11 +53,21 @@ def fast_all(crop, skip=()):
     d, l = gamepad.light_reading(crop(None, (W / 2 - hx, H / 2 - hy, W / 2 + hx, H / 2 + hy)), tile_w=16, tile_h=16)
     out["blind"] = bool(gamepad.blind(d, l)); out["dark_lit"] = (round(d, 2), round(l, 2))
     out["menu"] = bool(copilot.bag_shows(crop(None, (0, 0, 400, 240)))) or cells == 0
+    out["enemy"] = None                                     # needs the last three pictures: enemy_from(frames), called by the body
     return out
 
 
-FAST = ("lit", "names", "life", "slain", "night", "blind", "menu")     # readings a fast reader exists for
-LOOK_ONLY = ("enemy", "ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
+def enemy_from(frames):
+    """The fast reader of "enemy" (core/enemy.py) on the last pictures (oldest first, about .1 s apart), each the client view
+    (the reference box 1456 x 819 at any size: a tile is width / 120 pixels). None when fewer than three pictures."""
+    if frames is None or len(frames) < 3: return None
+    import enemy
+    H, W = frames[-1].shape[:2]; t = W / 120.0
+    return enemy.read(list(frames[-4:]), (t, t * (H / W) * (1456 / 819)))
+
+
+FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy")     # readings a fast reader exists for
+LOOK_ONLY = ("ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
 DERIVED = ("sight",)                                                   # made from other readings by a rule, never guessed
 
 
@@ -104,6 +114,8 @@ def read(name, crop=None, now=None, sc=None, fast=None):
         if age <= FRESH.get(name, FRESH_DEFAULT): return Reading(name, v, True, f"told by {by} {age:.0f} s ago", age, None)
     if name == "sight": return _sight(crop, now, sc, fast)
     if name not in FAST: return Reading(name, None, False, "no proven reader: look at the picture", None, None)
+    if name == "enemy" and (fast is None or fast.get("enemy") is None):     # one picture cannot say what moves
+        return Reading(name, None, False, "needs the last three pictures (the loop body's look): look at the picture", None, None)
     if fast is None:
         if crop is None:
             import terra_io, gamepad

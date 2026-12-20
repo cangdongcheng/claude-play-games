@@ -289,7 +289,8 @@ def stop_line(body):
         if gamepad.blind(d, l): why.append(f"dark round me and no light on me (dark {d:.0%}, light {l:.0%})")
         if getattr(body, "keys_down", lambda: [])(): why.append(f"keys still down {body.keys_down()}")
         n, e = read("night"), read("enemy")
-        if e.known and any(math.hypot(*x[:2]) < 6 for x in (e.value or [])): why.append("something told within 6 tiles")
+        near = lambda x: x["tiles"] if isinstance(x, dict) else math.hypot(*x[:2])      # the reader's dicts, or a told [east, up]
+        if e.known and any(near(x) < 6 for x in (e.value or [])): why.append("something within 6 tiles")
         if not n.known: why.append("day or night unknown")
         elif n.value and not e.known: why.append("night, and what is near me is not told: look")
     except Exception as x:
@@ -327,6 +328,20 @@ def look_for(name, body, need=None, say=print):
     if U:
         unknown = [n for n in U.needs if not body.read(n).known]
         say(f"{name} needs: " + (", ".join(unknown) + "  -> look at the picture and `live.py tell NAME JSON`" if unknown else "all known"))
+
+
+def enemy_look(body, n=3, gap=.1, say=print):
+    """The reading "enemy" in one line for the layer that looks: n pictures `gap` s apart (the reader needs things that move),
+    nothing pressed. Known only when the reader holds by count (readers_score.json) or the look told it; else UNKNOWN, with what
+    the unproven reader saw as a hint (never to act on)."""
+    import enemy, readers
+    pics = []
+    for i in range(n):
+        if i: (body.wait if hasattr(body, "wait") else time.sleep)(gap)
+        pics.append(body.grab((0, 0, 1456, 819)).copy())
+    v = readers.enemy_from(pics); r = readers.read("enemy", fast={"enemy": v})
+    say(enemy.line(v) if r.known else f"enemy: UNKNOWN ({r.why}); unproven hint: {enemy.line(v)[7:]}")
+    return r
 
 
 def parse_target(words):
@@ -783,7 +798,7 @@ def main():
     body = bodies.FilmBody(o.film, o.start) if o.film else bodies.LiveBody(); mode = "film" if o.film else "live"
     need = (lambda names: readers.need(names, crop=body.crop)) if o.film else None
     if o.cmd == "look":
-        look_for(o.unit, body, say=print); print(stop_line(body)); return
+        look_for(o.unit, body, say=print); enemy_look(body); print(stop_line(body)); return
     if o.cmd == "wait":
         if not o.args: a.error("wait SECONDS [--until day|alive]")
         if o.front and not o.film: import gamepad; gamepad.front()
