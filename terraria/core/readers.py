@@ -59,6 +59,7 @@ def fast_all(crop, skip=()):
     d, l = gamepad.light_reading(crop(None, (W / 2 - hx, H / 2 - hy, W / 2 + hx, H / 2 + hy)), tile_w=16, tile_h=16)
     out["blind"] = bool(gamepad.blind(d, l)); out["dark_lit"] = (round(d, 2), round(l, 2))
     out["menu"] = bool(copilot.bag_shows(crop(None, (0, 0, 400, 240)))) or cells == 0
+    out["scene"] = None                                     # the last lit look (core/scene.py), kept by the loop body (light_pulse)
     out["enemy"] = None                                     # needs the last three pictures: enemy_from(frames), called by the body
     return out
 
@@ -74,7 +75,7 @@ def enemy_from(frames):
     return enemy.read(list(frames[-4:]), (t, t * (H / W) * (1456 / 819)))
 
 
-FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy")     # readings a fast reader exists for
+FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy", "scene")     # readings a fast reader exists for
 LOOK_ONLY = ("ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
 DERIVED = ("sight",)                                                   # made from other readings by a rule, never guessed
 
@@ -124,6 +125,11 @@ def read(name, crop=None, now=None, sc=None, fast=None):
     if name not in FAST: return Reading(name, None, False, "no proven reader: look at the picture", None, None)
     if name == "enemy" and (fast is None or fast.get("enemy") is None):     # one picture cannot say what moves
         return Reading(name, None, False, "needs the last three pictures (the loop body's look): look at the picture", None, None)
+    if name == "scene":                                     # a memory, not a picture: only the loop body's light_pulse fills it
+        v = (fast or {}).get("scene"); good, n = sc.get(name, (0, 0))
+        if v is None: return Reading(name, None, False, "no lit look in the last few seconds (light_pulse keeps it; scene.KEEP): look at runs/last_lit.jpg", None, None)
+        if holds(name, sc): return Reading(name, v, True, f"the last lit look {v.get('age')} s ago, scene reader {good} of {n}", v.get("age"), None)
+        return Reading(name, None, False, f"scene reader scores {good} of {n} (held out): look at runs/last_lit.jpg", None, v)
     if fast is None:
         if crop is None:
             import terra_io, gamepad
@@ -139,7 +145,7 @@ def need(names, crop=None, now=None, sc=None, fast=None):
     if now is None: _load()
     now = time.time() if now is None else now; sc = scores() if sc is None else sc; out = []
     for n in names:
-        if n in FAST and holds(n, sc) and n not in _told: continue          # a proven fast reader: known whenever it is read
+        if n in FAST and n != "scene" and holds(n, sc) and n not in _told: continue          # a proven fast reader: known whenever it is read
         r = read(n, crop, now, sc, fast if fast is not None else dict.fromkeys(FAST))
         if not r.known: out.append((n, r.why))
     return out

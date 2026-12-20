@@ -1,0 +1,2607 @@
+{
+ "how": "60 lit moments from Shift taps ('smart' in the key logs). Written by eye from crops round the player (SPEC in the header) BEFORE any scene reader ran. h: whole tiles up from the line under my feet per column dx -6..6, null = not seen; things: centres dx, dy. tune: claude_14..20 and player_05..08; held: claude_21 and player_09 only (10 taps there, so 2 moments per tap).",
+ "spec": "# Truth by eye for one lit moment (Terraria, side view)\nImage: lab/<id>.png = a crop round the player, brightened x1.6, upscaled x3. Yellow numbers on top = dx, tile columns from the\nplayer's column (0 = player's column, + = east/right). The RED line = the line under the player's feet (dy 0). Grid rows = 1 tile.\nThe full frame is pics/<id>.png (1280x720) if you need context.\nWrite one JSON object per moment:\n {\"id\": ID, \"dead\": bool, \"lit\": [lo, hi],  \"h\": {\"-6\": int|null, ..., \"6\": int|null}, \"things\": [{\"dx\": n, \"dy\": n}], \"note\": \"...\"}\n- dead: the \"You were slain\" screen is shown (then lit = null, h all null, things []).\n- lit: the dx range (within -9..9) in which you can actually SEE the ground/terrain at the player's level (not pitch black).\n- h[dx]: height in whole tiles of the top of the walkable surface in that column relative to the red line: +1 = one tile above my\n  feet (a 1-tile step up), -2 = two tiles down, 0 = level. The walkable surface = the top of the highest solid block in that column\n  that is at or below head height (dy <= +3); if solid blocks rise above head height as a wall, write the wall's height if visible\n  (e.g. 5), use 9 if it goes beyond the crop. A pit deeper than you can see: -9. A column you cannot see (dark): null. Never guess\n  \"flat\" for an unseen column. Ignore grass blades/flowers; a platform counts as walkable. Ignore the player's own body standing in col 0.\n- things: everything in the lit area within dx -9..9, dy -8..9 that stands out from terrain and backdrop and is NOT: the player,\n  the item in the player's hand, the mouse pointer, the yellow smart-cursor box, interface (hotbar, hearts, minimap, text,\n  damage numbers), trees, grass/flowers/vines, a placed wall torch. Counts: creatures, NPCs, gravestones/crosses, chests,\n  furniture, dropped items lying on the ground, life bars count as part of their creature. dx, dy of each thing's centre, tiles.\n- note: anything unsure.\nExample (claude_18@23.00): {\"id\":\"claude_18@23.00\",\"dead\":false,\"lit\":[-9,9],\"h\":{\"-6\":-1,\"-5\":-1,\"-4\":-1,\"-3\":-1,\"-2\":-1,\"-1\":-1,\"0\":0,\"1\":0,\"2\":0,\"3\":0,\"4\":0,\"5\":0,\"6\":0},\"things\":[{\"dx\":-6,\"dy\":1},{\"dx\":-4,\"dy\":0},{\"dx\":-9,\"dy\":0},{\"dx\":5,\"dy\":8}],\"note\":\"step up 1 at dx -7\"}\n",
+ "moments": [
+  {
+   "id": "claude_14@8.80",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 1,
+    "-5": 1,
+    "-4": 1,
+    "-3": 1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 1,
+    "3": 1,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -1,
+     "dy": 4
+    },
+    {
+     "dx": 6,
+     "dy": 4
+    }
+   ],
+   "note": "by me; jumping; yellow box at dx 1 = smart cursor",
+   "film": "claude_14",
+   "t": 8.8,
+   "part": "tune",
+   "keys": [
+    "jump",
+    "left"
+   ],
+   "by": "me (main session)"
+  },
+  {
+   "id": "claude_14@16.33",
+   "dead": true,
+   "lit": null,
+   "h": {},
+   "things": [],
+   "note": "slain screen",
+   "film": "claude_14",
+   "t": 16.333,
+   "part": "tune",
+   "keys": [
+    "left"
+   ],
+   "by": "me (main session)"
+  },
+  {
+   "id": "claude_14@29.67",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 1,
+    "-2": 1,
+    "-1": 1,
+    "0": 0,
+    "1": 0,
+    "2": -1,
+    "3": -1,
+    "4": -1,
+    "5": -3,
+    "6": -3
+   },
+   "things": [
+    {
+     "dx": 1,
+     "dy": 1
+    },
+    {
+     "dx": 7,
+     "dy": 1
+    },
+    {
+     "dx": -1,
+     "dy": 8
+    }
+   ],
+   "note": "by me",
+   "film": "claude_14",
+   "t": 29.667,
+   "part": "tune",
+   "keys": [],
+   "by": "me (main session)"
+  },
+  {
+   "id": "claude_14@40.27",
+   "dead": true,
+   "lit": null,
+   "h": {},
+   "things": [],
+   "note": "slain screen",
+   "film": "claude_14",
+   "t": 40.267,
+   "part": "tune",
+   "keys": [],
+   "by": "me (main session)"
+  },
+  {
+   "id": "claude_14@56.40",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 1,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 1,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -5,
+     "dy": 3
+    },
+    {
+     "dx": -1,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 3
+    }
+   ],
+   "note": "graveyard dip; yellow box at dx5 dy2 taken as smart cursor (excluded); red bar under player = player life bar",
+   "film": "claude_14",
+   "t": 56.4,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_14@61.83",
+   "dead": true,
+   "lit": null,
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [],
+   "note": "You were slain",
+   "film": "claude_14",
+   "t": 61.833,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_16@0.57",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -2,
+    "5": -2,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -8,
+     "dy": 4
+    },
+    {
+     "dx": 0,
+     "dy": 1
+    },
+    {
+     "dx": 4,
+     "dy": -1
+    },
+    {
+     "dx": 6,
+     "dy": -2
+    },
+    {
+     "dx": 7,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 8
+    },
+    {
+     "dx": 2,
+     "dy": 7
+    }
+   ],
+   "note": "player figure airborne ~1 tile above red line; two zombies overlapping at top dx2 (dy8 and dy7) may be one; yellow box by tree = smart cursor excluded; broken wooden marker at dx6 dy-2 unsure",
+   "film": "claude_16",
+   "t": 0.567,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_16@3.47",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -2,
+     "dy": 5
+    },
+    {
+     "dx": 2,
+     "dy": 5
+    }
+   ],
+   "note": "step up at dx5 falls mid-column; yellow box at dx-6 dy0 = smart cursor excluded; gore near tree base ignored",
+   "film": "claude_16",
+   "t": 3.467,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_16@6.93",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 2
+    },
+    {
+     "dx": -4,
+     "dy": 7
+    }
+   ],
+   "note": "tombstone epitaph tooltip covers all ground rows, h unseen; wooden object at dx-4 unsure (grave marker/furniture); orange shapes at dx7-8 dy1 taken as mushrooms; white bubble at dx-9 dy4 taken as emote, excluded",
+   "film": "claude_16",
+   "t": 6.933,
+   "part": "tune",
+   "keys": [
+    "right",
+    "use"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_16@12.63",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 1,
+    "-5": 1,
+    "-4": 1,
+    "-3": 1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 3,
+     "dy": 1
+    },
+    {
+     "dx": 8,
+     "dy": 1
+    },
+    {
+     "dx": 1,
+     "dy": 8
+    }
+   ],
+   "note": "two rubble piles; flying creature at top; yellow box on tree = smart cursor excluded",
+   "film": "claude_16",
+   "t": 12.633,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_17@0.70",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -7,
+     "dy": 1
+    },
+    {
+     "dx": -2,
+     "dy": 1
+    },
+    {
+     "dx": 5,
+     "dy": 1
+    },
+    {
+     "dx": 9,
+     "dy": 1
+    },
+    {
+     "dx": -6,
+     "dy": 7
+    },
+    {
+     "dx": 2,
+     "dy": 7
+    }
+   ],
+   "note": "rubble piles + two demon eyes; yellow ball at dx2 dy1 taken as daybloom flower (excluded), unsure; yellow box at dx-6 = smart cursor excluded",
+   "film": "claude_17",
+   "t": 0.7,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_17@32.63",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -9,
+     "dy": 1
+    },
+    {
+     "dx": -4,
+     "dy": 1
+    },
+    {
+     "dx": 8,
+     "dy": 2
+    }
+   ],
+   "note": "player behind tree; tiny grey specks at dx3-4 dy1 maybe dropped items, not counted",
+   "film": "claude_17",
+   "t": 32.633,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@19.83",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -5,
+     "dy": 3
+    },
+    {
+     "dx": -1,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 3
+    },
+    {
+     "dx": 6,
+     "dy": 4
+    }
+   ],
+   "note": "graveyard; dx1 shallow hole vs grass edge unsure; dx-4 between 1 and 2; yellow box at dx-3 dy1 = smart cursor excluded",
+   "film": "claude_18",
+   "t": 19.833,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@23.00",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -6,
+     "dy": 1
+    },
+    {
+     "dx": -4,
+     "dy": 0
+    },
+    {
+     "dx": -9,
+     "dy": 0
+    },
+    {
+     "dx": 5,
+     "dy": 8
+    }
+   ],
+   "note": "copied from SPEC example; step up 1 at dx -7",
+   "film": "claude_18",
+   "t": 23.0,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@26.30",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 1,
+    "-5": 1,
+    "-4": 1,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -8,
+     "dy": 2
+    },
+    {
+     "dx": -2,
+     "dy": 2
+    },
+    {
+     "dx": 2,
+     "dy": 1
+    },
+    {
+     "dx": 7,
+     "dy": 7
+    }
+   ],
+   "note": "step down falls inside col -1; zombie at dx2 next to player; skull pile at dx-8; highlighted wooden object at dx-2; ground torch at dx-4 excluded",
+   "film": "claude_18",
+   "t": 26.3,
+   "part": "tune",
+   "keys": [
+    "jump",
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@31.93",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -9,
+     "dy": 2
+    },
+    {
+     "dx": -6,
+     "dy": 2
+    },
+    {
+     "dx": -4,
+     "dy": 1
+    },
+    {
+     "dx": -4,
+     "dy": 4
+    },
+    {
+     "dx": 4,
+     "dy": 1
+    },
+    {
+     "dx": 9,
+     "dy": 1
+    }
+   ],
+   "note": "two zombies left, rubble, white flying thing dx-4 dy4; partial green thing at dx9 edge unsure; yellow box dx5 = smart cursor excluded",
+   "film": "claude_18",
+   "t": 31.933,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@34.90",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -2,
+    "-5": -2,
+    "-4": -2,
+    "-3": -1,
+    "-2": -1,
+    "-1": 0,
+    "0": -1,
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": 2,
+     "dy": 0
+    },
+    {
+     "dx": -4,
+     "dy": -2
+    },
+    {
+     "dx": 8,
+     "dy": -1
+    }
+   ],
+   "note": "player seems ~1 tile above ground (col0 -1 unsure); rubble under player; white critters at dx-4 and dx8; ground torch at dx5 and yellow box dx5-6 excluded",
+   "film": "claude_18",
+   "t": 34.9,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_18@40.83",
+   "dead": true,
+   "lit": null,
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [],
+   "note": "You were slain",
+   "film": "claude_18",
+   "t": 40.833,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_19@54.50",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 1,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": -1,
+    "1": 2,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -5,
+     "dy": 3
+    },
+    {
+     "dx": -2,
+     "dy": 1
+    },
+    {
+     "dx": -1,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 3
+    },
+    {
+     "dx": -4,
+     "dy": 8
+    }
+   ],
+   "note": "graveyard; col0 open pit under player unsure (0 or -1); skeleton/zombie at dx-2; yellow box dx-4 = smart cursor excluded",
+   "film": "claude_19",
+   "t": 54.5,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_20@0.57",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 1,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 2,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -5,
+     "dy": 3
+    },
+    {
+     "dx": -1,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 3
+    }
+   ],
+   "note": "graveyard; thing at dx2 dy3 is a zombie (frame), not the cross; col1 grass edge mid-column unsure; tan blob above player head not counted; yellow box dx5 = smart cursor excluded",
+   "film": "claude_20",
+   "t": 0.567,
+   "part": "tune",
+   "keys": [
+    "left",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_20@6.63",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -2,
+     "dy": 1
+    },
+    {
+     "dx": 2,
+     "dy": 1
+    }
+   ],
+   "note": "rubble piles each side of player; small brown things at dx-8/-6 taken as mushrooms/acorns, excluded; yellow box on tree = smart cursor",
+   "film": "claude_20",
+   "t": 6.633,
+   "part": "tune",
+   "keys": [
+    "left",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_20@12.67",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": -1,
+    "3": -1,
+    "4": 0,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -8,
+     "dy": 1
+    },
+    {
+     "dx": 0,
+     "dy": 1
+    }
+   ],
+   "note": "mossy rubble behind player's legs counted at dx0 unsure; yellow box at dx6 (torch inside) = smart cursor excluded",
+   "film": "claude_20",
+   "t": 12.667,
+   "part": "tune",
+   "keys": [
+    "use"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_20@18.77",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": -1,
+    "3": -1,
+    "4": 0,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -8,
+     "dy": 1
+    },
+    {
+     "dx": 0,
+     "dy": 1
+    }
+   ],
+   "note": "same view as 12.67; dx2 slope edge unsure",
+   "film": "claude_20",
+   "t": 18.767,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_20@22.07",
+   "dead": true,
+   "lit": null,
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [],
+   "note": "You were slain (faint)",
+   "film": "claude_20",
+   "t": 22.067,
+   "part": "tune",
+   "keys": [
+    "use"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_05@124.80",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -9,
+    "-5": -9,
+    "-4": -9,
+    "-3": -9,
+    "-2": -2,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 1,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": 6,
+     "dy": 2
+    }
+   ],
+   "note": "jungle ledge, open drop left; clay pot dx6; small stones dx3 and blue glow dx8 not counted; yellow box = smart cursor",
+   "film": "player_05",
+   "t": 124.8,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_05@138.30",
+   "dead": false,
+   "lit": [
+    -6,
+    9
+   ],
+   "h": {
+    "-6": 9,
+    "-5": 9,
+    "-4": 7,
+    "-3": 6,
+    "-2": 3,
+    "-1": 1,
+    "0": -9,
+    "1": -9,
+    "2": -9,
+    "3": -9,
+    "4": -9,
+    "5": -9,
+    "6": 3
+   },
+   "things": [],
+   "note": "player falling in jungle shaft, no floor visible; left diagonal wall heights rough; torch at dx3 dy-2 taken as placed; tiny yellow speck dx1 dy4 not counted",
+   "film": "player_05",
+   "t": 138.3,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_06@16.27",
+   "dead": false,
+   "lit": [
+    -7,
+    4
+   ],
+   "h": {
+    "-6": -9,
+    "-5": -9,
+    "-4": -9,
+    "-3": -9,
+    "-2": -3,
+    "-1": -2,
+    "0": 0,
+    "1": 1,
+    "2": 1,
+    "3": 5,
+    "4": 9,
+    "5": null,
+    "6": null
+   },
+   "things": [],
+   "note": "cave; left cols have overhang ceiling at dy~2-3 with void below, labelled -9; tan blob at dx1 dy1 not counted",
+   "film": "player_06",
+   "t": 16.267,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_06@85.13",
+   "dead": false,
+   "lit": [
+    -3,
+    9
+   ],
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": 9,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 4,
+     "dy": 4
+    }
+   ],
+   "note": "tunnel; dx-2 taken as tunnel end wall (smart cursor targets it); stone pile above ceiling at dx4 dy4 unsure (rubble vs stone tiles)",
+   "film": "player_06",
+   "t": 85.133,
+   "part": "tune",
+   "keys": [
+    "left"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_06@154.43",
+   "dead": false,
+   "lit": [
+    -3,
+    9
+   ],
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": 9,
+    "-2": 9,
+    "-1": 9,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [],
+   "note": "tunnel end wall left; Dirt Block tooltip and pointer excluded",
+   "film": "player_06",
+   "t": 154.433,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_06@185.93",
+   "dead": false,
+   "lit": [
+    -4,
+    9
+   ],
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": 2,
+    "-3": 2,
+    "-2": 2,
+    "-1": 1,
+    "0": 0,
+    "1": -1,
+    "2": -2,
+    "3": -3,
+    "4": -9,
+    "5": 3,
+    "6": 5
+   },
+   "things": [],
+   "note": "diagonal cave; right side overhang/wall heights (dx4-6) low confidence",
+   "film": "player_06",
+   "t": 185.933,
+   "part": "tune",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_06@197.77",
+   "dead": false,
+   "lit": [
+    -5,
+    9
+   ],
+   "h": {
+    "-6": 3,
+    "-5": 2,
+    "-4": 2,
+    "-3": 2,
+    "-2": 1,
+    "-1": 0,
+    "0": -1,
+    "1": -2,
+    "2": -3,
+    "3": -9,
+    "4": -9,
+    "5": 9,
+    "6": 9
+   },
+   "things": [
+    {
+     "dx": -6,
+     "dy": 3
+    },
+    {
+     "dx": 3,
+     "dy": -6
+    }
+   ],
+   "note": "player on slope/airborne; grey stones under player taken as terrain; small brown wedge dx3 dy-6 maybe dropped item; 3 placed torches and 80 Copper text excluded",
+   "film": "player_06",
+   "t": 197.767,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_07@54.33",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 1,
+    "-4": 1,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": -2,
+    "2": -2,
+    "3": -3,
+    "4": -3,
+    "5": -4,
+    "6": -5
+   },
+   "things": [
+    {
+     "dx": 6,
+     "dy": -3
+    }
+   ],
+   "note": "grey round thing dx6 dy-3 maybe pot/rubble; grey chunks under player (dx0 dy-1, dx2 dy-2) taken as ore tiles not things; stalagmites not counted; yellow blob near pointer = smart cursor",
+   "film": "player_07",
+   "t": 54.333,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_07@60.40",
+   "dead": false,
+   "lit": [
+    -5,
+    9
+   ],
+   "h": {
+    "-6": 5,
+    "-5": 4,
+    "-4": 2,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -9,
+    "5": -9,
+    "6": -9
+   },
+   "things": [
+    {
+     "dx": 1,
+     "dy": -3
+    },
+    {
+     "dx": -5,
+     "dy": 5
+    }
+   ],
+   "note": "white bone/rubble under ledge dx1 dy-3 unsure; small round thing on slope dx-5 dy5 unsure; two placed torches excluded",
+   "film": "player_07",
+   "t": 60.4,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_07@64.70",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -9,
+    "-5": -9,
+    "-4": -9,
+    "-3": -9,
+    "-2": -2,
+    "-1": -2,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 1,
+    "4": 1,
+    "5": 2,
+    "6": 2
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": -3
+    }
+   ],
+   "note": "reddish small thing dx-4 dy-3 maybe worm/item; Lesser Healing Potion tooltip excluded; yellow box under player = smart cursor",
+   "film": "player_07",
+   "t": 64.7,
+   "part": "tune",
+   "keys": [
+    "left",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@333.60",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 1,
+    "-5": 1,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": -4,
+    "3": -5,
+    "4": -7,
+    "5": -9,
+    "6": -9
+   },
+   "things": [],
+   "note": "jungle cave corner, drop to the right; small rubble dx-2 dy0 and brown stick dx-7 dy4 not counted (small); Torch (6) text excluded",
+   "film": "player_08",
+   "t": 333.6,
+   "part": "tune",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@399.93",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 1,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": -1,
+    "1": -2,
+    "2": -2,
+    "3": -3,
+    "4": -3,
+    "5": -5,
+    "6": -7
+   },
+   "things": [
+    {
+     "dx": 6,
+     "dy": -6
+    },
+    {
+     "dx": 1,
+     "dy": 6
+    }
+   ],
+   "note": "player jumping over stone slope; pot dx6 dy-6; small red object dx1 dy6 unsure (item or particle)",
+   "film": "player_08",
+   "t": 399.933,
+   "part": "tune",
+   "keys": [
+    "jump",
+    "left",
+    "smart"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@461.43",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": -1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": -6,
+    "5": -7,
+    "6": -9
+   },
+   "things": [
+    {
+     "dx": 6,
+     "dy": -3
+    }
+   ],
+   "note": "player on platforms over liquid (honey-coloured); fish dx6 dy-3; heights under liquid are the stone below, unsure; cyan icon near pointer excluded",
+   "film": "player_08",
+   "t": 461.433,
+   "part": "tune",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@564.10",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 2,
+    "-2": 1,
+    "-1": 1,
+    "0": 0,
+    "1": -2,
+    "2": -3,
+    "3": -4,
+    "4": -5,
+    "5": 3,
+    "6": null
+   },
+   "things": [
+    {
+     "dx": 9,
+     "dy": -7
+    }
+   ],
+   "note": "stone cave; life crystal-like red thing bottom-right dx9 dy-7 unsure; right wall dx5-6 low confidence; gold ore as terrain; torches placed",
+   "film": "player_08",
+   "t": 564.1,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@657.40",
+   "dead": false,
+   "lit": null,
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [],
+   "note": "pitch dark at player level; only beams/platforms at dy7 faintly visible",
+   "film": "player_08",
+   "t": 657.4,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "player_08@901.70",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -3,
+    "-5": -4,
+    "-4": -4,
+    "-3": -3,
+    "-2": -2,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 1,
+     "dy": 8
+    },
+    {
+     "dx": -3,
+     "dy": 7
+    }
+   ],
+   "note": "underwater (breath bubbles = interface, excluded); blue brick floor right; pink objects at top (dx1 dy8, dx-3 dy7) taken as dungeon furniture, unsure",
+   "film": "player_08",
+   "t": 901.7,
+   "part": "tune",
+   "keys": [],
+   "by": "eye agent A (tune)"
+  },
+  {
+   "id": "claude_21@53.43",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -5,
+     "dy": 3
+    },
+    {
+     "dx": 2,
+     "dy": 3
+    }
+   ],
+   "note": "gravestone centre on dx -5/-4 boundary; dx -2 and -1 heights on a slope, unsure 0 vs +1; orange thing at left edge is the mouse pointer",
+   "film": "claude_21",
+   "t": 53.433,
+   "part": "held",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@53.17",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 2,
+    "-5": 2,
+    "-4": 2,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": 2,
+    "3": 1,
+    "4": 1,
+    "5": 1,
+    "6": 1
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 3
+    },
+    {
+     "dx": 3,
+     "dy": 3
+    }
+   ],
+   "note": "very dim (no torch lit); heights read faintly, same ground as 53.43; cross faint",
+   "film": "claude_21",
+   "t": 53.167,
+   "part": "held",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@55.97",
+   "dead": false,
+   "lit": null,
+   "h": {
+    "-6": null,
+    "-5": null,
+    "-4": null,
+    "-3": null,
+    "-2": null,
+    "-1": null,
+    "0": null,
+    "1": null,
+    "2": null,
+    "3": null,
+    "4": null,
+    "5": null,
+    "6": null
+   },
+   "things": [
+    {
+     "dx": -9,
+     "dy": 4
+    },
+    {
+     "dx": -8,
+     "dy": 3
+    },
+    {
+     "dx": -4,
+     "dy": 3
+    },
+    {
+     "dx": 6,
+     "dy": 2
+    }
+   ],
+   "note": "NOT dead: tooltip is a gravestone epitaph under the mouse ('Claude 4 was macerated by Zombie') and covers the ground at dy 0..-3; dark, no torch; white bubble puffs at dx -9/-8 unknown (emote? ghost?); faint cross at dx -4; dim figure at dx 6 dy 2 may be a zombie",
+   "film": "claude_21",
+   "t": 55.967,
+   "part": "held",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@56.60",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -8,
+     "dy": 1
+    }
+   ],
+   "note": "cross grave marker on bump at dx -8; tree at dx -2 ignored; step up +1 from dx 7; drop off at dx -9; placed torch at dx -6 ignored",
+   "film": "claude_21",
+   "t": 56.6,
+   "part": "held",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@58.83",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 2,
+     "dy": 1
+    },
+    {
+     "dx": 8,
+     "dy": 1
+    }
+   ],
+   "note": "gravestone (hovered) and workbench; placed torch dx 6 ignored; drop -1 at dx -8/-9",
+   "film": "claude_21",
+   "t": 58.833,
+   "part": "held",
+   "keys": [
+    "right",
+    "use"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@59.67",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 0,
+    "-5": 0,
+    "-4": 0,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -3,
+     "dy": 1
+    },
+    {
+     "dx": 3,
+     "dy": 1
+    }
+   ],
+   "note": "gravestone and workbench, each 2 wide (picked left column); placed torch at dx 1 ignored; dx 4 edge mostly 0",
+   "film": "claude_21",
+   "t": 59.667,
+   "part": "held",
+   "keys": [
+    "right",
+    "use"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@62.13",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 6,
+     "dy": 1
+    }
+   ],
+   "note": "grey rubble pile at dx 6 counted as a thing (decor, unsure if it should count)",
+   "film": "claude_21",
+   "t": 62.133,
+   "part": "held",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@62.50",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": 0,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 4,
+     "dy": 1
+    }
+   ],
+   "note": "torch not lit, scene dim but ground visible; rubble pile dx 4 counted; small orange glow at the feet (dx -1 dy 0) not counted, may be a dropped item",
+   "film": "claude_21",
+   "t": 62.5,
+   "part": "held",
+   "keys": [
+    "right",
+    "use"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@64.90",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": 0,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": 2,
+     "dy": 1
+    },
+    {
+     "dx": 6,
+     "dy": 0
+    },
+    {
+     "dx": -9,
+     "dy": 0
+    }
+   ],
+   "note": "glowing Fallen Star at dx 2 dy 1 (being picked up); yellow bush/rubble piles at dx 6 and -9 counted; slope edges at dx -3 and dx 2 unsure",
+   "film": "claude_21",
+   "t": 64.9,
+   "part": "held",
+   "keys": [
+    "right",
+    "use"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@65.47",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": 1,
+    "-5": 1,
+    "-4": 1,
+    "-3": 1,
+    "-2": 1,
+    "-1": 0,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 1
+    },
+    {
+     "dx": 3,
+     "dy": 1
+    }
+   ],
+   "note": "'Fallen Star' is the pickup text; sparkle at dx -2 dy 3 ignored; two rubble piles counted; tree dx 7 ignored",
+   "film": "claude_21",
+   "t": 65.467,
+   "part": "held",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@68.37",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 5,
+     "dy": 1
+    },
+    {
+     "dx": -8,
+     "dy": 0
+    }
+   ],
+   "note": "rubble piles counted; dx 2 small dirt bump read as 0; tree dx -3 ignored; green in hand = held item",
+   "film": "claude_21",
+   "t": 68.367,
+   "part": "held",
+   "keys": [
+    "right"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "claude_21@68.10",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -1,
+    "-5": -1,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": 0,
+    "4": 0,
+    "5": 0,
+    "6": 0
+   },
+   "things": [
+    {
+     "dx": 5,
+     "dy": 1
+    },
+    {
+     "dx": -8,
+     "dy": 1
+    }
+   ],
+   "note": "very dim (no torch); heights and rubble positions read faintly, unsure dy",
+   "film": "claude_21",
+   "t": 68.1,
+   "part": "held",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@254.20",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -6,
+    "-3": -6,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -2,
+     "dy": 4
+    },
+    {
+     "dx": 5,
+     "dy": 5
+    },
+    {
+     "dx": 1,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -6,
+     "dy": -5
+    },
+    {
+     "dx": -5,
+     "dy": -5
+    },
+    {
+     "dx": 6,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": 1,
+     "dy": 0
+    }
+   ],
+   "note": "no red line drawn: took feet at top of row 0. Player stands on furniture (chair+table) in a stilt house; floor beams at -1; sand beach -6. Things: floating lantern (light pet), fish-in-bubble pet, crab with life bar, starfish/shells on sand, the furniture. 'Palm Wood (10)' is cursor text. Wood beam posts treated as non-solid",
+   "film": "player_09",
+   "t": 254.2,
+   "part": "held",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@254.77",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -6,
+    "-3": -6,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -2,
+     "dy": 4
+    },
+    {
+     "dx": 5,
+     "dy": 5
+    },
+    {
+     "dx": 0,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -6,
+     "dy": -5
+    },
+    {
+     "dx": -5,
+     "dy": -5
+    },
+    {
+     "dx": 6,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": 1,
+     "dy": 0
+    }
+   ],
+   "note": "same scene as 254.20; pets counted; starfish/shells counted",
+   "film": "player_09",
+   "t": 254.767,
+   "part": "held",
+   "keys": [],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@256.50",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -6,
+    "-3": -6,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -2,
+     "dy": 4
+    },
+    {
+     "dx": 5,
+     "dy": 5
+    },
+    {
+     "dx": 0,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -6,
+     "dy": -5
+    },
+    {
+     "dx": -5,
+     "dy": -5
+    },
+    {
+     "dx": 6,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": 1,
+     "dy": 0
+    }
+   ],
+   "note": "yellow glow at dx -2 dy 2 is held item/highlight, not counted; red balloon is player's accessory",
+   "film": "player_09",
+   "t": 256.5,
+   "part": "held",
+   "keys": [
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@257.17",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -6,
+    "-3": -6,
+    "-2": -1,
+    "-1": -1,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -1,
+     "dy": 4
+    },
+    {
+     "dx": 4,
+     "dy": 6
+    },
+    {
+     "dx": 1,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -6,
+     "dy": -5
+    },
+    {
+     "dx": -5,
+     "dy": -5
+    },
+    {
+     "dx": 6,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": 1,
+     "dy": 0
+    }
+   ],
+   "note": "yellow box dx 1 dy 6 is smart cursor; white item at top is mouse; lantern pet position blurred by glow",
+   "film": "player_09",
+   "t": 257.167,
+   "part": "held",
+   "keys": [
+    "right",
+    "smart"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@258.93",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -3,
+     "dy": 5
+    },
+    {
+     "dx": 3,
+     "dy": 4
+    },
+    {
+     "dx": 3,
+     "dy": -5
+    },
+    {
+     "dx": -9,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -7,
+     "dy": -5
+    },
+    {
+     "dx": 4,
+     "dy": -5
+    },
+    {
+     "dx": 7,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": -1,
+     "dy": 0
+    }
+   ],
+   "note": "player moved ~2 tiles left in the house; chair dx -2 treated as non-walkable (-1), table dx -1..0 walkable; dx 6 floor edge partial; white thing dx 0 dy 5 is mouse",
+   "film": "player_09",
+   "t": 258.933,
+   "part": "held",
+   "keys": [
+    "smart",
+    "use"
+   ],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@259.23",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -6,
+    "-5": -6,
+    "-4": -1,
+    "-3": -1,
+    "-2": -1,
+    "-1": 0,
+    "0": 0,
+    "1": -1,
+    "2": -1,
+    "3": -1,
+    "4": -1,
+    "5": -1,
+    "6": -1
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 5
+    },
+    {
+     "dx": -1,
+     "dy": 6
+    },
+    {
+     "dx": 3,
+     "dy": -5
+    },
+    {
+     "dx": -9,
+     "dy": -5
+    },
+    {
+     "dx": -8,
+     "dy": -5
+    },
+    {
+     "dx": -7,
+     "dy": -5
+    },
+    {
+     "dx": 4,
+     "dy": -5
+    },
+    {
+     "dx": 7,
+     "dy": -5
+    },
+    {
+     "dx": 9,
+     "dy": -5
+    },
+    {
+     "dx": -1,
+     "dy": 0
+    }
+   ],
+   "note": "orange glow dx -1 dy 6 read as the lantern pet (unsure); white pickaxe at dx 3 dy 4 is mouse with item; yellow box dx 1 dy 2 smart cursor",
+   "film": "player_09",
+   "t": 259.233,
+   "part": "held",
+   "keys": [],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@260.57",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -9,
+    "-5": -9,
+    "-4": -1,
+    "-3": -7,
+    "-2": -7,
+    "-1": -6,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -7,
+    "4": -7,
+    "5": -7,
+    "6": -9
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 7
+    },
+    {
+     "dx": 3,
+     "dy": 4
+    },
+    {
+     "dx": -2,
+     "dy": -6
+    },
+    {
+     "dx": -1,
+     "dy": -6
+    },
+    {
+     "dx": 0,
+     "dy": -6
+    }
+   ],
+   "note": "player ~7 tiles above the house floor, standing on the top cap of the interior post (dx 1) + small platform dx 2 (unsure); table top -6, floor -7; outside columns ground below crop (-9); bracket dx -4 at -1 unsure; placed torch dx -1 ignored; furniture at floor counted (chair, table, chair)",
+   "film": "player_09",
+   "t": 260.567,
+   "part": "held",
+   "keys": [],
+   "by": "eye agent B (held)"
+  },
+  {
+   "id": "player_09@262.00",
+   "dead": false,
+   "lit": [
+    -9,
+    9
+   ],
+   "h": {
+    "-6": -9,
+    "-5": -9,
+    "-4": -1,
+    "-3": -7,
+    "-2": -7,
+    "-1": -6,
+    "0": 0,
+    "1": 0,
+    "2": 0,
+    "3": -7,
+    "4": -7,
+    "5": -7,
+    "6": -9
+   },
+   "things": [
+    {
+     "dx": -4,
+     "dy": 5
+    },
+    {
+     "dx": 3,
+     "dy": 4
+    },
+    {
+     "dx": -2,
+     "dy": -6
+    },
+    {
+     "dx": -1,
+     "dy": -6
+    },
+    {
+     "dx": 0,
+     "dy": -6
+    }
+   ],
+   "note": "same as 260.57; placed torches dx -1 and dx 3 ignored; white item dx 4 is mouse",
+   "film": "player_09",
+   "t": 262.0,
+   "part": "held",
+   "keys": [],
+   "by": "eye agent B (held)"
+  }
+ ]
+}

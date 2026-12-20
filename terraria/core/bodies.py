@@ -299,6 +299,7 @@ class LoopBody:
         class S: pass
         s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
         self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
+        self.fast["scene"] = self.mem.now(self.t_fast, self.feel.x) if getattr(self, "mem", None) else None   # the last lit look, shifted; None after KEEP s
         self.empty_run = self.empty_run + 1 if self.fast.get("hearts_empty") else 0      # looks in a row with every heart dark
         self.cost = dict(grab=t1 - t0, sweep=t2 - t1, enemy=t2e - t2, feel=time.perf_counter() - t2e)
         return self.fast
@@ -369,6 +370,17 @@ class LoopBody:
         return units.patch(self, units.ME[0] + dx * 30, units.ME[1] + dy * 30, half)
 
     def x(self): return self.feel.x
+
+    def remember(self, a, t, x):
+        """light_pulse hands the brightest picture of a judged look: read once into the short memory (core/scene.py), written as
+        runs/last_lit.jpg for the layer that looks (skipped when a write is slow). Never per tick."""
+        import scene
+        t0 = time.perf_counter()
+        try:
+            if getattr(self, "mem", None) is None: self.mem = scene.Memory()
+            self.mem.take(a, t, x); self.lit_path = scene.save_lit(a)
+        except Exception as e: self.refuse("eyes", f"scene: {type(e).__name__}: {str(e)[:80]}")
+        self.cost["scene"] = time.perf_counter() - t0
 
     def allow_dark(self, seconds, why="the last look showed the ground"):
         """Information makes it allowed (not an exemption): after a look whose check passed, keys may go down in the dark for

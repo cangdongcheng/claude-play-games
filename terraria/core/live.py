@@ -329,6 +329,7 @@ def look_for(name, body, need=None, say=print):
     import units, readers
     U = {u.name: u for u in units.UNITS}.get(name); names = U.needs if U else readers.FAST + readers.LOOK_ONLY + readers.DERIVED
     say(f"picture:  {body.picture('look')}")
+    import scene; say(scene.lit_line())                    # the lit moment of the last Shift tap, not this (dark) frame
     for n in names:
         r = body.read(n); say(f"  {n:9s} {'known ' + json.dumps(r.value, default=str) if r.known else 'UNKNOWN'}  ({r.why})")
     if U:

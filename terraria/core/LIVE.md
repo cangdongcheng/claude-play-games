@@ -64,6 +64,11 @@ One long process owns the fast layer at about 10 ticks a second; the pilot never
   `heal` (the game's Quick Heal key, read as QuickHeal from the selected profile, refused when none is bound; tapped .1 s with priority
   over guard and light_pulse, which have the hand back the tick after; done when life rises 5+ within 1.5 s; a miss names the causes
   it cannot tell apart: nothing that heals in the bag, the healing cooldown, the key not taken). Stand-in only: NOT validated live.
+- **Scene** (`scene.py`): light_pulse keeps the brightest picture of each look; when the look is judged it is read once into a short
+  memory (ground height per lit column, things that stand out; unlit = unknown; gone after 4 s; shifted by my slide) and written as
+  `runs/last_lit.jpg` (`live.py look` names it and its age). Reading "scene": known only when the reader holds (held out 20 Dec:
+  ground 15/19, nearest thing 11/20: it does NOT hold, so go and guard behave as before). When known: go jumps a remembered 1-3 step
+  before contact, ends on a wall above my jump or a pit deeper than 6; guard side=auto takes the nearest thing within 8 tiles.
 - **Safety**: no start without preflight; the game not in front or the mouse moved = stop and freeze; any exit (stop, error,
   Ctrl+C) applies the stop order and ends with every key up. Escape is never pressed.
 - **How a pilot uses it**: set orders first, then stances, then one task; read events; think ahead (next goal, what this task

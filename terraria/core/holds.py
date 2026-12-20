@@ -42,6 +42,20 @@ def enemy_side(L):
     return e.get("side") if isinstance(e, dict) else ("east" if e[0] >= 0 else "west")     # told as [east, up] tiles also works
 
 
+def scene_now(L):
+    """The remembered scene (core/scene.py through readers.py: the last lit look, shifted by my slide, gone after scene.KEEP s), only
+    when the reading is known (its reader holds by count on held-out moments). None otherwise: every user keeps its old rule."""
+    try: r = L.body.reading("scene")
+    except Exception: return None
+    return r.value if r.known and r.value else None
+
+
+def scene_side(L, within=8):
+    s = scene_now(L)
+    if s is None: return None
+    import scene; return scene.nearest_side(s, within)
+
+
 class Guard(Stance):
     name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer"), 1, True, ("names",), ("select",)
     holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
@@ -53,7 +67,7 @@ class Guard(Stance):
 
     def want(self, L, now, item="sword", side=None):
         if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
-            side = enemy_side(L)
+            side = enemy_side(L) or scene_side(L)                  # else the nearest thing the last lit look showed within 8 tiles
         # 20 Dec, films claude_18 and claude_23 (deaths 76, 78), the frame before each of 14 hits: 11 times the thing was AHEAD of
         # me, in touch, while I held the move key into it and pointed the sword behind (walkers behind are slower than I am). With no
         # reading, the guard of a body on the move points the way it goes: side="ahead", and the default when a task has a way.
@@ -97,6 +111,12 @@ class LightPulse(Stance):
 
     def want(self, L, now, every=3.0, lasts=.7): return {"hand": {"look": True}}
 
+    def keep(self, L, now):
+        """The brightest picture of this look so far: a reference to the tick's picture (no copy), with its time and my place."""
+        v = L.body.light()[1]
+        if self.best is None or v > self.best: self.pic = (getattr(L.body, "a", None), now, L.body.x())
+        self.best = max(self.best or 0.0, v)
+
     def broken(self, L, now, every=3.0, lasts=.7):
         self.every = float(every)                                   # the loop reads these for the phase (set before its first use)
         self.lasts = min(1.0, float(lasts) * 2, self.every - self.SETTLE - .1) if getattr(self, "again", False) else float(lasts)
@@ -104,16 +124,20 @@ class LightPulse(Stance):
         if not h: return None
         k, ph = divmod(now - h["since"], self.every)
         if ph < self.lasts:
-            if self.k != k: self.k, self.before, self.best, self.judged = k, L.body.light()[1], None, False   # before the key goes down
-            else: self.best = max(self.best or 0.0, L.body.light()[1])
+            if self.k != k: self.k, self.before, self.best, self.judged, self.pic = k, L.body.light()[1], None, False, None   # before the key goes down
+            else: self.keep(L, now)
             return None
         if self.k is None or self.judged: return None
         n = L.body.reading("night")
         day, lit = n.known and not n.value, self.before >= LIT
         shown = self.best is not None and self.best > self.before + .01
         if not (day or lit or shown) and self.best is not None and ph < self.lasts + self.SETTLE:
-            self.best = max(self.best, L.body.light()[1]); return None   # the game's light comes late: keep looking, judge after
+            self.keep(L, now); return None                              # the game's light comes late: keep looking, judge after
         self.judged = True
+        # the brightest picture of the look goes to the short memory (core/scene.py) and runs/last_lit.jpg: what the look showed
+        # is kept for scene.KEEP s, not only the one number that judged it
+        rem = getattr(L.body, "remember", None)
+        if rem and getattr(self, "pic", None) and self.pic[0] is not None: rem(*self.pic)
         allow = getattr(L.body, "allow_dark", None)
         if not day and not lit:
             why = None
@@ -147,6 +171,7 @@ class Go(Task):
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
+        self.ahead, self.pre = None, 0
         x = L.body.x(); return dict(x=x, best=x)
 
     BACK = .6                        # seconds of backing off after a hit taken while moving
@@ -154,6 +179,7 @@ class Go(Task):
     def on_hit(self, L, now):
         if self.way: self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
 
+    AHEAD, PRE = 3, 2                # tiles of the remembered ground read ahead; a step this near (or nearer) is jumped at once
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
@@ -170,6 +196,17 @@ class Go(Task):
             else: self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
         if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4
         x = L.body.x(); side = 1 if self.way == "east" else -1
+        # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
+        # jumped BEFORE I am stopped against it (the player: "anticipate the block and jump beforehand"); a pit deeper than 6 or a
+        # wall higher than my jump ahead ends the task with no outcome that names it (the caller decides). Unknown: as before.
+        s = scene_now(L)
+        if s is not None:
+            import scene
+            a = scene.step_ahead(s, side, self.AHEAD)
+            if a and a[0] in ("wall", "pit"):
+                self.ahead = a; self.budget = 0.0; return {}
+            if a and a[0] == "step" and abs(a[2]) <= self.PRE and now > self.jump_till + .3:
+                self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
             # not while I am still getting up to speed (20 Dec, films claude_16/17: every start began with a needless jump, and 3 of my
@@ -183,6 +220,10 @@ class Go(Task):
 
     def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked"):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
+        if getattr(self, "ahead", None):
+            k, h, dx = self.ahead
+            return False, (f"the last lit look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) {self.way}: not run into; the caller decides "
+                           "(dig, go round, another way)")
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
         if until:
             r = L.body.reading(until)

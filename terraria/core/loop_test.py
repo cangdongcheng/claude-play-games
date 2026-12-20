@@ -208,6 +208,58 @@ def stand():
     G.want(Lx, 1.0, G.before(Lx, way="east", tiles=30)); G.on_hit(Lx, 2.0)
     b = G.want(Lx, 2.1, dict(x=0.0, best=0.0)); a = G.want(Lx, 2.8, dict(x=0.0, best=0.0))
     check(b["legs"]["move"] == "west" and a["legs"]["move"] == "east" and a["legs"]["jump"], f"go after a hit: backs off ({b['legs']}), then on with a hop ({a['legs']})")
+    # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s
+    import scene, numpy as np
+    class Sc(Stand):
+        held_scene = True                                                     # the stand-in's "scene" reader holds (the real one does not yet)
+        def reading(self, name):
+            if name == "scene":
+                v = self.mem.now(self.now(), self.xx) if getattr(self, "mem", None) else None
+                return readers.Reading(name, v, v is not None and self.held_scene, "stand-in", None, None)
+            return super().reading(name)
+        xx = 0.0
+        def x(self): return self.xx
+    def ground(h):                                                            # a lit picture: level ground, a rise of h at dx 2..4
+        a = np.zeros((720, 1280, 3), np.uint8); tw, th, cx, fy = scene.geometry(a); a[int(fy):, :] = 90
+        if h: a[int(fy - h * th):, int(cx + 1.5 * tw):int(cx + 4.5 * tw)] = 90
+        return a
+    def go_run(h, keep_known=True, wait=0.0, speed=4.0):
+        B = Sc(); B.held_scene = keep_known; B.picture = lambda tag="": None; B.mem = scene.Memory(); B.mem.take(ground(h), 0.0, 0.0)
+        B.e.advance(wait); L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "s.json")))
+        L.set_task("go", way="east", tiles=20); jumps = []
+        for i in range(12):
+            B.look(); L.tick(); jumps.append((round(B.xx / holds.TILE, 2), 0x20 in B.held)); B.e.advance(.1)
+            if not L.task: break
+            B.xx += speed * holds.TILE * .1
+        return B, L, jumps
+    B, L, j = go_run(2)
+    first = next((x for x, up in j if up), None)
+    check(first is not None and first < 1.0, f"a remembered step of 2 tiles at dx 2: jumped at {first} tiles, before contact (before 1.5 tiles), not after being stopped ({j[:5]})")
+    B, L, j = go_run(2, keep_known=False)
+    check(not any(up for x, up in j[:6]), f"the same step with the reading unknown (reader not proven): as today, no early jump ({j[:5]})")
+    B, L, j = go_run(2, wait=scene.KEEP + .5)
+    check(not any(up for x, up in j[:6]) and B.reading("scene").value is None, f"a memory older than KEEP ({scene.KEEP} s): unknown, no early jump")
+    B, L, j = go_run(8)
+    ev = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "go"]
+    check(ev and "wall of +" in ev[0]["seen"] and ev[0]["seconds"] <= .2, f"a wall above my jump ahead: go ends with no outcome that names it ({ev[0]['seen'][:80] if ev else L.events[-2:]})")
+    a = ground(2); a[:, int(640 + 2.5 * 1280 / 120):int(640 + 3.5 * 1280 / 120)] = 0
+    s = scene.read(a)
+    check(s["ground"][3] is None and scene.step_ahead(s, 1, 6) == ("step", 2, 2), f"an unlit column is unknown, never flat (dx 3: {s['ground'][3]})")
+    s2 = scene.read(np.zeros((720, 1280, 3), np.uint8)); check(s2["lit"] is None and scene.step_ahead(s2, 1) is None, "nothing lit: no ground, no step")
+    # light_pulse hands the brightest picture of each judged look to the body's memory (a reference, no copy)
+    Bl = Sc(); Bl.rise = .3; Bl.picture = lambda tag="": None; got = []
+    Bl.remember = lambda a, t, x: got.append((id(a), round(t, 2)))
+    pics = {}
+    def frame_at():
+        a = np.full((4, 4, 3), int(Bl.now() * 10) % 255, np.uint8); pics[id(a)] = a; return a
+    Bl.e.frame = frame_at
+    real_look = Bl.look
+    def look2(): real_look(); Bl.a = Bl.e.frame(); return Bl.fast
+    Bl.look = look2
+    Ll = loop.Loop(Bl, *holds.make(), mode="practice", clock=Bl.now, board=spine.Board(os.path.join(d, "p.json")))
+    Ll.set_stance("light_pulse", every=1.0, lasts=.4)
+    for _ in range(25): Bl.look(); Ll.tick(); Bl.e.advance(.1)
+    check(len(got) >= 2 and all(i in pics for i, _ in got), f"light_pulse: one picture per judged look handed to the memory ({len(got)} looks in 2.5 s, times {[t for _, t in got]})")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 
@@ -308,12 +360,21 @@ def timing(limit=.1, n=30):
     B.picture = lambda tag="": "(timing)"
     L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(tempfile.mkdtemp(), "b.json")), max_dt=.3)
     L.set_stance("light_pulse"); L.set_stance("guard", item="sword", side="east"); L.set_task("go", way="west", tiles=30)
-    took = []
+    import scene; scene.OUT = os.path.join(tempfile.mkdtemp(), "last_lit.jpg")      # never the real runs/last_lit.jpg from a test
+    took, sc = [], []
     for i in range(n + 3):
         t0 = time.perf_counter(); B.look(); L.tick(); took.append(time.perf_counter() - t0); e.advance(.1)
+        if "scene" in B.cost: sc.append(B.cost.pop("scene"))
     took = took[3:]; worst = max(took)
-    good = worst <= limit
-    print(("ok   " if good else "BAD  ") + f"a tick on stored live pictures: median {1000 * sorted(took)[len(took) // 2]:.0f} ms, worst {1000 * worst:.0f} ms (at most {1000 * limit:.0f}); last parts {dict((k, round(1000 * v, 1)) for k, v in B.cost.items())} ms")
+    # the stored pictures change life from one to the next: the loop feels a hit and freezes (no order), so light_pulse is rarely
+    # judged here. The look's own cost is measured directly: body.remember on each stored live picture, as light_pulse calls it.
+    for i, p in enumerate(pics * 3):
+        B.cost.pop("scene", None); B.remember(p, float(i), 0.0); sc.append(B.cost["scene"])
+    ws = max(sc); good_sc = worst + ws <= limit
+    print(("ok   " if good_sc else "BAD  ") + f"a look's scene (read + runs/last_lit.jpg): {1000 * sum(sc) / len(sc):.0f} ms each, worst {1000 * ws:.0f}, "
+          f"once per look; the worst tick with it {1000 * (worst + ws):.0f} ms (at most {1000 * limit:.0f})")
+    good = worst <= limit and good_sc
+    print(("ok   " if worst <= limit else "BAD  ") + f"a tick on stored live pictures: median {1000 * sorted(took)[len(took) // 2]:.0f} ms, worst {1000 * worst:.0f} ms (at most {1000 * limit:.0f}); last parts {dict((k, round(1000 * v, 1)) for k, v in B.cost.items())} ms")
     print("loop_test timing: ALL OK" if good else "loop_test timing: SOMETHING IS WRONG"); return good
 
 
