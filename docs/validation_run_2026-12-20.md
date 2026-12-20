@@ -270,3 +270,9 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - `bodies.py`: my loop reads it once a second into every tick's trace (`ups`, `fps`), so each run of mine carries the game's speed from now on, also where I do not swing.
 - `ups.py log MINUTES OUT`: one reading a second with the clock. Running beside the player's film since 00:55:30 (`player_10_ups.jsonl`).
 - First reading, NOT yet explained: the player's own game with the light recorder at 30 a second shows a median of 54-55 ups (0.90-0.92), dips to 41-44, in two samples of a minute. The sword clock on the same film gave 0.96-1.00 at 127-144 s. Either the speed differs by scene or the clocks disagree: to settle on the same seconds of film, and against a stretch with no recorder at all (the baseline of this laptop is unknown).
+
+## 21 Dec 00:55-01:24, the timer's log beside the player's own play (they play, I only read the corner)
+- The reader refused 61 (the counter shows it often): 453 of 1400 seconds went unread and made the game look slower than it was. Fixed (e237133), three 61 pictures added to the self-test. All 22 unread pictures looked at were 61; the unread seconds of the first log are TAKEN as 61 below.
+- Light recorder at 30 a second, 00:55-01:19, 1400 s of play: median 60 ups, 58+ in 80 % of seconds, under 50 in 7 %, mean speed **0.96**. Agrees with the sword clock on the same film's first minutes (0.96-1.00): two independent clocks, same answer.
+- No recorder, 01:20:56-01:23:54, 137 s, fixed reader, all read: median 60, 58+ in 97 %, never under 50, mean speed **0.996**. Short and one scene only: the baseline is not settled by it.
+- Second film: player_11 from 01:23:57 (light, 60 min), `player_11_ups.jsonl` beside it with the fixed reader.
