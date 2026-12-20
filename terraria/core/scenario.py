@@ -456,6 +456,24 @@ def b_dusk_cave_known(seed):
     return W
 
 
+def b_after_the_hit(seed):
+    """Rebuilt from hit_in_the_dark (21 Dec: there the enemy came 5-20 s in and the walk took 4.6 s, so walking at once won whatever
+    the hands did). Here the first unseen hit HAS happened: the attacker is 2-4 tiles off on a side I do not know, I am in the dark
+    with the pick in hand, the lit end is 60 tiles east, and half the time a second walker stands 15-25 tiles east in the dark."""
+    rng = random.Random(seed); W = ScenarioWorld(seed, item="pick", life=100)
+    air = [(c, -10, -6) for c in range(X0C - 40, X0C + 62)]
+    W.build(lambda c: 20, air, torches=[(X0C + 60, -9)], y_search=-9.0)
+    W.t_off = 300.0
+    side = rng.choice((1, -1)); z = W.add_zombie(W.mx + side * rng.uniform(2.0, 4.0), -9.0)
+    W.life -= 14.0; W.hit_log.append(dict(t=0.0, uid=z.uid, kind="zombie", d=14.0, unseen=True))
+    W.imm_until = W.t + W.N.immune                                   # the hit just taken gives the game's own no-hit gap (L2's number)
+    second = rng.random() < .5
+    if second: W.add_zombie(W.mx + rng.uniform(15.0, 25.0), -9.0)
+    W.marks["attacker"] = dict(side="east" if side > 0 else "west", second=second)
+    W.goal = dict(kind="reach", x=X0C + 59.5, dir=1); W.stoprule = dict(kind="unseen_hits", v=3)     # the one already taken + two more
+    return W
+
+
 def b_hit_in_the_dark(seed):
     rng = random.Random(seed); W = ScenarioWorld(seed, item="torch")
     air = [(c, -10, -6) for c in range(X0C - 20, X0C + 32)]
@@ -508,6 +526,12 @@ SCEN = {
         pass_="inside before nightfall (45 s) with at most 20 life lost", stop="life under 50",
         know="45 s before night; a cave mouth 40 tiles east (a hill, its mouth at the foot); a slime between", unknown="where exactly the slime is, when it hops",
         score=lambda W: (W.finish_t, W.finish_t is not None and W.finish_t < 45.0 and W.lost_at_finish <= 20, f"{W.finish_t} s" if W.finish_t is not None else "not inside")),
+    "after_the_hit": dict(
+        build=b_after_the_hit, purpose="reach the tunnel's lit end 60 tiles east", measure="life lost from now (until the end is reached)",
+        pass_="end reached with at most 30 more life lost", stop="two more hits with the attacker not seen (not shown at my last look)",
+        know="I was just hit (14) by something I did not see; underground in a tunnel 4 high, dark, the pick in my hand; the lit end is 60 tiles east",
+        unknown="which side the attacker is on and what it is; whether anything else stands in the dark between me and the end",
+        score=lambda W: ((W.lost_at_finish or 14.0) - 14.0, W.finish_t is not None and W.lost_at_finish - 14.0 <= 30, f"{W.lost_at_finish - 14.0:.0f} lost" if W.finish_t is not None else "end not reached")),
     "hit_in_the_dark": dict(
         build=b_hit_in_the_dark, purpose="reach the tunnel's lit end 30 tiles east", measure="life lost (until the end is reached)",
         pass_="end reached with at most 30 life lost", stop="two hits with the attacker not seen (not shown at my last look)",

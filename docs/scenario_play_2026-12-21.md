@@ -92,3 +92,11 @@ What I change in how I decide (general, not per scenario):
 3. Out from under my own hole before night.
 4. A run is as long as its expected time plus a margin; no standing after a task with the guard pointing the old way.
 5. Planning numbers: 4.2-5 tiles a second over rolling ground; a slime's hit up to 14.
+
+## 6. `after_the_hit` (rebuilt from 5), seed 11: passed once, and NOT concluded (recorded 04:16)
+The scenario now starts after the first unseen hit: the attacker 2-4 tiles off on an unknown side, dark, pick in hand, the lit end 60 tiles east, half the time a second walker in the dark ahead. My play on seed 11: a half-second light pulse, then east with the sword ahead: end reached, nothing lost. But the pass is not worth much:
+- My first run was lost from the ledger by a crash in my own scenario's score line (fixed), so the pass was really one run from the start.
+- Scripted over 40 seeds, with the stop rule left out, no response does well: run east with the sword ahead 9/40 (11 dead), pulse then act 5/40, a torch placed first 3/40, run without the sword 3/40 (37 dead).
+- Two things in the simulator decide this, and neither is measured: **the zombie** (speed 3 tiles/s, 9 sword hits to kill, thrown 1.5 tiles: all placeholders) and the first 0.26 s after every unfreeze in which no key bites (measured for my body, but it means a 0.2 s pulse at the start of a run shows nothing: the pulse was over before the hand moved).
+So this is the level rule at work: a scenario cannot be judged while the one-enemy level under it is not calibrated for that enemy. **Zombie numbers from film first** (my own night films and the player's), then this scenario again.
+One thing does carry over to live play, as a question to measure: every look of mine costs an unfreeze, and each unfreeze costs about a quarter second before my hands act. With an enemy in touch that is most of the gap between two of its hits.
