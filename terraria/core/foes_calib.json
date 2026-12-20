@@ -384,5 +384,75 @@
    "sword_toward_slime": "not counted"
   },
   "set_rule": "tune only: films of fights started before 20:20 on 20 Dec; held-out films (claude_32+) not opened"
+ },
+ "wiki_2026_12_20": {
+  "_status": "documented (the game's wiki), NOT measured by me; each line says how it compares with what I measured",
+  "_source": "terraria.wiki.gg, read 20 Dec 2026 (PC, Classic, pre-Hardmode)",
+  "slime_life": {
+   "green": 14,
+   "blue": 25,
+   "white_present": 25,
+   "yellow_present": 23,
+   "green_present": 29,
+   "red_present": 22,
+   "page": "Green_Slime, Blue_Slime, Slimes"
+  },
+  "slime_contact_damage": {
+   "green": 6,
+   "blue": 7,
+   "white_present": 7,
+   "yellow_present": 6,
+   "green_present": 8,
+   "red_present": 5,
+   "check": "my measured hits: median 9, 5-14, n 26 (kinds pooled; the page gives no random spread): same size, mine a little higher: unexplained"
+  },
+  "slime_defense": {
+   "green": 0,
+   "blue": 2
+  },
+  "slime_knockback_resist": {
+   "green": -0.2,
+   "blue": 0.0
+  },
+  "sword": {
+   "wooden_sword_damage": 7,
+   "hurtful": "+10 % damage",
+   "use_time_ticks": 20,
+   "use_time_s": 0.333,
+   "knockback": 5,
+   "check": "measured 8 a hit (8-9, n 6): 7 x 1.1 = 7.7 agrees; measured swing .42 s (n 3, few) against .333: unexplained (few, or the game ran slower than 60 ticks a second)"
+  },
+  "hits_per_kill_derived": {
+   "green": 2,
+   "blue": 4,
+   "white_present": 4,
+   "yellow_present": 3,
+   "green_present": 4,
+   "red_present": 3,
+   "how": "life / 8 a hit (blue: 8 less half its defense 2 = 7), rounded up; derived, not counted on film"
+  },
+  "invincibility_s": {
+   "value": 0.67,
+   "check": "my shortest gap between two hits .73 s (n 32): agrees"
+  },
+  "fall": {
+   "free_tiles": 25,
+   "damage_per_tile": 10,
+   "check": "death 79: 40 damage = a 29-tile drop by this rule; the drop was not measured"
+  },
+  "run_speed_tiles_s": {
+   "value": 11,
+   "check": "DISAGREES with my sustained walking: by the ground's slide on film, 5.5-6.3 tiles/s for 12 s (claude_24, walk key down 98 %) and up to 10.1 in another walk (claude_23); the player's p90 10.7. Cause unknown: the game running slow under my loop and recorder, or terrain. Distance itself agrees: my body said 80.1 and 30.0 tiles, the film's slide gives 80.6 and 33.2."
+  },
+  "jump_height_tiles": {
+   "value": 6.12,
+   "check": "measured 5.0 (n 101): lower; a jump key let go early gives a lower jump"
+  },
+  "not_stated": [
+   "hop timing",
+   "player hitbox",
+   "sword reach",
+   "damage spread"
+  ]
  }
 }
