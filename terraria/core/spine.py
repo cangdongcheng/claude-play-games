@@ -70,14 +70,25 @@ def owner(r):
 
 
 class Board:
-    """Successes of attempts per unit and mode. Only what was counted is known; nothing holds by declaration."""
-    def __init__(self, path=BOARD):
-        self.path = path
+    """Successes of attempts per unit and mode. Only what was counted is known; nothing holds by declaration.
+
+    The player's V&V lens (20 Dec): my failures were validation failures. So the modes are two kinds of evidence, never added up:
+        practice, film = VERIFICATION and calibration (the code does what I specified; stand-ins and recordings)
+        live           = VALIDATION (the outcome came in the real game)
+    and a validation count belongs to the CONDITIONS it was earned in (`cond`: a short string from readings, e.g.
+    "night, enemy near"). A unit that holds by day in quiet is unvalidated at night under attack: where() says so."""
+    VALIDATION = ("live",)
+
+    def __init__(self, path=BOARD, cond=None):
+        self.path, self.cond = path, cond                          # cond: () -> conditions now, or None when not known
         try: self.d = json.load(open(path)) if path else {}
         except Exception: self.d = {}
 
-    def count(self, name, mode, ok):
+    def count(self, name, mode, ok, cond=None):
         c = self.d.setdefault(name, {}).setdefault(mode, [0, 0]); c[0] += int(ok); c[1] += 1
+        try: cond = cond or (self.cond() if self.cond else None)
+        except Exception: cond = None
+        w = self.d[name].setdefault("where", {}).setdefault(mode, {}).setdefault(cond or "conditions not known", [0, 0]); w[0] += int(ok); w[1] += 1
         self.d[name]["last"] = time.strftime("%Y-%m-%d")
         if self.path: json.dump(self.d, open(self.path, "w"), indent=1, sort_keys=True)
 
@@ -85,6 +96,14 @@ class Board:
 
     def holds(self, name, mode):
         good, n = self.score(name, mode); return n >= MIN_N and good >= HOLD * n
+
+    def where(self, name, mode="live"):
+        """{conditions: (good, n, holds)}: the domain this unit is validated in. Anything else is extrapolation."""
+        return {c: (g, n, n >= MIN_N and g >= HOLD * n) for c, (g, n) in self.d.get(name, {}).get("where", {}).get(mode, {}).items()}
+
+    def validated(self, name, cond):
+        """Does it hold live in these very conditions? False also means: never tried there."""
+        return self.where(name).get(cond, (0, 0, False))[2]
 
 
 class Run:
@@ -211,6 +230,13 @@ def selftest():
     r = R.do("hurtkey", slot=4); assert r.got == REFUSED and "ALARM" in r.why and vit["life"] == 70          # nothing more until I found out
     R.found("a zombie beside me: I practised in the open at night"); assert R.alarm is None
     vit["slain"] = True; r = R.do("hurtkey", slot=4); assert r.got == REFUSED and "dead" in r.why and vit["life"] == 70   # no keys while dead
+    bb = Board(None, cond=lambda: world.get("cond"))                                                         # evidence belongs to its conditions
+    world["cond"] = "day, quiet"
+    for _ in range(10): bb.count("key", "live", True)
+    world["cond"] = "night, enemy near"; bb.count("key", "live", False)
+    assert bb.validated("key", "day, quiet") and not bb.validated("key", "night, enemy near") and not bb.validated("key", "under water")
+    assert bb.score("key", "live") == (10, 11) and bb.where("key")["night, enemy near"] == (0, 1, False)
+    bb.count("key", "practice", True); assert "practice" not in Board.VALIDATION and bb.where("key", "practice") == {"night, enemy near": (1, 1, False)}
     print("spine selftest: ALL OK")
 
 
