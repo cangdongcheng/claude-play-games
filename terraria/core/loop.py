@@ -1,0 +1,243 @@
+"""core/loop.py   The fast layer as ONE running loop: several things at once, standing orders, events up.
+
+Why (20 Dec, the player's guidance): exposed at night they hold the sword on autoswing, tap Shift for a look now and then,
+run to a place with few enemies, and keep their goal. My system did one blocking call at a time and its only answer to a hit
+was "freeze". Their labels: after an unseen hit the hands do "light, sword, keep moving, jump, move away"; light is checked
+"almost constantly while moving", life "only when something changes".
+
+    Stance   held while other things run (guard, a light pulse). Its prediction is an INVARIANT ("holds"); it is counted on the
+             scoreboard per window of time held, and a break is fed back at once. A pulse is a stance active `lasts` s every `every` s.
+    Task     runs to an end (done | no outcome), one at a time: the spine's contract (expect, budget, seen), but it never blocks.
+    Channel  legs, hand, pointer. Every tick each active stance and the task say what they WANT per channel; the highest
+             priority wins the channel, the others yield for that tick. A task that never got a channel says so ("starved").
+    Orders   what the loop does by itself on hit | low | dead | stop: DATA set in advance by the layer that looks, e.g.
+             {"hit": {"stances": [["light_pulse", {}], ["guard", {}]], "task": ["retreat", {"to": "quiet"}]}}.
+             With no order for an event the loop freezes the game. Dead always freezes.
+
+    down (from the layer that looks):  set_stance, drop_stance, set_task, set_orders, found(why), stop
+    up (events, each with owner and a picture when the body has one):
+        task set | done | no outcome | refused | stance broken | hit | low | dead | order applied | frozen
+
+Kept from the spine: unknown is not clear (a task whose needs are unknown is refused: "needs a look"); no outcome is never
+retried (refused until found(why)); every outcome is counted (live | film | practice apart) and has an owner:
+    a task's miss                     -> the task (or, when starved, whoever set a task against a held stance: the caller)
+    a hit while a guarding stance held -> that stance (its invariant failed)
+    a hit with no guard held           -> "the orders" (the layer that looks left me exposed)
+Changed from the spine: scores are reported with every event and WEIGHED by the layer that looks; the loop does not refuse a
+task because a part does not hold yet (a forager tries the best available and knows how sure it is).
+Nothing here knows any item, creature or key: channel commands are plain data that the body turns into input."""
+import json, os, time
+from spine import DONE, NO_OUTCOME, REFUSED, CALLER, LOSS, Board
+
+CHANNELS = ("legs", "hand", "pointer")
+ORDERS = "the orders"
+FREEZE = {"freeze": True}
+
+
+class Stance:
+    name, channels, priority, holds, needs = "?", (), 1, "", ()
+    guards = False                       # True: a hit while this is held is this stance's miss
+    every = lasts = None                 # a pulse: active `lasts` seconds every `every` seconds (first at once)
+    def want(self, L, now, **p): return {}            # channel -> command
+    def broken(self, L, now, **p): return None        # what I saw that broke the invariant, or None
+
+
+class Task:
+    name, channels, priority, expect, budget, needs = "?", (), 0, "", 5.0, ()
+    def before(self, L, **target): return None
+    def want(self, L, now, before, **target): return {}
+    def seen(self, L, before, **target): return False, ""
+
+
+class Loop:
+    """body: apply({channel: command}) (a channel not named is released), vitals() -> dict(life, slain), need(names) -> unknown
+    readings, freeze(), and optionally picture() -> path."""
+
+    def __init__(self, body, stances=(), tasks=(), mode="live", board=None, clock=time.time, emit=None, orders=None, window=10.0):
+        self.body, self.mode, self.board, self.clock, self.emit, self.window = body, mode, board or Board(), clock, emit, window
+        self.S, self.T = {s.name: s for s in stances}, {t.name: t for t in tasks}
+        self.orders = dict(orders or {})
+        self.held, self.task, self.missed, self.notes, self.events = {}, None, set(), [], []
+        self.frozen, self.alarm, self.life, self.low = False, None, None, False
+
+    # ---- down ----
+    def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
+
+    def set_stance(self, name, **p):
+        st = self.S[name]; unknown = self.body.need(st.needs) if st.needs else []
+        if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
+        now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
+        return self._emit("stance set", unit=name, score=self.board.score(name, self.mode))
+
+    def drop_stance(self, name):
+        h = self.held.pop(name, None)
+        if h and self.clock() - h["win"] >= self.window: self.board.count(name, self.mode, True)
+
+    def set_task(self, name, **target):
+        t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
+        if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
+        if key in self.missed: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
+        unknown = self.body.need(t.needs) if t.needs else []
+        if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
+        self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
+        return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
+
+    def found(self, why):
+        self.notes.append(why); self.missed.clear(); self.frozen, self.alarm = False, None
+        return self._emit("found", why=why)
+
+    def stop(self): self._apply("stop")
+
+    # ---- one tick ----
+    def tick(self):
+        now = self.clock()
+        try: v = self.body.vitals()
+        except Exception: v = None
+        if v: self._watch(v, now)
+        if self.frozen: return {}
+        claims = []
+        for name, h in list(self.held.items()):
+            st = self.S[name]
+            if now - h["win"] >= self.window: self.board.count(name, self.mode, True); h["win"] = now
+            why = st.broken(self, now, **h["p"])
+            if why: self._miss(name, h, now); self._emit("stance broken", unit=name, expected=st.holds, seen=why, owner=name)
+            if not st.every or (now - h["since"]) % st.every < (st.lasts or 0):
+                claims.append((st.priority, name, st.want(self, now, **h["p"]) or {}))
+        k = self.task
+        if k: claims.append((self.T[k["name"]].priority, k["name"], self.T[k["name"]].want(self, now, k["before"], **k["target"]) or {}))
+        merged, holder = {}, {}
+        for pr, name, want in sorted(claims, key=lambda c: -c[0]):
+            for ch, cmd in want.items():
+                if ch not in merged: merged[ch], holder[ch] = cmd, name
+                if k and name == k["name"]: (k["got"].add(ch) if holder[ch] == name else k["lost"].__setitem__(ch, holder[ch]))
+        self.body.apply(merged)
+        if k:
+            t = self.T[k["name"]]; ok, saw = t.seen(self, k["before"], **k["target"])
+            if ok: self._end_task(DONE, saw, now)
+            elif now >= k["t0"] + t.budget:
+                never = {ch: who for ch, who in k["lost"].items() if ch not in k["got"]}
+                self._end_task(NO_OUTCOME, saw, now, why="; ".join(f"never got the {ch} (held by {who})" for ch, who in never.items()), starved=bool(never))
+        return merged
+
+    # ---- inside ----
+    def _end_task(self, got, saw, now, why="", starved=False):
+        k, self.task = self.task, None; t = self.T[k["name"]]
+        if not starved: self.board.count(k["name"], self.mode, got == DONE)          # a starved task was never really tried
+        if got != DONE: self.missed.add(k["key"])
+        self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
+                   owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode))
+
+    def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
+
+    def _watch(self, v, now):
+        if v.get("slain"):
+            if self.alarm != "dead": self._emit("dead", owner=self._hit_owner(now)); self._apply("dead")
+            return
+        life, last = v.get("life"), self.life
+        if life is None: return
+        self.life = life
+        if last is not None and last - life >= LOSS:
+            self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now)); self._apply("hit")
+        at = self.orders.get("low_at")
+        if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
+        if at is not None and life > at: self.low = False
+
+    def _hit_owner(self, now):
+        g = [n for n in self.held if self.S[n].guards]
+        for n in g: self._miss(n, self.held[n], now)
+        return g[0] if g else ORDERS
+
+    def _apply(self, event):
+        o = FREEZE if event == "dead" else self.orders.get(event) or FREEZE
+        if o.get("freeze"):
+            self.frozen, self.alarm, self.task = True, event, None
+            try: self.body.freeze()
+            except Exception: pass
+            return self._emit("frozen", why=event)
+        for name, p in o.get("stances", ()): self.set_stance(name, **p)
+        for name in o.get("drop", ()): self.drop_stance(name)
+        if o.get("task"): self.task = None; self.set_task(o["task"][0], **o["task"][1])
+        self._emit("order applied", why=event, seen=dict(stances=sorted(self.held), task=self.task and self.task["name"]))
+
+    def _emit(self, event, **kw):
+        e = dict(t=round(self.clock(), 2), event=event, **{k: v for k, v in kw.items() if v not in (None, "")})
+        pic = getattr(self.body, "picture", None)
+        if pic and event in (NO_OUTCOME, "hit", "dead", "stance broken", "low"):
+            try: e["picture"] = pic()
+            except Exception: pass
+        self.events.append(e)
+        if self.emit: self.emit(e)
+        return e
+
+
+def selftest():
+    import tempfile
+    DT = .1
+    class World:
+        """A night on a line: I run 3 tiles a second, a zombie walks 1 toward me and hits for 15 when within a tile, unless I
+        swung at it in the last .7 s (a swing within 1.5 tiles knocks it back 3)."""
+        def __init__(self, z=4.0, sword_works=True):
+            self.n, self.x, self.z, self.life, self.swing, self.hit_at, self.cmds, self.frozen, self.sword_works = 0, 0.0, z, 100.0, -9, -9, [], False, sword_works
+        t = property(lambda s: s.n * DT)
+        def apply(self, c):
+            self.cmds.append(c); legs, hand = c.get("legs"), c.get("hand")
+            if legs: self.x += 3 * DT * (1 if legs["move"] == "east" else -1)
+            if hand and hand.get("item") == "sword" and self.sword_works:
+                self.swing = self.t
+                if abs(self.x - self.z) < 1.5: self.z = self.x + (3 if self.z >= self.x else -3)
+            self.z += DT * (1 if self.x > self.z else -1)
+            if abs(self.x - self.z) < 1 and self.t - self.swing > .7 and self.t - self.hit_at > 1: self.life -= 15; self.hit_at = self.t
+            self.n += 1
+        def vitals(self): return dict(life=self.life, slain=self.life <= 0)
+        def need(self, names): return []
+        def freeze(self): self.frozen = True
+    class Guard(Stance):
+        name, channels, guards, holds = "guard", ("hand", "pointer"), True, "nothing reaches me without a swing toward it"
+        def want(self, L, now, **p): return {"hand": {"item": "sword", "use": True}, "pointer": {"toward": "east" if L.body.z > L.body.x else "west"}}
+    class Pulse(Stance):
+        name, channels, priority, every, lasts, holds = "pulse", ("hand",), 2, 3.0, .4, "each pulse shows me something"
+        def want(self, L, now, **p): return {"hand": {"item": "torch"}}
+    class Go(Task):
+        name, channels, expect, budget = "go", ("legs",), "I am at x", 20.0
+        def want(self, L, now, before, x=0): return {"legs": {"move": "east" if x > L.body.x else "west"}}
+        def seen(self, L, before, x=0): return abs(L.body.x - x) < 1, f"x {L.body.x:.0f}"
+    class Dig(Task):
+        name, channels, expect, budget = "dig", ("hand",), "a block broke", 2.0
+        def want(self, L, now, before, **t): return {"hand": {"item": "pick", "use": True}}
+        def seen(self, L, before, **t): return False, "nothing mined"
+    def loop(W, **kw):
+        return Loop(W, [Guard(), Pulse()], [Go(), Dig()], mode="practice", board=Board(os.path.join(tempfile.mkdtemp(), "b.json")), clock=lambda: W.t, **kw)
+    ev = lambda L, name: [e for e in L.events if e["event"] == name]
+
+    W = World(); L = loop(W)                                             # 1. nothing held, no orders: the hit is the orders' and I freeze
+    for _ in range(60): L.tick()
+    h = ev(L, "hit"); assert len(h) == 1 and h[0]["owner"] == ORDERS and W.frozen and L.frozen and W.life == 85, (h, W.life)
+    n = len(W.cmds); L.tick(); assert len(W.cmds) == n                                                      # frozen: nothing more is sent
+    assert L.set_task("go", x=30)["event"] == REFUSED; L.found("a zombie walked up while I stood with nothing in hand")
+    assert L.set_task("go", x=30)["event"] == "task set"
+
+    W = World(); L = loop(W, orders={"hit": {"stances": [["pulse", {}], ["guard", {}]], "task": ["go", {"x": 30}]}})   # 2. the player's order
+    for _ in range(300): L.tick()
+    assert len(ev(L, "hit")) == 1 and not L.frozen and W.life == 85, (ev(L, "hit"), W.life)               # one hit, then never again
+    d = ev(L, DONE); assert d and d[0]["unit"] == "go" and W.x >= 29, d                                      # ran there while guarding
+    items = [c["hand"]["item"] for c in W.cmds if "hand" in c]; assert "sword" in items and "torch" in items   # the pulse borrowed the hand
+    assert any("legs" in c and "hand" in c for c in W.cmds)                                                  # two channels in one tick
+    ok, n = L.board.score("guard", "practice"); assert n >= 2 and ok == n, (ok, n)                           # guard counted by windows held
+
+    W = World(sword_works=False); L = loop(W); L.set_stance("guard")                                         # 3. guard held and still hit: guard's miss
+    for _ in range(60): L.tick()
+    h = ev(L, "hit"); assert h and h[0]["owner"] == "guard" and L.board.score("guard", "practice")[0] < L.board.score("guard", "practice")[1], h
+
+    W = World(z=500.0); L = loop(W); L.set_stance("guard"); L.set_task("dig")                                # 4. a task against a held stance
+    for _ in range(30): L.tick()
+    m = ev(L, NO_OUTCOME); assert m and "hand" in m[0]["why"] and "guard" in m[0]["why"] and m[0]["owner"] == CALLER, m
+    assert L.board.score("dig", "practice") == (0, 0)                                                        # starved: not counted as a try
+    assert L.set_task("dig")["event"] == REFUSED; L.found("guard held the hand: drop guard before digging"); L.drop_stance("guard")
+    L.set_task("dig")
+    for _ in range(30): L.tick()
+    m = ev(L, NO_OUTCOME); assert len(m) == 2 and m[1]["owner"] == "dig" and L.board.score("dig", "practice") == (0, 1), m   # now it is dig's own miss
+    print("loop selftest: ALL OK")
+
+
+if __name__ == "__main__":
+    selftest()
