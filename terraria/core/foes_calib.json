@@ -189,8 +189,33 @@
    "few": false,
    "how": "gaps between consecutive film hits under 3 s (all films except claude_20, day and night mixed; the finder merges drops under 0.4 s); the shortest gap is an upper bound on the immune time"
   },
-  "slime_knockback_by_my_sword": "not measured",
-  "hits_per_kill": "not measured (kills seen: 6, but the number of sword hits before each was not counted)"
+  "slime_knockback_by_my_sword": {
+   "n": 3,
+   "median": 2.7,
+   "min": 0.6,
+   "max": 3.5,
+   "values": [
+    2.7,
+    3.5,
+    0.6
+   ],
+   "few": true,
+   "how": "player_10 (human, Wooden Sword, 5 hearts, by day on grass) fight 126.9-131.1 s with one green slime carrying a yellow present; slime = centroid of its yellow bow (R>220,G>190,B<90) every frame at 30/s, camera shift by phase correlation of the sky (0 after 127.07); sideways shift from the frame before the hit to where the throw stops: hit 127.2 (3.3 -> 5.9-6.1, onto a 1-tile step), hit 128.63 (slime mid-hop falling toward me, 0.2 -> 3.7 at 129.13 when the next hit came: a LOW bound), hit 129.2 (3.7 -> 4.3, landed on the ground at once). Rises 1.2-1.5 tiles. +-0.3 tile. Other slime fights in player_10 (blue in water 555-561 s, black 693-704 s, red with a skeleton 600-612 s) too dark or mixed to track"
+  },
+  "hits_per_kill": "not measured (kills seen: 6, but the number of sword hits before each was not counted)",
+  "slime_knockback_seconds": {
+   "n": 3,
+   "median": 0.3,
+   "min": 0.15,
+   "max": 0.55,
+   "values": [
+    0.3,
+    0.55,
+    0.15
+   ],
+   "few": true,
+   "how": "same three hits: from the hit frame to the frame the sideways shift stops (0.55 = cut by the next hit, a low bound)"
+  }
  },
  "my_sword_hurtful_wooden_sword": {
   "damage_per_hit_on_slimes": {
@@ -454,5 +479,137 @@
    "sword reach",
    "damage spread"
   ]
+ },
+ "player_10_2026_12_21": {
+  "made": "2026-12-21, offline, by eye + bow-colour tracker on player_10.mkv (human; Wooden Sword crafted about 120 s; 5 hearts). The film has no frames 181-436 s; underground fights after 436 s are dark",
+  "sword_hits_to_kill": {
+   "yellow_present": {
+    "n": 1,
+    "hits": 4,
+    "numbers": [
+     6,
+     7,
+     6,
+     5
+    ],
+    "film_s": "127.2, 128.63, 129.27, ~131.1 (kill)"
+   },
+   "blue": {
+    "n": 1,
+    "hits": 4,
+    "numbers": [
+     6,
+     6,
+     6,
+     7
+    ],
+    "film_s": "555.4 (25->19 by its name line), 558.8, ~560.0, 560.7 (kill, gel drop)",
+    "note": "the 560.0 hit is uncertain (a number may be the 558.8 one rising): 4, maybe 5"
+   },
+   "black": {
+    "n": 1,
+    "killed": false,
+    "numbers_seen": [
+     5,
+     6,
+     4,
+     5
+    ],
+    "note": "45 life: 30/45 at 695.6 s, 20/45 at 701 s; the player died at 704.5 (cause not read: dart trap in view)"
+   },
+   "how": "orange numbers counted where a new number appears below the older rising ones"
+  },
+  "sword_damage_numbers_on_slimes": {
+   "n": 8,
+   "median": 6.0,
+   "min": 5,
+   "max": 7,
+   "values": [
+    6,
+    7,
+    6,
+    5,
+    6,
+    6,
+    6,
+    7
+   ]
+  },
+  "contact_damage_to_player": {
+   "blue": {
+    "n": 3,
+    "values": [
+     6,
+     7,
+     7
+    ],
+    "film_s": [
+     554.6,
+     556.3,
+     559.07
+    ]
+   },
+   "dark_enemy_at_death_635s": {
+    "n": 2,
+    "values": [
+     15,
+     13
+    ],
+    "film_s": [
+     634.4,
+     635.2
+    ],
+    "note": "a dark enemy with a health bar beside the player; kind not readable on my frames (another reader: Black Slime)"
+   },
+   "how": "red numbers over the player read by eye"
+  },
+  "hops_yellow_present": {
+   "n": 2,
+   "how": "same tracker, fight 126.9-131.1",
+   "hop1": {
+    "rest_before_s": 0.45,
+    "rest_note": "rest after being thrown (landed ~127.6, left 128.03)",
+    "length_tiles_low_bound": 5.9,
+    "height_tiles": 3.7,
+    "toward_me": true,
+    "note": "cut by my hit at 128.63 mid-air, 0.57 s after take-off"
+   },
+   "hop2": {
+    "rest_before_s": 1.1,
+    "toward_me": true,
+    "note": "left 130.63, rose 2.9 tiles in 0.34 s, killed at 131.07 in the air"
+   }
+  },
+  "human_one_slime": {
+   "A_yellow_present_126.9_131.1": {
+    "seconds": 4.2,
+    "use_held_share": 1.0,
+    "left": 0.0,
+    "right": 0.0,
+    "jumps": 0,
+    "pointer_on_slime_side": 1.0,
+    "slime_distance_tiles": "0.2-6.5, median about 4.3 (tracker, rel. to screen centre)",
+    "hits_taken": 0,
+    "note": "stood still holding use for the whole fight (use held 126.2-144.7 s)"
+   },
+   "B_blue_in_water_555.4_560.7": {
+    "seconds": 5.3,
+    "use_held_share": 0.62,
+    "toward_left": 0.44,
+    "away_right": 0.34,
+    "jumps": 4,
+    "pointer_on_slime_side_west": 0.88,
+    "hits_taken": 2
+   },
+   "C_black_693.5_704.5": {
+    "seconds": 11.0,
+    "use_held_share": 0.65,
+    "toward_left": 0.33,
+    "right": 0.03,
+    "jumps": 0,
+    "result": "slime not killed (20/45), player died 704.5"
+   },
+   "how": "key log shares over the window (rows about 66/s)"
+  }
  }
 }
