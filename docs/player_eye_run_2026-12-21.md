@@ -27,7 +27,7 @@ Read by three agents from one picture every 10-20 s plus closer looks (their not
 - **0-13** wood, sword, the cave on the hillside three times (three deaths), first crystal at 13.
 - **15-35** dusk and night one: cave chests, a recall, 32 Fallen Stars on the surface, storage at an open base.
 - **35-38** over the surface to the crimson; Shadewood armour.
-- **38-77** caverns (second crystal at 47; killed from full life by a Wall Creeper at 1920 ft at 53; lava at 77).
+- **38-77** caverns (second crystal at 47; killed from full life by a Wall Creeper at 1326 ft (Caverns) at 53; lava at 77).
 - **78-80** night at the base, up into Space.
 - **80-97** the long descent to the lava level: hearts 8 to 11. Recall at 96.7.
 - **97-99** the arena. **100-110** night two on it (one Lens by 110), with a cave trip in the middle.
@@ -69,3 +69,12 @@ My correction: I had written "a too-hard prize is left for later". It was not le
 The bag was opened twice in the fight. At 876-883 s the ammunition order did not change (Flaming Arrows first). At 1060-1061 s, 27 s after the death at 1033 and 208 s into the fight, the white piercing arrows (the reader names them Jester's Arrows) were moved in front of the Flaming Arrows. So the change came at 60 % cleared, not 24 s in; question 4 to the player was put on a wrong fact of mine ("only 24 seconds in"), their answer (the kill rate) stands by itself.
 Cleared share a second, from my 12 s readings: 0.29 % before the change (852-1056 s, the death and respawn inside it), 0.42 % after (1068-1140 s). About 1.4 times faster; one fight, Starfury used on both sides of the change, so not a clean measure of the arrows alone.
 The reader's swarm table: `docs/player_run_2026-12-21/swarm.md` (mounted nearly throughout, 7-11 enemies nearby, upper row 885-970 s then mostly the ground; killed on the upper row at 31-37 life by goblins 3-6 tiles away on the same row firing bolts).
+
+## Checks on film by a reader (recorded 03:58; its notes: `docs/player_run_2026-12-21/checks.md`, sheet `spider.png`)
+Checked by me: the depth at the Wall Creeper death is **1326 ft, Caverns, "8 enemies nearby"** (picture at 3156 s). I had written 1920 ft: my misreading, corrected above and in `player_tests_2026-12-21.md`.
+Reader-reported, not seen by me:
+- **Spider cave.** Back at the death pocket 410 s after the death, grenades in hand, no chest opened. In the next hour a tunnel dug east for about 43 s from a cave ledge, ending under the cobweb pocket; "Web Covered Chest" open at its end 22 run minutes after the death; no spider fight seen. This is their own account on film: goal kept, route changed.
+- **Lenses.** 5 pickups found (the sixth not found). Near the torch-lit rows: 2 in 12.2 min of night (0.16 a minute); on the surface away from them: 3 in 3.7 min (0.8 a minute). Enemies-nearby line: mean 0.3-1.4 near the base, 2.5 away. n is 5 and they also fought more when away, so place and effort are not separated.
+- My inference, not checked: the base, not the torches, may be what thins the arrivals (the game lowers arrivals near housed townspeople, as far as I know; to look up before I rely on it). Their move was right either way: the cheap test of a guess was to walk away and count.
+
+The decisions of both runs are now a data set: `terraria/core/player_decisions.json` (48 entries; 41 with the reason in their own words, each quote checked word for word against its source by `player_decisions.py selftest`; 7 marked as seen on film only, with no reason given).
