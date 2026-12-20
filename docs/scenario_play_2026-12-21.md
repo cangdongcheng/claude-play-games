@@ -38,10 +38,10 @@ Rolling ground with two slimes (the cave-walk worlds, heading to the true side):
 
 Reading: the sword pointing at the slime is worth far more than standing versus walking on (0.33 against 2.5 hits). On flat ground the walk-through is nearly free. On rolling ground a slime costs about one hit however I pass it; stopping to let it come halves the life lost and doubles the time, and 4 of 30 times I never got on (the slime did not come, or another arrived). The player's own first slime fight on flat ground: stood still, use held, 4.2 s, no hit (n 1). So: **on flat ground walk through with the sword ahead; with a step or a dip between us, stop where the ground is flat and let it come, but with a time limit.** Whether a step or dip lies between us is in the look; the loop cannot decide this today because its enemy reading is unknown: it is the mind's choice at the look.
 
-## 2. `dig_down`, seed 11: FAILED the pass mark by the simulator's own cap (played 03:47)
+## 2. `dig_down`, seed 11: FAILED the pass mark by the simulator's own cap (played between 03:46 and 04:00)
 One run: 10 tiles down in 15.1 s, one step sideways from three tiles to two, no "slow" event: **0.81 tiles/s**, pass mark 0.9. My expectation (0.8, capped by the L1 dig time of 0.6 s a block) was hit. The simulator cannot pass this mark with its present dig time; the mark is for the live game (the player dug 7 tiles in 7.8 s: 0.9). Nothing to learn here until the dig time is recalibrated or seen live.
 
-## 3. `shaft_at_dusk`, seed 11: FAILED by the stop rule (played 03:50-04:00)
+## 3. `shaft_at_dusk`, seed 11: FAILED by the stop rule (played between 03:46 and 04:00)
 Purpose: alive with life above 60, 120 s after nightfall, starting at the bottom of my own open shaft (the place of death 80) with no blocks.
 | Run | What I meant | What I expected | What came | Verdict |
 |---|---|---|---|---|
@@ -67,10 +67,10 @@ What follows, by level:
 - Stance: the light pulse must give way while an enemy is known within touch. Not changed yet: the simulated zombie is a placeholder (speed, throw, hits to kill unmeasured), and the player uses short Shift pulses beside the sword; the length that is safe is a live number.
 - Harness: my look in the dark showed nothing, because the look falls between pulses. The live body keeps the last lit picture for 4 s (`scene.KEEP`); the harness now shows that too, with its age.
 
-## 4. `dusk_cave_known`, seed 11: PASSED (played 04:00)
+## 4. `dusk_cave_known`, seed 11: PASSED (played between 03:46 and 04:00)
 One leg of 52 tiles with the sword ahead, through the slime on flat ground, no stop: inside at **8.5 s** (45 s allowed), one hit of 14, slime killed. My expectation said at most 11 for the hit: a miss on that number. A slime's hit was 5-14 in tonight's plays; I plan with 14 now.
 
-## 5. `hit_in_the_dark`, seed 11: PASSED, and the scenario is too weak to teach (played 04:03)
+## 5. `hit_in_the_dark`, seed 11: PASSED, and the scenario is too weak to teach (played between 03:46 and 04:00)
 My reasoning: whatever is behind me is slower than my walk, so only what is ahead can meet me, and it meets the sword; so walk at once, sword ahead, accept 2-3 s of dark. End reached at 4.6 s with no life lost; the zombie was behind and never caught me.
 Then my own waste: I had asked for a 12 s run, stood 6.5 s at the end with the sword still pointing east, and was hit from the west. **A run's length is the expected time plus a small margin; a task that ends leaves the guard pointing where nothing comes from.**
 30 seeds, five ways of holding my hands (sword ahead, walk on, torch only, sword + pulses, sword auto side): all the same: end reached 27/30 in 4.6 s, 0.2 hits. The enemy arrives 5-20 s into the scenario and the walk takes 4.6 s, so walking at once wins whatever the hands do; the 3 failures are the same seeds in every row. The scenario does not test what its name says. To rebuild: start AFTER the first unseen hit, the enemy within 3 tiles on an unknown side, the way out long.
