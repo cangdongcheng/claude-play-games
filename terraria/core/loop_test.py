@@ -136,9 +136,9 @@ def stand():
     check(len(allows) == 4 and all(x[2] == 1.4 for x in allows) and any({"L", 0x44} <= h for h in downs) and not any(e["event"] == "stance broken" for e in L.events),
           f"a look that showed the ground: allowance renewed once per pulse ({len(allows)} pulses judged in 3.5 s, {allows[0][2]} s each), then sword and legs act in the dark")
     B, L, downs = night_run(True, 0.0)
-    check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs)
-          and any(e["event"] == "stance broken" and e["unit"] == "light_pulse" for e in L.events) and any("dark guard" in r["why"] for r in B.refusals),
-          "a look that showed nothing: no allowance, sword and legs stay blocked, 'stance broken: light_pulse' raised")
+    al = [x for x in B.hands.log if x[1] == "allow dark"]; br = [e for e in L.events if e["event"] == "stance broken" and e["unit"] == "light_pulse"]
+    check(al and all(x[2] == 1.5 for x in al) and br and "twice in a row" in br[0]["seen"] and any("dark guard" in r["why"] for r in B.refusals),
+          f"a look that showed nothing: looked again at once and longer (1.5 s for the legs, {len(al)} time(s)); the second miss in a row is 'stance broken: light_pulse' and the guard blocks again")
     B, L, downs = night_run(False, .3)
     check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs), "no light_pulse held at night: nothing allowed, blocked")
     # the game's own slot bindings first (20 Dec, the player's profile: slot 1 = mouse side button X2, digit 1 = slot 10)

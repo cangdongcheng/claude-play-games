@@ -6,8 +6,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   1,
-   5
+   2,
+   6
   ],
   "where": {
    "film": {
@@ -18,8 +18,8 @@
    },
    "live": {
     "night, light unknown, enemy unknown": [
-     1,
-     5
+     2,
+     6
     ]
    }
   }
@@ -31,8 +31,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   3,
-   33
+   4,
+   34
   ],
   "where": {
    "film": {
@@ -43,8 +43,8 @@
    },
    "live": {
     "night, light unknown, enemy unknown": [
-     3,
-     32
+     4,
+     33
     ],
     "night, light unknown, no enemy": [
      0,
@@ -67,8 +67,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   9,
-   11
+   10,
+   13
   ],
   "where": {
    "film": {
@@ -79,8 +79,8 @@
    },
    "live": {
     "night, light unknown, enemy unknown": [
-     9,
-     11
+     10,
+     13
     ]
    }
   }

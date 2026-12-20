@@ -139,6 +139,17 @@ def look_now():
     _seen.update(t=now, blind=blind(d, l), dark=d, lit=l); return _seen
 
 
+_torch = {"t": -1e9, "v": False}
+
+
+def _torch_lit_cached():
+    """lit_slot_is_torch reads item names (about 1 s). 20 Dec, film claude_21: every refused key in the dark cost a whole tick of the
+    loop (1.07 s, 'too slow', frozen in the dark). One reading serves for 2 s."""
+    now = time.time()
+    if now - _torch["t"] > 2.0: _torch.update(t=now, v=lit_slot_is_torch())
+    return _torch["v"]
+
+
 def lit_slot_is_torch():
     if os.path.join(HERE, "limbs") not in sys.path: sys.path.append(os.path.join(HERE, "limbs"))
     import little_hands, hotbar
@@ -174,7 +185,7 @@ def check(what, free_if_torch=False):
     try:
         s = look_now()
         if not s["blind"]: return
-        if free_if_torch and lit_slot_is_torch(): return
+        if free_if_torch and _torch_lit_cached(): return
     except Exception as e:
         msg = f"DARK GUARD ERROR, failing open for {what}: {type(e).__name__}: {e}"
         _say(GUARD_LOG, msg); print(msg, file=sys.stderr, flush=True); return

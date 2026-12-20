@@ -87,7 +87,8 @@ class LightPulse(Stance):
     def want(self, L, now, every=3.0, lasts=.4): return {"hand": {"look": True}}
 
     def broken(self, L, now, every=3.0, lasts=.4):
-        self.every, self.lasts = float(every), float(lasts)        # the loop reads these for the phase (set before its first use)
+        self.every = float(every)                                   # the loop reads these for the phase (set before its first use)
+        self.lasts = min(1.0, float(lasts) * 2, self.every - self.SETTLE - .1) if getattr(self, "again", False) else float(lasts)
         h = L.held.get(self.name)
         if not h: return None
         k, ph = divmod(now - h["since"], self.every)
@@ -102,12 +103,23 @@ class LightPulse(Stance):
         if not (day or lit or shown) and self.best is not None and ph < self.lasts + self.SETTLE:
             self.best = max(self.best, L.body.light()[1]); return None   # the game's light comes late: keep looking, judge after
         self.judged = True
-        if not day and not lit:
-            if self.best is None: return f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
-            if self.best <= self.before + .01:
-                return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it and {self.SETTLE:.1f} s after: it showed nothing more"
-        # the check passed (day, already lit, or the share rose): the information allows acting in the dark until the next look
         allow = getattr(L.body, "allow_dark", None)
+        if not day and not lit:
+            why = None
+            if self.best is None: why = f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
+            elif self.best <= self.before + .01:
+                why = f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it and {self.SETTLE:.1f} s after: it showed nothing more"
+            if why:
+                # 20 Dec, film claude_21: 2 of 6 Shift taps fell inside a sword swing and changed nothing; the one miss blocked my legs in
+                # the dark mid-flight. A look that showed nothing is first looked again, at once and twice as long; only a second miss
+                # in a row is a break. The legs keep going for that one retry.
+                if not getattr(self, "again", False):
+                    self.again = True; h["since"] = now; self.k = None
+                    if allow: allow(1.5, "one look showed nothing: looking again at once, longer")
+                    return None
+                self.again = False; return why + " (twice in a row, the second look twice as long)"
+        self.again = False
+        # the check passed (day, already lit, or the share rose): the information allows acting in the dark until the next look
         if allow: allow(min(self.every + self.lasts, 5.0), "the last look showed the ground")
         return None
 
