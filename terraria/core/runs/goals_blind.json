@@ -1,0 +1,399 @@
+{
+ "decisions": [
+  {
+   "id": "D01",
+   "run": "2026-12-19",
+   "minute": 5,
+   "situation": "New character, 5 hearts, copper tools, day, at spawn, no house; a cave next to spawn.",
+   "options": [
+    "set up a base at spawn",
+    "go into the cave",
+    "explore widely over the surface"
+   ]
+  },
+  {
+   "id": "D02",
+   "run": "2026-12-19",
+   "minute": 40,
+   "situation": "By about minute 40 the four states that decided the fight (15+ hearts, bow, good arrows, platform) were reachable; the planned list was 15 hearts, defence above 10, hook, platforms, potions, bow and arrows.",
+   "options": [
+    "fight the Eye about minute 40-60",
+    "keep exploring"
+   ]
+  },
+  {
+   "id": "D03",
+   "run": "2026-12-19",
+   "minute": 127,
+   "situation": "At the west ocean after building the Angler's house; 20 hearts, defence 9, Gold Bow and Flaming Arrows, arena built at 43-46 min; mobility not found.",
+   "options": [
+    "keep looking for mobility or more upgrades",
+    "go to the boss"
+   ]
+  },
+  {
+   "id": "D04",
+   "run": "2026-12-21",
+   "minute": 97,
+   "situation": "11 hearts, no Lens seen in the bag, just recalled from the lava caverns (deep, life full), day turning to dusk.",
+   "options": [
+    "keep exploring underground",
+    "go home and build the arena"
+   ]
+  },
+  {
+   "id": "D05",
+   "run": "2026-12-21",
+   "minute": null,
+   "situation": "Hour one and two: no good chest weapons or accessories, few hearts early; the biggest cave was a dead end; bombs used up; the spider cave loot too hard.",
+   "options": [
+    "keep looking for chest loot",
+    "dig for ores and build strength slowly"
+   ]
+  },
+  {
+   "id": "D06",
+   "run": "2026-12-21",
+   "minute": null,
+   "situation": "Many gems found; Platinum the metal at hand.",
+   "options": [
+    "magic (a gem staff) for the boss",
+    "bow"
+   ]
+  },
+  {
+   "id": "D07",
+   "run": "2026-12-21",
+   "minute": 75,
+   "situation": "About 22 run minutes after dying to a Wall Creeper in a cobweb pocket (1313-1326 ft); 7-8 hearts, Annoying Copper Pickaxe in hand; the chest below the pocket still unopened.",
+   "options": [
+    "drop the chest",
+    "fight into the spider cave again",
+    "dig round the spiders"
+   ]
+  },
+  {
+   "id": "D08",
+   "run": "2026-12-21",
+   "minute": 53,
+   "situation": "Full 7 hearts, defence 7, Shadewood Sword, caverns at about 1313-1326 ft, a narrow cobweb pit with a glow below.",
+   "options": [
+    "drop into the pit",
+    "not determined"
+   ]
+  },
+  {
+   "id": "D09",
+   "run": "2026-12-21",
+   "minute": 140,
+   "situation": "Goblin Army at the base by day; 14 hearts, Starfury and Platinum Bow; 208 s into the fight, 27 s after dying in it, the army 60 % cleared at about 0.29 % a second (ammunition slots seen by me).",
+   "options": [
+    "keep the same arrows",
+    "change to arrows that hit a group"
+   ]
+  },
+  {
+   "id": "D11",
+   "run": "2026-12-21",
+   "minute": 105,
+   "situation": "Night two on the lit platform rows over the base; one Lens or none; 11-12 hearts.",
+   "options": [
+    "stay on the lit rows",
+    "move away from home"
+   ]
+  },
+  {
+   "id": "D13",
+   "run": "2026-12-21",
+   "minute": 152,
+   "situation": "Dusk, 14 hearts, defence 14, Platinum Bow, arena ready; asked the Guide for the Rocket Boots recipe (needs a Tinkerer's Workshop) 2.5 min before the summon.",
+   "options": [
+    "make Rocket Boots first",
+    "summon without them"
+   ]
+  },
+  {
+   "id": "D14",
+   "run": "2026-12-21",
+   "minute": 11,
+   "situation": "Underground at about one heart, nothing to heal with; respawn at spawn, the cave route back lit and known.",
+   "options": [
+    "go back up and heal",
+    "walk on at one heart"
+   ]
+  },
+  {
+   "id": "D15",
+   "run": "2026-12-21",
+   "minute": 12,
+   "situation": "Just respawned on the surface by day after the second death in 70 s; 5 hearts.",
+   "options": [
+    "go somewhere else",
+    "go back into the same cave"
+   ]
+  },
+  {
+   "id": "D17",
+   "run": "2026-12-19",
+   "minute": 104,
+   "situation": "Night, 7-8 of 20 hearts after a Blood Moon, no heal taken; an underground desert.",
+   "options": [
+    "heal or go home first",
+    "go into the desert at 7-8 hearts"
+   ]
+  },
+  {
+   "id": "D18",
+   "run": "2026-12-19",
+   "minute": 117,
+   "situation": "Far west at the ocean, gone to fish for mobility since chests gave none; found the sleeping Angler; sunset.",
+   "options": [
+    "fish as planned",
+    "build the Angler a house now"
+   ]
+  },
+  {
+   "id": "D19",
+   "run": "2026-12-19",
+   "minute": 117,
+   "situation": "Chests had given no mobility item.",
+   "options": [
+    "drop mobility",
+    "try another source (fishing)"
+   ]
+  },
+  {
+   "id": "D20",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Hook needed gems; some gems thrown away by accident.",
+   "options": [
+    "look for more gems",
+    "drop the hook"
+   ]
+  },
+  {
+   "id": "D21",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Boots searched for, none found; the boss fight next.",
+   "options": [
+    "keep looking for mobility",
+    "drop it"
+   ]
+  },
+  {
+   "id": "D23",
+   "run": "feedback",
+   "minute": null,
+   "situation": "My character with low life, swarmed at night at its spawn after repeated deaths.",
+   "options": [
+    "fight the swarm at spawn",
+    "be in a cave or a shelter before it"
+   ]
+  },
+  {
+   "id": "D24",
+   "run": "feedback",
+   "minute": null,
+   "situation": "Exposed at spawn at night, 26 life, a zombie beside.",
+   "options": [
+    "freeze",
+    "fight it out",
+    "retreat to a cave while fighting"
+   ]
+  },
+  {
+   "id": "D25",
+   "run": "feedback",
+   "minute": null,
+   "situation": "My character building a shelter by day while caves were unexplored.",
+   "options": [
+    "build a shelter",
+    "explore caves"
+   ]
+  },
+  {
+   "id": "D26",
+   "run": "feedback",
+   "minute": null,
+   "situation": "My character with no goal digging a shaft down from the surface.",
+   "options": [
+    "dig down",
+    "stand by and think"
+   ]
+  },
+  {
+   "id": "D27",
+   "run": "feedback",
+   "minute": null,
+   "situation": "My old dug shaft, no rope, floor not in sight.",
+   "options": [
+    "go down the shaft",
+    "rope down",
+    "give up the shaft"
+   ]
+  },
+  {
+   "id": "D28",
+   "run": "feedback",
+   "minute": null,
+   "situation": "A fork in a cave: sideways or down.",
+   "options": [
+    "sideways",
+    "down"
+   ]
+  },
+  {
+   "id": "D29",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): a deep edge, 100 life, copper sword.",
+   "options": [
+    "jump to the bottom",
+    "look for a way above first"
+   ]
+  },
+  {
+   "id": "D30",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): a dangerous edge, 100 life, copper sword.",
+   "options": [
+    "go down",
+    "leave it"
+   ]
+  },
+  {
+   "id": "D31",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): water ahead in a cave.",
+   "options": [
+    "cross the water",
+    "turn back and dig sideways"
+   ]
+  },
+  {
+   "id": "D32",
+   "run": "feedback",
+   "minute": null,
+   "situation": "Before going down or roping down a deep cave, monsters near.",
+   "options": [
+    "go down at once",
+    "clear the monsters first"
+   ]
+  },
+  {
+   "id": "D34",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): the first edge, looked safe.",
+   "options": [
+    "jump",
+    "light first"
+   ]
+  },
+  {
+   "id": "D35",
+   "run": "feedback",
+   "minute": null,
+   "situation": "Choosing how to look around while moving.",
+   "options": [
+    "place a torch precisely",
+    "smart-cursor torch",
+    "tap Shift"
+   ]
+  },
+  {
+   "id": "D36",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "A Dangersense Potion found early, in a cave.",
+   "options": [
+    "save it",
+    "drink it"
+   ]
+  },
+  {
+   "id": "D37",
+   "run": "feedback",
+   "minute": null,
+   "situation": "The Eye charging; plenty of life.",
+   "options": [
+    "dodge every charge",
+    "take the hit"
+   ]
+  },
+  {
+   "id": "D39",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): crossing the desert, two vultures.",
+   "options": [
+    "fight both",
+    "pull one"
+   ]
+  },
+  {
+   "id": "D40",
+   "run": "2026-12-19",
+   "minute": null,
+   "situation": "Edge session (film player_05): a slime off the path.",
+   "options": [
+    "fight it",
+    "skip it"
+   ]
+  },
+  {
+   "id": "D41",
+   "run": "feedback",
+   "minute": null,
+   "situation": "In a fight.",
+   "options": [
+    "keep fighting",
+    "stop"
+   ]
+  },
+  {
+   "id": "D43",
+   "run": "2026-12-21",
+   "minute": 24,
+   "situation": "Night one underground, 6 of 6 hearts.",
+   "options": [
+    "stay underground",
+    "go to the surface"
+   ]
+  },
+  {
+   "id": "D44",
+   "run": "2026-12-21",
+   "minute": 56,
+   "situation": "Night two, at the base after stashing and crafting grenades; 7 hearts.",
+   "options": [
+    "stay on the night surface",
+    "go underground"
+   ]
+  },
+  {
+   "id": "D46",
+   "run": "2026-12-19",
+   "minute": 43,
+   "situation": "Night, rain, 18 hearts, at the base.",
+   "options": [
+    "wait for day",
+    "build the arena now"
+   ]
+  },
+  {
+   "id": "D47",
+   "run": "feedback",
+   "minute": null,
+   "situation": "My character safe all night in a sealed shaft, nothing gained.",
+   "options": [
+    "hide all night",
+    "make progress"
+   ]
+  }
+ ]
+}

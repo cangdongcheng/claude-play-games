@@ -1,0 +1,852 @@
+{
+ "note": "Before the Eye of Cthulhu. helps = {item: {task: factor on the task's minutes}} (guesses unless src states an effect size); sources = {place: {item: {chance, minutes, basis}}}; 'basis' says wiki or (guess). Pot rows assume 20 pots in 5 minutes and a uniform S roll (guess); chest rows assume the stated number of chests. Wiki: terraria.wiki.gg, pages Pots, Chests, Buffs, Life Crystal, Web Covered Chest, Water Chest, Huge Dragon Egg, Chillet (read 21 Dec 2026; Pots data from Desktop 1.4.5.4).",
+ "helps": {
+  "Mining Potion": {
+   "dig ore": 0.8
+  },
+  "Spelunker Potion": {
+   "find ore": 0.4,
+   "find chests": 0.5,
+   "find hearts": 0.6
+  },
+  "Shine Potion": {
+   "see in the dark": 0.5,
+   "find ore": 0.9
+  },
+  "Night Owl Potion": {
+   "see in the dark": 0.7
+  },
+  "Hunter Potion": {
+   "fight one": 0.9,
+   "fight a group": 0.85,
+   "survive a night": 0.9
+  },
+  "Dangersense Potion": {
+   "go down": 0.85,
+   "find chests": 0.95
+  },
+  "Ironskin Potion": {
+   "fight a group": 0.85,
+   "fight the Eye": 0.85,
+   "survive a night": 0.85
+  },
+  "Regeneration Potion": {
+   "fight the Eye": 0.9,
+   "survive a night": 0.85
+  },
+  "Swiftness Potion": {
+   "travel far": 0.8
+  },
+  "Recall Potion": {
+   "travel far": 0.3,
+   "survive a night": 0.6
+  },
+  "Gravitation Potion": {
+   "go down": 0.8,
+   "travel far": 0.85
+  },
+  "Featherfall Potion": {
+   "go down": 0.5
+  },
+  "Archery Potion": {
+   "fight the Eye": 0.85,
+   "fight one": 0.9
+  },
+  "Lesser Healing Potion": {
+   "fight the Eye": 0.85,
+   "survive a night": 0.85
+  },
+  "Bomb": {
+   "dig ore": 0.7,
+   "go down": 0.6,
+   "find chests": 0.9
+  },
+  "Rope": {
+   "go down": 0.5
+  },
+  "Grappling Hook": {
+   "go down": 0.7,
+   "travel far": 0.85,
+   "fight the Eye": 0.9
+  },
+  "Web Slinger": {
+   "go down": 0.65,
+   "travel far": 0.8,
+   "fight the Eye": 0.9
+  },
+  "Hermes Boots": {
+   "travel far": 0.55,
+   "fight the Eye": 0.85,
+   "find chests": 0.8
+  },
+  "Cloud in a Bottle": {
+   "go down": 0.9,
+   "travel far": 0.9,
+   "fight the Eye": 0.9
+  },
+  "Magic Mirror": {
+   "travel far": 0.3,
+   "survive a night": 0.5
+  },
+  "Mining Helmet": {
+   "see in the dark": 0.7,
+   "dig ore": 0.9
+  },
+  "Torch": {
+   "see in the dark": 0.6
+  },
+  "Flare Gun": {
+   "see in the dark": 0.8,
+   "go down": 0.9
+  },
+  "Metal Bow": {
+   "fight one": 0.7,
+   "fight the Eye": 0.6,
+   "fight a group": 0.8
+  },
+  "Wooden Arrow": {
+   "fight the Eye": 0.95
+  },
+  "Flaming Arrow": {
+   "fight the Eye": 0.85,
+   "fight one": 0.85
+  },
+  "Frostburn Arrow": {
+   "fight the Eye": 0.85,
+   "fight one": 0.85
+  },
+  "Jester's Arrow": {
+   "fight a group": 0.6,
+   "fight the Eye": 0.8
+  },
+  "Shuriken": {
+   "fight one": 0.85
+  },
+  "Grenade": {
+   "fight a group": 0.7
+  },
+  "Life Crystal": {
+   "fight the Eye": 0.85,
+   "survive a night": 0.9,
+   "fight a group": 0.9
+  },
+  "Platforms": {
+   "fight the Eye": 0.7
+  },
+  "Campfire": {
+   "survive a night": 0.9,
+   "fight the Eye": 0.95
+  },
+  "Heart Lantern": {
+   "survive a night": 0.9,
+   "fight the Eye": 0.9
+  },
+  "Band of Regeneration": {
+   "survive a night": 0.9,
+   "fight the Eye": 0.95
+  },
+  "Shoe Spikes": {
+   "go down": 0.85
+  },
+  "Aglet": {
+   "travel far": 0.95
+  },
+  "Flipper": {
+   "travel far": 0.9
+  },
+  "Suspicious Looking Eye": {
+   "fight the Eye": 0.5
+  },
+  "Chillet": {
+   "travel far": 0.6,
+   "fight a group": 0.85,
+   "fight one": 0.9
+  }
+ },
+ "sources": {
+  "surface forest": {
+   "Torch": {
+    "chance": 1,
+    "minutes": 1,
+    "basis": "guess: craft from wood + gel at hand"
+   },
+   "Platforms": {
+    "chance": 1,
+    "minutes": 2,
+    "basis": "guess: wood platforms, 1 wood each, craft at a work bench"
+   },
+   "Campfire": {
+    "chance": 1,
+    "minutes": 1,
+    "basis": "guess: wood + torches"
+   },
+   "Flaming Arrow": {
+    "chance": 1,
+    "minutes": 2,
+    "basis": "guess: craft Wooden Arrow + Torch"
+   },
+   "Suspicious Looking Eye": {
+    "chance": 0.5,
+    "minutes": 20,
+    "basis": "guess: 6 Lenses from Demon Eyes at night"
+   },
+   "Grenade": {
+    "chance": 0.2,
+    "minutes": 3,
+    "basis": "guess: Demolitionist sells; only if he lives in town"
+   },
+   "Heart Lantern": {
+    "chance": 0.3,
+    "minutes": 10,
+    "basis": "guess: needs a Life Crystal and chains"
+   }
+  },
+  "underground": {
+   "Regeneration Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Shine Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Night Owl Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Swiftness Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Archery Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Hunter Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Mining Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Dangersense Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Recall Potion": {
+    "chance": 0.078,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, Recall 0.182 of the layer's potions; 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=1 torches; S uniform (guess)"
+   },
+   "Lesser Healing Potion": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=3 one healing potion; S uniform (guess)"
+   },
+   "Rope": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=5 20-40 Rope pre-Hardmode; S uniform (guess)"
+   },
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=4 2-4 bombs above the Underworld (Scarab Bombs in desert pots); S uniform (guess)"
+   },
+   "Shuriken": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 10-20 ammo, surface/underground 1/2 Shuriken; S uniform (guess)"
+   },
+   "Wooden Arrow": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 default Wooden Arrow; S uniform (guess)"
+   },
+   "Life Crystal": {
+    "chance": 0.3,
+    "minutes": 10,
+    "basis": "guess: wiki says 'fairly uncommon' from the Underground down"
+   },
+   "Grappling Hook": {
+    "chance": 0.4,
+    "minutes": 15,
+    "basis": "guess: 15 gems for a gem hook, or a hook from Skeletons"
+   },
+   "Hermes Boots": {
+    "chance": 0.306,
+    "minutes": 15,
+    "basis": "wiki: Chests 1/6 per underground chest; 2 chests in 15 min (guess)"
+   }
+  },
+  "cavern": {
+   "Spelunker Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Featherfall Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Night Owl Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Archery Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Gravitation Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Hunter Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Mining Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Dangersense Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Recall Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, Recall 0.067 of the layer's potions; 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=1 torches; S uniform (guess)"
+   },
+   "Lesser Healing Potion": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=3 one healing potion; S uniform (guess)"
+   },
+   "Rope": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=5 20-40 Rope pre-Hardmode; S uniform (guess)"
+   },
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=4 2-4 bombs above the Underworld (Scarab Bombs in desert pots); S uniform (guess)"
+   },
+   "Shuriken": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 10-20 ammo, surface/underground 1/2 Shuriken; S uniform (guess)"
+   },
+   "Wooden Arrow": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 default Wooden Arrow; S uniform (guess)"
+   },
+   "Life Crystal": {
+    "chance": 0.4,
+    "minutes": 10,
+    "basis": "guess: wiki 'fairly uncommon'; caverns are larger"
+   },
+   "Hermes Boots": {
+    "chance": 0.249,
+    "minutes": 15,
+    "basis": "wiki: Chests, caverns primary 2/15 each; 2 chests (guess)"
+   },
+   "Cloud in a Bottle": {
+    "chance": 0.249,
+    "minutes": 15,
+    "basis": "wiki: Chests, caverns 2/15; 2 chests (guess)"
+   },
+   "Magic Mirror": {
+    "chance": 0.249,
+    "minutes": 15,
+    "basis": "wiki: Chests, caverns 2/15; 2 chests (guess)"
+   },
+   "Flare Gun": {
+    "chance": 0.249,
+    "minutes": 15,
+    "basis": "wiki: Chests, caverns Flare Gun 2/15; 2 chests (guess)"
+   },
+   "Suspicious Looking Eye": {
+    "chance": 0.36,
+    "minutes": 15,
+    "basis": "wiki: Chests, cavern common 1/5; 2 chests (guess)"
+   },
+   "Chillet": {
+    "chance": 0.02,
+    "minutes": 15,
+    "basis": "wiki: Huge Dragon Egg 'rarely found placed in the Cavern layer', 9 in a medium world, 1/2 Chillet; per 15 min (guess)"
+   }
+  },
+  "desert": {
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, desert pots S=4 give 2-4 Scarab Bombs; S uniform, 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, desert pots 4-12 Desert Torches"
+   },
+   "Life Crystal": {
+    "chance": 0.2,
+    "minutes": 10,
+    "basis": "guess: underground desert, crystals rarer in sand"
+   }
+  },
+  "ocean": {
+   "Flipper": {
+    "chance": 0.225,
+    "minutes": 8,
+    "basis": "wiki: Water Chest, Flipper 9/40; one ocean chest in 8 min (guess)"
+   }
+  },
+  "pots (surface)": {
+   "Ironskin Potion": {
+    "chance": 0.044,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.100 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Shine Potion": {
+    "chance": 0.044,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.100 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Night Owl Potion": {
+    "chance": 0.044,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.100 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Swiftness Potion": {
+    "chance": 0.044,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.100 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Mining Potion": {
+    "chance": 0.044,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.100 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Recall Potion": {
+    "chance": 0.125,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, Recall 0.300 of the layer's potions; 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=1 torches; S uniform (guess)"
+   },
+   "Lesser Healing Potion": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=3 one healing potion; S uniform (guess)"
+   },
+   "Rope": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=5 20-40 Rope pre-Hardmode; S uniform (guess)"
+   },
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=4 2-4 bombs above the Underworld (Scarab Bombs in desert pots); S uniform (guess)"
+   },
+   "Shuriken": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 10-20 ammo, surface/underground 1/2 Shuriken; S uniform (guess)"
+   },
+   "Wooden Arrow": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 default Wooden Arrow; S uniform (guess)"
+   }
+  },
+  "pots (underground)": {
+   "Regeneration Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Shine Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Night Owl Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Swiftness Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Archery Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Hunter Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Mining Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Dangersense Potion": {
+    "chance": 0.04,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.091 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Recall Potion": {
+    "chance": 0.078,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, Recall 0.182 of the layer's potions; 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=1 torches; S uniform (guess)"
+   },
+   "Lesser Healing Potion": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=3 one healing potion; S uniform (guess)"
+   },
+   "Rope": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=5 20-40 Rope pre-Hardmode; S uniform (guess)"
+   },
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=4 2-4 bombs above the Underworld (Scarab Bombs in desert pots); S uniform (guess)"
+   },
+   "Shuriken": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 10-20 ammo, surface/underground 1/2 Shuriken; S uniform (guess)"
+   },
+   "Wooden Arrow": {
+    "chance": 0.765,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 default Wooden Arrow; S uniform (guess)"
+   }
+  },
+  "pots (cavern)": {
+   "Spelunker Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Featherfall Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Night Owl Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Archery Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Gravitation Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Hunter Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Mining Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Dangersense Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, potion 1/45 per pot, this potion 0.067 of the layer table; 20 pots in 5 min (guess)"
+   },
+   "Recall Potion": {
+    "chance": 0.029,
+    "minutes": 5.0,
+    "basis": "wiki: Pots, Recall 0.067 of the layer's potions; 20 pots (guess)"
+   },
+   "Torch": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=1 torches; S uniform (guess)"
+   },
+   "Lesser Healing Potion": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=3 one healing potion; S uniform (guess)"
+   },
+   "Rope": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=5 20-40 Rope pre-Hardmode; S uniform (guess)"
+   },
+   "Bomb": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=4 2-4 bombs above the Underworld (Scarab Bombs in desert pots); S uniform (guess)"
+   },
+   "Wooden Arrow": {
+    "chance": 0.951,
+    "minutes": 5.0,
+    "basis": "wiki: Pots S=2 default Wooden Arrow; S uniform (guess)"
+   }
+  },
+  "surface chests": {
+   "Aglet": {
+    "chance": 0.091,
+    "minutes": 3,
+    "basis": "wiki: Chests, surface primary 1/11"
+   },
+   "Recall Potion": {
+    "chance": 0.667,
+    "minutes": 3,
+    "basis": "wiki: Chests, surface Recall Potion 2/3"
+   },
+   "Rope": {
+    "chance": 0.5,
+    "minutes": 3,
+    "basis": "wiki: Chests, surface Rope 1/2"
+   },
+   "Torch": {
+    "chance": 0.5,
+    "minutes": 3,
+    "basis": "wiki: Chests, surface Torch 1/2"
+   },
+   "Shuriken": {
+    "chance": 0.333,
+    "minutes": 3,
+    "basis": "wiki: Chests, Wooden Arrow/Shuriken 2/3, Shuriken half of it (guess)"
+   }
+  },
+  "underground gold chests": {
+   "Hermes Boots": {
+    "chance": 0.167,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Magic Mirror": {
+    "chance": 0.167,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Cloud in a Bottle": {
+    "chance": 0.167,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Band of Regeneration": {
+    "chance": 0.167,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Shoe Spikes": {
+    "chance": 0.167,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Flare Gun": {
+    "chance": 0.047,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground Flare Gun 19/400; 1 chest(s) (guess)"
+   },
+   "Bomb": {
+    "chance": 0.333,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground Bomb 1/3"
+   },
+   "Rope": {
+    "chance": 0.333,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground Rope 1/3"
+   },
+   "Torch": {
+    "chance": 0.5,
+    "minutes": 5,
+    "basis": "wiki: Chests, underground Torch 1/2"
+   },
+   "Shuriken": {
+    "chance": 0.25,
+    "minutes": 5,
+    "basis": "wiki: Chests, Wooden Arrow/Shuriken 1/2, Shuriken half of it (guess)"
+   },
+   "Jester's Arrow": {
+    "chance": 0.1,
+    "minutes": 5,
+    "basis": "guess: gold-chest secondary, chance not read on the wiki"
+   }
+  },
+  "web covered chests": {
+   "Hermes Boots": {
+    "chance": 0.167,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Magic Mirror": {
+    "chance": 0.167,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Cloud in a Bottle": {
+    "chance": 0.167,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Band of Regeneration": {
+    "chance": 0.167,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Shoe Spikes": {
+    "chance": 0.167,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground primary 0.167 each; 1 chest(s) (guess)"
+   },
+   "Flare Gun": {
+    "chance": 0.047,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground Flare Gun 19/400; 1 chest(s) (guess)"
+   },
+   "Bomb": {
+    "chance": 0.333,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground Bomb 1/3"
+   },
+   "Rope": {
+    "chance": 0.333,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground Rope 1/3"
+   },
+   "Torch": {
+    "chance": 0.5,
+    "minutes": 8,
+    "basis": "wiki: Chests, underground Torch 1/2"
+   },
+   "Shuriken": {
+    "chance": 0.25,
+    "minutes": 8,
+    "basis": "wiki: Chests, Wooden Arrow/Shuriken 1/2, Shuriken half of it (guess)"
+   },
+   "Jester's Arrow": {
+    "chance": 0.1,
+    "minutes": 8,
+    "basis": "guess: gold-chest secondary, chance not read on the wiki"
+   },
+   "Web Slinger": {
+    "chance": 1,
+    "minutes": 8,
+    "basis": "wiki: Web Covered Chest, Web Slinger 1/1; 8 min past the spiders (guess)"
+   }
+  },
+  "water chests": {
+   "Flipper": {
+    "chance": 0.225,
+    "minutes": 8,
+    "basis": "wiki: Water Chest, Flipper 9/40"
+   }
+  }
+ },
+ "src": {
+  "Mining Potion": "Buffs: 'Increases mining speed by 25%' -> factor 1/1.25 = .8 on dig ore",
+  "Spelunker Potion": "Buffs: 'Highlights ore, chests, and other treasure in yellow'; factors guess",
+  "Shine Potion": "Buffs: 'Causes the player to glow brightly'; factors guess",
+  "Night Owl Potion": "Buffs: 'Improves the player's night vision and increases the radius of any available light source'; factor guess",
+  "Hunter Potion": "Buffs: 'Highlights enemies in red'; factors guess",
+  "Dangersense Potion": "Buffs: 'Highlights hazardous blocks and objects like traps in red'; factors guess",
+  "Ironskin Potion": "Buffs: 'Increases defense by 8'; factors guess",
+  "Regeneration Potion": "Buffs: 'Increases life regeneration by 2 HP/s'; factors guess",
+  "Swiftness Potion": "Buffs: 'Increases movement speed by 25%' -> 1/1.25 = .8 on travel far",
+  "Recall Potion": "Pots: 3/10 surface, 2/11 underground, 1/15 cavern of the potion drops; teleports home (wiki Recall Potion, not fetched); factors guess",
+  "Gravitation Potion": "Buffs: 'Allows the player to invert gravity'; factors guess",
+  "Featherfall Potion": "Buffs: 'Grants control over the player's falling speed and negates fall damage'; factor guess",
+  "Archery Potion": "Buffs: '+10% bow damage, +20% arrow velocity'; factors guess",
+  "Lesser Healing Potion": "Pots S=3 (wiki Pots); heals 50 (wiki Lesser Healing Potion, not fetched); factors guess",
+  "Bomb": "Pots S=4 2-4 bombs; Chests underground 1/3; blast radius not fetched; factors guess",
+  "Rope": "Pots S=5 20-40 Rope pre-Hardmode; Chests surface 1/2, underground 1/3; factor guess",
+  "Grappling Hook": "not fetched: gem hooks from 15 gems at a Work Bench? (guess); factors guess",
+  "Web Slinger": "Web Covered Chest: Web Slinger 1/1 (guaranteed primary); factors guess",
+  "Hermes Boots": "Chests: underground primary 1/6, caverns 2/15; top speed not fetched; factors guess",
+  "Cloud in a Bottle": "Chests: underground 1/6, caverns 2/15; double jump; factors guess",
+  "Magic Mirror": "Chests: underground 1/6, caverns 2/15; returns home; factors guess",
+  "Mining Helmet": "not fetched: a head light; source not in this table (guess: Merchant); factors guess",
+  "Torch": "Pots S=1 torches; Chests 1/2; factor guess",
+  "Flare Gun": "Chests: underground 19/400, caverns 2/15; factors guess",
+  "Metal Bow": "not fetched: crafted from 7-10 bars of a metal (guess); factors guess",
+  "Wooden Arrow": "Pots S=2 default ammo 10-20; factor guess",
+  "Flaming Arrow": "not fetched: Wooden Arrow + Torch, inflicts On Fire! (guess from memory); factors guess",
+  "Frostburn Arrow": "not fetched: Wooden Arrow + Ice Torch, inflicts Frostburn (guess from memory); factors guess",
+  "Jester's Arrow": "not fetched: pierces every enemy in its path (from memory); source chance guess",
+  "Shuriken": "Pots S=2: surface/underground 1/2 Shuriken pre-Hardmode; factor guess",
+  "Grenade": "Pots S=2 gives Grenades only in Hardmode (wiki Pots); pre-Hardmode from the Demolitionist (guess); factor guess",
+  "Life Crystal": "Life Crystal: +20 max life each, up to 15 (400 life); Underground and below, 'fairly uncommon', 230 in a medium world; factors guess",
+  "Platforms": "not fetched: an arena of platform rows (the player's own target list); factor guess",
+  "Campfire": "Buffs (Cozy Fire): 'life regeneration by 0.5 HP/s, healing rate x1.1'; factors guess",
+  "Heart Lantern": "Buffs (Heart Lamp): 'Increases life regeneration by 1 HP/s'; factors guess",
+  "Band of Regeneration": "Chests: underground primary 1/6, caverns 2/15; regen amount not fetched; factors guess",
+  "Shoe Spikes": "Chests: underground primary 1/6, caverns 2/15; wall slide/jump; factor guess",
+  "Aglet": "Chests: surface primary 1/11; small speed bonus not fetched; factor guess",
+  "Flipper": "Water Chest: Flipper 9/40 (also Breathing Reed, Trident, Inner Tube 9/40, Water Walking Boots 1/10); factor guess",
+  "Suspicious Looking Eye": "Chests: cavern common items 1/5 (20 %); summons the Eye without 6 Lenses; factor guess",
+  "Chillet": "Huge Dragon Egg (1.4.5.0): grab bag, 1/2 Chillet, 1/2 Chillet Ignis; 'rarely found placed in the Cavern layer', 6/9/12 per small/medium/large world, not in the Underworld. Chillet: 33 mph in 1.85 s, jump 7.62 tiles, +10 % damage mounted, dash 'Rocket Slam' (double-tap) 32 summon damage, 0.5 s cooldown, half fall damage. The player's egg near the lava layer matches 'Cavern layer'.",
+  "surface forest": "guess: crafting at a work bench from wood/gel; Demon Eyes at night drop Lens (Lens chance not fetched)",
+  "underground": "Pots (underground table) + Life Crystal (Underground and below) + Chests (underground primary)",
+  "cavern": "Pots (cavern table) + Chests (caverns primary 2/15, Suspicious Looking Eye 1/5) + Huge Dragon Egg (Cavern layer)",
+  "desert": "Pots (desert pots: Scarab Bombs at S=4, Desert Torches); sandstone chest loot not fetched",
+  "ocean": "Water Chest: 'most often in the Ocean', Flipper 9/40",
+  "pots (surface)": "Pots: potion 1/45 per pot (2/45 Expert); surface table Ironskin, Shine, Night Owl, Swiftness, Mining, Calming, Builder 1/10 each, Recall 3/10",
+  "pots (underground)": "Pots: underground table Regeneration, Shine, Night Owl, Swiftness, Archery, Gills, Hunter, Mining, Dangersense 1/11 each, Recall 2/11",
+  "pots (cavern)": "Pots: cavern table Spelunker, Featherfall, Night Owl, Archery, Gravitation, Hunter, Invisibility, Thorns, Mining, Heartreach, Flipper, Dangersense 1/15, Water Walking 2/15, Recall 1/15",
+  "surface chests": "Chests: surface primary 1/11 each (Spear, Blowpipe, Wooden Boomerang, Aglet, Climbing Claws, Umbrella, ...); Recall Potion 2/3, Rope 1/2, Torch 1/2",
+  "underground gold chests": "Chests: underground primary 1/6 each (Band of Regeneration, Magic Mirror, Cloud in a Bottle, Hermes Boots, Mace, Shoe Spikes); Bomb 1/3, Rope 1/3, Torch 1/2, Flare Gun 19/400",
+  "web covered chests": "Web Covered Chest: Web Slinger 1/1; secondary items as Gold Chests (no chances on that page)",
+  "water chests": "Water Chest: Breathing Reed, Flipper, Trident, Inner Tube 9/40 each, Water Walking Boots 1/10"
+ }
+}

@@ -1,0 +1,1841 @@
+{
+ "note": "Features estimated blind (without chose/reason) on 21 Dec 2026 from runs/goals_blind.json; death_min 1.2 = DEATH_NEAR, 5.0 = DEATH_FAR; 'why' gives each number's reason; 'drop X' options all use the same next-best-other-goal features. Copy with the player's choices mapped on (features unchanged from commit 08264e8).",
+ "decisions": [
+  {
+   "id": "D01",
+   "run": "2026-12-19",
+   "minute": 5,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "set up a base at spawn": {
+     "buys": 0.1,
+     "chance": 0.95,
+     "minutes": 8,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "a house is no target state",
+      "chance": "building always works",
+      "minutes": "wood plus walls, copper axe"
+     }
+    },
+    "go into the cave": {
+     "buys": 0.3,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.3,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "cave chests, crystals, ores toward hearts/defence",
+      "chance": "early caves often have pots and chests",
+      "minutes": "no travel, cave next to spawn",
+      "deaths": "5 hearts, copper sword",
+      "death_min": "spawn is right next to it",
+      "tells": "shows what this world's underground holds"
+     }
+    },
+    "explore widely over the surface": {
+     "buys": 0.25,
+     "chance": 0.5,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 5.0,
+     "tells": 0.5,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "surface chests, better cave entrances",
+      "chance": "surface gives little loot",
+      "minutes": "long walks",
+      "deaths": "day surface mostly safe",
+      "death_min": "far from spawn",
+      "tells": "maps biomes, finds best entrances"
+     }
+    }
+   },
+   "chose": "go into the cave"
+  },
+  {
+   "id": "D02",
+   "run": "2026-12-19",
+   "minute": 40,
+   "set": "tune",
+   "leaky": "text: D03 at minute 127 shows no fight at 40-60",
+   "options": {
+    "fight the Eye about minute 40-60": {
+     "buys": 1,
+     "chance": 0.5,
+     "minutes": 20,
+     "deaths": 1,
+     "death_min": 1.2,
+     "tells": 0.8,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "the kill is the whole goal",
+      "chance": "states reachable but not yet held",
+      "minutes": "finish prep plus summon and fight",
+      "deaths": "first try often fails",
+      "death_min": "arena at home",
+      "tells": "a try shows how far off I am"
+     }
+    },
+    "keep exploring": {
+     "buys": 0.3,
+     "chance": 0.7,
+     "minutes": 30,
+     "deaths": 0.5,
+     "death_min": 5.0,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "more hearts or gear",
+      "chance": "exploring gives something usually",
+      "minutes": "a long session",
+      "deaths": "deeper caves",
+      "death_min": "far from home",
+      "tells": "little new about readiness"
+     }
+    }
+   },
+   "chose": "keep exploring"
+  },
+  {
+   "id": "D03",
+   "run": "2026-12-19",
+   "minute": 127,
+   "set": "tune",
+   "leaky": "text: 'mobility not found', arena long built",
+   "options": {
+    "keep looking for mobility or more upgrades": {
+     "buys": 0.15,
+     "chance": 0.3,
+     "minutes": 20,
+     "deaths": 0.3,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "mobility is optional state",
+      "chance": "mobility not found so far",
+      "minutes": "another search round",
+      "deaths": "exploring risk",
+      "death_min": "far west, far from home"
+     }
+    },
+    "go to the boss": {
+     "buys": 1,
+     "chance": 0.8,
+     "minutes": 8,
+     "deaths": 0.3,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "kill is the goal",
+      "chance": "20 hearts, gold bow, flaming arrows, arena: strong",
+      "minutes": "travel home plus fight",
+      "deaths": "well geared",
+      "death_min": "arena at home",
+      "tells": "a try shows readiness"
+     }
+    }
+   },
+   "chose": "go to the boss"
+  },
+  {
+   "id": "D04",
+   "run": "2026-12-21",
+   "minute": 97,
+   "set": "held-out",
+   "leaky": "text: D13 'arena ready'",
+   "options": {
+    "keep exploring underground": {
+     "buys": 0.3,
+     "chance": 0.5,
+     "minutes": 20,
+     "deaths": 0.5,
+     "death_min": 5.0,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "hearts toward 15; no lenses underground",
+      "chance": "deep caverns give crystals sometimes",
+      "minutes": "another loop",
+      "deaths": "lava caverns, 11 hearts",
+      "death_min": "recall used; long way back"
+     }
+    },
+    "go home and build the arena": {
+     "buys": 0.8,
+     "chance": 0.95,
+     "minutes": 12,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "arena is a whole missing state; night brings Demon Eyes (lens)",
+      "chance": "building is sure",
+      "minutes": "platform rows take time",
+      "deaths": "dusk surface, some zombies",
+      "death_min": "at home"
+     }
+    }
+   },
+   "chose": "go home and build the arena"
+  },
+  {
+   "id": "D05",
+   "run": "2026-12-21",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "text+context: goals.py docstring '... no bombs left -> ores'",
+   "options": {
+    "keep looking for chest loot": {
+     "buys": 0.5,
+     "chance": 0.4,
+     "minutes": 20,
+     "deaths": 0.4,
+     "death_min": 1.2,
+     "tells": 0.1,
+     "rare": false,
+     "rate": 0.3,
+     "here": false,
+     "why": {
+      "buys": "a good weapon/accessory closes much",
+      "chance": "no luck in two hours",
+      "minutes": "next cave round",
+      "deaths": "spider cave too hard",
+      "rate": "biggest cave dead end, bombs gone"
+     }
+    },
+    "dig for ores and build strength slowly": {
+     "buys": 0.5,
+     "chance": 0.9,
+     "minutes": 30,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "armour defence and a metal bow",
+      "chance": "ore is everywhere",
+      "minutes": "mining plus smelting is slow",
+      "deaths": "mining is low risk"
+     }
+    }
+   },
+   "chose": "dig for ores and build strength slowly"
+  },
+  {
+   "id": "D06",
+   "run": "2026-12-21",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "context: memory index 'magic idea dropped'",
+   "options": {
+    "magic (a gem staff) for the boss": {
+     "buys": 0.6,
+     "chance": 0.5,
+     "minutes": 8,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "ranged weapon state",
+      "chance": "20 mana, no mana crystals: few casts",
+      "minutes": "gems already found, one bar set"
+     }
+    },
+    "bow": {
+     "buys": 0.6,
+     "chance": 0.8,
+     "minutes": 10,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "bow plus arrows is the listed state",
+      "chance": "bow DPS steady with good arrows",
+      "minutes": "platinum bow plus arrows craft"
+     }
+    }
+   },
+   "chose": "bow"
+  },
+  {
+   "id": "D07",
+   "run": "2026-12-21",
+   "minute": 75,
+   "set": "held-out",
+   "leaky": "context: goals.py docstring 'dug round the fight'",
+   "options": {
+    "drop the chest": {
+     "buys": 0.3,
+     "chance": 0.8,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "why": {
+      "buys": "time goes to the next-best other target",
+      "chance": "other targets mostly sure",
+      "minutes": "a typical sub-goal",
+      "deaths": "ordinary exploring risk",
+      "death_min": "known way back"
+     }
+    },
+    "fight into the spider cave again": {
+     "buys": 0.35,
+     "chance": 0.5,
+     "minutes": 4,
+     "deaths": 0.8,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "unopened chest: weapon/accessory chance",
+      "chance": "chest loot random",
+      "minutes": "pocket is right there",
+      "deaths": "died to a Wall Creeper there already",
+      "death_min": "respawn far above, 1300 ft"
+     }
+    },
+    "dig round the spiders": {
+     "buys": 0.35,
+     "chance": 0.5,
+     "minutes": 8,
+     "deaths": 0.1,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same chest",
+      "chance": "same loot chance",
+      "minutes": "digging a detour with copper pick",
+      "deaths": "avoids the creepers mostly",
+      "death_min": "respawn far above"
+     }
+    }
+   },
+   "chose": "dig round the spiders"
+  },
+  {
+   "id": "D08",
+   "run": "2026-12-21",
+   "minute": 53,
+   "set": "held-out",
+   "leaky": "degenerate: second option 'not determined'",
+   "options": {
+    "drop into the pit": {
+     "buys": 0.3,
+     "chance": 0.5,
+     "minutes": 3,
+     "deaths": 0.4,
+     "death_min": 5.0,
+     "tells": 0.5,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "glow may be a crystal or chest",
+      "chance": "glow is often a heart/torch/gem",
+      "minutes": "short drop and look",
+      "deaths": "cobwebs hide spiders, 7 hearts",
+      "death_min": "deep caverns, far from spawn",
+      "tells": "resolves what the glow is"
+     }
+    },
+    "not determined": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 1,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "not a real option",
+      "minutes": "nominal"
+     }
+    }
+   },
+   "chose": "drop into the pit"
+  },
+  {
+   "id": "D09",
+   "run": "2026-12-21",
+   "minute": 140,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "keep the same arrows": {
+     "buys": 0.2,
+     "chance": 0.9,
+     "minutes": 2.3,
+     "deaths": 0.3,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "army done frees Tinkerer (boots path)",
+      "chance": "army being cleared",
+      "minutes": "40 % left at .29 %/s = 2.3 min",
+      "deaths": "died once already in it",
+      "death_min": "at the base"
+     }
+    },
+    "change to arrows that hit a group": {
+     "buys": 0.2,
+     "chance": 0.9,
+     "minutes": 1.9,
+     "deaths": 0.25,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same as keeping",
+      "chance": "same",
+      "minutes": "~30 % faster clear plus swap time",
+      "deaths": "faster clear, fewer hits",
+      "death_min": "at the base"
+     }
+    }
+   },
+   "chose": "change to arrows that hit a group"
+  },
+  {
+   "id": "D11",
+   "run": "2026-12-21",
+   "minute": 105,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "stay on the lit rows": {
+     "buys": 0.4,
+     "chance": 0.7,
+     "minutes": 10,
+     "deaths": 0.1,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "Demon Eyes come to me: lenses",
+      "chance": "lens drop 1/3 per eye",
+      "minutes": "a night segment",
+      "deaths": "lit platform, 11 hearts",
+      "death_min": "at home"
+     }
+    },
+    "move away from home": {
+     "buys": 0.4,
+     "chance": 0.7,
+     "minutes": 12,
+     "deaths": 0.4,
+     "death_min": 5.0,
+     "tells": 0.2,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same lenses, more spawns",
+      "chance": "same",
+      "minutes": "travel plus fighting",
+      "deaths": "night open ground",
+      "death_min": "away from home",
+      "tells": "sees new ground"
+     }
+    }
+   },
+   "chose": "move away from home",
+   "chose_note": "left the rows mid-night for a cave trip"
+  },
+  {
+   "id": "D13",
+   "run": "2026-12-21",
+   "minute": 152,
+   "set": "held-out",
+   "leaky": "text: '2.5 min before the summon'",
+   "options": {
+    "make Rocket Boots first": {
+     "buys": 0.3,
+     "chance": 0.5,
+     "minutes": 5,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "mobility, optional state",
+      "chance": "needs coins and Tinkerer, unsure",
+      "minutes": "buy/craft round trip"
+     }
+    },
+    "summon without them": {
+     "buys": 1,
+     "chance": 0.65,
+     "minutes": 4,
+     "deaths": 0.5,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "kill is the goal",
+      "chance": "14 hearts, def 14, platinum bow, arena",
+      "minutes": "fight length",
+      "deaths": "Eye phase 2 charges",
+      "death_min": "at home, arena",
+      "tells": "shows readiness"
+     }
+    }
+   },
+   "chose": "summon without them"
+  },
+  {
+   "id": "D14",
+   "run": "2026-12-21",
+   "minute": 11,
+   "set": "held-out",
+   "leaky": "text: D15 'second death in 70 s' at minute 12",
+   "options": {
+    "go back up and heal": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 14,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "continue exploring after regen",
+      "chance": "same exploring chance",
+      "minutes": "walk up, regen, walk back",
+      "deaths": "safe walk at full life later"
+     }
+    },
+    "walk on at one heart": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.8,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "continue exploring now",
+      "chance": "same",
+      "minutes": "no detour",
+      "deaths": "one hit kills",
+      "death_min": "respawn with lit, known route back"
+     }
+    }
+   },
+   "chose": "walk on at one heart"
+  },
+  {
+   "id": "D15",
+   "run": "2026-12-21",
+   "minute": 12,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "go somewhere else": {
+     "buys": 0.25,
+     "chance": 0.5,
+     "minutes": 12,
+     "deaths": 0.2,
+     "death_min": 5.0,
+     "tells": 0.2,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "a fresh cave's loot",
+      "chance": "unknown cave",
+      "minutes": "find a new entrance",
+      "deaths": "new ground, 5 hearts",
+      "death_min": "unknown way back",
+      "tells": "new area"
+     }
+    },
+    "go back into the same cave": {
+     "buys": 0.25,
+     "chance": 0.5,
+     "minutes": 8,
+     "deaths": 1.0,
+     "death_min": 1.2,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same loot chance",
+      "chance": "same",
+      "minutes": "route known",
+      "deaths": "two deaths in 70 s there",
+      "death_min": "spawn near, route known"
+     }
+    }
+   },
+   "chose": "go back into the same cave"
+  },
+  {
+   "id": "D17",
+   "run": "2026-12-19",
+   "minute": 104,
+   "set": "tune",
+   "leaky": "text: 'no heal taken'",
+   "options": {
+    "heal or go home first": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 15,
+     "deaths": 0.1,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "desert later at full life",
+      "chance": "same",
+      "minutes": "trip home and back",
+      "deaths": "safer later",
+      "death_min": "far from home"
+     }
+    },
+    "go into the desert at 7-8 hearts": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.5,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "desert chests/ores",
+      "chance": "desert chests common",
+      "minutes": "already there",
+      "deaths": "antlions, ghouls at 7 hearts",
+      "death_min": "far from home"
+     }
+    }
+   },
+   "chose": "go into the desert at 7-8 hearts"
+  },
+  {
+   "id": "D18",
+   "run": "2026-12-19",
+   "minute": 117,
+   "set": "tune",
+   "leaky": "text+context: D03 'after building the Angler's house'; goals.py selftest",
+   "options": {
+    "fish as planned": {
+     "buys": 0.3,
+     "chance": 0.2,
+     "minutes": 10,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "mobility optional",
+      "chance": "crates rarely give mobility",
+      "minutes": "a fishing session"
+     }
+    },
+    "build the Angler a house now": {
+     "buys": 0.1,
+     "chance": 1,
+     "minutes": 3,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": true,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "Angler quests: long-run only",
+      "chance": "house is sure",
+      "minutes": "small house, wood at hand",
+      "rare": "Angler found only here"
+     }
+    }
+   },
+   "chose": "build the Angler a house now"
+  },
+  {
+   "id": "D19",
+   "run": "2026-12-19",
+   "minute": 117,
+   "set": "tune",
+   "leaky": "text: D18 'gone to fish for mobility since chests gave none'",
+   "options": {
+    "drop mobility": {
+     "buys": 0.3,
+     "chance": 0.8,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "why": {
+      "buys": "time goes to the next-best other target",
+      "chance": "other targets mostly sure",
+      "minutes": "a typical sub-goal",
+      "deaths": "ordinary exploring risk",
+      "death_min": "known way back"
+     }
+    },
+    "try another source (fishing)": {
+     "buys": 0.3,
+     "chance": 0.2,
+     "minutes": 20,
+     "deaths": 0.05,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "mobility optional state",
+      "chance": "crate mobility drops rare",
+      "minutes": "travel to ocean plus fishing",
+      "deaths": "ocean is calm"
+     }
+    }
+   },
+   "chose": "try another source (fishing)"
+  },
+  {
+   "id": "D20",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "look for more gems": {
+     "buys": 0.3,
+     "chance": 0.7,
+     "minutes": 10,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "hook, listed mobility",
+      "chance": "gems common underground",
+      "minutes": "15 gems by mining",
+      "deaths": "mining risk"
+     }
+    },
+    "drop the hook": {
+     "buys": 0.3,
+     "chance": 0.8,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "why": {
+      "buys": "time goes to the next-best other target",
+      "chance": "other targets mostly sure",
+      "minutes": "a typical sub-goal",
+      "deaths": "ordinary exploring risk",
+      "death_min": "known way back"
+     }
+    }
+   },
+   "chose": "drop the hook"
+  },
+  {
+   "id": "D21",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": "text: 'the boss fight next'",
+   "options": {
+    "keep looking for mobility": {
+     "buys": 0.3,
+     "chance": 0.25,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": 0.3,
+     "here": false,
+     "why": {
+      "buys": "optional mobility",
+      "chance": "boots rare in chests",
+      "minutes": "another search",
+      "rate": "searched, none found"
+     }
+    },
+    "drop it": {
+     "buys": 1,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.5,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "boss fight is next",
+      "chance": "ready-ish",
+      "minutes": "fight",
+      "deaths": "boss",
+      "death_min": "arena at home",
+      "tells": "shows readiness"
+     }
+    }
+   },
+   "chose": "drop it"
+  },
+  {
+   "id": "D23",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "context: memory 'avoid the trap'",
+   "options": {
+    "fight the swarm at spawn": {
+     "buys": 0.05,
+     "chance": 0.3,
+     "minutes": 3,
+     "deaths": 1.5,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "drops only",
+      "chance": "low life, many foes",
+      "minutes": "a fight",
+      "deaths": "repeated deaths there",
+      "death_min": "death-respawn cycle"
+     }
+    },
+    "be in a cave or a shelter before it": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "continue exploring underground",
+      "chance": "cave night is quiet",
+      "minutes": "reach cave before dusk",
+      "deaths": "fewer spawns"
+     }
+    }
+   },
+   "chose": "be in a cave or a shelter before it"
+  },
+  {
+   "id": "D24",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "context: memory 'guarded retreat'",
+   "options": {
+    "freeze": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 1,
+     "deaths": 0.1,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing",
+      "deaths": "game paused? zombie still there after"
+     }
+    },
+    "fight it out": {
+     "buys": 0.05,
+     "chance": 0.6,
+     "minutes": 2,
+     "deaths": 0.4,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "drops only",
+      "chance": "26 life, more come",
+      "minutes": "kill one",
+      "deaths": "night spawns keep coming",
+      "death_min": "spawn graveyard"
+     }
+    },
+    "retreat to a cave while fighting": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 5,
+     "deaths": 0.3,
+     "death_min": 5.0,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "progress underground",
+      "chance": "cave may have foes",
+      "minutes": "run plus fight",
+      "deaths": "hit while moving",
+      "tells": "sees the cave"
+     }
+    }
+   },
+   "chose": "retreat to a cave while fighting"
+  },
+  {
+   "id": "D25",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "text: 'while caves were unexplored'; CLAUDE.md 'explore caves boldly'",
+   "options": {
+    "build a shelter": {
+     "buys": 0.1,
+     "chance": 0.95,
+     "minutes": 10,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "no target state",
+      "chance": "sure",
+      "minutes": "building by day"
+     }
+    },
+    "explore caves": {
+     "buys": 0.3,
+     "chance": 0.6,
+     "minutes": 15,
+     "deaths": 0.3,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "hearts, chests, ores",
+      "chance": "unexplored caves give loot",
+      "minutes": "a cave round",
+      "deaths": "cave risk by day",
+      "tells": "what caves hold"
+     }
+    }
+   },
+   "chose": "explore caves"
+  },
+  {
+   "id": "D26",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "text: 'with no goal'; memory 'digging down is not progress'",
+   "options": {
+    "dig down": {
+     "buys": 0.1,
+     "chance": 0.4,
+     "minutes": 10,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "maybe ore",
+      "chance": "random digging",
+      "minutes": "slow digging",
+      "deaths": "falls into caves",
+      "tells": "little"
+     }
+    },
+    "stand by and think": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 1,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.5,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing directly",
+      "minutes": "a short think",
+      "tells": "picks a goal, changes next choice"
+     }
+    }
+   },
+   "chose": "stand by and think"
+  },
+  {
+   "id": "D27",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "context: memory 'no rope and no floor in sight = don't go down'",
+   "options": {
+    "go down the shaft": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 3,
+     "deaths": 0.5,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "reach caves below",
+      "chance": "unknown bottom",
+      "minutes": "fast drop",
+      "deaths": "fall over ~35 tiles kills 100 life",
+      "death_min": "far below"
+     }
+    },
+    "rope down": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 8,
+     "deaths": 0.05,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same",
+      "chance": "same",
+      "minutes": "get rope first",
+      "deaths": "controlled descent"
+     }
+    },
+    "give up the shaft": {
+     "buys": 0.3,
+     "chance": 0.8,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "why": {
+      "buys": "time goes to the next-best other target",
+      "chance": "other targets mostly sure",
+      "minutes": "a typical sub-goal",
+      "deaths": "ordinary exploring risk",
+      "death_min": "known way back"
+     }
+    }
+   },
+   "chose": "give up the shaft",
+   "chose_note": "player: rope down if unsure, without rope give it up; here no rope -> give up the shaft"
+  },
+  {
+   "id": "D28",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "sideways": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 5,
+     "deaths": 0.1,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "wider area, more caves",
+      "chance": "average",
+      "minutes": "a branch",
+      "deaths": "same depth",
+      "tells": "wide before deep"
+     }
+    },
+    "down": {
+     "buys": 0.25,
+     "chance": 0.5,
+     "minutes": 5,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "deeper loot better",
+      "chance": "average",
+      "minutes": "a branch",
+      "deaths": "deeper harder",
+      "tells": "new layer"
+     }
+    }
+   },
+   "chose": "sideways"
+  },
+  {
+   "id": "D29",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "jump to the bottom": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 1,
+     "deaths": 0.3,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "whatever is below",
+      "chance": "likely a cave floor",
+      "minutes": "quick",
+      "deaths": "fall damage, unseen enemies",
+      "death_min": "far, no way up"
+     }
+    },
+    "look for a way above first": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 3,
+     "deaths": 0.05,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same",
+      "chance": "same",
+      "minutes": "a look round",
+      "deaths": "safe",
+      "tells": "sees the depth and floor"
+     }
+    }
+   },
+   "chose": "look for a way above first"
+  },
+  {
+   "id": "D30",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "go down": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 3,
+     "deaths": 0.5,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "what is below",
+      "chance": "unknown",
+      "minutes": "quick",
+      "deaths": "called dangerous, copper sword",
+      "death_min": "far below"
+     }
+    },
+    "leave it": {
+     "buys": 0.3,
+     "chance": 0.8,
+     "minutes": 15,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "why": {
+      "buys": "time goes to the next-best other target",
+      "chance": "other targets mostly sure",
+      "minutes": "a typical sub-goal",
+      "deaths": "ordinary exploring risk",
+      "death_min": "known way back"
+     }
+    }
+   },
+   "chose": "leave it"
+  },
+  {
+   "id": "D31",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "cross the water": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 2,
+     "deaths": 0.1,
+     "death_min": 1.2,
+     "tells": 0.2,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "cave beyond",
+      "chance": "water usually crossable",
+      "minutes": "swim is short",
+      "deaths": "drown risk low",
+      "tells": "sees other side"
+     }
+    },
+    "turn back and dig sideways": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 6,
+     "deaths": 0.05,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same area",
+      "chance": "dig blind",
+      "minutes": "digging slow",
+      "deaths": "safe"
+     }
+    }
+   },
+   "chose": "turn back and dig sideways"
+  },
+  {
+   "id": "D32",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "go down at once": {
+     "buys": 0.2,
+     "chance": 0.6,
+     "minutes": 3,
+     "deaths": 0.4,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "what is below",
+      "chance": "usual",
+      "minutes": "quick",
+      "deaths": "monsters follow/hit on rope",
+      "death_min": "deep"
+     }
+    },
+    "clear the monsters first": {
+     "buys": 0.25,
+     "chance": 0.6,
+     "minutes": 5,
+     "deaths": 0.15,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "drops plus way down",
+      "chance": "usual",
+      "minutes": "a fight first",
+      "deaths": "fight on own terms",
+      "death_min": "deep"
+     }
+    }
+   },
+   "chose": "clear the monsters first",
+   "chose_note": "player: sometimes clears them first"
+  },
+  {
+   "id": "D34",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": "context: memory labels 'light first'",
+   "options": {
+    "jump": {
+     "buys": 0.1,
+     "chance": 0.7,
+     "minutes": 0.3,
+     "deaths": 0.05,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "continue route",
+      "chance": "looked safe",
+      "minutes": "instant",
+      "deaths": "looked safe"
+     }
+    },
+    "light first": {
+     "buys": 0.1,
+     "chance": 0.7,
+     "minutes": 0.6,
+     "deaths": 0.01,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "same",
+      "chance": "same",
+      "minutes": "one torch",
+      "deaths": "sees bottom",
+      "tells": "confirms it is safe"
+     }
+    }
+   },
+   "chose": "light first"
+  },
+  {
+   "id": "D35",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "context: memory 'tap Shift is the cheap look'",
+   "options": {
+    "place a torch precisely": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 0.3,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.5,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "minutes": "aim and click",
+      "tells": "lights a chosen spot"
+     }
+    },
+    "smart-cursor torch": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 0.1,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.5,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "minutes": "one click while moving",
+      "tells": "lights near spot"
+     }
+    },
+    "tap Shift": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 0.05,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.2,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "minutes": "a keypress",
+      "tells": "smart cursor shows tile outlines only"
+     }
+    }
+   },
+   "chose": "tap Shift",
+   "chose_note": "tap Shift for a temporary torch"
+  },
+  {
+   "id": "D36",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "save it": {
+     "buys": 0.1,
+     "chance": 0.5,
+     "minutes": 0.05,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "useful later in a trap-heavy place",
+      "chance": "may not matter"
+     }
+    },
+    "drink it": {
+     "buys": 0.05,
+     "chance": 1,
+     "minutes": 0.05,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.3,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "safer now",
+      "tells": "shows traps around now"
+     }
+    }
+   },
+   "chose": "drink it"
+  },
+  {
+   "id": "D37",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "dodge every charge": {
+     "buys": 0.05,
+     "chance": 1,
+     "minutes": 0.3,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "fight progress",
+      "minutes": "dodging costs aim time"
+     }
+    },
+    "take the hit": {
+     "buys": 0.05,
+     "chance": 1,
+     "minutes": 0.1,
+     "deaths": 0.02,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "fight progress",
+      "minutes": "keep shooting",
+      "deaths": "plenty of life"
+     }
+    }
+   },
+   "chose": "take the hit",
+   "chose_note": "player: sometimes takes the hit"
+  },
+  {
+   "id": "D39",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "fight both": {
+     "buys": 0.02,
+     "chance": 0.8,
+     "minutes": 0.5,
+     "deaths": 0.1,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "feathers only",
+      "chance": "two at once",
+      "minutes": "short",
+      "deaths": "two vultures dive",
+      "death_min": "desert crossing"
+     }
+    },
+    "pull one": {
+     "buys": 0.02,
+     "chance": 0.9,
+     "minutes": 0.7,
+     "deaths": 0.03,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "feathers only",
+      "chance": "one at a time",
+      "minutes": "slower",
+      "deaths": "one at a time",
+      "death_min": "desert crossing"
+     }
+    }
+   },
+   "chose": "pull one"
+  },
+  {
+   "id": "D40",
+   "run": "2026-12-19",
+   "minute": null,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "fight it": {
+     "buys": 0.02,
+     "chance": 0.9,
+     "minutes": 0.3,
+     "deaths": 0.01,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "gel for torches",
+      "chance": "slime easy",
+      "minutes": "few swings",
+      "deaths": "slime weak"
+     }
+    },
+    "skip it": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 0.01,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing",
+      "minutes": "no time"
+     }
+    }
+   },
+   "chose": "skip it"
+  },
+  {
+   "id": "D41",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "keep fighting": {
+     "buys": 0.05,
+     "chance": 0.7,
+     "minutes": 0.5,
+     "deaths": 0.1,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "fight progress",
+      "chance": "unknown fight",
+      "minutes": "short",
+      "deaths": "unknown"
+     }
+    },
+    "stop": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 0.1,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0.1,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing",
+      "minutes": "brief",
+      "tells": "a look at the state"
+     }
+    }
+   },
+   "chose": null,
+   "chose_note": "null: the player stops only when the fight has no purpose (conditional), matches neither unconditionally"
+  },
+  {
+   "id": "D43",
+   "run": "2026-12-21",
+   "minute": 24,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "stay underground": {
+     "buys": 0.3,
+     "chance": 0.5,
+     "minutes": 10,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "cave loot",
+      "chance": "usual",
+      "minutes": "a loop",
+      "deaths": "6 hearts, caves calm"
+     }
+    },
+    "go to the surface": {
+     "buys": 0.1,
+     "chance": 0.5,
+     "minutes": 10,
+     "deaths": 0.6,
+     "death_min": 5.0,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "lenses from Demon Eyes",
+      "chance": "needs many kills",
+      "minutes": "climb plus night",
+      "deaths": "night swarm, 6 hearts",
+      "death_min": "spawn may be far"
+     }
+    }
+   },
+   "chose": "go to the surface",
+   "chose_note": "used a Recall-type bottle, then the night surface collecting Fallen Stars"
+  },
+  {
+   "id": "D44",
+   "run": "2026-12-21",
+   "minute": 56,
+   "set": "held-out",
+   "leaky": null,
+   "options": {
+    "stay on the night surface": {
+     "buys": 0.15,
+     "chance": 0.6,
+     "minutes": 10,
+     "deaths": 0.5,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "lenses, grenades to use",
+      "chance": "Demon Eyes come",
+      "minutes": "night segment",
+      "deaths": "7 hearts, swarm",
+      "death_min": "at base"
+     }
+    },
+    "go underground": {
+     "buys": 0.3,
+     "chance": 0.5,
+     "minutes": 12,
+     "deaths": 0.3,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "cave loot",
+      "chance": "usual",
+      "minutes": "travel plus loop",
+      "deaths": "caves calmer",
+      "death_min": "base near"
+     }
+    }
+   },
+   "chose": "go underground"
+  },
+  {
+   "id": "D46",
+   "run": "2026-12-19",
+   "minute": 43,
+   "set": "tune",
+   "leaky": null,
+   "options": {
+    "wait for day": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 8,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing",
+      "minutes": "rest of night"
+     }
+    },
+    "build the arena now": {
+     "buys": 0.8,
+     "chance": 0.9,
+     "minutes": 6,
+     "deaths": 0.2,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": true,
+     "why": {
+      "buys": "arena is a whole state",
+      "chance": "18 hearts, at base",
+      "minutes": "platform rows",
+      "deaths": "rain night, slimes/zombies",
+      "death_min": "at base"
+     }
+    }
+   },
+   "chose": "build the arena now"
+  },
+  {
+   "id": "D47",
+   "run": "feedback",
+   "minute": null,
+   "set": "held-out",
+   "leaky": "text: 'nothing gained'; memory 'not just survive'",
+   "options": {
+    "hide all night": {
+     "buys": 0,
+     "chance": 1,
+     "minutes": 8,
+     "deaths": 0,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "nothing gained",
+      "minutes": "a night"
+     }
+    },
+    "make progress": {
+     "buys": 0.2,
+     "chance": 0.5,
+     "minutes": 10,
+     "deaths": 0.4,
+     "death_min": 1.2,
+     "tells": 0,
+     "rare": false,
+     "rate": null,
+     "here": false,
+     "why": {
+      "buys": "any target",
+      "chance": "usual",
+      "minutes": "a session",
+      "deaths": "night risk"
+     }
+    }
+   },
+   "chose": "make progress"
+  }
+ ],
+ "result": "rule picks the player: tune 10/16, held-out 16/22; without leaky ids tune 5/9, held-out 5/8. Random picks would get 7.8/16, 10.3/22, 4.3/9, 4.0/8.",
+ "misses": {
+  "D02": "(iii) rule: buys 1 + tells .8 of an early try; player: \"kept exploring by habit\", \"I wasn't optimizing for that goal\"",
+  "D19": "(i?) rule: fishing chance .2 for mobility; no reason given; my chance or the value of the drop-it option was off",
+  "D20": "(i) rule: gems chance .7 in 10 min; player: \"too troublesome to look for more gems\" -> my minutes too low",
+  "D30": "(i) rule: deaths .5 for go down; player: \"Too dangerous ... 100 health and only a copper sword\" -> deaths too low",
+  "D31": "(i) rule: crossing short with tells .2; player: \"very likely we will have other caves\" -> I undervalued the alternative",
+  "D40": "(i) rule: slime gel buys .02 vs skip 0; player: \"a waste of time\" -> gel buys 0; also skip has no value of the time it frees (rule shape)",
+  "D07": "(i) near tie; rule: fight deaths .8; player: \"I wasn't ready\" -> fight deaths too low",
+  "D11": "(i) rule: stay rows lens chance .7; player: \"the torches near my home decreased the eyes spawn rate\" -> a seen-rate (rate) I could not know blind",
+  "D27": "(ii) rule: expected deaths .5; player: \"if I cannot judge if it's safe\" -> unknown risk, not expected risk",
+  "D28": "(ii) near tie; rule: down buys .25; player: \"in caves it can be quite hard to get back up\" -> a way back / reversibility",
+  "D35": "(i) rule: Shift tells .2; player: Shift \"allows me to see my surrounding without paying more time\" -> Shift tells too low",
+  "D43": "(i) rule: surface deaths .6, no night-only gain; player (no reason) recalled and took 32 Fallen Stars -> missed a night-only resource (rare) and Recall travel"
+ },
+ "hits_for_other_reasons": {
+  "D04": "(iii) \"i felt very bored and i thought i could just try the boss\"",
+  "D08": "(iii) \"i was also stubborn\"; degenerate option"
+ },
+ "would_now_estimate": "D30/D07 deaths higher; D20 gem minutes higher; D35 Shift tells ~.5; D40 gel buys 0; D43 rare=True for Fallen Stars. Not applied: features stay as committed in 08264e8."
+}
