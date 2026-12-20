@@ -37,7 +37,7 @@ Read by three agents from one picture every 10-20 s plus closer looks (their not
 - **152.8** summon. **154.1** "Eye of Cthulhu has been defeated!".
 
 ## The Goblin Army, measured by me (cleared share on the screen, every 12 s)
-0 % at 852 s of the third film, 5 % at 876 (bag open: the arrows changed here, 24 s in), 12 % at 900, 20 % at 936, 32 % at 972, 52 % at 1008, 55 % at 1020-1032 (death at 1033), 65 % at 1068, 81 % at 1104, 95 % at 1140, over by 1152. So 300 s in all, and a steady 0.4-0.5 % a second from the change on. The 24 s before it are too short, and the army was still arriving, to measure the rate before against the rate after. In hand: Starfury on the ground (most of the time), the Platinum Bow in between; three heals.
+0 % at 852 s of the third film, 5 % at 876 (bag open; I first took this for the arrow change: WRONG, see the correction below), 12 % at 900, 20 % at 936, 32 % at 972, 52 % at 1008, 55 % at 1020-1032 (death at 1033), 65 % at 1068, 81 % at 1104, 95 % at 1140, over by 1152. So 300 s in all, and a steady 0.4-0.5 % a second from the change on. The 24 s before it are too short, and the army was still arriving, to measure the rate before against the rate after. In hand: Starfury on the ground (most of the time), the Platinum Bow in between; three heals.
 
 ## What I read from it (mine, not theirs; to be checked with them)
 1. The target states did not change between the runs (hearts, defence, a bow, the two-row arena, a means to move). Only the way to each changed with what the world gave: ore instead of chest loot, armour early instead of late, more deaths accepted.
@@ -64,3 +64,8 @@ Read by three agents from one picture every 10-20 s plus closer looks (their not
 ### Added by them a little later (the spider cave)
 "I also really wanted the loot in the spider cave, but I wasn't ready. So I just took another round by digging around the spider cave, and without going into it and fighting the spiders. And in the end, I got it anyway."
 My correction: I had written "a too-hard prize is left for later". It was not left: the GOAL was kept and the ROUTE changed. The obstacle (the spiders) was not the goal, so they went round it by digging and took the loot without the fight. Where on film: not found yet.
+
+### Correction, 03:50: when the arrows were changed (seen by me on the ammunition slots)
+The bag was opened twice in the fight. At 876-883 s the ammunition order did not change (Flaming Arrows first). At 1060-1061 s, 27 s after the death at 1033 and 208 s into the fight, the white piercing arrows (the reader names them Jester's Arrows) were moved in front of the Flaming Arrows. So the change came at 60 % cleared, not 24 s in; question 4 to the player was put on a wrong fact of mine ("only 24 seconds in"), their answer (the kill rate) stands by itself.
+Cleared share a second, from my 12 s readings: 0.29 % before the change (852-1056 s, the death and respawn inside it), 0.42 % after (1068-1140 s). About 1.4 times faster; one fight, Starfury used on both sides of the change, so not a clean measure of the arrows alone.
+The reader's swarm table: `docs/player_run_2026-12-21/swarm.md` (mounted nearly throughout, 7-11 enemies nearby, upper row 885-970 s then mostly the ground; killed on the upper row at 31-37 life by goblins 3-6 tiles away on the same row firing bolts).

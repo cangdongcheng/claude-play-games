@@ -281,3 +281,9 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - Light recorder at 30 a second, 3513 s in front, 92 % of seconds read (the unread 8 % not looked at yet): median 58 ups, 58+ in 56 % of seconds, under 50 in 12 %, mean speed **0.94**.
 - By 5 minutes: 0.87, 0.83, 0.96, 0.93, 0.94, 0.93, 0.98, 0.95, 0.97, 0.96, 0.97, 0.95. The two slow blocks (01:24-01:34) are the time my agent decoded player_10 "at low load" (01:26-01:38, one process, below-normal priority, key pictures mostly). So my throttled film reading still cost the player's game about a tenth of its speed. Rule from it: no film decoding while they play, throttled or not; and any background work of mine is checked against this number, not against a CPU share.
 - Without those ten minutes the hour is at about 0.95, as the first hour (0.96).
+
+## 21 Dec 03:18-03:45, offline: L2 numbers from the player's film (an agent; commit 4cb2ed7; not checked by me beyond its self-tests)
+- The two placeholders are measured, weakly: a slime thrown by one Wooden Sword hit: median 2.7 tiles (0.6-3.5) over 0.3 s (0.15-0.55), **n 3, one fight** (player_10, 126.9-131.1 s). Placeholders left: 0.
+- Hits to kill: 4 (n 1 each for two kinds); sword damage median 6 (5-7, n 8); a blue slime did 6, 7, 7 to the player.
+- L2 replay of my fights: tune 2 of 3 (was 3 of 3 with the throw tuned to 1.0), held-out 5 of 6 (unchanged), in game time 5 of 6 (was 4). Verdict of the script: n too small to pass (10 held-out rows needed). **L2 is still not validated.**
+- The human against one slime by day: 4.2 s, use held throughout, no walking, no jump, no hit taken (n 1).
