@@ -213,3 +213,38 @@ Counts: `terraria/core/readers_test.py` against my truth by eye (`core/readers_t
 - Each row's status becomes a number: successes of attempts, live, with the date. A row holds at 9 of 10 or better. This file is the scoreboard.
 - Who does what: levels 0-4 are code, proven by count; levels 5-7 are me, step by step with a look between steps; level 10 runs every day; level 11 only to fix the lowest failing row.
 - Nothing above the lowest failing row is practised or built.
+
+## Revision after the player's guidance (20 Dec, evening)
+
+The levels above are one line ordered by how long a task takes. The player's guidance (guarded retreat; multitasking in parallel and
+in series; the Angler's house; "very non linear") shows two axes, not one line. Levels 5-9 above are RESULTS produced by A and B together.
+
+### A. What the body must do automatically (fast layer; learned bottom-up by repetition)
+| | Skill | The player's example | In my system now |
+|---|---|---|---|
+| A0 | Input reaches the game | a key, a click | holds, except slot keys: 7 of 10 live; fix unproven |
+| A1 | Read one thing | life, lit slot, dark, enemy near | 5 of 12 hold on film; enemy, ground, position unscored |
+| A2 | One aimed act | torch down, one block, one swing | none proven live |
+| A3 | One sustained behaviour | run to the cave; dig in | none proven live |
+| A4 | Several at once (new) | sword on autoswing while running; a Shift pulse while guarding | cannot: one unit per call |
+| A5 | Hold or switch under disturbance | the guarded retreat as a whole | fails; the alarm only freezes |
+
+### B. What attention does while the body runs (slow layer; not ordered, all live at once)
+| | Skill | The player's example | In my system now |
+|---|---|---|---|
+| B1 | Notice what is new | the sleeping Angler; dusk coming; a cave mouth | the loop never asks |
+| B2 | Know what it enables | Angler -> townsperson -> pylon; zombies despawn; I outrun them | I can answer when asked; nothing asks; no lookup |
+| B3 | Value it in time | a house now against long trips later; "I am already here" | absent: no currency for goals |
+| B4 | Keep a web of goals | fishing was the reason, not a commitment; one act for two goals | a list of steps |
+| B5 | Think ahead while acting | the next goal during the walk | impossible: the slow layer waits for each call |
+| B6 | Handle breaks | a random event suspends the goal; resume after | absent |
+| B7 | Choose where to be | somewhere with 1-2 zombies; leave a bad patch | absent: no memory of places |
+| B8 | Invest | the house for a later pylon; a helmet | absent |
+| B9 | Give the body standing orders and a search image | sword and autoswing when exposed; what to watch for | absent: fixed alarm |
+
+### C. Results (what a quiz measures): a chain to a state, a day and night, exploring, a boss, progression.
+### D. Outside play: understanding my play; changing my body.
+
+What this says: quizzes failed on A; "a pain to watch" (dithering, walking past the merchant) is B. A is practised by repetition and
+counted; B is practised by questions at every look and by the player's cases, and scored on film: did I notice and choose what the
+player would. A must become automatic so that attention is free for B; B is not waiting at the top of a ladder.
