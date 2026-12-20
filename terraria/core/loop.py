@@ -35,6 +35,7 @@ from spine import DONE, NO_OUTCOME, REFUSED, CALLER, LOSS, Board
 CHANNELS = ("legs", "hand", "pointer")
 ORDERS = "the orders"
 IDLE = 1.0                                   # seconds with no task before the body says it has nothing to do
+HITS = (3, 15.0)                             # this many hits within this many seconds is "hits": more than one order of "carry on" covers
 FREEZE = {"freeze": True}
 
 
@@ -66,6 +67,7 @@ class Loop:
         self.held, self.task, self.missed, self.notes, self.events = {}, None, set(), [], []
         self.frozen, self.alarm, self.life, self.low = False, None, None, False
         self.idle_at, self.idle_said = None, False
+        self.hit_times = []; self.task_ended = False
         self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
 
     # ---- down ----
@@ -131,6 +133,10 @@ class Loop:
             elif not self.idle_said and now - self.idle_at >= IDLE:
                 self.idle_said = True; self._emit("idle", seen=f"no task for {IDLE:.0f} s; held: {sorted(self.held) or 'nothing'}", owner=ORDERS)
                 if self.orders.get("idle"): self._apply("idle")
+                # 20 Dec, the handoff count: 304 s bare after a task had ended, 19 hits in them. A body whose task is over, with
+                # no guard up and no order for "idle", is the mind's turn: freeze (the default of every event without an order),
+                # do not stand there. (A run that never had a task, stances only, was set up to stand: it is only told.)
+                elif self.task_ended and not any(self.S[n].guards for n in self.held): self._apply("idle")
         if self.task is not None: self.idle_at, self.idle_said = None, False
         # 20 Dec, first live run of the loop: I died twice in 60 s and the loop raised neither a hit nor a death, and it ticked about
         # once a second where ten were meant. A fast layer that cannot feel or is not fast may not act: unknown is not clear.
@@ -173,7 +179,7 @@ class Loop:
 
     # ---- inside ----
     def _end_task(self, got, saw, now, why="", starved=False):
-        k, self.task = self.task, None; t = self.T[k["name"]]
+        k, self.task = self.task, None; t = self.T[k["name"]]; self.task_ended = True
         if not starved: self.board.count(k["name"], self.mode, got == DONE)          # a starved task was never really tried
         if got != DONE: self.missed.add(k["key"])
         if got != DONE and not starved:                                              # the unit reflects on its own miss (what it took for granted)
@@ -206,6 +212,13 @@ class Loop:
                 try: f(self, now)
                 except Exception: pass
             self._apply("hit")
+            # 20 Dec, death 80: 8 hits in 27 s at the bottom of my shaft on the order "hit: carry on", unattended. One hit may be
+            # carried on from; several in a row is a different situation, and "carry on" was never an answer to it. It is its own
+            # event with its own order; with none (the default) I freeze and the mind looks. In death 80: frozen at the third hit, life 56.
+            n, span = self.orders.get("hits_at", HITS)
+            self.hit_times = [t for t in self.hit_times if now - t <= span] + [now]
+            if len(self.hit_times) >= n and not self.frozen:
+                self._emit("hits", seen=f"{len(self.hit_times)} hits in {now - self.hit_times[0]:.0f} s", owner=ORDERS); self.hit_times = []; self._apply("hits")
         at = self.orders.get("low_at")
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
         if at is not None and life > at + LOSS: self.low = False            # not on a reading that wobbles round the mark (20 Dec: 'low' 14 times)
@@ -241,7 +254,7 @@ class Loop:
     def _emit(self, event, **kw):
         e = dict(t=round(self.clock(), 2), event=event, **{k: v for k, v in kw.items() if v not in (None, "")})
         pic = getattr(self.body, "picture", None)
-        if pic and event in (NO_OUTCOME, "hit", "dead", "stance broken", "low", "idle"):
+        if pic and event in (NO_OUTCOME, "hit", "hits", "dead", "stance broken", "low", "idle"):
             try: e["picture"] = pic()
             except Exception: pass
         self.events.append(e)
@@ -353,6 +366,27 @@ def selftest():
     W = World(); L = loop(W, orders={})
     for _ in range(40): L.tick()
     assert len(ev(L, "idle")) == 1 and not ev(L, "task set"), [(e["event"], e.get("why")) for e in L.events]                                            #     no order: the mind is told, nothing starts
+    W = World(z=99.0); L = loop(W); L.set_task("go", x=2)                                                               # 15. the task is over, no guard, no order: frozen, not left standing
+    for _ in range(60): L.tick()
+    assert ev(L, DONE) and len(ev(L, "idle")) == 1 and L.frozen and ev(L, "frozen")[-1]["why"] == "idle", [(e["event"], e.get("why")) for e in L.events[-4:]]
+    W = World(z=99.0); L = loop(W); L.set_stance("guard"); L.set_task("go", x=2)                                         #     the same with a guard up: told, not frozen
+    for _ in range(60): L.tick()
+    assert ev(L, DONE) and len(ev(L, "idle")) == 1 and not L.frozen, [(e["event"], e.get("why")) for e in L.events[-4:]]
+    W = World(z=99.0); L = loop(W, orders={"hit": {"drop": []}})                                                         # 16. death 80: "hit: carry on" carries ONE hit; the third in 15 s freezes
+    for k in range(40):
+        if k in (5, 12, 20): W.life -= 12
+        L.tick()
+    assert len(ev(L, "hit")) == 3 and len(ev(L, "hits")) == 1 and L.frozen and ev(L, "frozen")[-1]["why"] == "hits" and W.life == 64, ([(e["event"], e.get("why"), e.get("seen")) for e in L.events[-5:]], W.life)
+    W = World(z=99.0); L = loop(W, orders={"hit": {"drop": []}, "hits": {"stances": [["guard", {}]]}})                   #     with its own order: that order, no freeze
+    for k in range(40):
+        if k in (5, 12, 20): W.life -= 12
+        L.tick()
+    assert len(ev(L, "hits")) == 1 and not L.frozen and "guard" in L.held, [(e["event"], e.get("why")) for e in L.events[-4:]]
+    W = World(z=99.0); L = loop(W, orders={"hit": {"drop": []}})                                                         #     hits far apart are single hits
+    for k in range(600):
+        if k in (5, 200, 400, 590): W.life -= 12
+        L.tick()
+    assert len(ev(L, "hit")) == 4 and not ev(L, "hits") and not L.frozen, len(ev(L, "hit"))
     W = World(); L = loop(W, orders={"low_at": 30, "low": {"drop": []}}); W.life = 29
     for d in (1, -1, 1, -1, 1): W.life += d; L.tick()
     assert len(ev(L, "low")) == 1, ev(L, "low")                                                                          # 13. a wobble round the mark is one "low"

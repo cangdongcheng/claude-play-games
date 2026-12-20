@@ -247,3 +247,10 @@ NOT validated, owed at the next live session the user opens (by day, with a reas
 - the rate: straight down on two tiles against tonight's 0.6-0.8 tiles a second with the left-right pointer (recorder state noted);
 - the .2 s step: how many px it moves me (expected a few; the reader checks after it);
 - the footing read live, and a start on three tiles (none seen yet).
+
+## 21 Dec 00:30-00:40, offline: two stop rules in the loop (owed since death 80)
+Both are general (no scenario named) and both are defaults that an explicit order can replace:
+- **"hits"**: 3 hits within 15 s (`orders["hits_at"]`) is its own event. Its order is its own too; with none, the loop freezes and I look. "hit: carry on" covers one hit, never a row of them. Replayed on death 80's hit times (79.7, 89.3, 91.7 s...): frozen at the third hit, life 56, 16 s before the death.
+- **bare after a task**: a task ended, no guard is up and there is no order for "idle": freeze, do not stand (the handoff count of 20 Dec: 304 bare seconds after a task had ended, 19 hits in them). A run that never had a task (stances only) is only told, as before.
+My own run scripts had switched the protections off ("idle": carry on; "low": carry on): removed; "low" now heals.
+Verification: loop self-test cases 15 and 16 (task over and bare: frozen; with a guard: not; three hits in 15 s under "carry on": frozen at the third; with an order for "hits": that order; four hits far apart: never "hits"); all other self-tests ALL OK. Not validated live.
