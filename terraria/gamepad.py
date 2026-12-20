@@ -24,6 +24,11 @@ and click of every script passes it, whether it calls gamepad.key or win32api.ke
     allow_dark(reason, seconds<=5): the one escape hatch, each use appended to dark_overrides.log.
     Cost: one grab of the area round me at most every 0.4 s (CACHE), only when a key goes down and the game is in front.
     Its own errors fail OPEN, loudly: a line in dark_guard.log and on stderr.
+
+ONE PATH (the subtraction, 20 Dec): a key-down, a button-down, the wheel or a pointer move reaches Windows only when the running
+program is one of ENTRIES (core/live.py, limbs/menu_click.py, freeze.py). Any other program that imports this module (terra_io
+does) and reaches those calls gets NotEntry naming core/live.py. Key-ups and button-ups always pass (letting go is always safe).
+Stand-in tests that replace _orig send nothing to Windows and are not checked.
 """
 import os, sys, time
 import win32api, win32con, win32gui
@@ -66,6 +71,28 @@ class Dark(RuntimeError):
     pass
 
 
+class NotEntry(RuntimeError):
+    pass
+
+
+ENTRIES = {os.path.normcase(os.path.join(HERE, *p)) for p in (("core", "live.py"), ("limbs", "menu_click.py"), ("freeze.py",))}
+
+
+def entry_ok(argv0=None):
+    """Is the running program (sys.argv[0]) one of the kept entry points?"""
+    a = sys.argv[0] if argv0 is None else argv0
+    return bool(a) and os.path.normcase(os.path.abspath(a)) in ENTRIES
+
+
+def entry_check(what, real):
+    """Raise NotEntry when `real` (the true win32 call about to run) would send `what` from a program that is not an entry point."""
+    if real is not _REAL.get(getattr(real, "__name__", "")) or entry_ok(): return
+    _release_all()
+    _say(GUARD_LOG, f"refused {what}: {os.path.basename(sys.argv[0] or '?')} is not an entry point")
+    raise NotEntry(f"input refused ({what}): only core/live.py sends keys to the game (also limbs/menu_click.py, freeze.py); "
+                   f"{sys.argv[0] or '?'} is retired or offline. Run: core/live.py VERB")
+
+
 def light_reading(a, cx=None, cy=None, tile_w=None, tile_h=None):
     """(dark, lit) of a picture `a` (H x W x 3) with my body at (cx, cy) (default: the middle) and a tile tile_w x tile_h pixels.
     dark: share of black pixels within 10 tiles across and 7 down of me. lit: share of bright pixels within 3 tiles of me.
@@ -87,6 +114,7 @@ _seen = {"t": -1e9, "blind": False, "dark": 0.0, "lit": 1.0}
 _override = {"until": 0.0, "reason": ""}
 _downs = set()                # keys (vk) and buttons ("L", "R") this process holds down
 _orig = {}
+_REAL = {}                    # the true win32api functions by name (entry_check applies only to these)
 _smart = {"on": False}       # smart cursor confirmed on by its box since the last Ctrl tap (smart_on)
 
 
@@ -158,24 +186,32 @@ def _kb(vk, scan=0, flags=0, extra=0):
     up = bool(flags & win32con.KEYEVENTF_KEYUP)
     if not up and vk in (0x11, 0xA2, 0xA3): _smart["on"] = False             # any Ctrl tap: smart cursor state unknown again
     if up: _downs.discard(vk)
-    elif vk not in FREE_VK:
-        check(f"key 0x{vk:02X}"); _downs.add(vk)
+    else:
+        entry_check(f"key 0x{vk:02X}", _orig["kb"])
+        if vk not in FREE_VK: check(f"key 0x{vk:02X}"); _downs.add(vk)
     return _orig["kb"](vk, scan, flags, extra)
 
 
 def _me(flags, dx=0, dy=0, data=0, extra=0):
     if flags & win32con.MOUSEEVENTF_LEFTUP: _downs.discard("L")
     if flags & win32con.MOUSEEVENTF_RIGHTUP: _downs.discard("R")
+    if flags & ~(win32con.MOUSEEVENTF_LEFTUP | win32con.MOUSEEVENTF_RIGHTUP | win32con.MOUSEEVENTF_MIDDLEUP): entry_check(f"mouse 0x{flags:X}", _orig["me"])
     if flags & win32con.MOUSEEVENTF_LEFTDOWN: check("left click", free_if_torch=True); _downs.add("L")
     if flags & win32con.MOUSEEVENTF_RIGHTDOWN: check("right click"); _downs.add("R")
     return _orig["me"](flags, dx, dy, data, extra)
 
 
+def _sc(pos):
+    entry_check("pointer move", _orig["sc"])
+    return _orig["sc"](pos)
+
+
 def install():
-    """Wrap win32api's key and button calls in this process (once)."""
+    """Wrap win32api's key, button and pointer calls in this process (once)."""
     if "kb" in _orig: return
-    _orig["kb"], _orig["me"] = win32api.keybd_event, win32api.mouse_event
-    win32api.keybd_event, win32api.mouse_event = _kb, _me
+    _orig["kb"], _orig["me"], _orig["sc"] = win32api.keybd_event, win32api.mouse_event, win32api.SetCursorPos
+    _REAL.update({f.__name__: f for f in _orig.values()})
+    win32api.keybd_event, win32api.mouse_event, win32api.SetCursorPos = _kb, _me, _sc
 
 
 install()
