@@ -78,3 +78,9 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
 - Validated live in the last run (night, dark, enemy near, told from a truly frozen picture): `go` 60 tiles west in 8 s, done on its own measure (1 of 5 live); 20 s without a hit on 5 life; guard held 22 s.
 - Not validated: select x10 (2 of 2 so far), anything at 9 of 10.
 - Missing, shown by the death: what the body does when its task ends while exposed; healing; the death text reader said "not slain" on the fading death screen.
+
+## Evening, after the player's "don't be there" (films claude_21 to 24; death 78)
+- Offline results, both failed their marks and are not used: the simulation misses held-out run claude_19 by 22x (a55cd5c); the cursor label from the player's play is a fight only 4 times in 40, and the life-bar reader gets the side 10 of 13 on held-out player_09 (edcfc9a).
+- Live, validated (night, dark): `go` 60, 60 and 30 tiles done on its own measure (3 of 7 live); the idle order restarts a task; Shift tap under a held sword swing: .3-.4 s lit 4 of 6, .7 s lit 10 of 11; select 3 of 3; a hit and a death are felt within a second.
+- Live, failed: guard (its side is a guess); the mind's look is slower than a flyer's kill (7 s).
+- Faults found by gaps and fixed: `wait --park` did not park; the dark guard's torch check cost 1 s a tick; one missed tap blocked the legs; after a hit the dark guard refused the sword for 4 s.

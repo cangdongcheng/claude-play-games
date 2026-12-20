@@ -203,6 +203,11 @@ class Loop:
     def _hit_owner(self, now):
         g = [n for n in self.held if self.S[n].guards]
         for n in g: self._miss(n, self.held[n], now)
+        for n in g:                                               # the guard's own prediction failed: it reflects first (its own correction)
+            f = getattr(self.S[n], "on_hit", None)
+            if f:
+                try: f(self, now)
+                except Exception: pass
         return g[0] if g else ORDERS
 
     def _apply(self, event):

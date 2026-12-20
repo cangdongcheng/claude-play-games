@@ -54,8 +54,14 @@ class Guard(Stance):
     def want(self, L, now, item="sword", side=None):
         if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
             side = enemy_side(L)
-        side = side or last_hit_side(L) or getattr(self, "side", None) or "east"; self.side = side
+        side = side or last_hit_side(L) or getattr(self, "side", None) or "east"
+        # 20 Dec, death 78: told "west", I was hit 5 times in 7 s from the other side and kept pointing west. A hit while I guard one
+        # side says the thing is not there: each hit turns the guard round (until the caller names a side again or a reading knows).
+        if getattr(self, "turned", False) and enemy_side(L) is None: side = OPP[side]
+        self.side = side
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
+
+    def on_hit(self, L, now): self.turned = not getattr(self, "turned", False)
 
     def broken(self, L, now, item="sword", side=None):
         mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
