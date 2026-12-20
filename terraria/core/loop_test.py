@@ -13,7 +13,7 @@
     loop_test.py replay18              (e) death 76 (claude_18): at each hit, where `guard side=auto` would point, and what the
                                        enemy reader saw (a report: the reading does not hold yet)
     loop_test.py timing                (d) one tick (look + vitals + stances + task) on stored live pictures (1920 x 1080): at most .1 s"""
-import json, os, sys, tempfile
+import json, os, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
 import bodies, readers
 VIDEOS = "E:/Claude Play Games/videos"
@@ -121,6 +121,15 @@ def stand():
     def boom(): raise RuntimeError("a reader broke")
     B6.look = boom; ev6 = []
     live.run_loop(B6, mode="practice", inbox=inbox + ".none", orders={}, emit=ev6.append, board=spine.Board(os.path.join(d, "b6.json")))
+    # 20 Dec: a hit in the gap before a run's first tick was never reported (film claude_45: 66 -> 59 at .1 s). The run is told the
+    # life the last run ended with; a lower first reading is a hit at the first tick; the life at its end is kept for the next run.
+    ll = os.path.join(d, "last_life.json"); json.dump({"life": 66.0, "at": time.time()}, open(ll, "w")); B7 = Stand(km=km); B7.life = 59.0; ev7 = []
+    live.run_loop(B7, mode="practice", hz=10, seconds=.5, inbox=inbox + ".none", orders={"hit": {"drop": []}}, emit=ev7.append, board=spine.Board(os.path.join(d, "b7.json")), last_life=ll)
+    h7 = [e for e in ev7 if e.get("event") == "hit"]
+    check(len(h7) == 1 and "66 -> 59" in h7[0]["seen"] and json.load(open(ll))["life"] == 59.0, f"a hit before the first tick is reported against the last run's life, and the life is kept for the next ({[e.get('seen') for e in h7]})")
+    json.dump({"life": 66.0, "at": time.time() - 3600}, open(ll, "w")); B8 = Stand(km=km); B8.life = 59.0; ev8 = []
+    live.run_loop(B8, mode="practice", hz=10, seconds=.3, inbox=inbox + ".none", orders={"hit": {"drop": []}}, emit=ev8.append, board=spine.Board(os.path.join(d, "b8.json")), last_life=ll)
+    check(not [e for e in ev8 if e.get("event") == "hit"], "a life kept an hour ago is not a baseline: no hit said")
     check(not B6.held and ev6[-1]["event"] == "loop ended" and "a reader broke" in ev6[-1]["why"], f"an exception: frozen, nothing down ({ev6[-1]['why']})")
     # the dark allowance: information makes it allowed. Night, dark round me; the dark guard (paper) blocks every key but the look
     import loop, holds

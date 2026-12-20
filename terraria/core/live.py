@@ -175,6 +175,7 @@ def preflight(g=None, film=False, rec=None, say=print, front=True):
 
 
 # ---------------------------------------------------------------- the narrow interface: one unit per call (core/spine.py, core/units.py)
+LAST_LIFE = os.path.join(HERE, "last_life.json")   # my life when the last live run ended (the game is frozen between runs)
 STATE = os.path.join(HERE, "live_state.json")    # what missed and is not yet reflected on, and the notes of found: kept across calls
 WAYS = {"east": "right", "west": "left"}
 
@@ -509,7 +510,7 @@ def tick_writer(path=None):
 MAX_DT = .3                                       # s: a tick slower than this 5 times in a row = "too slow" (loop.py): the loop freezes
 
 
-def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None,
+def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
              trace=None, max_dt=MAX_DT):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
@@ -523,6 +524,14 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
+    # 20 Dec: a hit in the gap between the game coming to the front and my first tick was never reported (4 times; film claude_45:
+    # 66 -> 59 at .1 s), because the loop's first reading had nothing to compare with. The game is frozen between runs, so the
+    # life at the last run's end is the baseline (kept in last_life.json; ignored when older than 20 minutes or not a live run).
+    if last_life:                                 # the path of that file (the live command passes LAST_LIFE; a film or a practice none)
+        try:
+            ll = json.load(open(last_life, encoding="utf-8"))
+            if time.time() - ll["at"] < 1200 and ll.get("life") is not None: L.life = float(ll["life"])
+        except Exception: pass
     mine = body.hands.cursor(); why, graceful = None, False
 
     def guarded():
@@ -574,6 +583,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
             if not L.frozen: body.freeze(f"loop ended: {why}")
             else: body.let_go()
             L._emit("loop ended", why=why, seen=dict(keys_down=body.keys_down()))
+            if last_life and L.life is not None:
+                try: json.dump({"life": L.life, "at": time.time()}, open(last_life, "w", encoding="utf-8"))
+                except Exception: pass
     return L
 
 
@@ -862,7 +874,7 @@ def main():
             while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
-        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw)
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE)
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
