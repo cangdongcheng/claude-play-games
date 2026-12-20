@@ -117,6 +117,6 @@ Two faults of mine again, both about how a run ends: a run cut by the clock leav
 ## Score after seven plays
 | | Plays | Passed | Expectations right |
 |---|---|---|---|
-| Slowed world (plays 1-6) | 6 | 3 | 7 of 15 |
+| Slowed world (plays 1-6) | 6 | 3 | 6 of 13 (the sixth play's runs were never judged: its first run was lost to my scenario's crash) |
 | True-time world (play 7) | 1 | 0 | 1 of 4 |
-My estimates are the weak part at every level tonight: 8 of 19 here, and the goal rule's blind estimates did no better than chance. The plays did what they were for: each miss pointed at something of mine (an estimate, an assumption about the enemy, how I end a run, a missing unit), not at a rule to add for one scenario.
+My estimates are the weak part at every level tonight: 7 of 17 here, and the goal rule's blind estimates did no better than chance. The plays did what they were for: each miss pointed at something of mine (an estimate, an assumption about the enemy, how I end a run, a missing unit), not at a rule to add for one scenario.
