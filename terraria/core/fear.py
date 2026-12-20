@@ -57,6 +57,7 @@ C = dict(
     vmax=11.0, vmin=2.5,  sight_cap=.6, cap_from=.5,      # (guess) all unseen near me: top speed 40 % of a run; no cap while under half is unseen (a cap broke the run-up of pit jumps: trial 20 Dec)  # (measured: run speed 11 tiles/s) top speed at fear 0; the least top speed
     low=.35,              # (guess) fear under this: a place to step back to, and safe to stop
     info_max=3,           # (guess) information acts in a row that do not lower fear by .03, then the verb goes on anyway
+    useful=.03,           # (guess) an information act whose last two results lowered fear by less than this is not chosen again
     brave=10.0,           # (guess) seconds a verb that went on afraid is not stopped by fear again (it is still slowed)
 )
 TOLERATE = {               # (guess) the fear a verb tolerates. Commitments need it low; information acts work at any fear
@@ -102,7 +103,7 @@ class Fear:
         self.lamps = []                     # lights I placed: (x, y, brightness)
         self.hand_light = 0.0               # brightness of a light on me now (a held torch 1.0; set from the slot and the walk's lamp)
         self.life_seen = None; self.drop = 0; self.t = None; self.last = None
-        self.value = 0.0; self.parts = {}; self.log = []; self.safe_at = None; self.info_seconds = 0.0; self.raised = []; self.brave_till = -1.0; self.went_afraid = 0
+        self.value = 0.0; self.parts = {}; self.log = []; self.safe_at = None; self.info_seconds = 0.0; self.raised = []; self.brave_till = -1.0; self.went_afraid = 0; self.measured = {}
 
     # ---- readings
     def feed(self, s, intent=None, now=None, verb=None):
@@ -231,10 +232,14 @@ class Fear:
         W = dict(unseen=C["w_unseen"], surprise=C["w_surprise"], novelty=C["w_novel"], self=C["w_self"]); best = None
         for a in INFO:
             if tried.count(a["name"]) >= 2: continue
+            done = self.measured.get(a["name"], [])
+            if done and max(done[-2:]) < C["useful"]: continue                     # measured here: it did not lower fear. Looking that gave nothing is not repeated
             if a["name"] == "light" and means.choose("enemies near", list(owned), dict(moving=False))[0] != "use": continue
             if a["name"] == "look both ways" and not any(means.row(o) and means.row(o)["kind"] in (means.HAND, means.WORN) for o in owned): continue
             if a["name"] == "step back" and (self.safe_at is None or s is None or abs(self.safe_at[0] - s.x) < 1.5 or abs(self.safe_at[0] - s.x) > 30): continue
-            gain = sum(W[k] * self.parts.get(k, (0, ""))[0] * sh for k, sh in a["lowers"].items()); secs = a["seconds"] if a["name"] != "step back" else max(1.0, abs(self.safe_at[0] - s.x) / 5)
+            gain = sum(W[k] * self.parts.get(k, (0, ""))[0] * sh for k, sh in a["lowers"].items())
+            if done: gain = min(gain, sum(done[-3:]) / len(done[-3:]))                 # what it did here, not what the table hopes
+            secs = a["seconds"] if a["name"] != "step back" else max(1.0, abs(self.safe_at[0] - s.x) / 5)
             if best is None or gain / secs > best[1] / best[2]: best = (a["name"], gain, secs)
         return best
 
@@ -323,14 +328,15 @@ def go(run, fear, verb, meant, make, owned=(), side=1, lamp=None, most=12):
     (slowed by fear). -> the verb's last row, and the rows of the information acts."""
     infos = []; row = None; useless = 0
     for _ in range(most):
-        s = run.io.sense(); fear.feed(s, None, verb=verb); tried = []
+        s = fear.last if fear.last is not None else run.io.sense(); fear.verb = verb; tried = []      # no extra look: a look takes the world's dice too (fear on and off would see different worlds)
         while not fear.allows(verb) and useless < C["info_max"]:
             pick = fear.choose_info(owned, s, tried)
             if pick is None: break
             before = fear.value; tried.append(pick[0])
             r = run.do(pick[0], f"fear {before:.2f} down ({verb})", info_verb(pick[0], fear, owned, s, side, lamp)); infos.append(r); fear.info_seconds += r.seconds
             if r.got == "dead": return r, infos
-            useless = useless + 1 if fear.value > before - .03 else 0; s = run.io.sense()
+            fear.measured.setdefault(pick[0], []).append(before - fear.value)
+            useless = useless + 1 if fear.value > before - C["useful"] else 0; s = fear.last
         if not fear.allows(verb):                                                  # looking did not help: go anyway, slowed, and do not stop again for a while
             fear.brave_till = s.t + C["brave"]; fear.went_afraid += 1; useless = 0
         row = run.do(verb, meant, make())
