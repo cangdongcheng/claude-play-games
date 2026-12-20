@@ -30,6 +30,8 @@ TELLS = .3           # what a full answer to a question that changes my next cho
 RARE = .5            # only here / only now: a visitor, an event, a find (the player: "rare items and rare events first") (guess)
 DEATH_NEAR = 1.2     # minutes one death costs with a known, lit way back (the player's third trip down: 72 s, 21 Dec)
 DEATH_FAR = 5.0      # minutes one death costs elsewhere (guess: my own returns of 20 Dec were not measured)
+BASE = .03           # what a minute is worth on the main way: about 5 target states in the player's 150 minutes (21 Dec run)
+NEAR = .2            # options within 20 % of the best are a near tie: the sum does not decide, the tie rules below do
 
 FEATURES = dict(
     buys="0..1: the share of one missing target state this would close (0 = toward no target)",
@@ -41,14 +43,18 @@ FEATURES = dict(
     rare="True when it is only here or only now",
     rate="for a way already being worked: seen rate / expected rate; None for a way not yet tried",
     here="True when I am already at the place (information only: `minutes` must already leave the travel out)",
+    main="True for skip / drop / leave it / carry on: not a thing done, a return to the main way; worth BASE (or `base`) a minute",
+    unsure="True when I cannot judge its risk from what I see (no floor in sight, an unknown enemy): loses a near tie",
+    oneway="True when coming back is hard (a drop without rope, a one-way door): loses a near tie",
 )
 
 
 def value(o):
     """Value per minute of one option (a dict with FEATURES; missing ones count as nothing gained and nothing risked)."""
+    if o.get("main"): return float(o.get("base", BASE))                           # skipping is not doing nothing: the main way goes on
     gain = float(o.get("buys", 0)) * float(o.get("chance", 1)) + TELLS * float(o.get("tells", 0)) + (RARE if o.get("rare") else 0)
     rate = o.get("rate")
-    if rate is not None and rate < SLOW: gain *= max(0.0, float(rate))            # the way is not giving what I expected: leave it
+    if rate is not None and rate < SLOW: gain *= max(0.0, float(rate)) / SLOW     # the way gives less than I expected: worth that much less (no cliff at SLOW)
     cost = max(.05, float(o.get("minutes", 1))) + float(o.get("deaths", 0)) * float(o.get("death_min", DEATH_FAR))
     return gain / cost
 
@@ -56,10 +62,14 @@ def value(o):
 def choose(options):
     """options: {name: features}. -> (the name chosen, {name: value}, why). Ties and near ties (within 10 %) are said, not hidden."""
     v = {k: value(o) for k, o in options.items()}
-    best = max(v, key=v.get); rest = sorted((x for k, x in v.items() if k != best), reverse=True)
-    close = bool(rest) and v[best] > 0 and rest[0] >= .9 * v[best]
+    top = max(v.values()); tie = [k for k in v if top > 0 and v[k] >= (1 - NEAR) * top]
+    # a near tie is not decided by the sum (the estimates are not that good: blind test of 21 Dec, 5 of 12 misses were within 20 %).
+    # The player's own two tie rules: "if I cannot judge if it's safe" -> not that one; "hard to get back up" -> the other first.
+    best = min(tie, key=lambda k: (bool(options[k].get("unsure")), bool(options[k].get("oneway")), -v[k])) if tie else max(v, key=v.get)
+    rest = sorted((x for k, x in v.items() if k != best), reverse=True)
+    close = len(tie) > 1
     left = [k for k, o in options.items() if o.get("rate") is not None and o["rate"] < SLOW]
-    why = f"{best}: {v[best]:.3f} a minute" + (f"; near tie with the next ({rest[0]:.3f})" if close else "") + (f"; left as too slow: {', '.join(left)}" if left else "")
+    why = f"{best}: {v[best]:.3f} a minute" + (f"; near tie with {', '.join(k for k in tie if k != best)}" + ("; decided by: can be judged, can be come back from" if v[best] < top else "") if close else "") + (f"; left as too slow: {', '.join(left)}" if left else "")
     return best, v, why
 
 
@@ -114,6 +124,18 @@ def selftest():
     assert choose(o)[0] == "house_here"
     # a near tie is said
     assert "near tie" in choose(dict(a=dict(buys=.5, minutes=10), b=dict(buys=.48, minutes=10)))[2]
+    # a near tie is decided by what can be judged and come back from (the player: sideways before down; no floor in sight = not down)
+    o = dict(down=dict(buys=.25, chance=.5, minutes=5, deaths=.2, death_min=DEATH_NEAR, oneway=True), sideways=dict(buys=.2, chance=.5, minutes=5, deaths=.1, death_min=DEATH_NEAR))
+    b, v, why = choose(o); assert b == "sideways" and v["down"] > v["sideways"] and "come back" in why, why
+    o = dict(drop_in=dict(buys=.2, chance=.5, minutes=3, deaths=.3, death_min=DEATH_FAR, unsure=True), rope_down=dict(buys=.2, chance=.5, minutes=4, deaths=.05, death_min=DEATH_NEAR))
+    assert choose(o)[0] == "rope_down"
+    o["drop_in"] = dict(buys=.9, chance=.9, minutes=3, unsure=True)                    # not a near tie: the sum decides, unsure or not
+    assert choose(o)[0] == "drop_in"
+    # skipping a slime off the path is a return to the main way, not nothing
+    o = dict(fight_it=dict(buys=.005, chance=.9, minutes=.3, deaths=.01, death_min=DEATH_NEAR), skip_it=dict(main=True))
+    assert choose(o)[0] == "skip_it"
+    # no cliff at SLOW
+    assert abs(value(dict(buys=1, minutes=10, rate=.49)) - value(dict(buys=1, minutes=10, rate=.5))) < .003
     # what I have and what the place could give
     T = dict(helps={"Mining Potion": {"dig ore": .8}, "Spelunker Potion": {"find ore": .5}, "Bomb": {"dig ore": .9}},
              sources={"cavern": {"Mining Potion": dict(chance=.1, minutes=1.0), "Spelunker Potion": dict(chance=.1, minutes=1.0)}})
