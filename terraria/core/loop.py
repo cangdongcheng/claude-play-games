@@ -73,10 +73,12 @@ class Loop:
         h = self.held.pop(name, None)
         if h and self.clock() - h["win"] >= self.window: self.board.count(name, self.mode, True)
 
-    def set_task(self, name, **target):
+    def set_task(self, name, _order=False, **target):
+        """_order: set by a standing order. A hit is new information, so the order's task runs even if the same call missed
+        before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
-        if key in self.missed: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
+        if key in self.missed and not _order: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
         unknown = self.body.need(t.needs) if t.needs else []
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
@@ -156,7 +158,7 @@ class Loop:
             return self._emit("frozen", why=event)
         for name, p in o.get("stances", ()): self.set_stance(name, **p)
         for name in o.get("drop", ()): self.drop_stance(name)
-        if o.get("task"): self.task = None; self.set_task(o["task"][0], **o["task"][1])
+        if o.get("task"): self.task = None; self.set_task(o["task"][0], _order=True, **o["task"][1])
         self._emit("order applied", why=event, seen=dict(stances=sorted(self.held), task=self.task and self.task["name"]))
 
     def _emit(self, event, **kw):
@@ -236,6 +238,10 @@ def selftest():
     L.set_task("dig")
     for _ in range(30): L.tick()
     m = ev(L, NO_OUTCOME); assert len(m) == 2 and m[1]["owner"] == "dig" and L.board.score("dig", "practice") == (0, 1), m   # now it is dig's own miss
+    W = World(); L = loop(W, orders={"hit": {"stances": [["guard", {}]], "task": ["go", {"x": 30}]}})                  # 5. an order's task is not locked by an old miss
+    L.missed.add("go " + json.dumps({"x": 30})); assert L.set_task("go", x=30)["event"] == REFUSED                     # the caller may not repeat it blind
+    for _ in range(200): L.tick()
+    assert ev(L, "hit") and ev(L, DONE) and W.x >= 29, L.events[-3:]                                                   # the hit's order ran it all the same
     print("loop selftest: ALL OK")
 
 
