@@ -5,6 +5,7 @@
     live.py look      [--film PATH --start S]                 one sense, in plain words; no key
     live.py walk  east|west [--seconds N] [--cave] [--dry] [--film PATH --start S] [--own "Mining Helmet,Shine Potion"]
     live.py cross east|west [--seconds N]           [--dry] [--film PATH --start S]
+    live.py hide SECONDS | fight SECONDS | chop SECONDS a|d   the ONLY way to start limbs/day.py (see NIGHT VERBS below); KEYS
 
 Keys go to the game only without --dry and --film. --dry: live senses, no key, no recorder. --film: the same senses on a film
 (limbs/game.Film), keys on paper: the whole path senses -> State -> verb -> Intent -> key layer runs, nothing is pressed.
@@ -302,6 +303,121 @@ def verb(name, way, seconds, dry=False, film=None, start=0.0, cave=False, life=N
             import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
 
 
+# ---------------------------------------------------------------- NIGHT VERBS: the old day.py scripts, behind fear (20 Dec, deaths 70-71)
+# Today's live failure ran `day.py hide` and `day.py fight` directly: no look round, a dig that mined nothing simply run again.
+# Here: preflight -> fear from the first looks -> information acts (light through means.py, look) while fear is over what the verb
+# tolerates -> only then day.py as a child (recorder checked) -> its expectation judged -> fed to fear -> safe_to_stop.
+# A failed expectation is never answered by the same verb again: it is written to NO_OUTCOME and the next call is refused
+# until `--found "what I found"` says why (find out, don't retry).
+NO_OUTCOME = os.path.join(RUNS, "no_outcome.json")
+EXPECT = {"hide": "I am at least 4 tiles lower and there is ground over my head",
+          "chop": "day.py ends without STUCK (its own watch: wood gained within 6 s); wood count itself is not read",
+          "fight": "life is read and no thing is within 6 tiles at the end"}
+
+
+def day_child(mode, seconds, side):
+    """limbs/day.py as a child process; its lines are printed. -> (exit code, text). 3 = STUCK (no outcome)."""
+    import subprocess
+    cmd = [sys.executable, "-X", "utf8", os.path.join(LIMBS, "day.py"), mode, f"{seconds:g}"] + (["a" if side < 0 else "d"] if mode == "chop" else [])
+    try:
+        p = subprocess.run(cmd, capture_output=True, text=True, timeout=seconds + 60, cwd=LIMBS)
+    except subprocess.TimeoutExpired as e:
+        return None, f"day.py did not end in {seconds + 60:g} s: {e}"
+    txt = (p.stdout or "") + (p.stderr or ""); print("\n".join("  day.py| " + q for q in txt.splitlines()[-25:])); return p.returncode, txt
+
+
+def judged(mode, before, after, floor, code, text):
+    """-> (expectation came true, words). Judged on what the senses show after, not on what day.py says it did."""
+    if code is None: return False, text
+    if mode == "hide":
+        down = after.y - before.y; roof = floor.grid is not None and floor.roof(int(math.floor(after.x)), int(round(after.y)))
+        return down >= 4 and roof, f"{down:+.1f} tiles down, {'roofed' if roof else 'NO ground over my head' if floor.grid is not None else 'roof unread (no ground reading)'}"
+    if mode == "chop":
+        return code == 0 and "STUCK" not in text, f"exit {code}" + (", STUCK" if "STUCK" in text else "")
+    near = [math.hypot(f[0] - after.x, f[1] - after.y) for f in after.foes]; known = getattr(after, "life_known", True) and after.life > 0
+    return known and not any(d < 6 for d in near), f"life {'read ' + format(after.life, '.0f') if known else 'NOT read'}, things within 6 tiles: {sum(d < 6 for d in near)}"
+
+
+def to_make_safe(F):
+    """What would make it safe to leave, from the parts of fear (no threat list: what I do not know)."""
+    out = []; P = F.parts
+    if P.get("unseen", (0,))[0] > .3: out.append("light (torch in hand, or placed) and look round, or be under a roof")
+    if P.get("surprise", (0,))[0] > .2: out.append("explain the surprise: " + "; ".join(f"{k}: {F.why.get(k, '')}" for k, v in F.surprise.items() if v > .2) + " (look at the film / pictures first)")
+    if P.get("self", (0,))[0] > .2: out.append("fresh readings of life and ground (hearts visible, ground reader answering)")
+    if P.get("novelty", (0,))[0] > .5: out.append("a verb proven here today")
+    return out or ["fear under " + str(__import__("fear").C["low"])]
+
+
+def night(mode, seconds, side=1, g=None, child=None, pre=None, owned=("Torch",), found=None, say=print, looks=6):
+    """One night verb. g: a game.Game (made live here if None); child: (mode, seconds, side) -> (code, text); pre: the checklist.
+    -> dict(result=..., lines) for the test."""
+    import fear as fearmod
+    lines = []
+    def out(x): lines.append(x); say(x)
+    try: blocked = json.load(open(NO_OUTCOME, encoding="utf-8"))
+    except Exception: blocked = {}
+    if mode in blocked and not found:
+        b = blocked[mode]; out(f"REFUSED: '{mode}' had NO OUTCOME at {b['t']} ({b['why']}). Find out why before running it again; then --found \"what you found\". Nothing was pressed.")
+        return dict(result="refused: no outcome", lines=lines, safe=None)
+    if found and mode in blocked: out(f"found (pilot): {found}  -> '{mode}' may run again"); del blocked[mode]; json.dump(blocked, open(NO_OUTCOME, "w", encoding="utf-8"), indent=1)
+    live = g is None
+    if live:
+        import game
+        g = game.Game(dry=False, life=100.0, leave=True); g.life_given = True
+    child = child or day_child; rec = recorder(seconds) if live else None
+    F = fearmod.Fear(live=True, recorder=None if rec is None else bool(rec[0].poll() is None and rec[1]), proven=fearmod.load_proven()); F.verb = mode
+    io = Live(g, film=False); fio = fearmod.FearIO(io, F); base = os.path.join(RUNS, time.strftime("%Y%m%d_%H%M%S") + f"_{'live' if live else 'stand-in'}_{mode}")
+    run = Run(fio, Ledger(base + ".ledger.jsonl" if live else None, where="live" if live else "stand-in")); end = dict(result="?")
+    def sense_some(n):
+        s = None
+        for _ in range(n): s = fio.sense()
+        return s
+    try:
+        if not (pre or preflight)(g, film=False, rec=rec, say=out):
+            out("REFUSED: a FAIL above. Nothing was pressed."); end["result"] = "refused: preflight"; end["lines"] = lines; return end
+        s = sense_some(looks)
+        out(f"purpose:  {mode} {seconds:g} s by limbs/day.py\nexpect:   {EXPECT[mode]}\nfear:     " + fearmod.words(F).replace("\n", "\n          "))
+        tried = []
+        while not F.allows(mode) and len(tried) < 4:                              # information first: light, look; each judged by fear after it
+            pick = F.choose_info(owned, F.last, tried)
+            if pick is None: break
+            before = F.value; tried.append(pick[0])
+            r = run.do(pick[0], f"fear {before:.2f} down ({mode})", fearmod.info_verb(pick[0], F, owned, F.last, side)); io.free(); sense_some(3)
+            F.measured.setdefault(pick[0], []).append(before - F.value)
+            out(f"info:     {pick[0]} -> {r.got}; fear {before:.2f} -> {F.value:.2f}")
+        if not F.allows(mode):
+            out(f"REFUSED: fear {F.value:.2f} is over what '{mode}' tolerates ({fearmod.TOLERATE[mode]}) after {tried or 'no'} information acts. Nothing more pressed.\n          " + "\n          ".join(F.reasons()))
+            end["result"] = "refused: fear"; end["lines"] = lines; return end
+        if live and (rec is None or rec[0].poll() is not None): out("REFUSED: the recorder is not running."); end["result"] = "refused: recorder"; end["lines"] = lines; return end
+        io.free(); before = sense_some(2)
+        out(f"start:    limbs/day.py {mode} {seconds:g} (fear {F.value:.2f})"); code, text = child(mode, seconds, side)
+        io.cursor = None; floor = Floor(); after = None; t = time.time()          # the child moved the mouse: that was mine
+        for _ in range(60):
+            after = fio.sense(); floor.look(after)
+            if floor.grid is not None and _ >= 2: break
+            if time.time() - t > 3: break
+        ok, why = judged(mode, before, after, floor, code, text)
+        if ok:
+            F.ok(mode); F.succeed(mode); out(f"outcome:  CAME TRUE: {why}"); end["result"] = "came true"
+        else:
+            F.fail(mode, f"{EXPECT[mode]}: it did not happen ({why})"); F.feed(after, None)
+            blocked[mode] = dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=why); json.dump(blocked, open(NO_OUTCOME, "w", encoding="utf-8"), indent=1)
+            out(f"NO OUTCOME: find out why ({why}). Do not run '{mode}' again before that.\nfear:     " + fearmod.words(F).replace("\n", "\n          ")); end["result"] = "no outcome"
+        if live: fearmod.save_proven(F.proven)
+        end["lines"] = lines; return end
+    except Stop as e:
+        out(f"stopped from outside: {e}"); end["result"] = f"stopped: {e}"; end["lines"] = lines; return end
+    finally:
+        try: io.free()
+        except Exception: pass
+        safe, why = F.safe_to_stop()
+        out("end:      " + ("safe to stop" if safe else "NOT SAFE TO LEAVE: " + "; ".join(why) + "\n          would make it safe: " + "; ".join(to_make_safe(F))))
+        end["safe"] = safe
+        if rec is not None:
+            try: open(os.path.join(HERE, "film_me.stop"), "w").close()
+            except OSError: pass
+
+
 def look(film=None, start=0.0):
     """One sense in plain words (a few looks until a ground reading comes, at most 3 s)."""
     import game, little_hands as hands
@@ -376,13 +492,58 @@ def selftest():
     L = lamp_of("Mining Helmet, Shine Potion"); k = (0, 48)
     check(L.step("ground ahead", True, 0.0, k, TORCH) == (None, None) and lamp_of(None).step("ground ahead", True, 0.0, k, TORCH) == (TORCH, None),
           "--own: a worn helmet keeps the torch out of the hand at night; without --own the torch as before")
+    night_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
 
 
+def night_selftest(check):
+    """The night verbs on a stand-in game: dark, nothing lit until a torch is in hand; a child that digs nothing. No key, no day.py."""
+    import tempfile, game, fear as fearmod
+    from world import State
+    global NO_OUTCOME
+    old = NO_OUTCOME, fearmod.PROVEN; d = tempfile.mkdtemp(); NO_OUTCOME = os.path.join(d, "no_outcome.json"); fearmod.PROVEN = os.path.join(d, "proven.json")
+
+    class Pic:
+        def crop(self, h, box): return np.full((40, 200, 3), 0, np.uint8)        # dark picture: night
+
+    class Dark:
+        """Night on the surface: the ground reader sees only what a torch in hand lights (grid all unknown otherwise)."""
+        def __init__(self, y=40.0): self.keys = game.Keys(True); self.s = Pic(); self.foe_bars = []; self.t = 0.0; self.slot = WHIP; self.torches = 10; self.y = y; self.was = None; self.acts = []
+        def sense(self):
+            self.t += .1; g = np.full((66, 120), DARK, np.int8)
+            if self.slot == TORCH: g[:41, 40:80] = EMPTY; g[41:52, 40:80] = SOLID
+            st = State(t=self.t, x=60.0, y=self.y, life=100, full=100, slot=self.slot, grid=g, at=(0, int(self.y) - 40)); st.torches = self.torches; return st
+        def act(self, i):
+            self.acts.append(i)
+            if i.slot: self.slot = i.slot
+            if i.use and self.slot == TORCH: self.torches -= 1
+    nothing = lambda m, sec, side: (0, "end: 300 looks, 0 hits taken")
+    ok_pre = lambda g, film=False, rec=None, say=print: True; quiet = lambda x: None
+    try:
+        fear_dark = night("hide", 30, g=Dark(), child=lambda *a: check(False, "day.py must not start without light") or (0, ""), pre=ok_pre, say=quiet, owned=())
+        check(fear_dark["result"] == "refused: fear" and any("NOT SAFE TO LEAVE" in l for l in fear_dark["lines"]), f"night hide, dark, no light owned: day.py not started ({fear_dark['result']}), NOT SAFE TO LEAVE")
+        g = Dark(); r = night("hide", 30, g=g, child=nothing, pre=ok_pre, say=quiet)
+        lit_first = any(i.slot == TORCH for i in g.acts); started = any(l.startswith("start:") for l in r["lines"])
+        first_start = next(k for k, l in enumerate(r["lines"]) if l.startswith("start:")) if started else -1
+        info_before = any(l.startswith("info:     light") for l in r["lines"][:first_start]) if started else False
+        check(lit_first and info_before, "night hide: a dark start runs the light act (torch) before day.py starts" + ("" if lit_first and info_before else f": {r['lines']}"))
+        check(r["result"] == "no outcome" and any(l.startswith("NO OUTCOME: find out why") for l in r["lines"]), "a child that ends with nothing dug: NO OUTCOME, with the fear parts")
+        r2 = night("hide", 30, g=Dark(), child=lambda *a: check(False, "day.py must not start again") or (0, ""), pre=ok_pre, say=quiet)
+        check(r2["result"] == "refused: no outcome", "an immediate second hide is refused (find out, don't retry)")
+        check(not r["safe"] and any("NOT SAFE TO LEAVE" in l and "would make it safe" in l for l in r["lines"]), "ending exposed (nothing dug, a failed expectation): NOT SAFE TO LEAVE and what would make it safe")
+        g3 = Dark()
+        def digs(m, sec, side): g3.y += 6; return 0, "end"
+        r3 = night("hide", 30, g=g3, child=digs, pre=ok_pre, say=quiet, found="the pointer was on the Guide: aimed beside him")
+        check(r3["result"] in ("came true", "no outcome") and any("found (pilot)" in l for l in r3["lines"]), f"--found lets it run again ({r3['result']})")
+    finally:
+        NO_OUTCOME, fearmod.PROVEN = old
+
+
 def main():
-    a = argparse.ArgumentParser(description=__doc__.split("\n")[0]); a.add_argument("cmd", choices=["preflight", "look", "walk", "cross", "selftest"]); a.add_argument("way", nargs="?", choices=["east", "west"])
+    a = argparse.ArgumentParser(description=__doc__.split("\n")[0]); a.add_argument("cmd", choices=["preflight", "look", "walk", "cross", "selftest", "hide", "fight", "chop"]); a.add_argument("way", nargs="?")
+    a.add_argument("side", nargs="?", choices=["a", "d"]); a.add_argument("--found", help="night verbs: what you found after a NO OUTCOME")
     a.add_argument("--seconds", type=float); a.add_argument("--dry", action="store_true"); a.add_argument("--film"); a.add_argument("--start", type=float, default=0.0); a.add_argument("--cave", action="store_true"); a.add_argument("--front", action="store_true", help="raise the game before the verb"); a.add_argument("--park", action="store_true", help="the desktop in front after the verb (the game stands still)"); a.add_argument("--again", action="store_true", help="film only: the verb again after each end, until --seconds of film are done"); a.add_argument("--life", type=float, help="max life (live default 100, Claude 4; a film reads the hearts)"); a.add_argument("--own", help='light means already on: "Mining Helmet,Shine Potion" (worn or drunk by the pilot; see LIVE.md)')
     o = a.parse_args()
     if o.cmd == "selftest": sys.exit(0 if selftest() else 1)
@@ -399,7 +560,13 @@ def main():
         look(o.film, o.start)
         if o.park and not o.film: import gamepad; gamepad.park()
         return
-    if not o.way: a.error("east or west")
+    if o.cmd in ("hide", "fight", "chop"):
+        if not o.way: a.error("SECONDS")
+        if o.cmd == "chop" and not o.side: a.error("chop SECONDS a|d")
+        r = night(o.cmd, float(o.way), -1 if o.side == "a" else 1, found=o.found)
+        if o.park: import gamepad; gamepad.park()
+        sys.exit(0 if r["result"] == "came true" else 1)
+    if o.way not in ("east", "west"): a.error("east or west")
     verb(o.cmd, o.way, o.seconds or (20.0 if o.cmd == "walk" else 30.0), dry=o.dry, film=o.film, start=o.start, cave=o.cave, life=o.life, again=o.again, front=o.front, park=o.park, own=o.own)
 
 

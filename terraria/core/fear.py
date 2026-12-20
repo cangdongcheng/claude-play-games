@@ -62,6 +62,7 @@ C = dict(
 )
 TOLERATE = {               # (guess) the fear a verb tolerates. Commitments need it low; information acts work at any fear
     "walk": .62, "cross": .45, "dig": .45, "bag": .3, "jump into unseen": .4,
+    "hide": .45, "chop": .55, "fight": .85,          # the old day.py scripts through live.py: digging in commits like a long dig; a fight is itself the answer to a threat
     "stop and sense": 1.0, "light": 1.0, "look both ways": 1.0, "step back": 1.0, "wait": 1.0,
 }
 # information acts: what each is expected to lower (share of that part), and its time (guess). Light is one row (via means.py).

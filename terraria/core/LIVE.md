@@ -60,3 +60,12 @@ the torch is assumed on it. Armour, accessories, pets and buffs are read by noth
     live.py walk east --own "Shine Potion"                     drunk by the pilot just before (10 min, wiki)
 An item not in the table: `--own "Fairy Bell:worn"` (kinds worn / hand / placed / far). Covered by `live.py selftest` (--own line).
 Untested live. Far lights (Flare Gun, Glowstick) are used only in the practice world (`agent.light_far`); live, shoot one yourself.
+
+## Night scripts go through live.py (20 Dec, after deaths 70-71)
+`limbs/day.py hide / fight / chop` are started ONLY by `live.py hide SECONDS`, `live.py fight SECONDS`, `live.py chop SECONDS a|d`
+(add `--front --park`). Each: preflight -> fear from the first looks (`core/fear.py`) -> while fear is over what the verb tolerates
+(hide .45, chop .55, fight .85), information acts first (light through means.py: torch in hand or placed; look) -> the recorder
+checked -> day.py as a child -> its expectation judged on the senses (hide: 4+ tiles lower and roofed; chop: no STUCK; fight: life
+read, nothing within 6 tiles). A failed one prints `NO OUTCOME: find out why` and the same verb is refused until
+`--found "what I found"`. Every call ends with `safe to stop` or `NOT SAFE TO LEAVE` and what would make it safe.
+Tested on a stand-in game only (`live.py selftest`); never run live yet.
