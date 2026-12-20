@@ -9,6 +9,7 @@ allows torch temporarily").
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
     task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
+    task descend        hand+pointer: tiles=N (default 4) down by digging down, down_east, down_west in turn; done when body.y() grew N.
     task heal           hand: the game's Quick Heal key (QuickHeal in the selected profile) tapped once (.1 s); life +5 within 1.5 s.
 
 Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
@@ -266,6 +267,64 @@ class Dig(Task):
         c = units.change(self.patch0, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
 
 
+class Descend(Task):
+    """Go down N tiles by digging (20 Dec, films claude_30/31): my body is 2 tiles wide, `dig down` takes ONE column under one foot,
+    so the columns my width needs are dug in turn (down, down_east, down_west). Dig's proven order: the item to hand and seen lit,
+    the smart cursor confirmed once, the pointer far. Its own prediction is the drop itself (body.y(): the land sliding up), not
+    "the patch changed" (true 10 of 12 live while I sank about one tile)."""
+    name, channels, priority, needs, parts = "descend", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
+    expect = "body.y() (tiles down by the sliding land) grew by at least N"
+    weak = ("y is the land's slide: a jump or a knockback moves it too, a fall into a cave counts as going down; a sub-dig's change "
+            "is the patch that way or a drop, so a creature passing reads as a change; stone (up to 2.4 s a block) may need longer "
+            "than a sub-dig, and the game's tile damage may fade when I switch away")
+    DIRS = ("down", "down_east", "down_west")
+    SUB = .6                         # s per sub-dig (dirt broke in .4 s live, claude_30/31; stone up to 2.4 s keeps its damage for a while)
+    NONE = 2.5                       # s with no change in any direction (each tried): no outcome
+    PER_TILE, SETUP = 3.0, 1.5       # budget: 2 blocks a tile at .4-2.4 s each (3.0 s typical with misses) + item and smart cursor
+
+    def before(self, L, tiles=4, item="pick"):
+        self.smart, self.hit, self.i, self.sub = None, False, 0, None
+        self.miss = {d: 0 for d in self.DIRS}; self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
+        self.last_change = None; self.stuck = False
+        self.budget = self.SETUP + self.PER_TILE * float(tiles)
+        return L.body.y()
+
+    def on_hit(self, L, now): self.hit = True; self.budget = 0.0          # let go: the standing order decides
+
+    def _start(self, L, now): d = self.DIRS[self.i]; self.sub = (d, now, L.body.patch(d), L.body.y()); self.tried[d] += 1
+
+    def want(self, L, now, before, tiles=4, item="pick"):
+        if self.hit or self.stuck: return {}
+        if self.smart is None:
+            if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
+            self.smart = L.body.smart("down"); self.last_change = now
+            if self.smart: self._start(L, now)
+        if not self.smart: return {}
+        d, t0, p0, y0 = self.sub
+        if now - t0 >= self.SUB:
+            import units
+            if units.change(p0, L.body.patch(d)) > CHANGED or L.body.y() - y0 >= .5:
+                self.changed[d] += 1; self.miss[d] = 0; self.last_change = now
+                self.i = (self.i + 1) % len(self.DIRS)             # it broke: the next column my width needs
+            else:
+                self.miss[d] += 1
+                if self.miss[d] >= 2: self.miss[d] = 0; self.i = (self.i + 1) % len(self.DIRS)
+            if now - self.last_change >= self.NONE and all(self.tried.values()): self.stuck = True; self.budget = 0.0; return {}
+            self._start(L, now); d = self.sub[0]
+        return {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
+
+    def seen(self, L, before, tiles=4, item="pick"):
+        got = L.body.y() - before
+        if got >= float(tiles): return True, f"{got:+.1f} tiles down by the sliding land"
+        if self.hit: return False, f"a hit at {got:+.1f} tiles down: let go (the standing order decides)"
+        if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no dig"
+        if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
+        per = ", ".join(f"{d} {self.changed[d]} of {self.tried[d]} changed" for d in self.DIRS)
+        lead = f"nothing changed in any direction for {self.NONE} s" if self.stuck else "out of time"
+        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}): a tree on the block, stone needing longer, or out of reach; "
+                       "not told apart: look at the picture")
+
+
 class Heal(Task):
     """20 Dec, death 77: 13 s standing at 5 life with mushrooms in the bag. The game's own Quick Heal (the key bound to QuickHeal in
     the selected profile; refused when none is bound) tapped once; the guard has the hand back the tick after."""
@@ -288,7 +347,7 @@ class Heal(Task):
                        "cooldown still running, or the key not taken; not told apart: look at the bag and the buffs")
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Heal)
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Heal)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

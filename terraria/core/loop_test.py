@@ -194,6 +194,29 @@ def stand():
     check(miss and "cooldown" in miss[0]["seen"] and "bag" in miss[0]["seen"] and miss[0]["seconds"] <= 1.6, f"no rise: no outcome by 1.5 s, the causes named, none guessed ({miss[0]['seen'] if miss else None})")
     B, L, r, cmds = heal_run(keys={k: v for k, v in KEYS.items() if k != "QuickHeal"})
     check(r["event"] == "refused" and "QuickHeal" in r["why"] and not any(x[2] == 0x48 for x in B.hands.log if x[1] == "down"), f"no QuickHeal bound: refused, said ({r['why'][:90]})")
+    # descend (films claude_30/31): its prediction is the drop (body.y()), its columns alternate, a hit lets go
+    def descend_run(sink, hit_at=None, ticks=140):
+        B = Stand(); B.picture = lambda tag="": None; B.yy = 0.0; B.y = lambda: B.yy
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "d.json")))
+        if hit_at is not None: L.set_orders({"hit": {"stances": [["guard", {"side": "east"}]]}})     # an order with no task of its own
+        r = L.set_task("descend", tiles=4); ptrs = []
+        for i in range(ticks):
+            B.look(); c = L.tick(); B.e.advance(.1)
+            if (c.get("hand") or {}).get("use"): ptrs.append(c["pointer"]["toward"]); B.yy += sink
+            if hit_at is not None and i == hit_at: B.life -= 15
+            if not L.task: break
+        return B, L, r, ptrs
+    B, L, r, ptrs = descend_run(.1)
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
+    check(r["event"] == "task set" and done and ptrs and set(ptrs) <= set(holds.Descend.DIRS) and any(x[1] == "smart cursor confirm" for x in B.hands.log),
+          f"descend, sinking: pick to hand, smart cursor confirmed, done on the drop ({done[0]['seen'] if done else L.events[-1]}; pointers {sorted(set(ptrs))})")
+    B, L, r, ptrs = descend_run(0.0)
+    miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
+    check(miss and all(k in miss[0]["seen"] for k in holds.Descend.DIRS) and "nothing changed" in miss[0]["seen"] and miss[0]["seconds"] < 6 and set(ptrs) == set(holds.Descend.DIRS),
+          f"descend, never sinking: every direction tried, no outcome naming them ({miss[0]['seen'][:140] if miss else L.events[-1]}, {miss[0]['seconds'] if miss else None} s)")
+    B, L, r, ptrs = descend_run(.02, hit_at=20)
+    miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
+    check(miss and "a hit" in miss[0]["seen"] and miss[0]["seconds"] < 2.5 and (B.last_cmd.get("hand") or {}).get("item") == "sword", f"descend, a hit: lets go at once, the order's guard has the hand ({miss[0]['seen'] if miss else L.events[-2:]})")
     # 20 Dec, deaths 76 and 78: the guard of a body on the move points the way it goes; a hit while moving backs off, then hops
     class LL: pass
     Lx = LL(); G, Gg = holds.Go(), holds.Guard(); Lx.T = {"go": G}; Lx.task = {"name": "go"}; Lx.clock = lambda: 0.0

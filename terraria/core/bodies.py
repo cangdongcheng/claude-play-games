@@ -373,6 +373,12 @@ class LoopBody:
 
     def x(self): return self.feel.x
 
+    def y(self):
+        """How far I went down, in TILES (positive down), from the land sliding up the picture (the same player.Feel as x()).
+        Weak: a jump or a knockback moves it too (it comes back when I land); a long fall or a teleport fools it; it starts at 0
+        when the body is made, so a user reads it before and after (a difference), never as a depth in the world."""
+        return self.feel.y / (1456 / 120)
+
     def remember(self, a, t, x):
         """light_pulse hands the brightest picture of a judged look: read once into the short memory (core/scene.py), written as
         runs/last_lit.jpg for the layer that looks (skipped when a write is slow). Never per tick."""
