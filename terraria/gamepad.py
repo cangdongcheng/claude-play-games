@@ -116,6 +116,29 @@ _downs = set()                # keys (vk) and buttons ("L", "R") this process ho
 _orig = {}
 _REAL = {}                    # the true win32api functions by name (entry_check applies only to these)
 _smart = {"on": False}       # smart cursor confirmed on by its box since the last Ctrl tap (smart_on)
+_SMART_KEPT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "core", "smart_state.json")
+# 20 Dec: the box cannot be seen in a dark shaft (13 digs and tunnels refused in one day, 2 more in the night drill), and every new
+# run forgot that it had been seen. So what was seen is KEPT across runs: on, with the time; any Ctrl tap of mine that is not
+# undone forgets it; so does a dig that had no outcome with it taken as on (the dig's own prediction is the check).
+
+
+def _smart_keep(how):
+    import json
+    try: json.dump({"on": True, "at": time.time(), "how": str(how)[:200]}, open(_SMART_KEPT, "w", encoding="utf-8"))
+    except Exception: pass
+
+
+def _smart_kept(max_age=1800.0):
+    import json
+    try:
+        k = json.load(open(_SMART_KEPT, encoding="utf-8")); return k if k.get("on") and time.time() - k["at"] < max_age else None
+    except Exception: return None
+
+
+def smart_forget(why=""):
+    _smart["on"] = False
+    try: os.remove(_SMART_KEPT)
+    except Exception: pass
 
 
 def _say(path, line):
@@ -196,7 +219,7 @@ def check(what, free_if_torch=False):
 
 def _kb(vk, scan=0, flags=0, extra=0):
     up = bool(flags & win32con.KEYEVENTF_KEYUP)
-    if not up and vk in (0x11, 0xA2, 0xA3): _smart["on"] = False             # any Ctrl tap: smart cursor state unknown again
+    if not up and vk in (0x11, 0xA2, 0xA3): smart_forget("a Ctrl tap")        # any Ctrl tap: smart cursor state unknown again (smart_on keeps it anew)
     if up: _downs.discard(vk)
     else:
         entry_check(f"key 0x{vk:02X}", _orig["kb"])
@@ -363,16 +386,19 @@ def smart_on(dx, dy, grab=None, say=print, tap_s=.1):
     """Smart cursor ON, confirmed by its box (the tool must be in hand). Seen on: done. Not seen: ONE Ctrl tap, then look again;
     seen on now: it had been off. Still not seen: tap back (the state is as before) and return False: no dig without it."""
     if _smart["on"]: return True                                          # seen on, and no Ctrl tap since
+    k = _smart_kept()
+    if k:                                                                 # seen on in an earlier run, no tap of mine since: the dig's outcome checks it
+        say(f"smart cursor: taken as on (its box was seen at {time.strftime('%H:%M:%S', time.localtime(k['at']))}; no Ctrl tap of mine since)"); _smart["on"] = True; return True
     on, m, n = smart_seen(dx, dy, grab)
-    if on: say(f"smart cursor: on (box moved {m}, back {n})"); _smart["on"] = True; return True
+    if on: say(f"smart cursor: on (box moved {m}, back {n})"); _smart["on"] = True; _smart_keep("box seen"); return True
     tap(CTRL, tap_s); time.sleep(.15)
     on, m2, n2 = smart_seen(dx, dy, grab)
-    if on: say(f"smart cursor: was off (box {m}/{n}); turned on, box seen ({m2}/{n2})"); _smart["on"] = True; return True
+    if on: say(f"smart cursor: was off (box {m}/{n}); turned on, box seen ({m2}/{n2})"); _smart["on"] = True; _smart_keep("box seen"); return True
     tap(CTRL, tap_s); time.sleep(.15)
     # 20 Dec, in my shaft: the box stood on one tile whichever way I pointed (one block in reach), so "it moves" failed; the tap
     # made it vanish. A box that is there, and gone exactly when Ctrl is tapped, was the smart cursor's: it was on, and is on again.
     if m is not None and m2 is None and n2 is None:
-        say(f"smart cursor: on (box {m} did not move, but vanished on a tap: tapped back)"); _smart["on"] = True; return True
+        say(f"smart cursor: on (box {m} did not move, but vanished on a tap: tapped back)"); _smart["on"] = True; _smart_keep("box seen"); return True
     say(f"smart cursor NOT CONFIRMED (box {m}/{n}, after a tap {m2}/{n2}): tapped back, no dig"); return False
 
 

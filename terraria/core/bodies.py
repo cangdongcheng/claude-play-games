@@ -403,6 +403,11 @@ class LoopBody:
         except Exception as e: self.refuse("hand", f"smart cursor: {type(e).__name__}: {str(e)[:100]}"); ok = False
         self.pointer = None; return ok
 
+    def smart_forget(self, why=""):
+        """A dig had no outcome with the smart cursor taken as on: what was kept is no longer believed (gamepad.smart_forget)."""
+        f = getattr(getattr(self.hands, "gp", None), "smart_forget", None)
+        if f: f(why)
+
     def knock(self, t, span=.4):
         """Which way the land says I was thrown round time t: 'east' | 'west' | None (the slide over [t-span, t+span], in points).
         Weak: my own walking is in it too; a hit while running the same way as the throw is read as nothing."""

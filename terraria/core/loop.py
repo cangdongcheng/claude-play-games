@@ -176,6 +176,11 @@ class Loop:
         k, self.task = self.task, None; t = self.T[k["name"]]
         if not starved: self.board.count(k["name"], self.mode, got == DONE)          # a starved task was never really tried
         if got != DONE: self.missed.add(k["key"])
+        if got != DONE and not starved:                                              # the unit reflects on its own miss (what it took for granted)
+            f = getattr(t, "on_miss", None)
+            if f:
+                try: f(self)
+                except Exception: pass
         self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
                    owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode))
 

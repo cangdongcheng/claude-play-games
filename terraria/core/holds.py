@@ -254,8 +254,17 @@ class Select(Task):
         ok = L.body.lit_is(item); return ok is True, f"'{item}' lit: {ok}"
 
 
+def _smart_miss(self, L):
+    """A dig, descend or tunnel that had the smart cursor as on and got no outcome: what was kept about it is forgotten, so the
+    next one looks for its box again (gamepad keeps 'seen on' across runs; this is its check by outcome)."""
+    if getattr(self, "smart", None):
+        f = getattr(L.body, "smart_forget", None)
+        if f: f(f"{self.name}: no outcome with the smart cursor taken as on")
+
+
 class Dig(Task):
     name, channels, priority, needs, parts = "dig", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
+    on_miss = _smart_miss
     expect = "the patch just ahead of me that way changed (a block broke, or I sank and the view moved)"
     weak = "any change ahead counts (a creature passing, falling sand); how much broke is not read; smart cursor is confirmed once by its box"
     budget = 4.5                     # item to hand (about .5 s), smart cursor confirmed (about 1 s), then gamepad.dig_toward's 2.5 s
@@ -285,6 +294,7 @@ class Descend(Task):
     the smart cursor confirmed once, the pointer far. Its own prediction is the drop itself (body.y(): the land sliding up), not
     "the patch changed" (true 10 of 12 live while I sank about one tile)."""
     name, channels, priority, needs, parts = "descend", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
+    on_miss = _smart_miss
     expect = "body.y() (tiles down by the sliding land) grew by at least N"
     weak = ("y is the land's slide: a jump or a knockback moves it too, a fall into a cave counts as going down; a sub-dig's change "
             "is the patch that way or a drop, so a creature passing reads as a change; stone (up to 2.4 s a block) may need longer "
@@ -369,6 +379,7 @@ class Tunnel(Go):
     Dig's proven order for the hand: the tool to hand and seen lit, the smart cursor confirmed once, the pointer far along `aim`
     (a way of bodies.WAYXY, e.g. up_east for a stair up; default: the way I walk)."""
     name, channels, priority, needs, parts = "tunnel", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
+    on_miss = _smart_miss
     weak = Go.weak + "; what broke is not read: only that I got on; a block that cannot be dug (a tree on it) shows as no outcome"
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
 

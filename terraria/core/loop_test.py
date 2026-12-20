@@ -121,6 +121,24 @@ def stand():
     def boom(): raise RuntimeError("a reader broke")
     B6.look = boom; ev6 = []
     live.run_loop(B6, mode="practice", inbox=inbox + ".none", orders={}, emit=ev6.append, board=spine.Board(os.path.join(d, "b6.json")))
+    # 20 Dec night: the smart cursor's box cannot be seen in a dark shaft. What was seen is kept across runs (gamepad), and a dig
+    # that gets no outcome with it taken as on makes the body forget it (the unit's own miss is the check).
+    import gamepad as _gp, holds as _h
+    kept = _gp._SMART_KEPT; _gp._SMART_KEPT = os.path.join(d, "smart_state.json"); said = []
+    try:
+        _gp._smart["on"] = False; _gp._smart_keep("test"); _gp._smart["on"] = False
+        check(_gp.smart_on(0, 1, grab=lambda box: (_ for _ in ()).throw(RuntimeError("no look in this test")), say=said.append) is True and "taken as on" in said[-1],
+              f"a smart cursor seen on in an earlier run is taken as on without a look ({said[-1][:60]})")
+        _gp.smart_forget("test"); check(_gp._smart_kept() is None and not _gp._smart["on"], "smart_forget: nothing kept, nothing believed")
+        json.dump({"on": True, "at": time.time() - 4000, "how": "old"}, open(_gp._SMART_KEPT, "w")); check(_gp._smart_kept() is None, "a state kept over 30 minutes ago is not believed")
+        class _B:
+            forgot = None
+            def smart_forget(self, why): _B.forgot = why
+        class _L: body = _B()
+        tk = _h.Dig(); tk.smart = True; _h.Dig.on_miss(tk, _L); check(_B.forgot and "dig" in _B.forgot, f"a dig's miss with the smart cursor believed on forgets it ({_B.forgot})")
+        _B.forgot = None; tk.smart = False; _h.Dig.on_miss(tk, _L); check(_B.forgot is None, "a dig refused for the smart cursor forgets nothing")
+        check(all(getattr(c, "on_miss", None) for c in (_h.Dig, _h.Descend, _h.Tunnel)), "dig, descend and tunnel all reflect on a miss")
+    finally: _gp._SMART_KEPT = kept
     # 20 Dec: a hit in the gap before a run's first tick was never reported (film claude_45: 66 -> 59 at .1 s). The run is told the
     # life the last run ended with; a lower first reading is a hit at the first tick; the life at its end is kept for the next run.
     ll = os.path.join(d, "last_life.json"); json.dump({"life": 66.0, "at": time.time()}, open(ll, "w")); B7 = Stand(km=km); B7.life = 59.0; ev7 = []
