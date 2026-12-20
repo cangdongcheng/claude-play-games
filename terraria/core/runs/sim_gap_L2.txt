@@ -1,9 +1,11 @@
 sim_gap_L2: level L2 (slime vs my sword, by day), foes.FoeWorld + the real loop and holds; 50 seeds a row
 sources of the numbers (read at run time from foes_calib.json / world_calib.json):
-   ground_s           foes_calib slime.seconds_on_ground_between_hops: n=2 (few)
-   air_s              foes_calib slime.seconds_in_air_per_hop (check only): n=2 (few)
-   hop_length         foes_calib slime.hop_length_tiles: n=3 (few)
-   hop_height         foes_calib slime.hop_height_tiles: n=3 (few)
+   ground_s           foes_calib foes_track_2026_12_20.slime_ground_s_before_hop: n=9
+   air_s              foes_calib foes_track_2026_12_20.slime_hop_air_s (check only): n=9
+   hop_length         foes_calib foes_track_2026_12_20.slime_hop_length_tiles: n=9
+   hop_height         foes_calib foes_track_2026_12_20.slime_hop_height_tiles: n=9
+   hops_toward        foes_calib hops toward me 8 of 9
+   hits_per_kill_kind DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {'green': 2, 'blue': 4, 'white_present': 4, 'yellow_present': 3, 'green_present': 4, 'red_present': 3} (life / 8 a hit; not counted on film)
    contact_damage     foes_calib slime.contact_damage_to_me_life_points: n=21
    knockback_me       foes_calib slime.knockback_on_me_tiles: n=15
    knockback_me_s     foes_calib slime.knockback_on_me_tiles.how ('0.6 s after the hit'), n=15
@@ -15,7 +17,7 @@ sources of the numbers (read at run time from foes_calib.json / world_calib.json
    sword_reach_up     placeholder, unmeasured (the drawn tip (3.1 up, n=2, not by damage numbers)) = 3.1
    slime_throw_tiles  placeholder, unmeasured (chosen, nothing read) = 3.0
    slime_throw_s      placeholder, unmeasured (chosen, nothing read) = 0.4
-   hits_per_kill      placeholder, unmeasured (chosen, nothing read (kills seen 6, hits before each not counted)) = 3
+   hits_per_kill      documented by kind (above); a kind not listed there would get the placeholder 3 (counted then: see FoeWorld.ph_used)
    slime_width        placeholder, unmeasured (chosen, nothing read) = 2.0
    slime_height       placeholder, unmeasured (chosen, nothing read) = 1.5
    gravity            world.G = 30.58 tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)
@@ -24,60 +26,65 @@ tune    : 22 rows; usable 4; left out: excluded by the table (several enemies, n
 held-out: 20 rows; usable 6; left out: enemy kind not a readable slime: 2 (896, 998); excluded by the table (fall death, no enemy): 1 (1018); no enemy at the start but hits: a slime ARRIVED (L3): 2 (944, 1178); no enemy at the start, 0 hits (trivial): 5 (906, 916, 1061, 1081, 1113); unreadable start: 4 (883, 1031, 1041, 1051)
 not read: whether a slime ARRIVED during a usable row (guard_runs.json has no column for it); such a row is in the test as if L2
 
-tuning on 4 tune rows (20 seeds), placeholders only: ['hits_per_kill', 'sword_reach_side', 'sword_reach_up']
-   {'hits_per_kill': 1, 'sword_reach_side': 1.0, 'sword_reach_up': 1.5}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 1, 'sword_reach_side': 1.0, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 1, 'sword_reach_side': 1.75, 'sword_reach_up': 1.5}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 1, 'sword_reach_side': 1.75, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 1, 'sword_reach_side': 2.5, 'sword_reach_up': 1.5}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 1, 'sword_reach_side': 2.5, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 2, 'sword_reach_side': 1.0, 'sword_reach_up': 1.5}: in band 1 of 4, total |obs - median| 7.0
-   {'hits_per_kill': 2, 'sword_reach_side': 1.0, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 2, 'sword_reach_side': 1.75, 'sword_reach_up': 1.5}: in band 2 of 4, total |obs - median| 7.0
-   {'hits_per_kill': 2, 'sword_reach_side': 1.75, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 2, 'sword_reach_side': 2.5, 'sword_reach_up': 1.5}: in band 2 of 4, total |obs - median| 6.5
-   {'hits_per_kill': 2, 'sword_reach_side': 2.5, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 3, 'sword_reach_side': 1.0, 'sword_reach_up': 1.5}: in band 1 of 4, total |obs - median| 10.0
-   {'hits_per_kill': 3, 'sword_reach_side': 1.0, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.5
-   {'hits_per_kill': 3, 'sword_reach_side': 1.75, 'sword_reach_up': 1.5}: in band 1 of 4, total |obs - median| 7.0
-   {'hits_per_kill': 3, 'sword_reach_side': 1.75, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 3, 'sword_reach_side': 2.5, 'sword_reach_up': 1.5}: in band 2 of 4, total |obs - median| 6.5
-   {'hits_per_kill': 3, 'sword_reach_side': 2.5, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 4, 'sword_reach_side': 1.0, 'sword_reach_up': 1.5}: in band 1 of 4, total |obs - median| 10.5
-   {'hits_per_kill': 4, 'sword_reach_side': 1.0, 'sword_reach_up': 3.1}: in band 1 of 4, total |obs - median| 9.5
-   {'hits_per_kill': 4, 'sword_reach_side': 1.75, 'sword_reach_up': 1.5}: in band 1 of 4, total |obs - median| 7.5
-   {'hits_per_kill': 4, 'sword_reach_side': 1.75, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   {'hits_per_kill': 4, 'sword_reach_side': 2.5, 'sword_reach_up': 1.5}: in band 2 of 4, total |obs - median| 7.0
-   {'hits_per_kill': 4, 'sword_reach_side': 2.5, 'sword_reach_up': 3.1}: in band 3 of 4, total |obs - median| 6.0
-   chosen: {'hits_per_kill': 3, 'sword_reach_side': 2.5, 'sword_reach_up': 3.1} (n = 4 tune rows; 13 of 24 combinations tie on the tune score, the tie goes to the one nearest the untuned placeholders; still placeholders, unmeasured)
+tuning on 4 tune rows (50 seeds), placeholders only: ['sword_reach_side', 'sword_reach_up', 'slime_throw_tiles']
+   {'sword_reach_side': 1.0, 'sword_reach_up': 1.5, 'slime_throw_tiles': 1.0}: in band 0 of 4, total |obs - median| 10.0
+   {'sword_reach_side': 1.0, 'sword_reach_up': 1.5, 'slime_throw_tiles': 3.0}: in band 1 of 4, total |obs - median| 10.0
+   {'sword_reach_side': 1.0, 'sword_reach_up': 1.5, 'slime_throw_tiles': 5.0}: in band 0 of 4, total |obs - median| 8.0
+   {'sword_reach_side': 1.0, 'sword_reach_up': 3.1, 'slime_throw_tiles': 1.0}: in band 2 of 4, total |obs - median| 8.0
+   {'sword_reach_side': 1.0, 'sword_reach_up': 3.1, 'slime_throw_tiles': 3.0}: in band 2 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 1.0, 'sword_reach_up': 3.1, 'slime_throw_tiles': 5.0}: in band 2 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 1.5, 'slime_throw_tiles': 1.0}: in band 1 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 1.5, 'slime_throw_tiles': 3.0}: in band 2 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 1.5, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 3.1, 'slime_throw_tiles': 1.0}: in band 3 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 3.1, 'slime_throw_tiles': 3.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 1.75, 'sword_reach_up': 3.1, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 1.5, 'slime_throw_tiles': 1.0}: in band 1 of 4, total |obs - median| 5.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 1.5, 'slime_throw_tiles': 3.0}: in band 1 of 4, total |obs - median| 5.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 1.5, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 5.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 3.1, 'slime_throw_tiles': 1.0}: in band 3 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 3.1, 'slime_throw_tiles': 3.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 2.5, 'sword_reach_up': 3.1, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 3.25, 'sword_reach_up': 1.5, 'slime_throw_tiles': 1.0}: in band 2 of 4, total |obs - median| 5.5
+   {'sword_reach_side': 3.25, 'sword_reach_up': 1.5, 'slime_throw_tiles': 3.0}: in band 2 of 4, total |obs - median| 5.0
+   {'sword_reach_side': 3.25, 'sword_reach_up': 1.5, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 6.5
+   {'sword_reach_side': 3.25, 'sword_reach_up': 3.1, 'slime_throw_tiles': 1.0}: in band 3 of 4, total |obs - median| 7.0
+   {'sword_reach_side': 3.25, 'sword_reach_up': 3.1, 'slime_throw_tiles': 3.0}: in band 3 of 4, total |obs - median| 6.0
+   {'sword_reach_side': 3.25, 'sword_reach_up': 3.1, 'slime_throw_tiles': 5.0}: in band 3 of 4, total |obs - median| 6.0
+   sword_reach_side: values in the combinations with the best in-band count (3 of 4 tune rows): [1.75, 2.5, 3.25] of grid [1.0, 1.75, 2.5, 3.25]
+   sword_reach_up: values in the combinations with the best in-band count (3 of 4 tune rows): [1.5, 3.1] of grid [1.5, 3.1]
+   slime_throw_tiles: values in the combinations with the best in-band count (3 of 4 tune rows): [1.0, 3.0, 5.0] of grid [1.0, 3.0, 5.0]
+   chosen: {'sword_reach_side': 2.5, 'sword_reach_up': 1.5, 'slime_throw_tiles': 5.0} (n = 4 tune rows; 1 of 24 combinations tie on the tune score, the tie goes to the one nearest the untuned placeholders; still placeholders, unmeasured)
 
   run set      film      units                  terrain                                enemies (x tiles, air)     | hits obs  sim 10-90% (med) | life lost obs/sim | kills obs/sim | ok
-  710 tune     claude_27 dig,guard              flat, one-tile step up to the right    +5.5                       |    4    0-0   (0.0)     |  40.2 /   0.0   |   0 / 1     | OUT
-  739 tune     claude_28 guard                  flat                                   +5.2                       |    0    0-0   (0.0)     |  -2.7 /   0.0   |   1 / 1     | IN BAND
-  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-3   (1.0)     |   7.3 /   9.0   |   0 / 2     | IN BAND
-  818 tune     claude_29 guard                  flat, one-tile pit to the left         +3.4a                      |    0    0-2   (1.0)     |   1.4 /   9.5   |   1 / 1     | IN BAND
-  926 held-out claude_33 guard                  ledge beside my old shaft              +3.3                       |    1    0-0   (0.0)     |   3.6 /   0.0   |   0 / 1     | OUT
-  936 held-out claude_33 guard                  ledge beside my old shaft              +3.3a                      |    0    0-2   (1.5)     |   2.3 /  12.0   |   - / 1     | IN BAND
- 1071 held-out claude_38 guard                  dip by a tombstone                     +9.5                       |    1    0-0   (0.0)     |  12.7 /   0.0   |   1 / 1     | OUT
- 1089 held-out claude_38 go,guard               dip                                    +5.5                       |    0    0-0   (0.0)     |  -8.2 /   0.0   |   1 / 1     | IN BAND
- 1099 held-out claude_39 go,guard               dip                                    +9.3                       |    2    0-0   (0.0)     |  15.1 /   0.0   |   - / 1     | OUT
+  710 tune     claude_27 dig,guard              flat, one-tile step up to the right    +5.5                       |    4    1-3   (1.0)     |  40.2 /  11.5   |   0 / 1     | OUT
+  739 tune     claude_28 guard                  flat                                   +5.2                       |    0    0-2   (0.0)     |  -2.7 /   0.0   |   1 / 0     | IN BAND
+  803 tune     claude_29 dig                    flat, one-tile pit beside me           -12.2a -7.9                |    2    1-4   (1.5)     |   7.3 /  11.5   |   0 / 1     | IN BAND
+  818 tune     claude_29 guard                  flat, one-tile pit to the left         +3.4a                      |    0    0-2   (1.5)     |   1.4 /  11.0   |   1 / 0     | IN BAND
+  926 held-out claude_33 guard                  ledge beside my old shaft              +3.3                       |    1    0-1   (0.0)     |   3.6 /   0.0   |   0 / 0     | IN BAND
+  936 held-out claude_33 guard                  ledge beside my old shaft              +3.3a                      |    0    0-2   (1.0)     |   2.3 /  11.5   |   - / 0     | IN BAND
+ 1071 held-out claude_38 guard                  dip by a tombstone                     +9.5                       |    1    0-1   (0.0)     |  12.7 /   0.0   |   1 / 0     | IN BAND
+ 1089 held-out claude_38 go,guard               dip                                    +5.5                       |    0    0-1   (0.0)     |  -8.2 /   0.0   |   1 / 0     | IN BAND
+ 1099 held-out claude_39 go,guard               dip                                    +9.3                       |    2    0-1   (0.0)     |  15.1 /   0.0   |   - / 1     | OUT
  1197 held-out claude_45 guard                  slope up to the right                  +2.6                       |    1    0-0   (0.0)     |   6.4 /   0.0   |   1 / 1     | OUT
    (life lost observed includes regeneration, which is not simulated; kills '-' = not checked or unproven on film)
 
 tune    : observed hits inside the band (at most 3 wide) 3 of 4
-held-out: observed hits inside the band (at most 3 wide) 2 of 6
+held-out: observed hits inside the band (at most 3 wide) 4 of 6
 
-VERDICT L2: NOT USABLE: 7 numbers unmeasured (sword_reach_side, sword_reach_up, slime_throw_tiles, slime_throw_s, hits_per_kill, slime_width, slime_height); held-out: n too small to pass: 2 of 6. L2 is NOT to be believed for any question.
+VERDICT L2: NOT USABLE: 6 numbers unmeasured (sword_reach_side, sword_reach_up, slime_throw_tiles, slime_throw_s, slime_width, slime_height); held-out: n too small to pass: 4 of 6. L2 is NOT to be believed for any question.
 
-largest mismatches (|observed hits - simulated median|): 710 (tune) obs 4 vs sim 0.0; 1099 (held-out) obs 2 vs sim 0.0; 936 (held-out) obs 0 vs sim 1.5
-UNEXPLAINED: in 5 rows (710, 926, 1071, 1099, 1197) the film shows more hits than the band while the simulated sword kills the slime (median kills >= 1). Ruled out as causes: the guard's side (the same holds.Guard code points the same way, east by default, and these slimes stood east), contact numbers (immunity and knockback cannot add hits). Not ruled out: the sword's real reach/arc over a swing (placeholders), a slime arriving unseen during the run (not read), the hand not holding the sword live.
+largest mismatches (|observed hits - simulated median|): 710 (tune) obs 4 vs sim 1.0; 1099 (held-out) obs 2 vs sim 0.0; 818 (tune) obs 0 vs sim 1.5
+UNEXPLAINED: in 3 rows (710, 1099, 1197) the film shows more hits than the band while the simulated sword kills the slime (median kills >= 1). Ruled out as causes: the guard's side (the same holds.Guard code points the same way, east by default, and these slimes stood east), contact numbers (immunity and knockback cannot add hits). Not ruled out: the sword's real reach/arc over a swing (placeholders), a slime arriving unseen during the run (not read), the hand not holding the sword live.
 rerun after foes_calib.json improves: python -X utf8 sim_gap_L2.py   (in terraria/core)
 
 numbers, source and n:
-   ground_s           foes_calib slime.seconds_on_ground_between_hops: n=2 (few)
-   air_s              foes_calib slime.seconds_in_air_per_hop (check only): n=2 (few)
-   hop_length         foes_calib slime.hop_length_tiles: n=3 (few)
-   hop_height         foes_calib slime.hop_height_tiles: n=3 (few)
+   ground_s           foes_calib foes_track_2026_12_20.slime_ground_s_before_hop: n=9
+   air_s              foes_calib foes_track_2026_12_20.slime_hop_air_s (check only): n=9
+   hop_length         foes_calib foes_track_2026_12_20.slime_hop_length_tiles: n=9
+   hop_height         foes_calib foes_track_2026_12_20.slime_hop_height_tiles: n=9
+   hops_toward        foes_calib hops toward me 8 of 9
+   hits_per_kill_kind DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {'green': 2, 'blue': 4, 'white_present': 4, 'yellow_present': 3, 'green_present': 4, 'red_present': 3} (life / 8 a hit; not counted on film)
    contact_damage     foes_calib slime.contact_damage_to_me_life_points: n=21
    knockback_me       foes_calib slime.knockback_on_me_tiles: n=15
    knockback_me_s     foes_calib slime.knockback_on_me_tiles.how ('0.6 s after the hit'), n=15
@@ -86,10 +93,10 @@ numbers, source and n:
    sword_damage       foes_calib my_sword.damage_per_hit_on_slimes: n=6
    swing_s            foes_calib my_sword.seconds_per_swing median, n=3 (few)
    sword_reach_side   placeholder, unmeasured (tuned on tune rows) = 2.5
-   sword_reach_up     placeholder, unmeasured (tuned on tune rows) = 3.1
-   slime_throw_tiles  placeholder, unmeasured (chosen, nothing read) = 3.0
+   sword_reach_up     placeholder, unmeasured (tuned on tune rows) = 1.5
+   slime_throw_tiles  placeholder, unmeasured (tuned on tune rows) = 5.0
    slime_throw_s      placeholder, unmeasured (chosen, nothing read) = 0.4
-   hits_per_kill      placeholder, unmeasured (tuned on tune rows) = 3
+   hits_per_kill      documented by kind (above); a kind not listed there would get the placeholder 3 (counted then: see FoeWorld.ph_used)
    slime_width        placeholder, unmeasured (chosen, nothing read) = 2.0
    slime_height       placeholder, unmeasured (chosen, nothing read) = 1.5
    gravity            world.G = 30.58 tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)

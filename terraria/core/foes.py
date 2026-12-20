@@ -20,7 +20,11 @@ Model (assumptions said here, not measured unless the table says so):
           measured swing period; a swing covers the side the pointer points: sideways from my centre out to REACH_SIDE, up from my
           feet to my centre + REACH_UP (and half a tile below my feet). A slime whose box touches that area during a swing takes one
           hit per swing (damage drawn from the measured values), is thrown away from me SLIME_THROW tiles over SLIME_THROW_S s,
-          and dies after HITS_PER_KILL hits. The pick does not hurt slimes here (its damage is unmeasured).
+          and dies after the hits per kill of its kind (DOCUMENTED: wiki_2026_12_20.hits_per_kill_derived, a third status beside
+          measured and placeholder; the kind read from guard_runs' kind text; a kind not listed gets the placeholder). A health bar
+          seen at the start (already hurt) is not used. The pick does not hurt slimes here (its damage is unmeasured).
+  hops    a hop goes toward me with the measured share (foes_track: 8 of 9), else away. Where two measurements of one number exist,
+          the one with the larger n is used (foes_track's tracker, n 9, over the first by-eye n 2-3).
   unseen  body.reading("enemy") stays UNKNOWN (as live today). body.knock(t) returns the side I was thrown to by a hit near t: the
           live land-slide reader, assumed to read right.
   no new slimes arrive during a run (that is L3). No life regeneration (unmeasured; seen live, e.g. 40.5 -> 43.2 in 16 s).
@@ -74,10 +78,21 @@ class Numbers:
         C = _cal(); s = C["slime"]; w = C.get("my_sword_hurtful_wooden_sword", {}); self.src = {}
         def m(name, d, how=None):
             self.src[name] = f"foes_calib {how}: n={d.get('n')}" + (" (few)" if d.get("few") else ""); return d
-        self.ground = m("ground_s", s["seconds_on_ground_between_hops"], "slime.seconds_on_ground_between_hops")
-        self.air = m("air_s", s["seconds_in_air_per_hop"], "slime.seconds_in_air_per_hop (check only)")
-        self.hop_len = m("hop_length", s["hop_length_tiles"], "slime.hop_length_tiles")
-        self.hop_h = m("hop_height", s["hop_height_tiles"], "slime.hop_height_tiles")
+        # measured numbers: a later measurement with more n is preferred (the tracker's, n 9) over the first by-eye ones (n 2-3)
+        T = C.get("foes_track_2026_12_20", {})
+        def best(name, pairs, note=""):
+            ok = [(k, d) for k, d in pairs if isinstance(d, dict) and d.get("n") and (d.get("values") or d.get("min") is not None)]
+            k, d = max(ok, key=lambda kd: kd[1]["n"]); return m(name, d, k + note)
+        self.ground = best("ground_s", [("slime.seconds_on_ground_between_hops", s.get("seconds_on_ground_between_hops")), ("foes_track_2026_12_20.slime_ground_s_before_hop", T.get("slime_ground_s_before_hop"))])
+        self.air = best("air_s", [("slime.seconds_in_air_per_hop", s.get("seconds_in_air_per_hop")), ("foes_track_2026_12_20.slime_hop_air_s", T.get("slime_hop_air_s"))], " (check only)")
+        self.hop_len = best("hop_length", [("slime.hop_length_tiles", s.get("hop_length_tiles")), ("foes_track_2026_12_20.slime_hop_length_tiles", T.get("slime_hop_length_tiles"))])
+        self.hop_h = best("hop_height", [("slime.hop_height_tiles", s.get("hop_height_tiles")), ("foes_track_2026_12_20.slime_hop_height_tiles", T.get("slime_hop_height_tiles"))])
+        tw = max([d for d in (s.get("hops_toward_me"), T.get("slime_hops_toward_me")) if isinstance(d, dict) and d.get("n")], key=lambda d: d["n"])
+        self.toward = tw["toward"] / tw["n"]; self.src["hops_toward"] = f"foes_calib hops toward me {tw['toward']} of {tw['n']}"
+        # documented (the game's wiki, a third status: usable, named, not counted among the unmeasured placeholders)
+        Wk = C.get("wiki_2026_12_20", {}); hk = Wk.get("hits_per_kill_derived")
+        self.hpk_kind = {k: v for k, v in hk.items() if isinstance(v, (int, float))} if isinstance(hk, dict) else {}
+        if self.hpk_kind: self.src["hits_per_kill_kind"] = f"DOCUMENTED wiki_2026_12_20.hits_per_kill_derived by kind {self.hpk_kind} (life / 8 a hit; not counted on film)"
         self.dmg = m("contact_damage", s["contact_damage_to_me_life_points"], "slime.contact_damage_to_me_life_points")
         self.kb = m("knockback_me", s["knockback_on_me_tiles"], "slime.knockback_on_me_tiles")
         how = s["knockback_on_me_tiles"].get("how", "")
@@ -97,19 +112,28 @@ class Numbers:
                     x = _num(v, sub)
                     if x is not None: got = (x, "foes_calib " + ".".join(path) + (f": n={v.get('n')}" if isinstance(v, dict) else "")); break
             if got: self.ph[name] = got[0]; self.src[name] = "MEASURED " + got[1]
+            elif name == "hits_per_kill" and self.hpk_kind:
+                self.ph[name] = p["value"]; self.src[name] = f"documented by kind (above); a kind not listed there would get the placeholder {p['value']} (counted then: see FoeWorld.ph_used)"
             else:
                 val = OVERRIDE.get(name, p["value"]); self.ph[name] = val; self.placeholders.append(name)
                 self.src[name] = f"placeholder, unmeasured ({'tuned on tune rows' if name in OVERRIDE else p['why']}) = {val}"
         self.src["gravity"] = f"world.G = {world.G:.2f} tiles/s2 (my own jump: world_calib jump_height n=101, jump_length n=13, run_speed n=49)"
 
     def draw(self, d, rng):
-        if d.get("values") and len(d["values"]) >= 10: return float(rng.choice(d["values"]))     # enough values: the empirical spread
+        if d.get("values") and len(d["values"]) >= 5: return float(rng.choice(d["values"]))      # enough values: the empirical spread
         return rng.uniform(float(d["min"]), float(d["max"]))                                   # few: uniform in the measured range
 
 
 class Slime:
     def __init__(self, x, y, wait): self.x, self.y, self.vx, self.vy, self.air, self.wait, self.hits, self.alive, self.hit_by = x, y, 0.0, 0.0, False, wait, 0, True, -1
     def box(self, N): w, h = N.ph["slime_width"], N.ph["slime_height"]; return (self.x - w / 2, self.x + w / 2, self.y, self.y + h)
+
+
+def kind_key(kind):
+    """'present slime (green, yellow present)' -> yellow_present; 'blue slime' -> blue; else None."""
+    k = str(kind or "").lower(); m = re.search(r"(\w+) present\)", k)
+    if m: return m.group(1) + "_present"
+    m = re.match(r"\s*(\w+) slime", k); return m.group(1) if m else None
 
 
 def overlap(a, b): return a[0] < b[1] and b[0] < a[1] and a[2] < b[3] and b[2] < a[3]
@@ -119,10 +143,14 @@ class FoeWorld(world.World):
     def __init__(self, terrain=None, foes=(), seed=0, **kw):
         super().__init__(terrain, **kw)
         self.N = Numbers(); self.rng = random.Random(seed)
-        self.slimes = []
+        self.slimes = []; self.ph_used = set()
         for f in foes:
             x = self.mx + float(f["x"]); y = self.sfloor(x, 30.0)
-            s = Slime(x, y, self.rng.uniform(0, float(self.N.ground["max"])))
+            gmax = max(self.N.ground.get("values") or [self.N.ground.get("max", 0)])
+            s = Slime(x, y, self.rng.uniform(0, float(gmax)))
+            kk = kind_key(f.get("kind")); s.kind = kk
+            s.hpk = self.N.hpk_kind.get(kk) if kk in self.N.hpk_kind and "hits_per_kill" not in OVERRIDE else None
+            if s.hpk is None: s.hpk = self.N.ph["hits_per_kill"]; self.ph_used.add("hits_per_kill")
             if f.get("air"): s.wait = 0.0                                  # read in the air: a hop starting now (its phase is not read)
             self.slimes.append(s)
         self.imm_until, self.kb_until, self.kb_dir, self.kb_v = -9.0, -9.0, 0, 0.0
@@ -183,6 +211,7 @@ class FoeWorld(world.World):
                 s.wait -= dt
                 if s.wait <= 0:
                     d = 1 if self.mx > s.x else (-1 if self.mx < s.x else self.rng.choice((-1, 1)))
+                    if self.rng.random() >= N.toward: d = -d                     # measured: not every hop is toward me
                     h, L = N.draw(N.hop_h, self.rng), N.draw(N.hop_len, self.rng)
                     s.vy = math.sqrt(2 * G * h); s.vx = d * L / (2 * s.vy / G); s.air = True
         # my sword: one hit per swing per slime
@@ -193,7 +222,7 @@ class FoeWorld(world.World):
             for i, s in enumerate(self.slimes):
                 if s.alive and s.hit_by != (k, self.use_t0) and overlap(zone, s.box(N)):
                     s.hit_by = (k, self.use_t0); s.hits += 1; self.sword_hits.append((round(t, 2), i, round(N.draw(N.sword_dmg, self.rng))))
-                    if s.hits >= N.ph["hits_per_kill"]: s.alive = False; self.kills.append((round(t, 2), i)); continue
+                    if s.hits >= s.hpk: s.alive = False; self.kills.append((round(t, 2), i)); continue
                     th = N.ph["slime_throw_s"]; s.vy = G * th / 2; s.vx = side * N.ph["slime_throw_tiles"] / th; s.air = True
         # contact
         if t >= self.imm_until and self.life > 0:
@@ -224,18 +253,19 @@ def selftest():
             was = s.air
             if W.hits: break
         assert W.hits, f"seed {seed}: never reached me"; hops.append(n)
-    assert 1 <= min(hops) and max(hops) <= 4, hops
+    srt = sorted(hops); assert 1 <= srt[len(srt) // 2] <= 3, hops          # typical: 1-3 hops (lengths 5-9 tiles); some longer runs come
+                                                                             # from the measured 1-tile hop and the 1-in-9 hop away
     W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=30)], seed=1, first=False); s = W.slimes[0]; air = []; t0 = None
     for _ in range(200):
         a = s.air; W.apply({})
         if s.air and not a: t0 = W.t
         if a and not s.air and t0 is not None: air.append(W.t - t0)
-    lo, hi = float(N.air["min"]), float(N.air["max"])
+    lo, hi = float(N.air.get("p10", N.air.get("min"))), float(N.air.get("p90", N.air.get("max")))
     assert air and all(lo - .35 <= x <= hi + .35 for x in air), (air, lo, hi)
     # 2. guard toward it: the sword hits it before or when it touches me
     guard = {"hand": {"item": "sword", "use": True}, "pointer": {"toward": "east"}}
     for seed in range(10):
-        W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=seed, first=False); stand(W, 8, guard)
+        W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=seed, first=False); W.N.toward = 1.0; stand(W, 15, guard)
         assert W.sword_hits and (not W.hits or W.sword_hits[0][0] <= W.hits[0][0]), (seed, W.sword_hits[:2], W.hits[:2])
     # 3. sword the other way: hurt and thrown away from it (west), by about the measured distance
     W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=6)], seed=3, first=False); x0 = W.mx
@@ -252,7 +282,7 @@ def selftest():
     W = FoeWorld(dict(profile=[0] * 25), foes=[dict(x=0.5)], seed=5, first=False); W.slimes[0].alive = False
     for _ in range(40): W.apply({})
     assert not W.hits and W.life == 100
-    print(f"foes selftest: ALL OK (hops to reach me from 10 tiles {min(hops)}-{max(hops)}; air {min(air):.2f}-{max(air):.2f} s vs measured {lo}-{hi}; "
+    print(f"foes selftest: ALL OK (hops to reach me from 10 tiles: median {srt[len(srt) // 2]}, {min(hops)}-{max(hops)}; air {min(air):.2f}-{max(air):.2f} s vs measured {lo}-{hi}; "
           f"placeholders: {N.placeholders})")
 
 

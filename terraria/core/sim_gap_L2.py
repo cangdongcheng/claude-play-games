@@ -22,8 +22,8 @@ from loop import Loop
 from spine import Board
 
 SEEDS = 50
-TUNE_SEEDS = 20
-GRID = {"hits_per_kill": [1, 2, 3, 4], "sword_reach_side": [1.0, 1.75, 2.5], "sword_reach_up": [1.5, 3.1]}   # placeholders tuned on tune rows (if still placeholders)
+TUNE_SEEDS = 50
+GRID = {"sword_reach_side": [1.0, 1.75, 2.5, 3.25], "sword_reach_up": [1.5, 3.1], "slime_throw_tiles": [1.0, 3.0, 5.0]}   # placeholders tuned on tune rows (if still placeholders)
 TASKS = {"go", "dig", "descend", "tunnel", "select", "heal"}
 
 
@@ -46,7 +46,7 @@ def enemies(r):
     for e in r["enemies_at_start"]:
         if "critter" in e.get("kind", ""): continue
         d = float(e["distance_tiles"]); s = {"right": 1, "left": -1}.get(e["side"], 0)
-        out.append(dict(x=s * d, air=e.get("where") == "air"))
+        out.append(dict(x=s * d, air=e.get("where") == "air", kind=e.get("kind")))
     return out
 
 
@@ -122,7 +122,7 @@ def replay(job):
         t = W.t; L.tick()
         if W.t == t and not L.frozen: W.apply(W.last_cmd or {})
         if W.t == t: break
-    return dict(hits=len(W.hits), lost=float(r["life_start"]) - max(0.0, W.life), kills=len(W.kills), frozen=L.frozen, t=round(W.t, 1))
+    return dict(ph_used=sorted(W.ph_used), hits=len(W.hits), lost=float(r["life_start"]) - max(0.0, W.life), kills=len(W.kills), frozen=L.frozen, t=round(W.t, 1))
 
 
 def band(xs):
@@ -168,7 +168,7 @@ def main():
         free = [k for k in GRID if k in N.placeholders]; over = {}
         if free and tune:
             P(f"tuning on {len(tune)} tune rows ({TUNE_SEEDS} seeds), placeholders only: {free}")
-            best = None; scores = []
+            best = None; scores = []; combos = []
             for combo in itertools.product(*[GRID[k] for k in free]):
                 o = dict(zip(free, combo)); res = run_rows(pool, tune, scripts, TUNE_SEEDS, o)
                 J = [judge(r, res[r["run"]]) for r in tune]
@@ -176,8 +176,10 @@ def main():
                 near = -sum(abs(v - foes.PLACEHOLDERS[k]["value"]) / foes.PLACEHOLDERS[k]["value"] for k, v in o.items())
                 sc = (sum(j["ok"] for j in J), -round(sum(j["miss"] for j in J), 6), near)
                 P(f"   {o}: in band {sc[0]} of {len(tune)}, total |obs - median| {-sc[1]:.1f}")
-                scores.append(sc)
+                scores.append(sc); combos.append(o)
                 if best is None or sc > best[0]: best = (sc, o)
+            top = [o_ for sc_, o_ in zip(scores, combos) if sc_[0] == best[0][0]]
+            for k_ in free: P(f"   {k_}: values in the combinations with the best in-band count ({best[0][0]} of {len(tune)} tune rows): {sorted({o_[k_] for o_ in top})} of grid {GRID[k_]}")
             over = best[1]; ties = sum(1 for x in scores if x[:2] == best[0][:2])
             P(f"   chosen: {over} (n = {len(tune)} tune rows; {ties} of {len(scores)} combinations tie on the tune score, the tie goes to "
               "the one nearest the untuned placeholders; still placeholders, unmeasured)")
@@ -199,7 +201,7 @@ def main():
         R = [r for r in use if r["set"] == s]; k = sum(J[r["run"]]["ok"] for r in R)
         P(f"{s:8}: observed hits inside the band (at most 3 wide) {k} of {len(R)}")
     R = [r for r in use if r["set"] == "held-out"]; k = sum(J[r["run"]]["ok"] for r in R)
-    ph = N.placeholders
+    ph = list(N.placeholders) + sorted({x for r in use for s_ in res[r["run"]] for x in s_["ph_used"]} - set(N.placeholders))
     if len(R) < 10: score = f"n too small to pass: {k} of {len(R)}"
     else: score = "passes the mark" if k >= .8 * len(R) else f"DOES NOT PASS ({k} of {len(R)}): not to be believed"
     verdict = (f"NOT USABLE: {len(ph)} numbers unmeasured ({', '.join(ph)}); " if ph else "") + f"held-out: {score}"
