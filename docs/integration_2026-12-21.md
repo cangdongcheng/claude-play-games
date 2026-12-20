@@ -24,3 +24,7 @@ Bottom-up, because each level consumes the numbers of the one below.
 1. Tonight, in parallel, by three agents: L0/L1 numbers from the true-speed film; L2 numbers and the swarm reference; a data set of the player's decisions from both runs (reasons only in their own words).
 2. By me (design, contracts, review): the rate check in the loop; the needs-and-means table widened; the goal table and its rule; then the comparison of my play with theirs level by level.
 3. Nothing of this is validated until it has been seen live. Live play stays off until the player says it resumes.
+
+## Added 03:35: a new means is calibrated before it changes habits
+The player on their mount (first time using it; ridden through the goblin army and the Eye fight, 4 jumps in 77 s): "having the mount and feeling comfortable with it after doing my own calibration and adjustments, I guess it also changes the mobility habit."
+For my levels: a new means of moving changes L0's numbers (speed, jump, fall) before anything else. The order is fixed: measure the body with the new means in a safe place (L0), only then let the situation level (L3) use it and change how I move. A means that is in the bag but not calibrated does not count as owned by the chooser. To measure on their film: when the mount was first used, and how long before it was first used in a fight.
