@@ -75,3 +75,10 @@ def grab(hwnd, box):
 
 def is_foreground(hwnd):
     return win32gui.GetForegroundWindow() == hwnd
+
+
+# The dark guard (gamepad.py) wraps win32api's key and button calls; importing it here puts it in every process that sees the game.
+try:
+    import gamepad as _gamepad
+except Exception as _e:                      # loud, never silent
+    import sys as _sys; print(f"DARK GUARD NOT INSTALLED: {type(_e).__name__}: {_e}", file=_sys.stderr)

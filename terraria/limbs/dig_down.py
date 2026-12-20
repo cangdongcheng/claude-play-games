@@ -60,7 +60,8 @@ def main(tiles, roof=5, at=3):
             if r < last:
                 print(n, "hit: fighting", r); fight()
             last = r
-            hold(x, FEET + 7, HOLD)
+            if not gamepad.dig_toward(0, 1, seconds=HOLD, budget=max(2.5, HOLD + .5)):   # FAR below with smart cursor (gamepad.dig_toward;
+                print(n, "NOT DIGGING (gamepad.dig_toward)", flush=True); return False      # the user: never point near the body)
         print(n, "life", round(100 * h.red() / FULL), "%", flush=True)
         if n == at and roof: time.sleep(.4); seal(roof)
         if n % 6 == 5 and TORCH:                         # the player: "digging down without torch" shows the stream a black screen

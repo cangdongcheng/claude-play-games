@@ -12,8 +12,20 @@ Nothing happens on import: the window is found on first use, and found again if 
     playing()               the game is in front
     Held(dry)               holds a SET of keys and the mouse, and sends only changes (as game.Keys and day.Hands did)
 Escape is never pressed: while Claude controls the screen it is Claude's own emergency stop (CLAUDE.md).
+
+THE DARK GUARD (20 Dec: three live runs walked, dug and fought at night with no torch; each reached the keys by a path that skipped
+the gate in core/live.py: limbs/day.py, limbs/dig_down.py, which call win32api directly). So the guard sits on win32api itself:
+importing gamepad (terra_io imports it too) wraps win32api.keybd_event and win32api.mouse_event in this process, so every key-down
+and click of every script passes it, whether it calls gamepad.key or win32api.keybd_event.
+    When the view round me is dark and there is no light on me (light_reading: judged by brightness round the body, so a held torch,
+    a placed torch, daylight, a helmet or a potion all pass), every key-down / button-down raises Dark, after letting go of every
+    key and button this process holds, EXCEPT what gets light or information: slot keys 1-0, the wheel, the map key (M), Alt (the
+    window raise), pointer moves, and a left click while the lit slot holds a torch (placing it). Key-ups always pass.
+    allow_dark(reason, seconds<=5): the one escape hatch, each use appended to dark_overrides.log.
+    Cost: one grab of the area round me at most every 0.4 s (CACHE), only when a key goes down and the game is in front.
+    Its own errors fail OPEN, loudly: a line in dark_guard.log and on stderr.
 """
-import os, time
+import os, sys, time
 import win32api, win32con, win32gui
 import terra_io as t, windows
 
@@ -37,6 +49,136 @@ def _wait_for_sentinel():
     end = time.time() + 20
     while os.path.exists(_FLAG) and time.time() < end:
         time.sleep(.05)
+
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OVERRIDES, GUARD_LOG = os.path.join(HERE, "dark_overrides.log"), os.path.join(HERE, "dark_guard.log")
+CACHE = .4                 # (task) seconds a reading is reused
+DARK_CUT = 18              # (guard_radar.dark, torch.py) a pixel whose brightest channel is under this is black
+DARK_SHARE = .5            # (film-measured, dark_guard_test.py) the area round me is dark when at least this share is black
+LIT_CUT, LIT_SHARE = 24, .10   # (films, one cut for all: dark_guard_test.py) light on me: >= this share of the 6x6 tiles round my body brighter than LIT_CUT. My dark runs: the brightest tenth there 13-21; the user's cave play with a torch in hand 30-68. (60 blocked a held torch: player_08 1337 s)
+TILES_X, TILES_Y = 120, 67.5   # tiles across and down a 1920x1080 view at zoom 1 (a tile is 16 game points)
+FREE_VK = set(range(0x30, 0x3A)) | {0x4D, 0x12, 0xA4, 0xA5}     # slot keys 1-0, the map M, Alt (windows.bring_to_front)
+MSG = "dark, no light: select the torch and place it, then look"
+
+
+class Dark(RuntimeError):
+    pass
+
+
+def light_reading(a, cx=None, cy=None, tile_w=None, tile_h=None):
+    """(dark, lit) of a picture `a` (H x W x 3) with my body at (cx, cy) (default: the middle) and a tile tile_w x tile_h pixels.
+    dark: share of black pixels within 10 tiles across and 7 down of me. lit: share of bright pixels within 3 tiles of me.
+    Brightness only, no item names: any light on me shows as lit ground and walls round my body."""
+    import numpy as np
+    H, W = a.shape[:2]; cx = W / 2 if cx is None else cx; cy = H / 2 if cy is None else cy
+    tw = tile_w or W / TILES_X; th = tile_h or H / TILES_Y
+    m = a[..., :3].max(2) if a.ndim == 3 else a
+    box = lambda nx, ny: m[max(0, int(cy - ny * th)):int(cy + ny * th), max(0, int(cx - nx * tw)):int(cx + nx * tw)]
+    outer, inner = box(10, 7), box(3, 3)
+    return float((outer < DARK_CUT).mean()), float((inner > LIT_CUT).mean())
+
+
+def blind(dark, lit):
+    return (dark >= DARK_SHARE) & (lit < LIT_SHARE)
+
+
+_seen = {"t": -1e9, "blind": False, "dark": 0.0, "lit": 1.0}
+_override = {"until": 0.0, "reason": ""}
+_downs = set()                # keys (vk) and buttons ("L", "R") this process holds down
+_orig = {}
+_smart = {"on": False}       # smart cursor confirmed on by its box since the last Ctrl tap (smart_on)
+
+
+def _say(path, line):
+    try:
+        with open(path, "a", encoding="utf8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line + "\n")
+    except Exception:
+        pass
+
+
+def look_now():
+    """The guard's reading of the live game (cached CACHE s): dict(blind, dark, lit)."""
+    now = time.time()
+    if now - _seen["t"] < CACHE: return _seen
+    h = hwnd()
+    if not h or not t.is_foreground(h):
+        _seen.update(t=now, blind=False, dark=0.0, lit=1.0); return _seen        # the game is not in front: these keys do not reach it
+    _, _, cw, ch = t.client_rect(h)
+    hx, hy = 10.5 * 16 * t.REF_W / cw, 7.5 * 16 * t.REF_H / ch                  # a tile is 16 client pixels (zoom 1)
+    a = t.grab(h, (t.REF_W / 2 - hx, t.REF_H / 2 - hy, t.REF_W / 2 + hx, t.REF_H / 2 + hy))
+    d, l = light_reading(a, tile_w=16, tile_h=16)
+    _seen.update(t=now, blind=blind(d, l), dark=d, lit=l); return _seen
+
+
+def lit_slot_is_torch():
+    if os.path.join(HERE, "limbs") not in sys.path: sys.path.append(os.path.join(HERE, "limbs"))
+    import little_hands, hotbar
+    lit = little_hands.lit()
+    if not lit: return False
+    out, _ = hotbar.read(lambda _h, box: t.grab(hwnd(), box), lit)
+    name = dict(out).get(lit) or ""
+    return "Torch" in name or "Glowstick" in name or "Flare" in name
+
+
+def allow_dark(reason, seconds=3.0):
+    """The one escape hatch: for a real emergency, act in the dark for at most 5 s. Logged."""
+    seconds = min(5.0, max(0.0, float(seconds)))
+    _override.update(until=time.time() + seconds, reason=str(reason))
+    _say(OVERRIDES, f"allow_dark {seconds:.1f} s: {reason} (by {os.path.basename(sys.argv[0] or '?')})")
+
+
+def _release_all():
+    for k in list(_downs):
+        try:
+            if k == "L": _orig["me"](win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+            elif k == "R": _orig["me"](win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
+            else: _orig["kb"](k, win32api.MapVirtualKey(k, 0), win32con.KEYEVENTF_KEYUP, 0)
+        except Exception:
+            pass
+    _downs.clear()
+
+
+def check(what, free_if_torch=False):
+    """Raise Dark if `what` (a key-down or button-down) would act in the dark. Fails open on the guard's own errors, loudly."""
+    if time.time() < _override["until"]: return
+    try:
+        s = look_now()
+        if not s["blind"]: return
+        if free_if_torch and lit_slot_is_torch(): return
+    except Exception as e:
+        msg = f"DARK GUARD ERROR, failing open for {what}: {type(e).__name__}: {e}"
+        _say(GUARD_LOG, msg); print(msg, file=sys.stderr, flush=True); return
+    _release_all()
+    _say(GUARD_LOG, f"blocked {what}: dark {s['dark']:.0%}, lit {s['lit']:.0%} ({os.path.basename(sys.argv[0] or '?')})")
+    raise Dark(f"{MSG} (blocked {what}; dark {s['dark']:.0%} round me, light on me {s['lit']:.0%})")
+
+
+def _kb(vk, scan=0, flags=0, extra=0):
+    up = bool(flags & win32con.KEYEVENTF_KEYUP)
+    if not up and vk in (0x11, 0xA2, 0xA3): _smart["on"] = False             # any Ctrl tap: smart cursor state unknown again
+    if up: _downs.discard(vk)
+    elif vk not in FREE_VK:
+        check(f"key 0x{vk:02X}"); _downs.add(vk)
+    return _orig["kb"](vk, scan, flags, extra)
+
+
+def _me(flags, dx=0, dy=0, data=0, extra=0):
+    if flags & win32con.MOUSEEVENTF_LEFTUP: _downs.discard("L")
+    if flags & win32con.MOUSEEVENTF_RIGHTUP: _downs.discard("R")
+    if flags & win32con.MOUSEEVENTF_LEFTDOWN: check("left click", free_if_torch=True); _downs.add("L")
+    if flags & win32con.MOUSEEVENTF_RIGHTDOWN: check("right click"); _downs.add("R")
+    return _orig["me"](flags, dx, dy, data, extra)
+
+
+def install():
+    """Wrap win32api's key and button calls in this process (once)."""
+    if "kb" in _orig: return
+    _orig["kb"], _orig["me"] = win32api.keybd_event, win32api.mouse_event
+    win32api.keybd_event, win32api.mouse_event = _kb, _me
+
+
+install()
 
 
 def key(vk, down):
@@ -102,3 +244,85 @@ class Held:
 
     def free(self):
         self.hold(set())
+
+
+# ---------------------------------------------------------------- digging and chopping with smart cursor: point FAR, then hold
+# The user (19-20 Dec): "point to a direction far", "I typically at least point 1/4 screen away"; "for auto cursor dig, you are
+# still pointing very near the body" (day.py hide held the pick 2 tiles under my feet for 34 s and mined nothing).
+# Their films (core/dark_guard_test.py far): while use is held >= 1.5 s, the pointer is a median 10 tiles from the body (middle half
+# 6-17, 90th percentile 25) = 0.09 of the picture width from the middle; a quarter or more in only 5 % of those moments. So the
+# measured way is far, but mostly nearer than a quarter; the user's own floor (a quarter) is kept, as they asked.
+ME = (728, 405)                    # (player.ME) my body in the 1456 x 819 picture
+FAR = .25                          # (the user) the pointer at least this share of the picture away, along the wanted direction
+CTRL = 0xA2                        # smart cursor toggle (the user's bindings: Toggle mode)
+
+
+def far_point(dx, dy, frac=FAR):
+    """The pointer place FAR along (dx, dy) from my body: a quarter of the picture across (30 tiles) or down (17 tiles), on the ellipse."""
+    import math
+    d = math.hypot(dx, dy) or 1.0; ux, uy = dx / d, dy / d
+    x, y = ME[0] + ux * frac * t.REF_W, ME[1] + uy * frac * t.REF_H
+    return min(max(x, 330.0), 1130.0), min(max(y, 90.0), 760.0)            # never on the bar or the minimap (day.Hands.aim)
+
+
+def _near(grab, r=6):
+    """Real pixels round my body (r tiles in each direction)."""
+    return grab((ME[0] - r * 12.2, ME[1] - r * 12.2, ME[0] + r * 12.2, ME[1] + r * 12.2)).astype("int16")
+
+
+def _yellow(a):
+    import numpy as np
+    return np.minimum(a[..., 0], a[..., 1]) - a[..., 2]                     # the box is see-through yellow (skill.yellowness)
+
+
+def smart_seen(dx, dy, grab=None, settle=.2):
+    """Is smart cursor ON, by SEEING its box, with no toggle: point far along the work, far across it, and far along again. With it on,
+    the box sits on the next block toward the pointer, so it jumps when the pointer turns and comes back when it turns back.
+    Returns (on, moved, noise): on is True when the box moved (moved >= 40 points) and came back (noise small)."""
+    import numpy as np
+    grab = grab or (lambda box: t.grab(hwnd(), box))
+    point(*far_point(dx, dy)); time.sleep(settle); a = _yellow(_near(grab))
+    point(*far_point(-dy or 1, dx)); time.sleep(settle); b = _yellow(_near(grab))
+    point(*far_point(dx, dy)); time.sleep(settle); c = _yellow(_near(grab))
+    moved, noise = int((np.abs(b - a) > 15).sum()), int((np.abs(c - a) > 15).sum())
+    return moved >= 40 and noise * 3 < moved, moved, noise
+
+
+def smart_on(dx, dy, grab=None, say=print, tap_s=.1):
+    """Smart cursor ON, confirmed by its box (the tool must be in hand). Seen on: done. Not seen: ONE Ctrl tap, then look again;
+    seen on now: it had been off. Still not seen: tap back (the state is as before) and return False: no dig without it."""
+    if _smart["on"]: return True                                          # seen on, and no Ctrl tap since
+    on, m, n = smart_seen(dx, dy, grab)
+    if on: say(f"smart cursor: on (box moved {m}, back {n})"); _smart["on"] = True; return True
+    tap(CTRL, tap_s); time.sleep(.15)
+    on, m2, n2 = smart_seen(dx, dy, grab)
+    if on: say(f"smart cursor: was off (box {m}/{n}); turned on, box seen ({m2}/{n2})"); _smart["on"] = True; return True
+    tap(CTRL, tap_s); say(f"smart cursor NOT CONFIRMED (box {m}/{n}, after a tap {m2}/{n2}): tapped back, no dig"); return False
+
+
+def dig_toward(dx, dy, seconds=3.0, budget=2.5, grab=None, say=print, sleep=time.sleep, clock=time.time, smart_ok=None):
+    """Dig or chop along (dx, dy) with smart cursor: light (the dark guard), smart cursor confirmed on, pointer FAR, hold use.
+    Outcome: the ground ahead of me changes (a block broke, or I sank and the view scrolled) or the bar changes (an item picked up).
+    No outcome within `budget` s of the start or of the last outcome: let go, say NO OUTCOME, return False.
+    Returns True when `seconds` passed with outcomes. smart_ok: a callable instead of smart_on (stand-ins)."""
+    import numpy as np
+    grab = grab or (lambda box: t.grab(hwnd(), box))
+    check("dig: before smart cursor")                                       # light first: raises Dark with what to do
+    if not (smart_ok or (lambda: smart_on(dx, dy, grab, say)))():
+        say("NO DIG: smart cursor not confirmed on"); return False
+    d = max(1e-6, (dx * dx + dy * dy) ** .5); ux, uy = dx / d, dy / d
+    ahead = lambda: grab((ME[0] + ux * 30 - 40, ME[1] + uy * 30 - 40, ME[0] + ux * 30 + 40, ME[1] + uy * 30 + 40)).astype("int16")
+    bar = lambda: grab((0, 0, 380, 60)).astype("int16")
+    x, y = far_point(dx, dy); point(x, y)
+    a0, b0 = ahead(), bar(); start = last = clock(); got = 0
+    mouse(True)
+    try:
+        while clock() - start < seconds:
+            sleep(.25); a, b = ahead(), bar()
+            if np.abs(a - a0).mean() > 12 or (np.abs(b - b0).max(2) > 60).sum() >= 6:
+                got += 1; last = clock(); a0, b0 = a, b
+            if clock() - last > budget:
+                say(f"NO OUTCOME: held use {clock() - start:.1f} s toward ({dx:+.0f}, {dy:+.0f}), pointer at ({x:.0f}, {y:.0f}), nothing broke and nothing came: stopped"); return False
+    finally:
+        mouse(False)
+    say(f"dug toward ({dx:+.0f}, {dy:+.0f}) {seconds:.1f} s: {got} outcomes"); return True
