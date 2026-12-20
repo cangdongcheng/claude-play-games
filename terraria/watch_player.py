@@ -12,6 +12,26 @@ KEYS = {"left": 0x41, "right": 0x44, "up": 0x57, "down": 0x53, "jump": 0x20, "ho
         **{f"key{n}": 0x30 + n for n in range(10)}, "side1": 5, "side2": 6}            # from input profiles.json, Custom; careful: key 1 takes slot 10, key 2 slot 9, the mouse's side keys 1 and 2
 STOP, ENTER, ESCAPE, T = 0x77, 0x0D, 0x1B, 0x54
 FPS = 30
+LIGHT_FPS = 15      # light=True (my own films, 20 Dec): the old pipeline took a whole core (measured, core/rec_bench.py) and my loop copied the
+                    # screen a second time; together they slowed the game to 0.55-0.91 on this laptop's one graphics chip.
+
+
+def rows_of(np, f, crop):
+    """The game's own picture inside a downloaded bgra screen frame, as a (h, w, 4) view (no copy), or None when the game's
+    picture is not wholly on this screen. crop = (x, y, w, h) inside the frame."""
+    x, y, w, q = crop; p = f.planes[0]
+    if x < 0 or y < 0 or x + w > f.width or y + q > f.height: return None
+    return np.frombuffer(p, np.uint8).reshape(f.height, p.line_size // 4, 4)[y:y + q, x:x + w]
+
+
+def light_frame(av, np, f, crop, fmt):
+    """The film's picture, cheaply: one fast shrink straight to the encoder's own format (measured 14 % of a core at 30 a second,
+    against 40 % for copy + copy + bicubic to yuv420p). The whole screen is the game (the usual case): no copy at all."""
+    from av.video.reformatter import Interpolation
+    if crop != (0, 0, f.width, f.height):
+        r = rows_of(np, f, crop)
+        f = av.VideoFrame.from_ndarray(np.ascontiguousarray(r if r is not None else f.to_ndarray(format="bgra")[max(0, crop[1]):crop[1] + crop[3], max(0, crop[0]):crop[0] + crop[2]]), format="bgra")
+    return f.reformat(1280, 720, fmt, interpolation=Interpolation.FAST_BILINEAR)
 
 
 class Chat:
@@ -32,17 +52,20 @@ def line(t, pressed, mouse, box):
     x, y, w, h = box; return {"t": round(t, 3), "keys": sorted(pressed), "mouse": [round((mouse[0] - x) / w - .5, 4), round((mouse[1] - y) / h - .5, 4)]}
 
 
-def watch(minutes, prefix="player", stop=None):
-    """prefix "claude" and a stop file: my own play, filmed the same way (core/film_me.py), so one tool reads both (the player, 20 Dec)."""
+def watch(minutes, prefix="player", stop=None, light=False):
+    """prefix "claude" and a stop file: my own play, filmed the same way (core/film_me.py), so one tool reads both (the player, 20 Dec).
+    light: LIGHT_FPS pictures a second, one fast shrink, and the unshrunk picture shared with my loop (shared_frame) so that the
+    screen is copied ONCE for both. The same film (1280 x 720, times in ms), the same keys file. The player's own films: not light."""
     import av, win32api, win32con, win32gui
+    import numpy as np
     import films, terra_io as io
     h = io.find_terraria()
     if not h:
         raise SystemExit("Terraria is not open.")
     folder = films.folder(); n = 1 + max([int(f[len(prefix) + 1:-6]) for f in os.listdir(folder) if f.startswith(prefix + "_") and f.endswith(".jsonl") and f[len(prefix) + 1:-6].isdigit()], default=0); base = os.path.join(folder, f"{prefix}_{n:02d}")
-    mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None
+    mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None; fps = LIGHT_FPS if light else FPS; share = None
     for k in range(4):                                                         # the graphics card's copy of the game's screen, as in record.py
-        g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={FPS}:draw_mouse=1"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
+        g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={fps}:draw_mouse={0 if light else 1}"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
         for a, b in zip(chain, chain[1:]): a.link_to(b)
         g.configure()
         if abs(g.pull().height - (mon[3] - mon[1])) < 9: break
@@ -54,7 +77,11 @@ def watch(minutes, prefix="player", stop=None):
         c = av.CodecContext.create("h264_amf", "w"); c.width, c.height, c.pix_fmt, c.time_base = 1280, 720, "yuv420p", Fraction(1, FPS); c.open(); codec = "h264_amf"      # the graphics card writes the film: the game must not get slow
     except Exception:
         pass
-    v = box.add_stream(codec, rate=FPS); v.width, v.height, v.pix_fmt, v.time_base = 1280, 720, "yuv420p", Fraction(1, 1000); v.options = {"b": "8000000"} if codec == "h264_amf" else {"preset": "veryfast", "crf": "24"}
+    fmt = "nv12" if light and codec == "h264_amf" else "yuv420p"             # nv12 is the graphics card's own format: nothing converted on the way in
+    if light:
+        try: import shared_frame; share = shared_frame.Writer()
+        except Exception as e: print(f"No shared picture ({type(e).__name__}: {e}): my loop copies the screen itself.", flush=True)
+    v = box.add_stream(codec, rate=fps); v.width, v.height, v.pix_fmt, v.time_base = 1280, 720, fmt, Fraction(1, 1000); v.options = {"b": "8000000"} if codec == "h264_amf" else {"preset": "veryfast", "crf": "24"}
     down = lambda c: bool(win32api.GetAsyncKeyState(c) & 0x8000); front = lambda: win32gui.GetForegroundWindow() == h; now = {"begin": None, "quiet": False, "end": False, "keys": 0, "pictures": 0}
 
     def hands(out):
@@ -76,14 +103,26 @@ def watch(minutes, prefix="player", stop=None):
                 continue
             if not now["begin"]:
                 now["begin"] = time.time(); print("Recording.", flush=True)
-                with open(base + ".json", "w", encoding="utf8") as side: json.dump({"begin": now["begin"], "fps": FPS, "size": [1280, 720]}, side)      # the clock's zero, so other logs can be laid beside the film
-            x, y, w, q = io.client_rect(h); pic = f.to_ndarray(format="bgra")[y - mon[1]:y - mon[1] + q, x - mon[0]:x - mon[0] + w]; pts = int((time.time() - now["begin"]) * 1000)
+                with open(base + ".json", "w", encoding="utf8") as side: json.dump({"begin": now["begin"], "fps": fps, "size": [1280, 720]}, side)      # the clock's zero, so other logs can be laid beside the film
+            x, y, w, q = io.client_rect(h); pts = int((time.time() - now["begin"]) * 1000)
+            if light:
+                crop = (x - mon[0], y - mon[1], w, q)
+                if share is not None and share.wanted():                       # my loop is running: the newest picture, whole, for its readers
+                    r = rows_of(np, f, crop)
+                    if r is not None: share.publish(r)
+                if pts > last:
+                    last = pts; e = light_frame(av, np, f, crop, fmt); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1
+                    for packet in v.encode(e): box.mux(packet)
+                continue
+            pic = f.to_ndarray(format="bgra")[y - mon[1]:y - mon[1] + q, x - mon[0]:x - mon[0] + w]
             if pts > last:
                 last = pts; e = av.VideoFrame.from_ndarray(pic.copy(order="C"), format="bgra").reformat(1280, 720, "yuv420p"); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1
                 for packet in v.encode(e): box.mux(packet)
         now["end"] = True; hand.join(1)
         for packet in v.encode(): box.mux(packet)
-    box.close(); print(f"Done: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
+    box.close()
+    if share is not None: print(f"Shared with my loop: {share.sent} pictures.", flush=True); share.close()
+    print(f"Done: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
 
 
 def test():

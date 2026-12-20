@@ -29,4 +29,4 @@ if __name__ == "__main__":
     m = minutes(sys.argv[1:])
     import watch_player
     if os.path.exists(STOP): os.remove(STOP)
-    watch_player.watch(m, prefix="claude", stop=STOP)
+    watch_player.watch(m, prefix="claude", stop=STOP, light=os.environ.get("FILM_ME_OLD") != "1")      # light since 20 Dec night (the old pipeline slowed the game); FILM_ME_OLD=1: as before

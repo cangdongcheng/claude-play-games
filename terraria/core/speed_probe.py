@@ -84,7 +84,7 @@ def live(seconds, name="live"):
     T, F = [], []; t0 = time.perf_counter()
     while time.perf_counter() - t0 < seconds:
         if win32gui.GetForegroundWindow() != hwnd: time.sleep(.05); continue              # only while the game is in front (it is frozen otherwise)
-        g = terra_io.grab(hwnd, box).mean(axis=2); T.append(time.perf_counter() - t0); F.append(g.astype(np.float32))
+        g = terra_io.grab(hwnd, box, own=True).mean(axis=2); T.append(time.perf_counter() - t0); F.append(g.astype(np.float32))
         time.sleep(.015)                                                                # at most about 50 pictures a second: the probe is a load too
     if len(T) < 30: return say(name, None, 0.0, 0, 0.0, dict(note=f"only {len(T)} pictures with the game in front"))
     try:                                                                                  # what the probe saw, kept for my own check

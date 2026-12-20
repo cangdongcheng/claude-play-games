@@ -3,6 +3,7 @@
 Coordinates are fractions of the game's client area, so they do not depend on
 which monitor the game is on.
 """
+import os
 import ctypes
 
 import numpy as np
@@ -52,12 +53,25 @@ def client_rect(hwnd):
     return x, y, w, h
 
 
-def grab(hwnd, box):
-    """Grab a box given in reference coordinates; returns an HxWx3 RGB array."""
+SHARED = {"use": os.environ.get("CPG_NO_SHARED_FRAME") != "1", "given": 0, "own": 0}
+
+
+def grab(hwnd, box, own=False):
+    """Grab a box given in reference coordinates; returns an HxWx3 RGB array. own=True: always my own copy of the screen
+    (a clock that counts pictures, core/speed_probe.py, must not get the recorder's 15 a second).
+    While my recorder films (watch_player light=True) the picture is ITS newest one (shared_frame: fresh within 0.15 s, the same
+    pixels, checked), so the screen is copied once for the film and the loop; otherwise, or when that one is old, my own copy."""
     cx, cy, cw, ch = client_rect(hwnd)
     x0, y0 = int(box[0] / REF_W * cw), int(box[1] / REF_H * ch)
     x1, y1 = int(box[2] / REF_W * cw), int(box[3] / REF_H * ch)
     w, h = x1 - x0, y1 - y0
+    if SHARED["use"] and not own:
+        try:
+            import shared_frame
+            a = shared_frame.read((x0, y0, x1, y1), (cw, ch))
+        except Exception: a = None
+        if a is not None: SHARED["given"] += 1; return a
+    SHARED["own"] += 1
     screen = win32gui.GetDC(0)
     src = win32ui.CreateDCFromHandle(screen)
     mem = src.CreateCompatibleDC()

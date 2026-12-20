@@ -203,3 +203,26 @@ Recorder off for the calibration rows (true game speed), a frozen picture before
 - Death 80 at 23:27: I held the bottom of my open 14-tile shaft at night; zombies and a slime fell in on me (deaths.md). The drill's daytime items (walks over a step, more digs by light, single-slime fights standing and walking past) were not run: the night came first.
 - Not done and mine: a block-placing unit (a roof); a lighter recorder; a stop rule in every unattended stretch.
 - State: the game frozen on my death, night, Claude 4 will respawn at spawn when the game next runs.
+
+## 23:50-00:40, offline: a lighter recorder (the game stayed frozen)
+The user: the recorder must stay on for troubleshooting; make it not slow the game. Measured with `terraria/core/rec_bench.py` on the screen as it was (no key, the game never raised).
+
+Where the load was (this laptop: Ryzen 7 5850U, ONE integrated graphics chip for the game, the screen copy and the film):
+| | CPU (share of one core) | screen copies | my loop's grab |
+|---|---|---|---|
+| old recorder (30 a second) + my loop's own screen copy (10 a second) | 0.95 + 0.40 = 1.35 | two (the recorder's, and GDI BitBlt in the loop) | 64 ms median, 80 ms p90 |
+| light recorder (15 a second) + my loop reading its pictures | 0.25 + 0.14 = 0.39 | one | 12 ms median, 14 ms p90 |
+Stage by stage, old: the download of the whole screen is cheap (9 % of a core at 30 a second); the shrink was the cost (two numpy copies + bicubic to yuv420p, 40 %), then the encoder's own conversion from yuv420p.
+
+What changed:
+- `terraria/watch_player.py`, `light=True` (my films only, `core/film_me.py`; the player's own recorder is as it was): 15 pictures a second, one fast shrink straight to nv12 (the encoder's own format), the Windows pointer not drawn. The same film size (1280 x 720), times in ms, the same keys file.
+- `terraria/shared_frame.py`: the recorder puts its newest unshrunk picture into shared memory while my loop asks; `terra_io.grab` takes it from there when it is fresh (at most 0.15 s old, the size the game has now, never torn), otherwise copies the screen itself as before. `CPG_NO_SHARED_FRAME=1` switches it off; `FILM_ME_OLD=1` films the old way.
+- `core/speed_probe.py` keeps its own screen copies (`own=True`): a clock must not count the recorder's 15 pictures.
+
+Verification (offline): `shared_frame.py selftest` ALL OK (no recorder, stale, torn, wrong size, strided); the recorder's picture against my own copy on the frozen screen: 99.998 % of pixels equal, which is closer than two of my own copies 0.03 s apart (99.955 %: the screen itself moves); the real `film_me.py` starts, waits for the game and stops clean; loop, loop_test stand and replay, live, speed_probe, handoffs self-tests ALL OK.
+
+Tried and not possible on this chip: shrinking on the graphics chip (scale_d3d11: "Could not create the texture"; vpp_amf: not supported) and feeding the encoder straight from the chip (PyAV gives the encoder no device).
+
+NOT validated: that the game now runs at full speed with the recorder on. That needs the game running: the sword-swing clock (0.33 s = full speed), about 10 s each with the light recorder + loop, and with the old one for comparison. Also unmeasured: the graphics chip's own load (only CPU and the number of screen copies were measured), and how old the shared picture is when my loop reads it (at most 0.15 s by rule; at 15 a second about 0.03-0.08 s expected).
+
+Also from tonight's drill pictures (looked at myself, d1 and d2): pointing straight down and holding for 2.5 s sank me one whole tile across my two-tile width, twice. So `descend`'s left-right pointer (down, down_east, down_west) is not needed for the width, as the user saw; not changed yet (no live play today).
