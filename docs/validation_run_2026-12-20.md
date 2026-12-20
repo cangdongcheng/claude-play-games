@@ -99,3 +99,14 @@ Stop rule reached (two deaths in ten minutes): no more live runs until the enemy
   After that: 10 digs done of 12 on the unit's own measure (the patch ahead changed), each .4-2.4 s.
 - The 2 misses: straight down digs one column, and I am two wide, so I stood on the rim; leaning west showed no box at all while use was held. The player: "if there is wood or tree on top of the block you want to dig you just cannot dig it"; the film shows a trunk on that block. Stepping into the pit and digging down / leaning east: 4 of 4, but the pit grew wide and I sank about one tile. So "the patch changed" does not mean "I went down": the measure for going down is not built.
 - Open: no unit places blocks, so no roof and no shelter yet; about 6 real minutes of daylight are left (the game is frozen).
+
+## Daylight, part 3 (films claude_32 to claude_35): toward the caves, death 79
+- The player: caves before a shelter; a shelter only if quick. The roof task was dropped; `descend` and the went-down reading `y()` were built offline (agent; y: +1.97 tiles on claude_31, within .01 on claude_30; not used live yet, not reviewed by me yet).
+- Hit sheet, claude_32 (3 hits in 9 s, all while moving east with the swing held): hit 1, I jumped out of my pit onto a slime that was in the picture before I started (mine); hits 2-3, the guard's turn-on-a-hit pointed the sword behind while I walked into the same slime again. Seen live for the first time: the back-off (move key reversed after hit 2) and the hop (after hit 3). Changed: on the move the guard stays ahead on a hit; `go` backs off, stands 2.5 s for the guard, then goes on (`fight=0` to flee). Stand-in tests only.
+- Standing guard against slimes seen on a frozen picture: 7 runs today, about 6 slimes gone, 4 hits taken. Hits in the first tick of a loop are not reported as hits (the first life reading is the baseline): open.
+- Found my own old shaft about 120 tiles east of spawn (torches, tombstone: my traces). Misread twice from a small picture: "roofed at the top" (it was open: the brown was back wall; the dig's refusal there was right), then "the floor is where the torch is".
+- My bug, live: `fight` was added to `go`'s start but not to its other two methods: the loop ended on the error and froze the game (the safe way). Test added: every setting through all three.
+- The box test missed a dim box in the shaded shaft (level fitted to one bright picture): two digs refused while slimes hit me. Level lowered; right on 2 pictures with a box, 8 without. Still fitted on few pictures: open.
+- Quick Heal: no outcome (36 -> 36) with 2 mushrooms in the bar. Cause not found.
+- Death 79: opened my old roof and dropped; 40 fall damage at 22 life. The floor was not in the picture.
+- Counts so far live: go 8 done of 12; select 7 real of 7; dig 11 of 13 on its own measure (which is not "went down"); heal 0 of 1.
