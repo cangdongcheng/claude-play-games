@@ -23,8 +23,11 @@ retried (refused until found(why)); every outcome is counted (live | film | prac
     a task's miss                     -> the task (or, when starved, whoever set a task against a held stance: the caller)
     a hit while a guarding stance held -> that stance (its invariant failed)
     a hit with no guard held           -> "the orders" (the layer that looks left me exposed)
-Changed from the spine: scores are reported with every event and WEIGHED by the layer that looks; the loop does not refuse a
-task because a part does not hold yet (a forager tries the best available and knows how sure it is).
+Scores are reported with every event and weighed by the layer that looks, EXCEPT for the parts a stance or task names
+(`parts`): in live mode it is refused until each part holds live. I had dropped this the day I wrote the loop ("weigh, don't
+gate") and the same evening ran a guard whose part, selecting an item, stood at 7 of 10: two deaths (73, 74). Low rungs that
+everything stands on gate. A stance that breaks twice the same way is not held a third time: it is dropped, "stance failed" goes
+up and its order applies (default freeze); found(why) first. While frozen no order is applied.
 Nothing here knows any item, creature or key: channel commands are plain data that the body turns into input."""
 import json, os, time
 from spine import DONE, NO_OUTCOME, REFUSED, CALLER, LOSS, Board
@@ -35,15 +38,15 @@ FREEZE = {"freeze": True}
 
 
 class Stance:
-    name, channels, priority, holds, needs = "?", (), 1, "", ()
+    name, channels, priority, holds, needs, parts = "?", (), 1, "", (), ()
     guards = False                       # True: a hit while this is held is this stance's miss
     every = lasts = None                 # a pulse: active `lasts` seconds every `every` seconds (first at once)
     def want(self, L, now, **p): return {}            # channel -> command
-    def broken(self, L, now, **p): return None        # what I saw that broke the invariant, or None
+    def broken(self, L, now, **p): return None        # what I saw that broke the invariant (or (what, the part that owns it)), or None
 
 
 class Task:
-    name, channels, priority, expect, budget, needs = "?", (), 0, "", 5.0, ()
+    name, channels, priority, expect, budget, needs, parts = "?", (), 0, "", 5.0, (), ()
     def before(self, L, **target): return None
     def want(self, L, now, before, **target): return {}
     def seen(self, L, before, **target): return False, ""
@@ -61,12 +64,24 @@ class Loop:
         self.orders = dict(orders or {})
         self.held, self.task, self.missed, self.notes, self.events = {}, None, set(), [], []
         self.frozen, self.alarm, self.life, self.low = False, None, None, False
+        self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
 
+    def _gate(self, u):
+        """In live mode a unit runs only when each part it names holds live. -> a refused event, or None."""
+        for p in (u.parts if self.mode == "live" else ()):
+            if not self.board.holds(p, "live"):
+                g, n = self.board.score(p, "live")
+                return self._emit(REFUSED, unit=u.name, why=f"its part '{p}' does not hold live ({g} of {n}): validate that first, alone", owner=p)
+
     def set_stance(self, name, **p):
         st = self.S[name]; unknown = self.body.need(st.needs) if st.needs else []
+        if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
+        if name in self.failed: return self._emit(REFUSED, unit=name, why=f"it broke twice the same way ({self.failed[name]}): found(why) first", owner=CALLER)
+        g = self._gate(st)
+        if g: return g
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
         now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
         return self._emit("stance set", unit=name, score=self.board.score(name, self.mode))
@@ -81,13 +96,15 @@ class Loop:
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
         if key in self.missed and not _order: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
+        g = self._gate(t)
+        if g: return g
         unknown = self.body.need(t.needs) if t.needs else []
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
         return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
 
     def found(self, why):
-        self.notes.append(why); self.missed.clear(); self.frozen, self.alarm = False, None
+        self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None
         return self._emit("found", why=why)
 
     def stop(self): self._apply("stop")
@@ -112,7 +129,16 @@ class Loop:
             st = self.S[name]
             if now - h["win"] >= self.window: self.board.count(name, self.mode, True); h["win"] = now
             why = st.broken(self, now, **h["p"])
-            if why: self._miss(name, h, now); self._emit("stance broken", unit=name, expected=st.holds, seen=why, owner=name)
+            if why:
+                why, own = why if isinstance(why, tuple) else (why, name)
+                self._miss(name, h, now); self._emit("stance broken", unit=name, expected=st.holds, seen=why, owner=own)
+                kind = "".join(c for c in why if not c.isdigit())
+                if kind in h.setdefault("broke", []):                         # the same break again: not a third time
+                    self.failed[name] = why; self.held.pop(name, None)
+                    self._emit("stance failed", unit=name, why=f"broke twice the same way: {why}", owner=own); self._apply("stance failed")
+                    if self.frozen: return {}
+                    continue
+                h["broke"].append(kind)
             if not st.every or (now - h["since"]) % st.every < (st.lasts or 0):
                 claims.append((st.priority, name, st.want(self, now, **h["p"]) or {}))
         k = self.task
@@ -142,6 +168,9 @@ class Loop:
     def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
 
     def _watch(self, v, now):
+        if self.frozen:                                           # frozen: I note my life, I start nothing
+            if v.get("life") is not None: self.life = v["life"]
+            return
         if v.get("slain"):
             if self.alarm != "dead": self._emit("dead", owner=self._hit_owner(now)); self._apply("dead")
             return
@@ -166,9 +195,14 @@ class Loop:
             try: self.body.freeze()
             except Exception: pass
             return self._emit("frozen", why=event)
-        for name, p in o.get("stances", ()): self.set_stance(name, **p)
+        got = [self.set_stance(name, **p) for name, p in o.get("stances", ())]
         for name in o.get("drop", ()): self.drop_stance(name)
-        if o.get("task"): self.task = None; self.set_task(o["task"][0], _order=True, **o["task"][1])
+        if o.get("task"): self.task = None; got.append(self.set_task(o["task"][0], _order=True, **o["task"][1]))
+        if any(g and g["event"] == REFUSED for g in got):         # an order I cannot carry out is no order: freeze
+            self.frozen, self.alarm, self.task = True, event, None
+            try: self.body.freeze()
+            except Exception: pass
+            return self._emit("frozen", why=f"{event}: the order could not be carried out")
         self._emit("order applied", why=event, seen=dict(stances=sorted(self.held), task=self.task and self.task["name"]))
 
     def _emit(self, event, **kw):
@@ -258,6 +292,26 @@ def selftest():
     W = World(z=500.0); L = loop(W, max_dt=.05, trace=lambda r: None); L.set_task("go", x=30)                            # 7. I am not fast: I may not act
     for _ in range(10): L.tick()
     assert ev(L, "too slow") and L.frozen, L.events[-2:]
+    class Gated(Guard): name, parts = "gated", ("select",)                                                               # 8. parts gate live, not in practice
+    class Flaky(Stance):
+        name, holds = "flaky", "always in hand"
+        def broken(self, L, now, **p): return ("'sword' not in hand 1.%d s after asking" % (L.body.n % 7), "select") if L.body.n % 5 == 4 else None
+    W = World(z=500.0); bd = Board(os.path.join(tempfile.mkdtemp(), "b.json"))
+    L = Loop(W, [Gated(), Flaky()], [Go()], mode="live", board=bd, clock=lambda: W.t)
+    r = L.set_stance("gated"); assert r["event"] == REFUSED and r["owner"] == "select" and "0 of 0" in r["why"], r
+    for _ in range(10): bd.count("select", "live", True)
+    assert L.set_stance("gated")["event"] == "stance set"
+    L.set_stance("flaky")                                                                                                 # 9. the same break twice: dropped, escalated
+    for _ in range(30): L.tick()
+    b, f = ev(L, "stance broken"), ev(L, "stance failed"); assert len(b) == 2 and b[0]["owner"] == "select" and len(f) == 1 and L.frozen, (len(b), f)
+    assert L.set_stance("flaky")["event"] == REFUSED; n = len(L.events)
+    W.life -= 30; L.tick(); assert not [e for e in L.events[n:] if e["event"] in ("hit", "order applied", "stance set")]  # 10. frozen: a hit starts nothing
+    L.found("the slot key was wrong"); assert L.set_stance("flaky")["event"] == "stance set"
+    W = World(); L = loop(W, orders={"hit": {"stances": [["nosuch_needs", {}]]}})                                         # 11. an order that cannot be carried out freezes
+    class Needy(Stance): name, needs = "nosuch_needs", ("sight",)
+    L.S["nosuch_needs"] = Needy(); W.need = lambda names: list(names)
+    for _ in range(60): L.tick()
+    assert ev(L, "hit") and L.frozen and "could not be carried out" in ev(L, "frozen")[-1]["why"], L.events[-3:]
     print("loop selftest: ALL OK")
 
 

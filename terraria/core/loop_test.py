@@ -175,7 +175,8 @@ def replay():
     body = bodies.loop_body(film=FILM14, start=0.0, keys=bodies.bindings() or KEYS)
     body.picture = lambda tag="": f"(film at {body.now():.1f} s)"
     readers_told = dict(readers._told)
-    try: L = live.run_loop(body, mode="film", hz=10, seconds=20, inbox=os.path.join(d, "none"), orders=holds.PLAYER_ORDER, emit=ev.append,
+    try: L = live.run_loop(body, mode="film", hz=10, seconds=20, inbox=os.path.join(d, "none"), orders=dict(holds.PLAYER_ORDER, **{"stance failed": {"drop": []}}), emit=ev.append,   # a film never answers my keys: a failed stance must not end the replay
+                          
                            board=spine.Board(os.path.join(d, "b.json")), keep=True, first=FIRST14)
     finally: readers._told.clear(); readers._told.update(readers_told)
     rate = len(L.cmds) / 20.0                       # the film's own frame times jitter (.067 / .133 s, a dropped frame): count ticks

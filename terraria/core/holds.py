@@ -31,7 +31,7 @@ def last_hit_side(L):
 
 
 class Guard(Stance):
-    name, channels, priority, guards, needs = "guard", ("hand", "pointer"), 1, True, ("names",)
+    name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer"), 1, True, ("names",), ("select",)
     holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
     weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
             "the side of the last hit is read from the land's slide, which my own walking also makes")
@@ -130,8 +130,18 @@ class Go(Task):
         return got >= float(tiles), f"{got:+.1f} tiles {self.way} by the sliding land, {self.jumps} jumps" + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
 
 
+class Select(Task):
+    """The lowest rung of everything held in the hand, validated alone before anything is built on it (deaths 73, 74)."""
+    name, channels, needs = "select", ("hand",), ("names",)
+    expect, budget = "the slot that holds the named item is lit", 2.0
+    weak = "'the slot that holds it' comes from the told bar names; lit is a reader that holds (38 of 42 on film)"
+    def want(self, L, now, before, item="sword"): return {"hand": {"item": item, "use": False}}
+    def seen(self, L, before, item="sword"):
+        ok = L.body.lit_is(item); return ok is True, f"'{item}' lit: {ok}"
+
+
 class Dig(Task):
-    name, channels, priority, needs = "dig", ("hand", "pointer"), 0, ("names", "sight")
+    name, channels, priority, needs, parts = "dig", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
     expect = "the patch just ahead of me that way changed (a block broke, or I sank and the view moved)"
     weak = "any change ahead counts (a creature passing, falling sand); how much broke is not read; smart cursor is confirmed once by its box"
     budget = 2.5                     # gamepad.dig_toward: no outcome within 2.5 s
@@ -149,7 +159,7 @@ class Dig(Task):
         c = units.change(before, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Dig)
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]
