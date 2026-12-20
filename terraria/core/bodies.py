@@ -297,6 +297,7 @@ class LoopBody:
         return self.fast
 
     t_sig = 0.0
+    t_bar = -9.0                     # when a key that changes the bar (the look's key, down or up) was last sent
 
     def stale(self): return self.same >= self.STALE
 
@@ -383,6 +384,21 @@ class LoopBody:
     def refuse(self, ch, why):
         self.refusals.append(dict(t=round(self.now(), 2), channel=ch, why=why))
 
+    # 20 Dec, films claude_16/18 with key logs: "lit" reads None (no slot of 10 yellow) in two passing states of the bar, never during a
+    # plain swing. (1) While the auto-select key is down and ~.1 s after, the game shows the item it chose in an 11th yellow box right
+    # of slot 10 (labelled with its home slot): every "no slot lit" of the run came there, after each look. (2) A newly lit slot fades
+    # in: claude_18 29.1 s, Hotbar8 down 29.127-29.224, slot 8 at 166/149/43 at 29.3 (under the reader's 170), lit at 29.4; the check
+    # .15 s after the key read None and wrongly marked the binding failed. So None within SETTLE_SEL s of a key that changes the bar
+    # (a select key, the look's key down or up) is no evidence yet: wait, no key, no refusal.
+    SETTLE_SEL = .6
+    AUTO = (19 + 32.3 * 10, 18, 27 + 32.3 * 10, 23)        # the 11th box (little_hands.lit's grid, one step on)
+
+    def auto_box(self):
+        """True when the auto-select box (the item the look brought out) is shown right of slot 10: the hand is the look's, not a slot."""
+        try: r, g, b = self.crop(None, self.AUTO).reshape(-1, 3).mean(0)
+        except Exception: return False
+        return bool(r > 170 and g > 140 and b < 130)
+
     def _select(self, slot, lit, now, wanted):
         """One step of the key loop on "lit" (units.Key), never blocking. First the game's own binding of that slot (HotbarN in the
         selected profile: a key or a mouse side button; 20 Dec: the player's "1" is slot 10, slots 1 and 2 are side buttons); only
@@ -421,7 +437,9 @@ class LoopBody:
             ready = True
             if hand.get("item"):
                 slot, lit = self.slot_for(hand["item"]), self.reading("lit")
-                if self.pending and lit.known and now - self.pending[2] >= self.PAUSE:          # what the last digit did: learned
+                fresh = (lit.value is None or bool(self.pending) and lit.value == self.pending[1]) \
+                    and now - max(self.pending[2] if self.pending else -9.0, self.t_bar) < self.SETTLE_SEL   # unchanged yet = no evidence yet
+                if self.pending and lit.known and now - self.pending[2] >= self.PAUSE and not fresh:   # what the last digit did: learned
                     d, before, _, want = self.pending; self.pending = None
                     if self.stale(): pass                                        # never learn from a picture that does not change (keymap.json 20 Dec)
                     elif d == "bound":
@@ -429,6 +447,7 @@ class LoopBody:
                     else: self.km.saw(d, before, lit.value)
                 if slot is None: self.refuse("hand", f"no '{hand['item']}' on the bar by names {self.bar or '(unknown)'}"); ready = False
                 elif not lit.known: self.refuse("hand", f"lit unknown ({lit.why})"); ready = False
+                elif lit.value is None and (fresh or self.auto_box()): ready = False     # the bar between two states: wait, no key
                 elif lit.value is None: self.refuse("hand", "no slot lit (the bag or a menu open?): no key pressed"); ready = False
                 elif lit.value != slot: self._select(slot, lit.value, now, wanted); ready = False
             if ready and hand.get("use"):
@@ -444,10 +463,12 @@ class LoopBody:
                 except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
         for k in sorted(self.held - wanted, key=str):
             self.hands.down(k, False); self.held.discard(k); self.sent.append((round(now, 2), "up", k))
+            if k == self.keys.get("SmartSelect"): self.t_bar = now
         for k in sorted(wanted - self.held, key=str):
             try:
                 if look and k == self.keys.get("SmartSelect"): self.hands.allow_look("loop look: the auto-select key brings the torch out")
                 self.hands.down(k, True); self.held.add(k); self.sent.append((round(now, 2), "down", k))
+                if k == self.keys.get("SmartSelect"): self.t_bar = now
             except Exception as e:                       # gamepad.Dark (the dark guard), NotEntry: refused, said, never forced
                 self.refuse(next((c for c in ("legs", "hand") if c in cmds), "?"), f"key {k}: {type(e).__name__}: {str(e)[:120]}")
 

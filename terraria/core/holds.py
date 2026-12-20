@@ -58,6 +58,10 @@ class Guard(Stance):
 class LightPulse(Stance):
     name, channels, priority, needs = "light_pulse", ("hand",), 2, ()
     every, lasts = 3.0, .4
+    # 20 Dec, 20 Shift taps on films claude_14..18: the ground round me shows lit .1-.45 s after the key goes down, and stays lit
+    # about .15 s after it comes up; a tick's picture is ~.1 s older than its keys. Judged on the pictures inside the look only, it
+    # read "0% during" on looks the film shows lit. So pictures up to SETTLE s after the look count too (every > lasts + SETTLE).
+    SETTLE = .3
     holds = "during each look the bright share round me is higher than just before (or it is day, or already lit)"
     # A passing look renews the dark allowance (body.allow_dark) for min(every + lasts, 5) s: sword and legs may act in the dark
     # because the look showed the ground. A look that showed nothing gives none: they stay blocked and the stance is broken.
@@ -78,13 +82,16 @@ class LightPulse(Stance):
             else: self.best = max(self.best or 0.0, L.body.light()[1])
             return None
         if self.k is None or self.judged: return None
-        self.judged = True
         n = L.body.reading("night")
         day, lit = n.known and not n.value, self.before >= LIT
+        shown = self.best is not None and self.best > self.before + .01
+        if not (day or lit or shown) and self.best is not None and ph < self.lasts + self.SETTLE:
+            self.best = max(self.best, L.body.light()[1]); return None   # the game's light comes late: keep looking, judge after
+        self.judged = True
         if not day and not lit:
             if self.best is None: return f"no picture inside the look ({self.lasts:.2f} s): make it last longer than a tick"
             if self.best <= self.before + .01:
-                return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it: it showed nothing more"
+                return f"bright share round me {self.before:.0%} before the look, at most {self.best:.0%} during it and {self.SETTLE:.1f} s after: it showed nothing more"
         # the check passed (day, already lit, or the share rose): the information allows acting in the dark until the next look
         allow = getattr(L.body, "allow_dark", None)
         if allow: allow(min(self.every + self.lasts, 5.0), "the last look showed the ground")
