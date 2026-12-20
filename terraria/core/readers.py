@@ -65,7 +65,9 @@ def fast_all(crop, skip=()):
 
 def enemy_from(frames):
     """The fast reader of "enemy" (core/enemy.py) on the last pictures (oldest first, about .1 s apart), each the client view
-    (the reference box 1456 x 819 at any size: a tile is width / 120 pixels). None when fewer than three pictures."""
+    (the reference box 1456 x 819 at any size: a tile is width / 120 pixels). None when fewer than three pictures.
+    The second attempt (enemy2.py: the life bars the game draws under a hurt creature) does not hold either (enemy2_test.py on the
+    player's own labels, 20 Dec night): the reading stays unknown; the layer that looks tells it."""
     if frames is None or len(frames) < 3: return None
     import enemy
     H, W = frames[-1].shape[:2]; t = W / 120.0
