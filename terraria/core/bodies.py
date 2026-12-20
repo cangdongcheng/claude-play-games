@@ -132,7 +132,7 @@ class FilmBody:
 
 # ---------------------------------------------------------------- the body of the running loop (core/loop.py, core/holds.py)
 # Channel commands are plain data (loop.py): legs {"move": "east"|"west", "jump": bool}; hand {"item": WORD, "use": bool} or
-# {"look": True}; pointer {"toward": way, "far": bool}. apply() turns them into HELD keys and pointer moves, and lets go of what a
+# {"look": True} or {"press": ACTION} (that action's bound key held while named); pointer {"toward": way, "far": bool}. apply() turns them into HELD keys and pointer moves, and lets go of what a
 # channel no longer names. Keys come from the game's own bindings (input profiles.json, the selected profile), never assumed.
 VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n for n in range(10)}, "Space": 0x20, "Tab": 0x09,
       "LeftShift": 0xA0, "RightShift": 0xA1, "LeftControl": 0xA2, "RightControl": 0xA3, "LeftAlt": 0xA4, "RightAlt": 0xA5,
@@ -337,13 +337,19 @@ class LoopBody:
         """Unknown readings among names. "names" counts as known while this run holds a bar map from an earlier told "names"
         (the told value goes stale in 120 s, a loop runs for minutes; the bar is the player's and may change: weak)."""
         import readers
+        out0 = self.unbound(names); names = [n for n in names if not n.startswith("key:")]
         rest = [n for n in names if not (n == "names" and self.bar)]
         out = readers.need(rest, crop=self.crop, fast=self.fast) if rest else []
         if "names" in names and not self.bar:
             r = self.reading("names")
             if r.known and isinstance(r.value, dict): self.bar = dict(r.value)
             else: out.append(("names", r.why))
-        return out
+        return out0 + out
+
+    def unbound(self, names):
+        """Needs of the form "key:ACTION" (a game action the unit presses): unknown when the selected profile binds no key to it."""
+        return [(n, f"'{n[4:]}' has no key in the selected profile ({self.keys.get('_profile')}, {self.keys.get('_path') or 'no input profiles.json found'}): bind it in the game, never assumed")
+                for n in names if n.startswith("key:") and n[4:] not in self.keys]
 
     def light(self):
         """(dark, lit) round my body by brightness (units.light)."""
@@ -439,6 +445,10 @@ class LoopBody:
         if hand and hand.get("look"):
             if "SmartSelect" in self.keys: wanted.add(self.keys["SmartSelect"]); look = True
             else: self.refuse("hand", f"look: the auto-select key (SmartSelect) is not readable from the bindings ({self.keys.get('_path') or 'no input profiles.json found'})")
+        elif hand and hand.get("press"):                  # a game action by its own binding (e.g. QuickHeal), held while named
+            act = hand["press"]
+            if act in self.keys: wanted.add(self.keys[act])
+            else: self.refuse("hand", f"'{act}' is not readable from the bindings ({self.keys.get('_path') or 'no input profiles.json found'})")
         elif hand:
             ready = True
             if hand.get("item"):

@@ -9,6 +9,7 @@ allows torch temporarily").
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
     task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
+    task heal           hand: the game's Quick Heal key (QuickHeal in the selected profile) tapped once (.1 s); life +5 within 1.5 s.
 
 Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
 the sliding land); none knows a creature or an item beyond the word the caller gives. Each says in `weak` what it cannot tell apart.
@@ -183,7 +184,29 @@ class Dig(Task):
         c = units.change(before, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig)
+class Heal(Task):
+    """20 Dec, death 77: 13 s standing at 5 life with mushrooms in the bag. The game's own Quick Heal (the key bound to QuickHeal in
+    the selected profile; refused when none is bound) tapped once; the guard has the hand back the tick after."""
+    name, channels, priority, needs = "heal", ("hand",), 3, ("life", "key:QuickHeal")      # above guard (1) and light_pulse (2)
+    expect, budget = "life rises by at least 5 within 1.5 s of the key", 1.5
+    weak = ("life only: a heal and a hit in the same 1.5 s cancel out; the cause of no rise is not told apart (nothing that heals "
+            "in the bag, the game's healing cooldown, the key not taken)")
+    TAP, RISE = .1, 5.0
+
+    def before(self, L):
+        self.t0 = L.clock(); r = L.body.reading("life"); return r.value if r.known else None
+
+    def want(self, L, now, before): return {"hand": {"press": "QuickHeal"}} if now - self.t0 < self.TAP else {}
+
+    def seen(self, L, before):
+        r = L.body.reading("life"); now = r.value if r.known else None
+        if before is None or now is None: return False, f"life unread (before {before}, now {now})"
+        if now >= before + self.RISE: return True, f"life {before:.0f} -> {now:.0f}"
+        return False, (f"life {before:.0f} -> {now:.0f} (not +{self.RISE:.0f}): nothing that heals in the bag, the game's healing "
+                       "cooldown still running, or the key not taken; not told apart: look at the bag and the buffs")
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Heal)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

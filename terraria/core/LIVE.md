@@ -3,7 +3,8 @@
 Two layers, one narrow interface. Fast code: units on the spine (`spine.py`, `units.py`), readings by name (`readers.py`).
 The pilot (a model that looks): picks the unit, looks, tells readings, reflects on misses. Only `live.py` sends keys
 (`gamepad.py` refuses any other program; `menu_click.py`, `freeze.py` excepted). Escape is never pressed.
-Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`. Add `--front --park` to live calls.
+Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`. Add `--front --park` to key calls, `--park` to
+`wait` and `look`, `--front` to `loop`. A flag a command does not honour is an error naming the commands that do (`live.HONOURS`).
 
 ## The interface (one call = one program = one unit)
 | call | keys? | what |
@@ -60,6 +61,9 @@ One long process owns the fast layer at about 10 ticks a second; the pilot never
   `light_pulse [every=3 lasts=.4]` (the auto-select key, read from the game's bindings, held for a moment: the torch comes out).
   **Tasks**: `go way=east|west|away tiles=N [until=READING]` (jumps when progress stops); `dig way=W [item=pick]` (smart cursor
   confirmed, pointer far, use held; done when the patch ahead changes).
+  `heal` (the game's Quick Heal key, read as QuickHeal from the selected profile, refused when none is bound; tapped .1 s with priority
+  over guard and light_pulse, which have the hand back the tick after; done when life rises 5+ within 1.5 s; a miss names the causes
+  it cannot tell apart: nothing that heals in the bag, the healing cooldown, the key not taken). Stand-in only: NOT validated live.
 - **Safety**: no start without preflight; the game not in front or the mouse moved = stop and freeze; any exit (stop, error,
   Ctrl+C) applies the stop order and ends with every key up. Escape is never pressed.
 - **How a pilot uses it**: set orders first, then stances, then one task; read events; think ahead (next goal, what this task

@@ -17,7 +17,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 import bodies, readers
 VIDEOS = "E:/Claude Play Games/videos"
 OUT = os.path.join(tempfile.gettempdir(), "loop_film")
-KEYS = {"Left": 0x41, "Right": 0x44, "Jump": 0x20, "MouseLeft": "L", "SmartSelect": 0xA0, "_path": "stand-in"}
+KEYS = {"Left": 0x41, "Right": 0x44, "Jump": 0x20, "MouseLeft": "L", "SmartSelect": 0xA0, "QuickHeal": 0x48, "_path": "stand-in"}
 
 
 class Eyes:
@@ -49,7 +49,7 @@ class Stand(bodies.LoopBody):
         if name == "enemy": return readers.Reading(name, self.enemy, self.enemy is not None, "stand-in", 0.0, None)   # None: unknown
         v = {"lit": self.lit, "life": self.life, "slain": False, "menu": False, "night": self.night}.get(name)
         return readers.Reading(name, v, v is not None, "stand-in", 0.0, None)
-    def need(self, names): return []
+    def need(self, names): return self.unbound(names)              # every reading known here; a missing binding is not
     enemy = None                                                               # the reading "enemy" (None: unknown)
     rise = .3                                                                  # what the look adds round me (0: it shows nothing)
     def light(self): return 1 - self.bright, self.bright + (self.rise if 0xA0 in self.held else 0.0)
@@ -167,6 +167,32 @@ def stand():
     p1 = g.want(L_, 0)["pointer"]["toward"]; p2 = g.want(L_, 0, side="east")["pointer"]["toward"]
     L_.body.enemy = None; p3 = g.want(L_, 0)["pointer"]["toward"]
     check((p0, p1, p2, p3) == ("east", "west", "east", "east"), f"guard side=auto: unknown -> east, known nearest west -> west, side=east given -> east, unknown again -> keeps the last side (east): {(p0, p1, p2, p3)}")
+    # heal (death 77): the game's Quick Heal key by the profile, one tick; the guard's hand back the tick after
+    import loop
+    def heal_run(keys=KEYS, gain=20.0):
+        B = Stand(keys=keys); B.life = 20.0; B.lit = 1; B.picture = lambda tag="": None
+        real = B.hands.down
+        def down(k, on, real=real):
+            real(k, on)
+            if on and k == 0x48: B.life += gain
+        B.hands.down = down
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "h.json")))
+        L.set_stance("guard", item="sword", side="east"); B.look(); L.tick(); B.e.advance(.1)
+        r = L.set_task("heal"); cmds = []
+        for _ in range(17):
+            B.look(); c = L.tick(); cmds.append((sorted(B.held, key=str), c)); B.e.advance(.1)       # (keys held after the tick, its commands)
+        return B, L, r, cmds
+    B, L, r, cmds = heal_run()
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "heal"]
+    check(r["event"] == "task set" and cmds[0][1].get("hand") == {"press": "QuickHeal"} and cmds[0][0] == [0x48],
+          f"heal: the profile's QuickHeal key down on the first tick ({cmds[0]})")
+    check((cmds[1][1].get("hand") or {}).get("item") == "sword" and cmds[1][0] == ["L"] and done and "20 -> 40" in done[0]["seen"],
+          f"the next tick: the key up, the guard's hand command back ({cmds[1][1].get('hand')}); done: {done[0]['seen'] if done else None}")
+    B, L, r, cmds = heal_run(gain=0.0)
+    miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "heal"]
+    check(miss and "cooldown" in miss[0]["seen"] and "bag" in miss[0]["seen"] and miss[0]["seconds"] <= 1.6, f"no rise: no outcome by 1.5 s, the causes named, none guessed ({miss[0]['seen'] if miss else None})")
+    B, L, r, cmds = heal_run(keys={k: v for k, v in KEYS.items() if k != "QuickHeal"})
+    check(r["event"] == "refused" and "QuickHeal" in r["why"] and not any(x[2] == 0x48 for x in B.hands.log if x[1] == "down"), f"no QuickHeal bound: refused, said ({r['why'][:90]})")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 
