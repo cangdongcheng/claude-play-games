@@ -245,19 +245,25 @@ class Dig(Task):
     name, channels, priority, needs, parts = "dig", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
     expect = "the patch just ahead of me that way changed (a block broke, or I sank and the view moved)"
     weak = "any change ahead counts (a creature passing, falling sand); how much broke is not read; smart cursor is confirmed once by its box"
-    budget = 2.5                     # gamepad.dig_toward: no outcome within 2.5 s
+    budget = 4.5                     # item to hand (about .5 s), smart cursor confirmed (about 1 s), then gamepad.dig_toward's 2.5 s
 
+    # 20 Dec, first live dig (film claude_26): the smart cursor's box was looked for with the SWORD still in hand; the game draws
+    # that box only for a tool. Order of the steps: the item to hand and seen lit, then the smart cursor confirmed, then the dig.
     def before(self, L, way="down", item="pick"):
-        self.smart = L.body.smart(way); return L.body.patch(way)
+        self.smart, self.patch0 = None, None; return None
 
     def want(self, L, now, before, way="down", item="pick"):
+        if self.smart is None:
+            if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
+            self.smart = L.body.smart(way); self.patch0 = L.body.patch(way)
         if not self.smart: return {}
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": way, "far": True}}
 
     def seen(self, L, before, way="down", item="pick"):
-        if not self.smart: return False, "smart cursor not confirmed on (its box not seen): no dig"
+        if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no dig"
+        if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
         import units
-        c = units.change(before, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
+        c = units.change(self.patch0, L.body.patch(way)); return c > CHANGED, f"the patch ahead ({way}) changed {c:.0f}"
 
 
 class Heal(Task):

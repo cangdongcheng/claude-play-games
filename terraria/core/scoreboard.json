@@ -1,4 +1,19 @@
 {
+ "dig": {
+  "last": "2026-12-20",
+  "live": [
+   2,
+   7
+  ],
+  "where": {
+   "live": {
+    "day, lit, enemy unknown": [
+     2,
+     7
+    ]
+   }
+  }
+ },
  "go": {
   "film": [
    0,
@@ -35,8 +50,8 @@
   ],
   "last": "2026-12-20",
   "live": [
-   15,
-   53
+   25,
+   67
   ],
   "where": {
    "film": {
@@ -47,8 +62,8 @@
    },
    "live": {
     "day, lit, enemy unknown": [
-     6,
-     7
+     16,
+     21
     ],
     "night, light unknown, enemy unknown": [
      9,

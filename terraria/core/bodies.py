@@ -138,7 +138,8 @@ VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n 
       "LeftShift": 0xA0, "RightShift": 0xA1, "LeftControl": 0xA2, "RightControl": 0xA3, "LeftAlt": 0xA4, "RightAlt": 0xA5,
       "Mouse1": "L", "Mouse2": "R", "Mouse4": "X1", "Mouse5": "X2"}    # side buttons: the player binds slots 1 and 2 to them (20 Dec)                     # Escape is not here on purpose: a binding to it is refused, never pressed
 WAYX = {"east": 1, "right": 1, "west": -1, "left": -1, "up": 0, "down": 0}
-WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1)}
+WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1),
+         "down_east": (.2, 1), "down_west": (-.2, 1)}      # 20 Dec: straight down dug one column of the two I stand on (film claude_29)
 NEAR = .09                                              # the pointer near: the user's films, median while use is held (gamepad.FAR note)
 
 
@@ -227,7 +228,8 @@ class LiveHands:
     def let_go(self): self.gp._release_all()
     def park(self):
         import windows; return windows.park()
-    def smart(self, dx, dy): return self.gp.smart_on(dx, dy, say=lambda m: None)      # blocks about 1 s: taps Ctrl, moves the pointer
+    said = ""                        # the smart cursor check's own words (box moved / noise): evidence, kept for the event
+    def smart(self, dx, dy): return self.gp.smart_on(dx, dy, say=lambda m: setattr(self, "said", str(m)))      # blocks about 1 s: taps Ctrl, moves the pointer
     def allow_look(self, why):
         self.gp.allow_dark(why, .15)
     def allow(self, why, seconds): self.gp.allow_dark(why, seconds)          # one line in dark_overrides.log per renewal                    # the look IS getting light (as a torch click is): its key-down only, logged

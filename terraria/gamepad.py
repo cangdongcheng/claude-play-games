@@ -335,17 +335,28 @@ def _yellow(a):
     return np.minimum(a[..., 0], a[..., 1]) - a[..., 2]                     # the box is see-through yellow (skill.yellowness)
 
 
+def _box(y, size=15, level=80, fill=.8):
+    """Where the smart cursor's box is in a yellowness picture of the 1456-wide frame: the top-left (x, y) of the fullest size x size
+    square with at least `fill` of its pixels above `level`, or None. 20 Dec, by day: the box measured 213 pixels above 100 in a
+    15 x 15 square (max 173); scenery near me (a pet's outline, flowers) had up to 89 such pixels, but scattered."""
+    import numpy as np
+    m = (y > level).astype("int32"); c = np.pad(m.cumsum(0).cumsum(1), ((1, 0), (1, 0)))
+    w = c[size:, size:] - c[:-size, size:] - c[size:, :-size] + c[:-size, :-size]
+    i = int(w.argmax()); r, q = divmod(i, w.shape[1])
+    return (q, r) if w[r, q] >= fill * size * size else None
+
+
 def smart_seen(dx, dy, grab=None, settle=.2):
     """Is smart cursor ON, by SEEING its box, with no toggle: point far along the work, far across it, and far along again. With it on,
-    the box sits on the next block toward the pointer, so it jumps when the pointer turns and comes back when it turns back.
-    Returns (on, moved, noise): on is True when the box moved (moved >= 40 points) and came back (noise small)."""
-    import numpy as np
+    the box sits on the next block toward the pointer: there along (twice, at one place), and gone or elsewhere across.
+    Returns (on, along, across): the box's places. (Until 20 Dec this counted every yellowish change near me: by day the scenery
+    made more change than the box, and a dig with the smart cursor ON was refused twice, film claude_27/28.)"""
     grab = grab or (lambda box: t.grab(hwnd(), box))
-    point(*far_point(dx, dy)); time.sleep(settle); a = _yellow(_near(grab))
-    point(*far_point(-dy or 1, dx)); time.sleep(settle); b = _yellow(_near(grab))
-    point(*far_point(dx, dy)); time.sleep(settle); c = _yellow(_near(grab))
-    moved, noise = int((np.abs(b - a) > 15).sum()), int((np.abs(c - a) > 15).sum())
-    return moved >= 40 and noise * 3 < moved, moved, noise
+    point(*far_point(dx, dy)); time.sleep(settle); a = _box(_yellow(_near(grab)))
+    point(*far_point(-dy or 1, dx)); time.sleep(settle); b = _box(_yellow(_near(grab)))
+    point(*far_point(dx, dy)); time.sleep(settle); c = _box(_yellow(_near(grab)))
+    same = lambda p, q: p is not None and q is not None and abs(p[0] - q[0]) <= 3 and abs(p[1] - q[1]) <= 3
+    return same(a, c) and not same(a, b), a, b
 
 
 def smart_on(dx, dy, grab=None, say=print, tap_s=.1):
