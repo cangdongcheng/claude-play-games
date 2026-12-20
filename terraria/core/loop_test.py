@@ -235,6 +235,9 @@ def stand():
     except TypeError as e: okp = str(e)
     check(okp is True, f"go takes every one of its settings in before, want and seen ({okp})")      # 20 Dec: 'fight' crashed want live
     G.before(Lx, way="east", tiles=30)
+    H = holds.Heal(); Lx.clock = lambda: 10.0; hb = H.before(Lx) if False else None
+    H.t0, H.t1 = 10.0, None; pr = [bool(H.want(Lx, 10.0 + .12 * i, None)) for i in range(1, 6)]
+    check(pr[0] and pr[1] and not pr[-1], f"heal presses its key in the first ticks even when the first tick comes late ({pr})")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s

@@ -344,12 +344,16 @@ class Heal(Task):
     expect, budget = "life rises by at least 5 within 1.5 s of the key", 1.5
     weak = ("life only: a heal and a hit in the same 1.5 s cancel out; the cause of no rise is not told apart (nothing that heals "
             "in the bag, the game's healing cooldown, the key not taken)")
-    TAP, RISE = .1, 5.0
+    TAP, RISE = .25, 5.0             # held for two ticks, counted from the first tick that asks for it
 
     def before(self, L):
-        self.t0 = L.clock(); r = L.body.reading("life"); return r.value if r.known else None
+        self.t0 = L.clock(); self.t1 = None; r = L.body.reading("life"); return r.value if r.known else None
 
-    def want(self, L, now, before): return {"hand": {"press": "QuickHeal"}} if now - self.t0 < self.TAP else {}
+    # 20 Dec, live (36 -> 36): the key was held in 0 of 10 ticks. The .1 s window ran from before(), and the first tick came later
+    # than that: the key was never pressed. The window now starts at the first want().
+    def want(self, L, now, before):
+        if self.t1 is None: self.t1 = now
+        return {"hand": {"press": "QuickHeal"}} if now - self.t1 < self.TAP else {}
 
     def seen(self, L, before):
         r = L.body.reading("life"); now = r.value if r.known else None
