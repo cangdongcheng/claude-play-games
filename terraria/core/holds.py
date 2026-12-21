@@ -195,6 +195,8 @@ class Go(Task):
         self.fight = self.FIGHT if fight is None else float(fight); self.fight_till = -9.0
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
+        self.phase, self.stopped, self.presses, self.press_till, self.calm, self.vlast = "start", False, 0, -9.0, 0, None
+        self.budget += 1.5           # the stop: coasting to a stand, and up to PRESSES short presses
         self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         self.ahead, self.pre = None, 0
@@ -206,8 +208,45 @@ class Go(Task):
     rate = dict(expect=4.0, span=3.0, unit="tiles")
 
     def progress(self, L, before, way="east", **_):
-        if not self.way or L.clock() < self.fight_till: return None
+        if not self.way or L.clock() < self.fight_till or (self.precise and getattr(self, "phase", "run") != "run"): return None
         return (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+
+    # 21 Dec, fourth window, checked by stills before and after each walk (14 walks): asked 1, 3, 6, 12 tiles I went 5.5-6.1,
+    # 8.4-9.3, 11.4-12.4, 15.1-18.2. On film my place reading was right (12.3 against 12.4); the unit said "done" at N while I ran
+    # at about 12 tiles a second, the key came up a tick later and I coasted 3 more. So: let go EARLY (what is left <= STOP x my
+    # speed), wait until I stand, then close what is left with presses from the step table (press length -> tiles, measured by
+    # stills, the same both ways: .05 s .1, .1 s .2, .15 s .4, .2 s .45, .3 s 1.4, .4 s 2.6), and say done only standing.
+    precise = True                   # Tunnel: False (it creeps; its own check is what it dug)
+    STOP = .45                       # s: tiles still covered after the reading that decides, per tile/s of speed (5.4 at 12, 3.7 at 8)
+    OVER = .3                        # tiles past N that I aim for: "N tiles gained" stays true standing (a mark at N is crossed)
+    REACH = 3.2                      # tiles: at most this far is closed by one press, further by running again
+    STEPS = ((.3, .1), (.9, .2), (2.0, .3), (9.9, .4))       # (what is left up to, the press in s): .2 / .45 / 1.4 / 2.6 tiles
+    PRESSES = 4
+
+    def _press(self, now, left):
+        hold = next(h for d, h in self.STEPS if left <= d)
+        self.phase, self.press_till, self.presses = "press", now + hold - .05, self.presses + 1          # -.05: the tick nearest its end
+        return {"legs": {"move": self.way, "jump": False}}
+
+    def _stop(self, now, before, x, side, tiles):
+        """-> the legs' command while I stop (coast, press), or None while I run on."""
+        left = tiles + self.OVER - (x - before["x"]) * side / TILE
+        v = 0.0 if self.vlast is None else (x - self.vlast[1]) * side / TILE / max(1e-3, now - self.vlast[0]); self.vlast = (now, x)
+        if self.phase == "start":
+            if 0 < left <= self.REACH: return self._press(now, left)
+            self.phase = "run"
+        if self.phase == "run":
+            if left > max(0.0, self.STOP * v): return None
+            self.phase, self.calm = "coast", 0
+        if self.phase == "press":
+            if now < self.press_till: return {"legs": {"move": self.way, "jump": False}}
+            self.phase, self.calm = "coast", 0
+        self.calm = self.calm + 1 if abs(v) < .5 else 0                 # coasting: nothing held until I stand (two ticks)
+        if self.calm >= 2:
+            if left <= self.OVER: self.stopped = True
+            elif left <= self.REACH and self.presses < self.PRESSES: return self._press(now, left)
+            else: self.phase, self.t0, self.last, self.still = "run", now, None, 0.0; return None
+        return {}
 
     BACK = .6                        # seconds of backing off after a hit taken while moving
 
@@ -219,6 +258,7 @@ class Go(Task):
         if not self.way: return
         self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
         self.fight_till = self.back_till + getattr(self, "fight", self.FIGHT); self.budget += self.BACK + getattr(self, "fight", self.FIGHT)
+        self.phase, self.vlast = "run", None
 
     AHEAD, PRE = 3, 2                # tiles of the remembered ground read ahead; a step this near (or nearer) is jumped at once
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
@@ -238,6 +278,9 @@ class Go(Task):
         if now < getattr(self, "fight_till", -9): self.last = None; self.t0 = now; return {}      # stand: the guard has the hand
         if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4; self.jumped = getattr(self, "jumped", 0) + 1
         x = L.body.x(); side = 1 if self.way == "east" else -1
+        if self.precise and until is None:
+            c = self._stop(now, before, x, side, float(tiles))
+            if c is not None: self.last = None; return c
         # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
         # jumped BEFORE I am stopped against it (the player: "anticipate the block and jump beforehand"); a pit deeper than 6 or a
         # wall higher than my jump ahead ends the task with no outcome that names it (the caller decides). Unknown: as before.
@@ -270,7 +313,8 @@ class Go(Task):
         if until:
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
-        return got >= float(tiles), f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
+        there = (self.stopped and got >= float(tiles)) if self.precise and until is None else got >= float(tiles)
+        return there, f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + (f", standing, {self.presses} press(es)" if self.precise and until is None else "") + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
 
 
 class Select(Task):
@@ -376,7 +420,7 @@ class Descend(Task):
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
             self.smart = L.body.smart("down"); self.t_foot = now
-        if not self.smart: return {}
+        if not self.smart: self.budget = 0.0; return {}                 # say so now (21 Dec: 21 s silent beside a palm, live)
         if self.phase == "foot":
             c = self._foot(L, now, {"hand": {"item": item, "use": False}, "pointer": {"toward": "down", "far": True}})
             if c is not None: return c
@@ -442,8 +486,9 @@ class Tunnel(Go):
     (a way of bodies.WAYXY, e.g. up_east for a stair up; default: the way I walk)."""
     name, channels, priority, needs, parts = "tunnel", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
     on_miss = _smart_miss
+    precise = False
     expect = ("N tiles gained that way by the sliding land, AND it was a tunnel: something stopped me and I got on past it (a block "
-              "broke), at a digging pace, and my depth is what the aim says (level: kept; up / down: that way, no further than N)")
+              "broke), at a digging pace, and my depth is what the aim says (level: kept; up / down: that way, at most 2 for each tile on)")
     weak = (Go.weak + "; a broken block is read as 'stood, then got on': a creature in my way that dies reads the same; the depth is the "
             "land's slide (body.y); a block that cannot be dug (a tree on it) shows as no outcome; FREE and HELD are from 2 real and 4 "
             "false tunnels on film (21 Dec), with the Copper and Iron Pickaxe in dirt: a faster pick may need them again")
@@ -452,6 +497,7 @@ class Tunnel(Go):
     HELD, STEP = .3, .3              # s standing with use held = stopped by something / tiles gained past that place = through it
     FREE = 2.0                       # tiles a second from the first dig tick: faster than this is walking, not digging (see weak)
     LEVEL = 1.5                      # tiles my depth may differ on a level aim (a step, the land's slide's own drift)
+    SLOPE = 2.0                      # tiles up (or down) for each tile on that a stair may make (a hillside climbed after it came out)
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
     rate = dict(expect=.4, span=8.0, unit="tiles")      # 1 / PER_TILE; under half of it over 8 s is "slow"
 
@@ -498,11 +544,13 @@ class Tunnel(Go):
         side = 1 if self.way == "east" else -1; got = L.body.x() * side / TILE - self.x_dig
         secs = max(.1, (self.t_seen or self.t_dig) - self.t_dig); pace = got / secs; dy = L.body.y() - self.y0          # + is down
         saw += f"; {self.through} time(s) stopped then through, {pace:.1f} tiles/s digging, depth {dy:+.1f}"
-        if self.aim.startswith("up"): deep = -float(tiles) - self.LEVEL <= dy <= self.LEVEL
-        elif self.aim.startswith("down"): deep = -self.LEVEL <= dy <= float(tiles) + self.LEVEL
+        # 21 Dec, fourth window: a stair that came out on a hillside and climbed it rose 12.1 tiles over 8.3 east; my first bound
+        # (no further than N) called that a miss. A slope of 2 in 1 is allowed; what an up aim must not do is sink.
+        if self.aim.startswith("up"): deep = -self.SLOPE * float(tiles) - self.LEVEL <= dy <= self.LEVEL
+        elif self.aim.startswith("down"): deep = -self.LEVEL <= dy <= self.SLOPE * float(tiles) + self.LEVEL
         else: deep = abs(dy) <= self.LEVEL
         if not deep:
-            self.budget = 0.0; return False, saw + f": NOT a tunnel: my depth changed {dy:+.1f} tiles on aim '{self.aim}' (flew or fell out of it: wings make the jump key flight)"
+            self.budget = 0.0; return False, saw + f": NOT a tunnel: my depth changed {dy:+.1f} tiles on aim '{self.aim}' (level: within {self.LEVEL:g}; up or down: that way, at most {self.SLOPE:g} for each tile on). A fall, or flight: with wings the jump key flies"
         if self.through < 1 or pace > self.FREE:
             self.budget = 0.0; return False, saw + (": NOT a tunnel: nothing stopped me" if self.through < 1 else f": NOT a tunnel: faster than digging ({self.FREE:g} tiles/s)") + \
                 " (I walked through open space with the pick out)"

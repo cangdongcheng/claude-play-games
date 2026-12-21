@@ -320,10 +320,22 @@ def stand():
     check(okf is False and "depth" in sawf and "NOT a tunnel" in sawf, f"leaving my depth (6 tiles up: the wings) is not a level tunnel ({sawf})")
     oku, sawu, _ = tunnel_walk(lambda t: (int(t / .8) * 1.0, -int(t / .8) * 1.0), aim="up_east")
     check(oku is True, f"a stair dug up_east that rises as far as it goes is done ({sawu})")
-    Gj = holds.Go(); Lx.clock = lambda: 40.0; bj = Gj.before(Lx, way="east", tiles=3)
-    for i in range(30): Bx.px = (0.0 if i < 15 else (i - 15) * .5 * holds.TILE); Gj.want(Lx, 40.0 + i * .1, bj, way="east", tiles=3)
-    sj = Gj.seen(Lx, bj, way="east", tiles=3)[1]; Bx.px = 0.0
+    Gj = holds.Go(); Lx.clock = lambda: 40.0; bj = Gj.before(Lx, way="east", tiles=8)
+    for i in range(30): Bx.px = (0.0 if i < 15 else (i - 15) * .5 * holds.TILE); Gj.want(Lx, 40.0 + i * .1, bj, way="east", tiles=8)
+    sj = Gj.seen(Lx, bj, way="east", tiles=8)[1]; Bx.px = 0.0
     check(Gj.jumped >= 1 and f"{Gj.jumped} jumps" in sj, f"go reports every jump it started, also after it got on again ({sj})")
+    # 21 Dec: asked 6 tiles I went 11.4-12.4 (stills). A body that runs 12 tiles/s, obeys a tick late and coasts 3 tiles: where do I stand?
+    def go_run(tiles):
+        Gs = holds.Go(); Lx.clock = lambda: 50.0; Bx.px = 0.0; bs = Gs.before(Lx, way="east", tiles=tiles); v = 0.0; x = 0.0; t = 0.0; keys = []
+        while t < 8.0:
+            Bx.px = x * holds.TILE; w = Gs.want(Lx, 50.0 + t, bs, way="east", tiles=tiles); keys.append(bool(w.get("legs", {}).get("move")))
+            if Gs.seen(Lx, bs, way="east", tiles=tiles)[0]: break
+            held = keys[-2] if len(keys) > 1 else False                       # the key acts a tick late
+            v = min(12.0, v + 4.0) if held else max(0.0, v - 4.0); x += v * .1; t += .1
+        Bx.px = 0.0; return x, Gs.seen(Lx, bs, way="east", tiles=tiles)[1] if False else (Gs.stopped, Gs.presses, round(t, 1))
+    ends = {n: go_run(n) for n in (1, 3, 6, 12)}
+    check(all(n <= x <= n + 3.0 and st[0] for n, (x, st) in ends.items()),
+          "go on a body that runs 12 tiles/s and coasts: ends standing, at or up to 3 tiles past what was asked (a crude body: the live stills are the measure) (" + ", ".join(f"{n}: {x:.1f} after {st[2]} s, {st[1]} press(es)" for n, (x, st) in ends.items()) + ")")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s

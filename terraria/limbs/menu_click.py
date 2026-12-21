@@ -3,17 +3,19 @@ import sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
 import gamepad, windows as w, probe_hunter as p
 w.bring_to_front(gamepad.hwnd()); time.sleep(.2); c = p.Controls(gamepad.hwnd(), False)
-def tap(vk, shift=False):
+def tap(vk, shift=False, hold=.1):
     assert vk != 27, "Escape is never pressed"
     if shift: win32api.keybd_event(0x10, 0, 0, 0); time.sleep(.03)
-    win32api.keybd_event(vk, 0, 0, 0); time.sleep(.1); win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.05)
+    win32api.keybd_event(vk, 0, 0, 0); time.sleep(hold); win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.05)
     if shift: win32api.keybd_event(0x10, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.03)
 for a in sys.argv[1:]:
     # 21 Dec: also key:NAME (a binding by its name, read from the game's own file; never Escape), key:Enter, text:WORDS (a name box)
     if a.startswith("key:"):
         sys.path.insert(0, "core"); sys.path.insert(0, "../core"); import bodies
-        vk = 13 if a[4:] == "Enter" else bodies.bindings()[a[4:]]; assert isinstance(vk, int), f"{a}: not a keyboard key"
-        tap(vk); time.sleep(.6); continue
+        # key:NAME:SECONDS holds it that long (21 Dec: the step table, how far a press of a given length moves me)
+        nm, _, hs = a[4:].partition(":")
+        vk = 13 if nm == "Enter" else bodies.bindings()[nm]; assert isinstance(vk, int), f"{a}: not a keyboard key"
+        tap(vk, hold=float(hs) if hs else .1); time.sleep(.6); continue
     if a.startswith("text:"):
         for ch in a[5:]: tap(0x20 if ch == " " else ord(ch.upper()), shift=ch.isupper()); 
         time.sleep(.4); continue
