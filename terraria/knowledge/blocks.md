@@ -17,3 +17,10 @@ The red numbers over my head (21 Dec, film claude_56 around 15:02:45-15:03:00, f
 displayed every 0.25 seconds". That is what I saw. God mode hid it and my hit sense said nothing. With 100 life: five seconds from full to dead.
 Also wiki, Sand Blocks: a falling sand block deals damage to what it falls on (amount not given).
 So in sand: never stand where it falls, and a dig under a sand column is a danger to me, not only a tunnel that does not hold.
+
+**Seen live, 21 Dec 18:30-18:34 (Journey, film claude_57; `core/runs/sand_falls_20261221.jpg`, before and after):** I cut two cacti and one
+palm that each stood on a single floating sand block. Each block fell the moment the plant was gone: 3 of 3. So the block is held by the
+plant, and the way through is to cut the plant first (Iron Axe, smart cursor on, about 3 s each).
+The smart cursor with an axe: a tree on the same line is taken before a cactus, and its yellow box also shows on a tree far out of reach
+(12 and 17 tiles): a box is not proof that the axe reaches. Still not known: whether a box ever shows on a block that cannot break
+(my one try sent no click: see causes.jsonl).

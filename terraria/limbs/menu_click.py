@@ -19,6 +19,12 @@ for a in sys.argv[1:]:
     if a.startswith("text:"):
         for ch in a[5:]: tap(0x20 if ch == " " else ord(ch.upper()), shift=ch.isupper()); 
         time.sleep(.4); continue
+    # 21 Dec evening: h:X,Y = move there and stay (a tooltip to read), r:X,Y = a held RIGHT click (open a Present in the bag)
+    if a[:2] in ("h:", "r:"):
+        x, y = map(int, a[2:].split(",")[:2]); c.aim(x - 6, y - 4); time.sleep(.15); c.aim(x, y); time.sleep(.3)
+        if a[0] == "r":
+            win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0); time.sleep(.2); win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0); time.sleep(.8)
+        continue
     x, y = map(int, a.split(",")[:2]); hold = float(a.split(",")[2]) if a.count(",") > 1 else .15       # X,Y or X,Y,HOLD seconds
     c.aim(x - 6, y - 4); time.sleep(.15); c.aim(x, y); time.sleep(.25)                                    # arrive by moving: the game sees a hover first
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(hold); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.8)

@@ -32,7 +32,10 @@ class NotThere(RuntimeError):
 def slot_of(body, word):
     """The bar slot whose told name contains `word` (any case), lowest first. From the reading "names" only."""
     r = body.read("names"); names = r.value if r.known and isinstance(r.value, dict) else {}
-    hits = sorted(int(k) for k, v in names.items() if word.lower() in str(v).lower())
+    import re
+    part = sorted(int(k) for k, v in names.items() if word.lower() in str(v).lower())
+    # 21 Dec live: item=Axe took slot 2, "Iron Pickaxe", before slot 3, "Iron Axe". A whole word wins over a part of a word.
+    hits = sorted(int(k) for k, v in names.items() if re.search(r"(?<![a-z])" + re.escape(word.lower()) + r"(?![a-z])", str(v).lower())) or part
     if not hits: raise NotThere(f"no '{word}' on the bar by names {names or '(unknown)'}: tell names again, or give item=WORD")
     return hits[0]
 
@@ -183,7 +186,7 @@ class Dig1(Part):
         self.said = self.body.dig(*WAY[way], float(seconds))
     def seen(self, run, before, way="down", item="pick", seconds=1.5):
         c = change(before, patch(self.body, *self.at, 40))
-        return c > CHANGED, f"the picture ahead ({way}) changed {c:.0f} (dig_toward said {'outcomes' if getattr(self, 'said', None) else 'none'})"
+        return c > CHANGED, f"the picture ahead ({way}) changed {c:.0f} (dig_toward said {'outcomes' if getattr(self, 'said', None) else 'none: use was never pressed (no smart cursor box: a staff or a far tree shows none where it looks) OR nothing came while it was held; the key log tells which'})"
 
 
 class Place(Part):
