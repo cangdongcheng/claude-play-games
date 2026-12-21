@@ -300,6 +300,8 @@ class Go(Task):
             self.still = self.still + dt if ok and moved < 1.0 and now > self.jump_till else 0.0
             if (x - before["best"]) * side > 1.5 * TILE: before["best"] = x; self.jumps = 0
             if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0; self.jumped = getattr(self, "jumped", 0) + 1
+            # 21 Dec: 3 jumps under a sand overhang gained nothing and I pressed on for 6 s more. Blocked is an outcome: say it now.
+            if self.jumps >= 3 and self.still > 1.0: self.budget = 0.0; return {}
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": now < self.jump_till}}
 
@@ -511,6 +513,7 @@ class Tunnel(Go):
     # jump (blocked 0.25 s, which in a tunnel is just digging) was flight with the Journey wings and took me out of the shaft.
     HELD, STEP = .3, .3              # s standing with use held = stopped by something / tiles gained past that place = through it
     FREE = 2.0                       # tiles a second from the first dig tick: faster than this is walking, not digging (see weak)
+    STALL = 7.0                      # s with no STEP gained while digging: something here does not break (21 Dec: 34 s under a palm)
     LEVEL = 1.5                      # tiles my depth may differ on a level aim (a step, the land's slide's own drift)
     SLOPE = 2.0                      # tiles up (or down) for each tile on that a stair may make (a hillside climbed after it came out)
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
@@ -526,6 +529,7 @@ class Tunnel(Go):
         b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
         self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles)
         self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
+        self.stalled = self.unsure = self.toggled = False
         return b
 
     def _evidence(self, L, now):
@@ -537,6 +541,12 @@ class Tunnel(Go):
             if self.stood >= self.HELD: self.through += 1
             self.mark, self.stood = x, 0.0
         elif now >= getattr(self, "fight_till", -9): self.stood += dt          # backing off or standing to fight is not digging
+        if self.stood >= self.STALL:
+            if self.unsure and not self.toggled and not self.through and L.body.smart_tap("tunnel: nothing broke with the box unconfirmed"):
+                self.toggled, self.stood = True, 0.0; self.budget += self.STALL
+            else:
+                self.stalled = True; self.budget = 0.0                         # say so now, not after the whole budget
+                if self.toggled: L.body.smart_tap("tunnel: nothing broke after the tap either: tapped back")        # the state as I found it
 
     def want(self, L, now, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None:
@@ -545,6 +555,9 @@ class Tunnel(Go):
             # is not found (live, 21:15), and it was confirmed on and dug 8 tiles one run earlier with no toggle since
             if smart: self.smart = True; L._emit("gate override", unit="tunnel", why=f"smart cursor taken as on: {smart}", owner="the caller")
             else: self.smart = L.body.smart(self.aim)
+            if not self.smart:                    # as Descend (21 Dec): the box cannot tell everywhere; the dig finds out
+                self.smart = self.unsure = True
+                L._emit("gate override", unit="tunnel", why="smart cursor's box not confirmed: digging to find out (no outcome: one tap of its toggle, then again)", owner="tunnel")
             self.t0 = now
         if not self.smart: self.budget = 0.0; return {}                 # say so now, not after the whole budget (39 s live)
         if self.way: self._evidence(L, now)
@@ -555,6 +568,9 @@ class Tunnel(Go):
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no tunnel"
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no tunnel ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
         ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
+        if getattr(self, "stalled", False) and not ok:
+            return False, saw + (f"; nothing gave for {self.STALL:g} s of digging ({self.through} time(s) through before that): a block here does not break "
+                                 "(a tree stands on it, or it needs a better pick); not told apart: look at the picture")
         if not ok or self.t_dig is None: return ok and self.t_dig is not None, saw
         side = 1 if self.way == "east" else -1; got = L.body.x() * side / TILE - self.x_dig
         secs = max(.1, (self.t_seen or self.t_dig) - self.t_dig); pace = got / secs; dy = L.body.y() - self.y0          # + is down
@@ -569,7 +585,8 @@ class Tunnel(Go):
         if self.through < 1 or pace > self.FREE:
             self.budget = 0.0; return False, saw + (": NOT a tunnel: nothing stopped me" if self.through < 1 else f": NOT a tunnel: faster than digging ({self.FREE:g} tiles/s)") + \
                 " (I walked through open space with the pick out)"
-        return True, saw
+        if self.unsure: L.body.smart_proved("tunnel dug with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
+        return True, saw + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if self.unsure else "")
 
 
 class Place(Task):
