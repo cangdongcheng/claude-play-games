@@ -63,6 +63,7 @@ class Guard(Stance):
     name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer"), 1, True, ("names",), ("select",)
     holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
     weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
+            "sure=True is the caller's word, not checked: wrong, and I swing at a wall while the thing is behind me; "
             "the side of the last hit is read from the land's slide, which my own walking also makes")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
     RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
@@ -70,7 +71,7 @@ class Guard(Stance):
 
     def __init__(self): self.off = None; self.said = False
 
-    def want(self, L, now, item="sword", side=None):
+    def want(self, L, now, item="sword", side=None, sure=False):
         if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
             side = enemy_side(L) or scene_side(L)                  # else the nearest thing the last lit look showed within 8 tiles
         # 20 Dec, films claude_18 and claude_23 (deaths 76, 78), the frame before each of 14 hits: 11 times the thing was AHEAD of
@@ -81,7 +82,11 @@ class Guard(Stance):
         side = side or last_hit_side(L) or getattr(self, "side", None) or "east"
         # 20 Dec, death 78: told "west", I was hit 5 times in 7 s from the other side and kept pointing west. A hit while I guard one
         # side says the thing is not there: each hit turns the guard round (until the caller names a side again or a reading knows).
-        if getattr(self, "turned", False) and enemy_side(L) is None: side = OPP[side]
+        # 21 Dec, film claude_59 1430-1444 s and death 82 (claude_60 305 s), the pointer in the key log: named "east" under a lean-to
+        # whose only opening is east, the first hit (0.3 s into the loop) turned the pointer west and it stayed west 13 s; a zombie
+        # walked in at the opening and hit me. A hit says "maybe behind me" only where a behind exists. sure=True (the caller KNOWS
+        # the other side is closed: a wall at my back, or the thing was seen on that side and nothing else is near): never turned.
+        if getattr(self, "turned", False) and enemy_side(L) is None and not sure: side = OPP[side]
         self.side = side
         # 21 Dec, the player, watching two holds fail (film claude_53): "just pointing the mouse east will not help you attack east,
         # if you were auto swinging attach west before that. game mechanics. at least for wooden sword". While use is held the swing
@@ -106,7 +111,7 @@ class Guard(Stance):
         if way not in OPP and now - getattr(self, "turn_at", -1e9) >= self.TURN_GAP:
             self.turned = not getattr(self, "turned", False); self.turn_at = now
 
-    def broken(self, L, now, item="sword", side=None):
+    def broken(self, L, now, item="sword", side=None, sure=False):
         mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
         ok = L.body.lit_is(item)
         if not mine or ok is not False: self.off = None; self.said = False; return None

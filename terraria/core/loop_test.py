@@ -338,6 +338,9 @@ def stand():
           "go on a body that runs 12 tiles/s and coasts: ends standing, at or up to 3 tiles past what was asked (a crude body: the live stills are the measure) (" + ", ".join(f"{n}: {x:.1f} after {st[2]} s, {st[1]} press(es)" for n, (x, st) in ends.items()) + ")")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
+    w1 = Gg.want(Lx, 9.0, item="sword", side="east"); w2 = Gg.want(Lx, 9.1, item="sword", side="east", sure=True)
+    check(w1["pointer"]["toward"] == "west" and w2["pointer"]["toward"] == "east",
+          "after a hit a named side is turned round, unless the caller is sure of it (a wall at my back): then it stays (" + w1["pointer"]["toward"] + ", " + w2["pointer"]["toward"] + ")")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s
     import scene, numpy as np
     class Sc(Stand):
