@@ -219,6 +219,134 @@ class Use(Part):
         return c > CHANGED, f"the picture at ({dx}, {dy}) tiles from my middle changed {c:.0f} (a click of {seconds} s was sent)"
 
 
+def pointer(a):
+    """The mouse pointer's pixels: its white rim (all channels high) and its dull pink fill (red over green, green and blue alike;
+    sampled 21 Dec, e.g. 160,120,120). Not sand or a desert sky (blue far under green), not dirt or wood (green over blue), not grey."""
+    a = np.asarray(a)[..., :3].astype("int16"); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return ((a.min(axis=2) > 200) & (b >= g - 12)) | ((r - g >= 25) & (np.abs(g - b) <= 12) & (r > 140))
+
+
+def tiles_from(a, box, at):
+    """(u, v): every pixel of a picture of `box` (reference points) in tiles from the point `at`."""
+    k = a.shape[1] / (box[2] - box[0]); yy, xx = np.mgrid[:a.shape[0], :a.shape[1]]
+    return (box[0] + xx / k - at[0]) / TILE, (box[1] + yy / k - at[1]) / TILE
+
+
+BRIGHT_STEP = 40                   # one pixel "changed": its brightest channel moved this much (block and chop checks)
+DIM = 40                           # mean of the brightest channel under which colours are not judged (night: 10-30; day 130-220)
+
+
+class Block(Part):
+    """One block put at the tile (dx, dy) tiles from my middle, judged by what is still there once the swing is over (21 Dec: `use`
+    said done for 20 of 20 Dirt clicks while 9 blocks were placed: the swing, the pointer and the item's picture beside the pointer
+    all change the aimed point). Nothing is clicked but the one place; the pointer stays there, so it is masked, not moved away."""
+    name, level, needs, made_of, budget, settle = "block", 2, ("names",), ("key",), .3, .0
+    expect = ("after the swing has ended, round the aimed point (the pointer masked) the picture changed and now has the colour of the "
+              "item's own picture beside the pointer, and is so again .5 s later")
+    weak = ("the tile grid is not read: the patch round the point also holds parts of the tiles beside it; anything of the item's "
+            "colour arriving there counts (a creature, a dropped item, a tree trunk of that colour); in the dark, or when a name hides "
+            "the item's picture beside the pointer, nothing is judged (no outcome, said so); a white or pink block is masked with the "
+            "pointer; cut-offs set on the 20 film calls of 21 Dec (docs/chop_block_2026-12-21.md), not yet validated")
+    AFTER, LATER, CHANGED_SHARE, LIKE_RISE, LIKE_BEFORE = .5, .5, .3, .1, .3
+    def view(self):
+        x, y = self.at; self.box = (x - TILE, y - TILE, x + 2 * TILE, y + 2 * TILE); return self.body.grab(self.box)[..., :3].astype("int16")
+    def before(self, run, item="block", dx=0, dy=0):
+        self.at = (ME[0] + float(dx) * TILE, FEET - 1.5 * TILE + float(dy) * TILE); return self.view()
+    def act(self, run, item="block", dx=0, dy=0):
+        s = slot_of(self.body, item)
+        if run.do("key", slot=s).ok: self.body.use(*self.at, .2)
+        self.t_end = self.body.now()
+    def seen(self, run, before, item="block", dx=0, dy=0):
+        w = getattr(self, "t_end", self.body.now()) + self.AFTER - self.body.now()
+        if w > 0: self.body.wait(w)                                    # the swing is over: what is there now stays
+        a = self.view(); self.body.wait(self.LATER); a2 = self.view()
+        return self.judge(before, a, a2, dx, dy)
+    def judge(self, b, a, a2, dx, dy):
+        u, v = tiles_from(a, self.box, self.at)
+        m = (np.abs(u) <= .5) & (np.abs(v) <= .5) & ~((u > -.15) & (v > -.15))      # round the point, not where the pointer is drawn
+        m &= ~(pointer(b) | pointer(a) | pointer(a2))
+        icon = a[(u > .6) & (u < 1.3) & (v > .75) & (v < 1.4)]                     # the item's picture beside the pointer (unlit)
+        icon = icon[~pointer(icon[None])[0]]
+        where = f"({dx}, {dy})"
+        if m.sum() < 20: return False, f"cannot see the tile at {where}: the pointer or white covers it"
+        ref = np.median(icon, 0) if len(icon) else np.zeros(3)
+        if ref.max() < 60: return False, f"no outcome judged at {where}: the item's picture beside the pointer is not seen (a name over it? dark?): look"
+        def like(x):
+            ch = x / (x.sum(axis=2, keepdims=True) + 1.0); c = ref / (ref.sum() + 1.0)
+            return float(((np.abs(ch - c).sum(axis=2) < .08) & (x.max(axis=2) > 30))[m].mean())
+        lit = float(a.max(axis=2)[m].mean()); changed = float((np.abs(a - b).max(axis=2) > BRIGHT_STEP)[m].mean())
+        l0, l1, l2 = like(b), like(a), like(a2)
+        said = f"round {where}: changed {changed:.0%}, item-coloured {l0:.0%} -> {l1:.0%} -> {l2:.0%} .5 s later, brightness {lit:.0f}"
+        if lit < DIM: return False, f"too dark at {where} to tell a block from a shadow ({said}): light it, then look"
+        ok = changed >= self.CHANGED_SHARE and min(l1, l2) - l0 >= self.LIKE_RISE
+        if ok: return True, f"a block of the item's colour is there: {said}"
+        why = ("it looked like the item already before: a block of it there already, or something of its colour (a trunk?)" if l0 >= self.LIKE_BEFORE
+               else "something changed there, but not to the item's colour (a creature? my own body?)" if changed >= self.CHANGED_SHARE
+               else "nothing came: something may stand there (a trunk, a creature, me), nothing beside it to hold it, or out of reach")
+        return False, f"no block: {why}; {said}"
+
+
+def smart_box(a, box=(0, 0, 1456, 819), level=120, fill=.7):
+    """The smart cursor's box in a picture of `box` (reference points): its middle in reference points, or None. Searched only in
+    the world round me (15 x 9 tiles each side), never the bar. Level 120 (gamepad._box uses 40 near me): sand and a desert sky are
+    yellowish too (seen 21 Dec: at 40 and 80 sand won); a dim box in shade is missed at 120 (then: no box seen, said so)."""
+    a = np.asarray(a)[..., :3].astype("int32"); k = a.shape[1] / (box[2] - box[0]); s = max(3, int(round(15 * k)))
+    x0, y0 = max(0, int((ME[0] - 15 * TILE - box[0]) * k)), max(0, int((max(ME[1] - 9 * TILE, 70) - box[1]) * k))
+    y = (np.minimum(a[..., 0], a[..., 1]) - a[..., 2])[y0:int((ME[1] + 9 * TILE - box[1]) * k), x0:int((ME[0] + 15 * TILE - box[0]) * k)] > level
+    if y.shape[0] <= s or y.shape[1] <= s: return None
+    c = np.pad(y.astype("int32").cumsum(0).cumsum(1), ((1, 0), (1, 0))); w = c[s:, s:] - c[:-s, s:] - c[s:, :-s] + c[:-s, :-s]
+    i = int(w.argmax()); r, q = divmod(i, w.shape[1])
+    return (box[0] + (x0 + q + s / 2) / k, box[1] + (y0 + r + s / 2) / k) if w[r, q] >= fill * s * s else None
+
+
+WHOLE = (0, 0, 1456, 819)
+
+
+class Chop(Part):
+    """The axe held on a trunk (21 Dec: I chopped with dig1 and use, whose checks read the patch beside me or the point, not the tree).
+    way=left|right|up: the smart cursor takes the tree; the place is where its box stands after a first .4 s of the hold.
+    dx, dy: the pointer on that point (tiles from my middle, as use). Done only if the trunk is gone from that place afterwards."""
+    name, level, needs, made_of, budget, settle = "chop", 2, ("names",), ("key",), .3, .0
+    expect = "the column above the aimed place (box or point) changed over most of it once the swing is over: the trunk is gone"
+    weak = ("any big change of that column counts (a creature, the name of a picked-up item floating up over my head, leaves); "
+            "a tree that leans out of the column, or a short plant hidden behind my body, is judged on what is left of the column; "
+            "nothing there before reads as 'trunk still there'; way: the box is read .4 s into the hold (a nearly cut plant may already "
+            "be gone and the box on the next one); a dim box in shade is not found; cut-offs set on 8 film holds of 21 Dec, not validated")
+    AFTER, GONE, UP = .5, .4, 6.0
+    def before(self, run, way=None, dx=None, dy=0, seconds=4, item="axe"):
+        self.at = None if dx is None else (ME[0] + float(dx) * TILE, FEET - 1.5 * TILE + float(dy) * TILE)
+        return self.body.grab(WHOLE)[..., :3].astype("int16")
+    def act(self, run, way=None, dx=None, dy=0, seconds=4, item="axe"):
+        if self.at is None and way not in WAY: raise NotThere(f"chop needs way=left|right|up or dx=.. dy=..: got way={way}")
+        s = slot_of(self.body, item); self.held, self.said = 0.0, None
+        if not run.do("key", slot=s).ok: return
+        t = self.body.now()
+        try:
+            if self.at is not None: self.body.use(*self.at, float(seconds)); self.said = True
+            else:
+                self.said = self.body.dig(*WAY[way], .4); self.at = smart_box(self.body.grab(WHOLE)); self.by_box = True
+                if self.at is not None and self.said is not False: self.said = self.body.dig(*WAY[way], max(0.0, float(seconds) - .4))
+        finally:
+            self.held = self.body.now() - t; self.t_end = self.body.now()
+    def column(self, a):
+        u, v = tiles_from(a, WHOLE, self.at); x, y = tiles_from(a, WHOLE, (ME[0], FEET))
+        m = (np.abs(u) <= .5) & (v <= -.7) & (v >= -self.UP)                        # above the place, not its own tile (the box)
+        return m & ~((np.abs(x) <= .75) & (y <= 0) & (y >= -3.2)) & ~pointer(a)       # not my body, not the pointer
+    def seen(self, run, before, way=None, dx=None, dy=0, seconds=4, item="axe"):
+        held = f"held {getattr(self, 'held', 0):.1f} s" + (" (use never pressed: no smart cursor box, or nothing came)" if getattr(self, "said", None) is False else "")
+        if self.at is None: return False, f"no smart cursor box seen {way} after .4 s: the place is not known ({held})"
+        w = getattr(self, "t_end", self.body.now()) + self.AFTER - self.body.now()
+        if w > 0: self.body.wait(w)
+        a = self.body.grab(WHOLE)[..., :3].astype("int16"); m = self.column(a) & self.column(before)
+        place = f"{'box' if dx is None else 'point'} at ({(self.at[0] - ME[0]) / TILE:+.1f}, {(self.at[1] - ME[1]) / TILE:+.1f}) tiles"
+        if m.sum() < 30: return False, f"the column above the {place} cannot be seen (my body, the picture's edge) ({held})"
+        lit = float(np.maximum(a.max(axis=2), before.max(axis=2))[m].mean())
+        if lit < DIM: return False, f"too dark at the column above the {place} to tell a trunk (brightness {lit:.0f}): light it, then look ({held})"
+        changed = float((np.abs(a - before).max(axis=2) > BRIGHT_STEP)[m].mean())
+        if changed >= self.GONE: return True, f"trunk gone: {changed:.0%} of the column above the {place} changed ({held})"
+        return False, f"trunk still there (or none was): only {changed:.0%} of the column above the {place} changed ({held})"
+
+
 class Strike(Part):
     name, level, needs, made_of, budget, settle = "strike", 2, ("names", "enemy"), ("key",), .5, .0
     expect = "nothing within 3 tiles on that side afterwards (enemy told again by a look after the swing)"
@@ -280,7 +408,7 @@ class Shelter(Part):
         return ok, f"{down:+.0f} tiles lower, {'closed' if self.closed else 'NOT closed'} over my head, bright share {l:.0%}"
 
 
-UNITS = (Key, Torch, Dig1, Place, Use, Strike, Walk, Dig, Shelter)
+UNITS = (Key, Torch, Dig1, Place, Use, Block, Chop, Strike, Walk, Dig, Shelter)
 
 
 def make(body): return [U(body) for U in UNITS]
@@ -294,9 +422,12 @@ class StandIn:
         self.R = readers.Reading; self.clock = clock; self.w = dict(keys=True, torch=True, dig=True, place=True, strike=True, walk=True, looker=True, night=True); self.w.update(w)
         self.pic = np.full((819, 1456, 3), 5 if self.w["night"] else 150, np.uint8); self.lit = 1; self.y = 40; self.keymap = None; self.life, self.slain, self.frozen = 100.0, False, []
         self.profile = {d: d or 10 for d in range(10)}; self.profile.update(self.w.get("profile") or {})     # digit -> slot it lights
-        self.names = {"1": "Copper Shortsword", "2": "Copper Pickaxe", "4": "Torch", "5": "Dirt Block"}
+        self.names = {"1": "Copper Shortsword", "2": "Copper Pickaxe", "4": "Torch", "5": "Dirt Block", "6": "Copper Axe"}
+        if self.w.get("tree"): self.paint(self.TREE, self.BARK)                  # a trunk 2 tiles west of me, 8 tiles high
         self.told = {"enemy": ([[2, 0]], 0.0), "position": ([60, 40], 0.0)}; self.unknown = set(); self.log = []; self.acted = False
 
+    DIRT, BARK = (150, 100, 70), (120, 80, 40)
+    TREE = (ME[0] - 2.5 * TILE, FEET - 8 * TILE, ME[0] - 1.5 * TILE, FEET)
     def now(self): return self.clock()
     def box(self, b): return slice(max(0, int(b[1])), int(b[3])), slice(max(0, int(b[0])), int(b[2]))
     def grab(self, b): return self.pic[self.box(b)].copy()
@@ -327,7 +458,10 @@ class StandIn:
     def use(self, x, y, s):
         self.log.append(("use", round(x), round(y))); h = self.held()
         if "torch" in h and self.w["torch"]: self.paint((ME[0] - 60, ME[1] - 60, ME[0] + 60, ME[1] + 60), 120); self.paint((x - 5, y - 5, x + 5, y + 5), 250)
-        if "block" in h and self.w["place"] and y < ME[1]: self.paint((x - 7, y - 7, x + 7, y + 7), 200)
+        if "block" in h and self.w["place"] and y < ME[1]: self.paint((x - 7, y - 7, x + 7, y + 7), self.DIRT)
+        if "block" in h: self.paint((x + .7 * TILE, y + .8 * TILE, x + 1.3 * TILE, y + 1.4 * TILE), StandIn.DIRT)   # its picture beside the pointer: never lit
+        if " axe" in h and self.w.get("chop", True) and self.TREE[1] <= y <= FEET and self.TREE[0] <= x <= self.TREE[2]:
+            self.paint(self.TREE, 5 if self.w["night"] else 150)
         if "sword" in h and self.w["strike"]: self.told["enemy"] = ([e for e in self.told["enemy"][0] if (e[0] > 0) != (x > ME[0])], self.told["enemy"][1])
         self.acted = True
 
@@ -355,28 +489,30 @@ def selftest():
     ok = True
     def check(good, what):
         nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
-    parts = {"key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "use": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
-    target = {"key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "use": dict(item="block", dy=-2), "strike": dict(way="right"),
+    parts = {"key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "use": ("key",), "block": ("key",), "chop": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
+    target = {"key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "use": dict(item="block", dy=-2), "block": dict(item="block", dy=-2),
+              "chop": dict(dx=-2, dy=1, seconds=4), "strike": dict(way="right"),
               "walk": dict(way="east", n=20), "dig": dict(way="down", n=3), "shelter": {}}
-    breaks = {"key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "use": "place", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
-    below = {"torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "use": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
+    breaks = {"key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "use": "place", "block": "place", "chop": "chop", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
+    below = {"torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "use": ("keys", "key"), "block": ("keys", "key"), "chop": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
+    world = {"block": dict(night=False), "chop": dict(night=False, tree=True)}     # what these two judge is colour: daylight
     for u in UNITS:
-        n = u.name; b = holding(*parts[n]); B = StandIn(clock); R = run(B, b)
+        n = u.name; W = world.get(n, {}); b = holding(*parts[n]); B = StandIn(clock, **W); R = run(B, b)
         r = R.do(n, **target[n]); check(r.got == DONE and owner(r) is None, f"{n}: done ({r.seen})")
-        B = StandIn(clock, **{breaks[n]: False}); R = run(B, holding(*parts[n]))
+        B = StandIn(clock, **{**W, breaks[n]: False}); R = run(B, holding(*parts[n]))
         r = R.do(n, **target[n]); own = owner(r)
         check(r.got == NO_OUTCOME and own == {"dig": "dig1", "shelter": "place"}.get(n, n), f"{n}: {breaks[n]} broken -> no outcome, owner {own} ({r.seen})")
         r2 = R.do(n, **target[n]); check(r2.got == REFUSED and "do not retry" in r2.why, f"{n}: the same call again is refused until found")
         R.found("stand-in: it was broken on purpose"); B.w[breaks[n]] = True; B.told = {k: (v, B.now()) for k, (v, t) in B.told.items()}
         r3 = R.do(n, **target[n]); check(r3.got == DONE, f"{n}: after found(why) it may run again: {r3.got}")
         if n in below:
-            B = StandIn(clock, keys=False); B.lit = 3; r = run(B, holding(*parts[n])).do(n, **target[n])
+            B = StandIn(clock, **{**W, "keys": False}); B.lit = 3; r = run(B, holding(*parts[n])).do(n, **target[n])
             check(r.got == NO_OUTCOME and owner(r) == "key", f"{n}: a part misses (the key) -> owner {owner(r)}")
         if u.needs:
-            B = StandIn(clock); B.unknown = {u.needs[0]}; r = run(B, holding(*parts[n])).do(n, **target[n])
+            B = StandIn(clock, **W); B.unknown = {u.needs[0]}; r = run(B, holding(*parts[n])).do(n, **target[n])
             check(r.got == REFUSED and owner(r) == CALLER and "needs a look" in r.why, f"{n}: '{u.needs[0]}' unknown -> refused, needs a look")
         if u.made_of:
-            B = StandIn(clock); r = run(B, holding(*[p for p in parts[n] if p != u.made_of[-1]])).do(n, **target[n])
+            B = StandIn(clock, **W); r = run(B, holding(*[p for p in parts[n] if p != u.made_of[-1]])).do(n, **target[n])
             check(r.got == REFUSED and owner(r) == u.made_of[-1], f"{n}: part '{u.made_of[-1]}' does not hold -> refused, owner {owner(r)}")
     # the honest cases. dig: every part did its own prediction = dig is done by construction, so dig itself can never own a miss
     B = StandIn(clock, looker=False); r = run(B, holding(*parts["shelter"])).do("shelter")
@@ -391,6 +527,15 @@ def selftest():
     check(r.got == DONE and "aimed tile" in r.seen, f"torch by day: only the aimed tile can show, and it says so ({r.seen[:50]})")
     B = StandIn(clock); r = run(B, holding("key")).do("torch", way="right")
     check(B.lit == 1 and ("key", 4) in B.log, "torch: the torch put away again after placing (its light must stay without it in hand)")
+    B = StandIn(clock); B.DIRT = (25, 17, 12); r = run(B, holding("key")).do("block", item="block", dy=-2)     # a block at night: dim
+    check(r.got == NO_OUTCOME and "too dark" in r.seen, f"block at night: not judged, says too dark ({r.seen[:40]})")
+    B = StandIn(clock, night=False); B.paint((ME[0] - 9, FEET - 3.5 * TILE - 9, ME[0] + 9, FEET - 3.5 * TILE + 9), B.DIRT)
+    r = run(B, holding("key")).do("block", item="block", dy=-2)
+    check(r.got == NO_OUTCOME and "already" in r.seen, f"block where one stands already: no outcome, says it looked so before ({r.seen[:45]})")
+    B = StandIn(clock, night=False); r = run(B, holding("key")).do("chop", dx=3, dy=1, seconds=4)
+    check(r.got == NO_OUTCOME and "still there" in r.seen and "held" in r.seen, f"chop where no trunk is: 'trunk still there (or none was)', seconds said ({r.seen[:50]})")
+    B = StandIn(clock, night=False, tree=True); r = run(B, holding("key")).do("chop", way="left", seconds=4)
+    check(r.got == NO_OUTCOME and "no smart cursor box" in r.seen, f"chop by way with no box in the picture: the place is not known ({r.seen[:45]})")
     # the key as a closed loop on "lit", learning the profile (20 Dec: digit 1 lit slot 10, digit 2 slot 9)
     import tempfile; km = os.path.join(tempfile.mkdtemp(), "keymap.json"); prof = {1: 10, 2: 9, 9: 2, 0: 1}
     B = StandIn(clock, profile=prof); B.keymap = km; r = run(B, Board(path=None)).do("key", slot=9)

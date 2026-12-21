@@ -28,6 +28,9 @@ blind 5 s): a program starts in seconds, so tell them with `--tell` on the `do` 
 | torch way=left/right | 2 | names | key | bright share round me rises and stays with the torch put away (day: the aimed tile changes) |
 | dig1 way=W [seconds=1.5] | 2 | names, sight | key | the picture just ahead that way changed (a block broke or I sank) |
 | place | 2 | names | key | the tile over my head changed (gap closed) |
+| use item=W dx dy [seconds] | 2 | names | key | the picture at that point changed (weak: the item's own swing counts; 21 Dec: done 20 of 20 for 9 blocks) |
+| block item=W dx dy | 2 | names | key | after the swing, the tile has the item's colour, twice .5 s apart (film: 12 of 12 day calls right; does not judge in the dark; not yet live) |
+| chop dx dy / way=W [seconds=4] | 2 | names | key | the trunk column over the aimed place is gone (film: 7 of 7 holds right; cut-offs fitted to them; not yet live; prefer dx dy) |
 | strike way=W [seconds wait] | 2 | names, enemy | key | nothing within 3 tiles that side, by `enemy` told AFTER the swing; else "needs a look" |
 | walk way=east/west n=N | 3 | sight, ground | - | at least N-2 tiles gained, by the walker's own ledger |
 | dig way=W n=N | 3 | names, sight | dig1 | N digs with an outcome |
