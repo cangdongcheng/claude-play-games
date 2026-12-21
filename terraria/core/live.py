@@ -424,6 +424,63 @@ INBOX = os.path.join(HERE, "loop_inbox.jsonl")     # down: one JSON line per com
 ORDERS = os.path.join(HERE, "orders.json")         # the standing orders, data: kept across runs
 LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop")
 MOVED = 60                                         # screen pixels: the pointer away from where I put it = the player took the mouse
+# 21 Dec, Journey window: I started a loop while the last one still ran; every order was taken twice and that batch was void, and
+# nothing stopped it. One live loop at a time: a lock file with a heartbeat (no process lookup: a dead loop's lock goes stale).
+LOCK = os.path.join(HERE, "loop.lock")
+LOCK_START, LOCK_BEAT = 30.0, 5.0                  # s a lock is believed with no beat: while it starts (preflight) / once it ticks
+
+
+def lock_read(path=LOCK):
+    try: return json.load(open(path, encoding="utf-8"))
+    except Exception: return None
+
+
+def lock_fresh(path=LOCK, now=None):
+    """The lock of a loop that runs (its last beat is younger than it promised), or None. A lock that cannot be read but was
+    written in the last 2 s is another start in the middle of its write: fresh."""
+    now = time.time() if now is None else now; d = lock_read(path)
+    if d is None:
+        try: return dict(pid="?", started=now, beat=now, ttl=2.0) if now - os.path.getmtime(path) <= 2.0 else None
+        except OSError: return None
+    return d if now - d.get("beat", 0) <= d.get("ttl", 0) else None
+
+
+def lock_take(path=LOCK, now=None, pid=None):
+    """-> (True, note): the lock is mine (note says when a dead one was taken over); (False, why): a loop runs, do not start."""
+    now = time.time() if now is None else now; pid = os.getpid() if pid is None else pid; note = ""
+    for _ in range(2):
+        try: fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+        except FileExistsError:
+            d = lock_fresh(path, now)
+            if d: return False, (f"a loop is already running (pid {d.get('pid')}, started {time.strftime('%H:%M:%S', time.localtime(d.get('started', 0)))}, "
+                                 f"last beat {now - d['beat']:.1f} s ago)")
+            old = lock_read(path) or {}; note = f"took over a dead lock (pid {old.get('pid')}, last beat {now - old.get('beat', now):.0f} s ago)"
+            try: os.remove(path)
+            except OSError: pass
+            continue
+        with os.fdopen(fd, "w", encoding="utf-8") as f: json.dump(dict(pid=pid, started=now, beat=now, ttl=LOCK_START), f)
+        return True, note
+    return False, "the lock could not be taken (another start at the same moment)"
+
+
+def lock_beat(path=LOCK, now=None, pid=None):
+    """Once a second from the loop: the lock is still mine. -> False when another loop holds it (mine stalled past LOCK_BEAT and
+    was taken over): this loop must end. A missing or unreadable lock is written again as mine."""
+    now = time.time() if now is None else now; pid = os.getpid() if pid is None else pid; d = lock_read(path)
+    if d and d.get("pid") != pid: return False
+    d = dict(pid=pid, started=(d or {}).get("started", now), beat=now, ttl=LOCK_BEAT)
+    try:
+        with open(path + ".mine", "w", encoding="utf-8") as f: json.dump(d, f)
+        os.replace(path + ".mine", path)
+    except OSError: pass                           # a reader had it open: the next beat, a second on, writes it
+    return True
+
+
+def lock_release(path=LOCK, pid=None):
+    d = lock_read(path)
+    if d and d.get("pid") == (os.getpid() if pid is None else pid):
+        try: os.remove(path)
+        except OSError: pass
 
 
 def events_path(): return os.path.join(RUNS, time.strftime("%Y%m%d") + ".events.jsonl")
@@ -511,7 +568,7 @@ MAX_DT = .3                                       # s: a tick slower than this 5
 
 
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT):
+             trace=None, max_dt=MAX_DT, beat=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -532,9 +589,12 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
             ll = json.load(open(last_life, encoding="utf-8"))
             if time.time() - ll["at"] < 1200 and ll.get("life") is not None: L.life = float(ll["life"])
         except Exception: pass
-    mine = body.hands.cursor(); why, graceful = None, False
+    mine = body.hands.cursor(); why, graceful = None, False; t_beat = [-9.0]
 
     def guarded():
+        if beat and time.time() - t_beat[0] >= 1.0:                 # the one-loop lock (live only): mine still, said once a second
+            t_beat[0] = time.time()
+            if not beat(): return "another loop holds the lock (mine stalled and was taken over)"
         if not body.hands.front(): return "the game is not in front"
         c = body.hands.cursor()
         if mine is not None and c is not None and math.hypot(c[0] - mine[0], c[1] - mine[1]) > MOVED: return "the mouse was moved (the player)"
@@ -654,6 +714,7 @@ def selftest():
     interface_selftest(check)
     one_path_selftest(check)
     flags_selftest(check)
+    lock_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -758,6 +819,38 @@ def flags_selftest(check):
           "film_me.py: MINUTES only; any other argument is an error, more than 180 is said")
 
 
+def lock_selftest(check):
+    import tempfile
+    p = os.path.join(tempfile.mkdtemp(), "loop.lock")
+    a = lock_take(p, now=100.0, pid=1); b = lock_take(p, now=101.0, pid=2)
+    check(a == (True, "") and b[0] is False and "pid 1" in b[1], f"one loop at a time: the second start is refused and names the first ({b[1]})")
+    c = lock_take(p, now=100.0 + LOCK_START + 1, pid=2)
+    check(c[0] is True and "dead lock (pid 1" in c[1], f"a lock with no beat for its promised time is dead: taken over, said ({c[1]})")
+    check(lock_beat(p, now=200.0, pid=1) is False and lock_beat(p, now=200.0, pid=2) is True, "the loop that was taken over learns it at its next beat and ends; the holder's beat passes")
+    check(lock_take(p, now=200.0 + LOCK_BEAT - 1, pid=3)[0] is False and lock_take(p, now=200.0 + LOCK_BEAT + 1, pid=3)[0] is True,
+          f"a ticking loop is believed for {LOCK_BEAT:g} s after its last beat, not longer")
+    lock_release(p, pid=2); held = os.path.exists(p); lock_release(p, pid=3)
+    check(held and not os.path.exists(p), "only the holder removes the lock")
+    open(p, "w").close(); d = lock_take(p, pid=4)
+    check(d[0] is False, f"a lock being written this moment (unreadable, under 2 s old) counts as held ({d[1]})")
+    os.remove(p)
+    class H:
+        def cursor(self): return None
+        def front(self): return True
+    class B:
+        hands = H(); refusals = []; eyes = type("E", (), {"film": True})()
+        def now(self): return time.time()
+        def look(self): raise AssertionError("no tick: the lock was lost before the first one")
+        def freeze(self, why=""): pass
+        def let_go(self): pass
+        def keys_down(self): return []
+        def reading(self, n): return type("R", (), {"known": False, "value": None})()
+    ev = []
+    try: run_loop(B(), mode="film", emit=ev.append, orders={}, beat=lambda: False, inbox=p + ".none"); why = [e.get("why") for e in ev if e["event"] == "loop ended"]
+    except Exception as e: why = [f"{type(e).__name__}: {e}"]
+    check(why and "another loop holds the lock" in str(why[0]), f"a loop whose beat says the lock is not its own ends before its next tick ({why})")
+
+
 def one_path_selftest(check):
     import gamepad, win32api
     # the one path: gamepad refuses real input from any program but the entry points
@@ -831,6 +924,14 @@ def flag_error(cmd, given):
     return None
 
 
+def second_sender(what):
+    """A verb that sends keys or raises the game, asked while a loop runs: refused (the loop takes its commands by `live.py send`)."""
+    d = lock_fresh()
+    if d:
+        print(f"REFUSED: {what} while a loop is running (pid {d.get('pid')}, last beat {time.time() - d['beat']:.1f} s ago): it would be a second "
+              "sender. Use `live.py send ...`, or wait for 'loop ended'.\nsafe to stop (no key was sent)"); sys.exit(1)
+
+
 def main():
     a = parser()
     o = a.parse_args()
@@ -859,6 +960,12 @@ def main():
         # parked (frozen): preflight (its in-front line skipped), the body, the writers. Raising is the last step before the first tick.
         front_at = None
         if not o.film:
+            took, note = lock_take()
+            if not took:
+                event_writer()(dict(event="refused", unit="loop", why=note, owner="the caller"))
+                print(f"NOT READY: {note}: the loop does not start\nsafe to stop (no key was sent)"); sys.exit(1)
+            if note: print("lock:     " + note)
+            import atexit; atexit.register(lock_release)             # every way out of this process gives the lock back
             g = game.Game(dry=True, life=None, source=None)
             try: ok = preflight(g, front=False)
             finally: g.close()                                       # gives terra_io.grab back and stops its camera (the stale picture of 20 Dec)
@@ -874,7 +981,8 @@ def main():
             while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
-        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE)
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE,
+                              beat=None if o.film else lock_beat)
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
@@ -902,6 +1010,7 @@ def main():
         print(stop_line(body)); return
     if o.cmd == "wait":
         if not o.args: a.error("wait SECONDS [--until day|alive]")
+        if o.front and not o.film: second_sender("wait --front")
         if o.front and not o.film: import gamepad; gamepad.front()
         wait(float(o.args[0]), body, o.until, sleep=getattr(body, "wait", time.sleep) if o.film else time.sleep, clock=body.now if o.film else time.time)
         # 20 Dec, death 77: `wait --park` took the flag and did not park; the world ran 44 s while I read a still picture of it
@@ -917,6 +1026,7 @@ def main():
     for n, v in (o.tell or []): readers.tell(n, json.loads(v), by="pilot")
     if mode == "live":
         import gamepad
+        second_sender(o.cmd)
         if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
         print("film:     " + recorder())
     r = do(name, target, body=body, mode=mode, need=need)

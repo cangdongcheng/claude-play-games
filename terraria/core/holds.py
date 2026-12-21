@@ -195,6 +195,7 @@ class Go(Task):
         self.fight = self.FIGHT if fight is None else float(fight); self.fight_till = -9.0
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         self.still, self.jumps, self.jump_till, self.last = 0.0, 0, -9.0, None
+        self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         self.ahead, self.pre = None, 0
         x = L.body.x(); return dict(x=x, best=x)
@@ -235,7 +236,7 @@ class Go(Task):
             if last_hit_side(L) == OPP[self.way]: self.back_till = -9
             else: self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
         if now < getattr(self, "fight_till", -9): self.last = None; self.t0 = now; return {}      # stand: the guard has the hand
-        if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4
+        if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4; self.jumped = getattr(self, "jumped", 0) + 1
         x = L.body.x(); side = 1 if self.way == "east" else -1
         # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
         # jumped BEFORE I am stopped against it (the player: "anticipate the block and jump beforehand"); a pit deeper than 6 or a
@@ -247,7 +248,7 @@ class Go(Task):
             if a and a[0] in ("wall", "pit"):
                 self.ahead = a; self.budget = 0.0; return {}
             if a and a[0] == "step" and abs(a[2]) <= self.PRE and now > self.jump_till + .3:
-                self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1
+                self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
             # not while I am still getting up to speed (20 Dec, films claude_16/17: every start began with a needless jump, and 3 of my
@@ -255,7 +256,7 @@ class Go(Task):
             ok = jump != "never" and now - self.t0 > self.START
             self.still = self.still + dt if ok and moved < 1.0 and now > self.jump_till else 0.0
             if (x - before["best"]) * side > 1.5 * TILE: before["best"] = x; self.jumps = 0
-            if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0
+            if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0; self.jumped = getattr(self, "jumped", 0) + 1
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": now < self.jump_till}}
 
@@ -269,7 +270,7 @@ class Go(Task):
         if until:
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
-        return got >= float(tiles), f"{got:+.1f} tiles {self.way} by the sliding land, {self.jumps} jumps" + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
+        return got >= float(tiles), f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
 
 
 class Select(Task):
@@ -441,15 +442,40 @@ class Tunnel(Go):
     (a way of bodies.WAYXY, e.g. up_east for a stair up; default: the way I walk)."""
     name, channels, priority, needs, parts = "tunnel", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
     on_miss = _smart_miss
-    weak = Go.weak + "; what broke is not read: only that I got on; a block that cannot be dug (a tree on it) shows as no outcome"
+    expect = ("N tiles gained that way by the sliding land, AND it was a tunnel: something stopped me and I got on past it (a block "
+              "broke), at a digging pace, and my depth is what the aim says (level: kept; up / down: that way, no further than N)")
+    weak = (Go.weak + "; a broken block is read as 'stood, then got on': a creature in my way that dies reads the same; the depth is the "
+            "land's slide (body.y); a block that cannot be dug (a tree on it) shows as no outcome; FREE and HELD are from 2 real and 4 "
+            "false tunnels on film (21 Dec), with the Copper and Iron Pickaxe in dirt: a faster pick may need them again")
+    # 21 Dec, Journey window: "done" three times and none was a tunnel: twice I walked over open ground with the pick out, once the
+    # jump (blocked 0.25 s, which in a tunnel is just digging) was flight with the Journey wings and took me out of the shaft.
+    HELD, STEP = .3, .3              # s standing with use held = stopped by something / tiles gained past that place = through it
+    FREE = 2.0                       # tiles a second from the first dig tick: faster than this is walking, not digging (see weak)
+    LEVEL = 1.5                      # tiles my depth may differ on a level aim (a step, the land's slide's own drift)
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
     rate = dict(expect=.4, span=8.0, unit="tiles")      # 1 / PER_TILE; under half of it over 8 s is "slow"
 
     def progress(self, L, before, **kw): return Go.progress(self, L, before, **kw) if self.smart else None
 
     def before(self, L, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
-        b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=jump, fight=fight)
-        self.smart, self.aim = None, (aim or way); self.budget = 4.0 + self.PER_TILE * float(tiles); return b
+        self.aim = aim or way
+        # a jump is for a step up. On a level or downward aim standing still is digging, not being blocked: no jump unless asked
+        # (jump="always-blocked" is not a setting: pass jump="blocked" with an up aim, the default there)
+        self.jmode = jump if self.aim.startswith("up") else "never"
+        b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
+        self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles)
+        self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
+        return b
+
+    def _evidence(self, L, now):
+        """Each dig tick: was I stopped (HELD s without gaining) and then STEP tiles past that place? One block (or column) broke."""
+        side = 1 if self.way == "east" else -1; x = L.body.x() * side / TILE
+        if self.t_dig is None: self.t_dig, self.x_dig, self.y0, self.mark, self.t_seen = now, x, L.body.y(), x, now; return
+        dt, self.t_seen = now - self.t_seen, now
+        if x > self.mark + self.STEP:
+            if self.stood >= self.HELD: self.through += 1
+            self.mark, self.stood = x, 0.0
+        elif now >= getattr(self, "fight_till", -9): self.stood += dt          # backing off or standing to fight is not digging
 
     def want(self, L, now, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None:
@@ -460,13 +486,27 @@ class Tunnel(Go):
             else: self.smart = L.body.smart(self.aim)
             self.t0 = now
         if not self.smart: self.budget = 0.0; return {}                 # say so now, not after the whole budget (39 s live)
-        w = dict(Go.want(self, L, now, before, way=way, tiles=tiles, until=until, jump=jump, fight=fight))
+        if self.way: self._evidence(L, now)
+        w = dict(Go.want(self, L, now, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight))
         w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
 
     def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no tunnel"
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no tunnel ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
-        return Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=jump, fight=fight)
+        ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
+        if not ok or self.t_dig is None: return ok and self.t_dig is not None, saw
+        side = 1 if self.way == "east" else -1; got = L.body.x() * side / TILE - self.x_dig
+        secs = max(.1, (self.t_seen or self.t_dig) - self.t_dig); pace = got / secs; dy = L.body.y() - self.y0          # + is down
+        saw += f"; {self.through} time(s) stopped then through, {pace:.1f} tiles/s digging, depth {dy:+.1f}"
+        if self.aim.startswith("up"): deep = -float(tiles) - self.LEVEL <= dy <= self.LEVEL
+        elif self.aim.startswith("down"): deep = -self.LEVEL <= dy <= float(tiles) + self.LEVEL
+        else: deep = abs(dy) <= self.LEVEL
+        if not deep:
+            self.budget = 0.0; return False, saw + f": NOT a tunnel: my depth changed {dy:+.1f} tiles on aim '{self.aim}' (flew or fell out of it: wings make the jump key flight)"
+        if self.through < 1 or pace > self.FREE:
+            self.budget = 0.0; return False, saw + (": NOT a tunnel: nothing stopped me" if self.through < 1 else f": NOT a tunnel: faster than digging ({self.FREE:g} tiles/s)") + \
+                " (I walked through open space with the pick out)"
+        return True, saw
 
 
 class Place(Task):

@@ -273,7 +273,9 @@ def stand():
     class LL: pass
     Lx = LL(); G, Gg = holds.Go(), holds.Guard(); Lx.T = {"go": G}; Lx.task = {"name": "go"}; Lx.clock = lambda: 0.0
     class Bx:
-        def x(self): return 0.0
+        px = py = 0.0                 # my place: points east, tiles down (set by the tunnel walks below)
+        def x(self): return self.px
+        def y(self): return self.py
         def reading(self, n): return type("R", (), {"known": False, "value": None})()
     Lx.body = Bx(); Lx.events = []; Lx.held = {}
     G.before(Lx, way="east", tiles=30)
@@ -297,6 +299,31 @@ def stand():
     try: okt = Tn.seen(Lx, b0, **p)[0] is False
     except Exception as e: okt = f"{type(e).__name__}: {e}"
     check(okt is True, f"tunnel that gained nothing is not done ({okt})")
+    # 21 Dec, Journey window: "done" three times, none a tunnel (two walks over open ground, one flight on the wings out of a shaft)
+    def tunnel_walk(place, aim=None, tiles=4, secs=8.0):
+        """place(t) -> (tiles east, tiles down) at t seconds after the start; -> (done, seen text, any jump asked)."""
+        T2 = holds.Tunnel(); q = dict(way="east", tiles=tiles, **({"aim": aim} if aim else {})); Lx.clock = lambda: 30.0
+        Bx.px = Bx.py = 0.0; bb = T2.before(Lx, **q); jumped = False; t = 0.0
+        while t <= secs:
+            Bx.px, Bx.py = place(t)[0] * holds.TILE, place(t)[1]
+            w = T2.want(Lx, 30.0 + t, bb, **q); jumped = jumped or bool(w.get("legs", {}).get("jump"))
+            r = T2.seen(Lx, bb, **q)
+            if r[0] or T2.budget == 0.0: break
+            t += .1
+        Bx.px = Bx.py = 0.0; return r[0], r[1], jumped
+    dug = lambda t: (int(t / .8) * 1.0, 0.0)                       # a column breaks every .8 s: stand, then one tile on
+    okd, sawd, jd = tunnel_walk(dug)
+    check(okd is True and not jd, f"a tunnel dug level (stood, then through, 4 times) is done, and it never jumps while it stands digging ({sawd}; jump {jd})")
+    okw, saww, _ = tunnel_walk(lambda t: (5.0 * t, 0.0))
+    check(okw is False and "NOT a tunnel" in saww, f"walking 4 tiles over open ground with the pick out is not a tunnel ({saww})")
+    okf, sawf, _ = tunnel_walk(lambda t: (int(t / .8) * 1.0, -6.0 if t > 1.0 else 0.0))
+    check(okf is False and "depth" in sawf and "NOT a tunnel" in sawf, f"leaving my depth (6 tiles up: the wings) is not a level tunnel ({sawf})")
+    oku, sawu, _ = tunnel_walk(lambda t: (int(t / .8) * 1.0, -int(t / .8) * 1.0), aim="up_east")
+    check(oku is True, f"a stair dug up_east that rises as far as it goes is done ({sawu})")
+    Gj = holds.Go(); Lx.clock = lambda: 40.0; bj = Gj.before(Lx, way="east", tiles=3)
+    for i in range(30): Bx.px = (0.0 if i < 15 else (i - 15) * .5 * holds.TILE); Gj.want(Lx, 40.0 + i * .1, bj, way="east", tiles=3)
+    sj = Gj.seen(Lx, bj, way="east", tiles=3)[1]; Bx.px = 0.0
+    check(Gj.jumped >= 1 and f"{Gj.jumped} jumps" in sj, f"go reports every jump it started, also after it got on again ({sj})")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
     # the short memory of the last lit look (core/scene.py): kept from the brightest picture, shifted as I move, gone after KEEP s

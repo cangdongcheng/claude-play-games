@@ -56,3 +56,4 @@ terraria/replays/log_*.txt
 !terraria/replays/practice_94*.txt
 terraria/limbs/bench/code/
 terraria/web_replay/runs.json
+terraria/core/loop.lock*
