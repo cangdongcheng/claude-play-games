@@ -9,6 +9,8 @@ def tap(vk, shift=False, hold=.1):
     win32api.keybd_event(vk, 0, 0, 0); time.sleep(hold); win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.05)
     if shift: win32api.keybd_event(0x10, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.03)
 for a in sys.argv[1:]:
+    # 21 Dec quiz: dark:WHY = the logged 5 s emergency allowance (gamepad.allow_dark), so a menu exit can be sent from a dark place
+    if a.startswith("dark:"): gamepad.allow_dark(a[5:], 5); continue
     # 21 Dec: also key:NAME (a binding by its name, read from the game's own file; never Escape), key:Enter, text:WORDS (a name box)
     if a.startswith("key:"):
         sys.path.insert(0, "core"); sys.path.insert(0, "../core"); import bodies
