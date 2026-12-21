@@ -38,6 +38,9 @@ def ev_since(pos, path=None):
 
 def parse_task(s):
     p = s.split(); stance = p[0].startswith("stance:")
+    # 22 Dec rehearsal: `found why=TEXT` as a task line (the cause of an earlier miss, named in the SAME step as the next try): three
+    # steps of 35 s went to "missed before" because the forecast did not see the found that came first in the step.
+    if p[0] == "found": return "found", " ".join(p[1:]).split("=", 1)[-1].replace("_", " ") or "found", []
     return ("set_stance" if stance else "set_task"), p[0].split(":", 1)[-1], p[1:]
 
 
@@ -46,7 +49,7 @@ def commands(tasks, budget, first=None):
     loop = LIVE + ["loop", "--front", "--for-seconds", f"{budget * max(1, len(tasks)) + 20:g}"] + (["--first", first] if first else [])
     out = [("background", loop)]
     for t in tasks:
-        cmd, name, kv = parse_task(t); out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv))
+        cmd, name, kv = parse_task(t); out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv))   # found: `send found WHY`
     out += [("then", LIVE + ["send", "stop"]), ("then", LIVE + ["look", "--park"])]
     return out
 
@@ -70,13 +73,17 @@ def before(tasks, say=print, first=None):
     A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh 5 s only:
     23:07:47, a descend after a 2 s torch was refused 'needs a look')."""
     import preflight, rules
-    ok = True; told = first_tells(first) if first else set()
+    ok = True; told = first_tells(first) if first else set(); cleared = False; walked = {}
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
+        if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
+        elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}      # the picture is old after these: a go behind them is blind
+        if cmd == "found": cleared = True; say(f"found: {name}  (clears 'missed before' for the tasks after it)"); continue
         age = TO_TASK + PER_TASK * i; facts = {}
         if "names" in told: facts["told_names"] = age
         if "blind" in told: facts["told_blind"] = age
         S = preflight.state(facts)
+        if cleared: S["missed"] = []
         if "blind" in told: S["told_blind_value"] = False
         F = preflight.show(name, target, S, say=say)
         if F[0]["verdict"] not in ("go", "WARN"): ok = False

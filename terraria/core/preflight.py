@@ -199,6 +199,11 @@ def state(facts=None):
             d, l, n = light_of(p, g); S["dark"], S["lit"] = d, l; S["night"] = bool(int(f["night"])) if "night" in f else n
             src["dark"] = src["night"] = f"picture {os.path.basename(p)} ({now - os.path.getmtime(p):.0f} s old)" if "now" not in f else f"picture {os.path.basename(p)}"
         else: S["dark"] = S["lit"] = S["night"] = None; src["dark"] = src["night"] = "no picture"
+        # 22 Dec rehearsal: live the lit floor was only ever a fact I typed, so 'leaves the light' never fired from a picture.
+        S["floor"] = None
+        if p and not AS_ON_21_DEC["on"]:
+            try: import sight; S["floor"] = dict(sight.sight(sight.read_png(p))["floor"])
+            except Exception as e: src["floor"] = f"not read ({type(e).__name__})"
     S["water"] = bool(int(f.get("water", 0))); S["lit_ahead"] = float(f["lit_ahead"]) if "lit_ahead" in f else None
     S["torch_tried"] = bool(int(f.get("torch_tried", 0)))
     S["src"] = src
@@ -284,10 +289,19 @@ def check(unit, target=None, S=None):
                 ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: `go dark=WHY` (5 s)" if unit == "go" else "")))
     if unit in ("place", "torch") and str(target.get("item", "torch")).lower().startswith("torch"):
         if S.get("water"): add("NO OUTCOME", "place: water", "under water a torch cannot be placed or burn", "get out of the water first (go dark=WHY / jump)")
-        elif S.get("lit") is not None and S["lit"] >= .10: add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
-    if unit in ("go", "walk", "descend", "dig", "tunnel") and S.get("lit_ahead") is not None:
-        n = float(target.get("tiles", target.get("n", 0)) or 0)
-        if n > S["lit_ahead"]:
+        elif S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
+    la = S.get("lit_ahead")
+    if la is None and S.get("floor") and target.get("way") in ("east", "west") and unit in ("go", "walk"): la = float(S["floor"]["E" if target["way"] == "east" else "W"])
+    if unit in ("go", "walk", "descend", "dig", "tunnel") and la is not None:
+        S = dict(S, lit_ahead=la)
+        n = float(target.get("tiles", target.get("n", 0)) or 0); was = float(target.get("_before", 0) or 0)
+        # 22 Dec rehearsal, step 2: two `go tiles=50` chained on a look that showed 59 tiles of floor: 29 tiles in a row onto unlit
+        # ground, into a cave mouth at dusk. The WARN was printed and I did not read it. A walk past the lit floor is REFUSED now
+        # (it is my own rule); the long walk is `explore` (its own looks and light), and `go dark=WHY` stays for a way out I know.
+        if unit in ("go", "walk") and not AS_ON_21_DEC["on"] and not target.get("dark") and n + was > la + 3:
+            add("REFUSED", "walks past the light", f"{n:g} tiles asked" + (f" after {was:g} already walked that way in this step" if was else "") + f", {la:g} of floor lit in the last picture: a walk is never longer than the lit floor",
+                f"explore way={target.get('way')} tiles={n:g} (its own looks and light), or go tiles={max(0, la - was):g}")
+        elif n > la:
             add("WARN", "leaves the light", f"{n:g} tiles asked, {S['lit_ahead']:g} lit in the last picture: past it the dark guard can refuse (jump, keys) and my eyes judge nothing",
                 f"{unit} tiles={S['lit_ahead']:g}, then a torch and a look")
     if not out: out.append(dict(verdict="go", lock=None, why="no lock of mine applies", clears=None))

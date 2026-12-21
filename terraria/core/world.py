@@ -244,7 +244,10 @@ class World:
         self.override_until = max(self.override_until, self.t + min(5.0, float(seconds)))
         if self.guard == "new":
             import gamepad; gamepad.allow_dark(why or "sim", seconds)
-    def lit_is(self, word): return self.item == word
+    def lit_is(self, word):
+        # 22 Dec rehearsal: with the guard of runs/q3.jsonl (item "Sword") place waited for the hand to come back to 'Sword', which this
+        # world never had (its items are lower-case kinds): "no outcome" on a torch that WAS placed, and the next task dropped.
+        w_ = str(word).lower(); return self.item == next((k for k in ("pick", "sword", "axe", "torch") if k in w_), w_)
     def slot_for(self, word):
         k = [int(n) for n, v in self.bag.items() if word.lower() in v.lower()]; return min(k) if k else None
     def knock(self, t, span=.4): return None

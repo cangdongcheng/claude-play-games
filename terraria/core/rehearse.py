@@ -911,11 +911,16 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
     first = read_first(first) if isinstance(first, str) else (first or [])
     parsed = [parse(t) for t in tasks]
     # ---- preflight and rules (step.before)
-    go = True
+    go = True; cleared = False; walked = {}
     for i, (kind, name, kv) in enumerate(parsed):
+        if name == "go" and kv.get("way"): kv["_before"] = walked.get(kv["way"], 0); walked[kv["way"]] = walked.get(kv["way"], 0) + float(kv.get("tiles", 0) or 0)
+        elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}
+        if name == "found": cleared = True        # as step.py: a found earlier in the step clears 'missed before' for the tasks after it
         if name in SIM_UNITS:
             say(f"preflight {name}: (a unit this world answers itself; its own lock checks run when it runs)"); continue
-        F = predict(S, kind, name, kv, i, first, say)
+        keep = S["missed"]; S["missed"] = [] if cleared else keep
+        try: F = predict(S, kind, name, kv, i, first, say)
+        finally: S["missed"] = keep; kv.pop("_before", None)
         if F["verdict"] not in ("go", "WARN"):
             go = False; k = ("predicted, sent --anyway: " if anyway else "NOT SENT: ") + str(F["lock"]); S["refusals"][k] = S["refusals"].get(k, 0) + 1
     if not go and not anyway:

@@ -29,6 +29,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 from loop import Stance, Task
 
 TILE = 1456 / 120                    # one tile in reference points (units.TILE)
+DARK_GAIN, DARK_MUCH = .03, .30      # (guesses, 22 Dec) a torch that takes this much black out of the view worked; a view this black is worth a torch
 LIT = .10                            # (units.LIT, the dark guard's cut) a bright share round me at least this = already lit
 CHANGED = 12.0                       # (units / gamepad.dig_toward) mean change of the patch ahead that counts as "it changed"
 OPP = {"east": "west", "west": "east"}
@@ -481,8 +482,36 @@ class Explore(Go):
             self.v_ok = v
         return getattr(self, "v_ok", None)
 
-    def want(self, L, now, before, way="east", tiles=60, trail=13, things=1, **_):
+    # 22 Dec rehearsal (seed 202, steps 4, 8, 11, 22): every explore that ended in the dark left me a BLACK look (the task over, the
+    # guard took the hand back to the sword, the held torch gone) and cost a second 40 s step for one torch; and its trail taps
+    # placed nothing (pointer ahead in the air; 2 taps, 0 torches). An ending is a decision point: it needs the picture. So when it
+    # ends dark and dry, before the end is told: stand, point "beside" as place does, hold use LAST_PRESS s with Smart Select held,
+    # and say in the result whether the light stayed once the hand let go. The trail taps aim "beside" the same way.
+    LAST_AIM, LAST_PRESS, LAST_SETTLE = .16, .2, .35
+
+    def want(self, L, now, before, **kw):
         if not self.way: return {}
+        if getattr(self, "last_ph", None) is None:
+            c = self._walk(L, now, before, **kw)
+            if not self.end or self.hit or not self.dark or getattr(self, "last_said", None) is not None: return c
+            wet, _b = water_now(L); wb = getattr(L.body, "water_below", None)
+            if wet or (wb and wb()): self.last_said = "no torch at the end (water)"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c
+            self.end_kept, self.end = self.end, None; self.last_ph, self.last_t = "aim", now
+            self.budget = (now - self.t_start) + self.LAST_AIM + self.LAST_PRESS + self.LAST_SETTLE + .6
+        aim = {"at": "beside", "toward": OPP[self.way], "far": False}; el = now - self.last_t
+        if self.last_ph == "aim":
+            if el >= self.LAST_AIM: self.last_ph, self.last_t = "press", now
+            return {"legs": {}, "hand": {"look": True}, "pointer": aim}
+        if self.last_ph == "press":
+            if el >= self.LAST_PRESS: self.last_ph, self.last_t = "settle", now
+            return {"legs": {}, "hand": {"look": True, "use": True}, "pointer": aim}
+        if el >= self.LAST_SETTLE:                                             # the hand has let go: what light is left is the placed torch's
+            d, l = L.body.light(); ok = l >= LIT
+            self.last_said = f"a torch placed where I stand (light on me {l:.0%} with the hand off)" if ok else f"NO light where I stand with the hand off ({l:.0%}): the end torch did not hold; place one before reading the look"
+            self.end = (self.end_kept[0], self.end_kept[1] + "; " + self.last_said); self.last_ph = None; self.budget = 0.0
+        return {"legs": {}}
+
+    def _walk(self, L, now, before, way="east", tiles=60, trail=13, things=1, **_):
         x = L.body.x(); side = 1 if self.way == "east" else -1
         step = (x - self.prev_x) * side / TILE; dt = max(1e-3, now - getattr(self, "t_prev", now - .1)); self.t_prev = now
         raw = abs(step) / dt; self.speed = max(raw, .5 * self.speed + .5 * raw); self.prev_x = x      # never under the last tick's
@@ -502,8 +531,12 @@ class Explore(Go):
             wb = getattr(L.body, "water_below", None)
             if not (wb and wb()):
                 self.tap_now = True; self.taps += 1; self.dark_tiles = 0.0; self.torch_x.append(x / TILE)
-        if self.tap_now and hand: hand = {"look": True, "use": True}; self.tap_now = False
-        cmd = {"hand": hand, "pointer": {"toward": self.way, "far": False}} if hand else {}
+        tapping = False
+        if self.tap_now and hand:
+            self.tap_n = getattr(self, "tap_n", 0) + 1; tapping = True
+            if self.tap_n >= 2: hand = {"look": True, "use": True}            # tick 1: the pointer goes beside; ticks 2-3: use held
+            if self.tap_n >= 3: self.tap_now = False; self.tap_n = 0
+        cmd = {"hand": hand, "pointer": ({"at": "beside", "toward": OPP[self.way], "far": False} if tapping else {"toward": self.way, "far": False})} if hand else {}
         v = self._steady(L, now, view_now(L))
         if v is None:
             self.noview_t = self.noview_t if self.noview_t is not None else now
@@ -1024,7 +1057,7 @@ class Place(Task):
         self.ways = sorted({w for t in self.tg for w in ((self.way_of(t),) if t != "beside" else ("east", "west")) if w})
         self._round(None)
         self.budget = 0.0 if self.refused else 2 * (2 * self.SEL + len(self.tg) * (self.TAP + self.GAP) + self.SETTLE) + .5
-        return dict(light=L.body.light()[1], patch={w: L.body.patch(w) for w in ([] if self.torch else self.ways)})
+        return dict(light=L.body.light()[1], dark=L.body.light()[0], patch={w: L.body.patch(w) for w in ([] if self.torch else self.ways)})
 
     def _round(self, now):
         self.phase, self.i, self.t_ph = "select", 0, now
@@ -1061,8 +1094,11 @@ class Place(Task):
 
     def judge(self, L, before, item):
         if self.torch:
-            b0, b1 = before["light"], L.body.light()[1]
-            if b0 >= LIT: return False, f"not confirmed: already lit before ({b0:.0%} round me): a placed torch adds nothing my senses read"
+            b0, b1 = before["light"], L.body.light()[1]; d0, d1 = before.get("dark", 0.0), L.body.light()[0]
+            # 22 Dec rehearsal: in a tunnel with 16 % light on me and 61 % of the view black, a torch for the dark AHEAD was "already
+            # lit". Light on me is not light where I am going. The torch is judged by what it adds to the whole view as well.
+            if d0 - d1 >= DARK_GAIN: return True, f"dark share of the view {d0:.0%} -> {d1:.0%} (light on me {b0:.0%} -> {b1:.0%}) with the hand back on '{self.back}'"
+            if b0 >= LIT and d0 < DARK_MUCH: return False, f"not confirmed: already lit before ({b0:.0%} round me): a placed torch adds nothing my senses read"
             if b1 >= LIT and b1 > b0 + .01: return True, f"bright share round me {b0:.0%} -> {b1:.0%} with the hand back on '{self.back}'"
             return False, f"bright share round me {b0:.0%} -> {b1:.0%} with the hand back on '{self.back}': no torch lights me (no wall in reach, too far, or not placed)"
         import units
