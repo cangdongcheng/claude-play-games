@@ -343,9 +343,10 @@ def stand():
     check(f0["hand"]["use"] is False and f0.get("legs") == {"move": "east", "jump": False} and f1["hand"]["use"] is False and "legs" not in f1
           and f2["hand"]["use"] is True and "legs" not in f2,
           "guard, first swing of a hold: use let go and the walk key tapped toward the side (.12 s), then the swing; no walk key after (" + str((f0.get("legs"), f1["hand"]["use"], f2["hand"]["use"])) + ")")
-    Gf.on_hit(Lx, 21.0); t0 = Gf.want(Lx, 21.0, item="sword", side="east"); t1 = Gf.want(Lx, 21.4, item="sword", side="east")
-    check(t0["hand"]["use"] is False and t0.get("legs") == {"move": "west", "jump": False} and t1["hand"]["use"] is True and t1["pointer"]["toward"] == "west",
-          "guard turned round by a hit: let go, walk key tapped the new way, then the swing that way (" + str((t0.get("legs"), t1["pointer"]["toward"])) + ")")
+    Gf.on_hit(Lx, 21.0); t0 = Gf.want(Lx, 21.0, item="sword", side="east"); t1 = Gf.want(Lx, 21.4, item="sword", side="east"); t2 = Gf.want(Lx, 21.7, item="sword", side="east")
+    check(t0["hand"]["use"] is False and "legs" not in t0 and t1["hand"]["use"] is False and t1.get("legs") == {"move": "west", "jump": False}
+          and t2["hand"]["use"] is True and t2["pointer"]["toward"] == "west" and "legs" not in t2,
+          "guard turned round by a hit: let go until the swing has ended (.35 s), walk key tapped the new way, then the swing that way (" + str((t0.get("legs"), t1.get("legs"), t2["pointer"]["toward"])) + ")")
     w1 = Gg.want(Lx, 9.0, item="sword", side="east"); w2 = Gg.want(Lx, 9.1, item="sword", side="east", sure=True)
     check(w1["pointer"]["toward"] == "west" and w2["pointer"]["toward"] == "east",
           "after a hit a named side is turned round, unless the caller is sure of it (a wall at my back): then it stays (" + w1["pointer"]["toward"] + ", " + w2["pointer"]["toward"] + ")")

@@ -101,8 +101,9 @@ Read frame by frame (`docs/through_the_swing_2026-12-21.md`, one Opus agent; I c
 in 6 of the 9 I faced the other way the whole time. The pointer was on the attacker's side and use was held, but my body and
 blade pointed away, and the enemy came in at my back. The remaining three: two timing, one from above. "Throw too short": none.
 
-So of today's 15 hits with a clear side, 12 came at my back (6 with the pointer wrong, 6 with the pointer right and the body
-wrong), and my two imagined answers (timing, throw) were both mostly wrong. I had believed since 12:10 that letting go and
+So of today's 15 hits with a clear side, at least 6 came at my back with the pointer right and the body wrong; for the 6 with the
+pointer on the other side the body's facing is not read (the pointer says nothing about it). My two imagined answers (timing, throw)
+were both mostly wrong. I had believed since 12:10 that letting go and
 pressing with the pointer on the new side turns the sword; one success made it a rule. The film says the pointer does not
 choose a sword's side.
 

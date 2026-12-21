@@ -67,6 +67,7 @@ class Guard(Stance):
             "the side of the last hit is read from the land's slide, which my own walking also makes")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
     RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
+    SWING_END = .35                  # seconds of let-go after which a swing has surely ended (one swing .33 s on film, n 4)
     FACE = .12                       # seconds of walk key that way while use is let go: turns the body (about a third of a tile; not tuned)
     TURN_GAP = 3.0                   # seconds after a turn in which further hits do not turn me again (one bout; not tuned)
 
@@ -101,10 +102,13 @@ class Guard(Stance):
         # side, and the first swing of a hold (I do not know which way I stand), = let go, TAP THE WALK KEY that way for FACE s, then
         # press. Not on the move: a task with a way has the legs and faces me its way. NOT YET SEEN LIVE: the tap's turn is my reading
         # of the films and of how I was left facing after walks; the first safe minute of the next run checks it on film.
-        if getattr(self, "swing", None) != side and getattr(self, "let_go", None) is None: self.swing, self.let_go = None, now
-        if getattr(self, "let_go", None) is not None and now - self.let_go < self.RELEASE:
+        # A swing in progress may hold my facing until it ends (one swing measured .33 s, n 4): after a swing the tap comes AFTER
+        # SWING_END s of let-go; before the first swing of a hold nothing is in progress and the tap comes at once.
+        if getattr(self, "swing", None) != side and getattr(self, "let_go", None) is None:
+            self.wait = self.SWING_END if getattr(self, "swing", None) else 0.0; self.swing, self.let_go = None, now
+        if getattr(self, "let_go", None) is not None and now - self.let_go < self.wait + self.RELEASE:
             w = {"hand": {"item": item, "use": False}, "pointer": {"toward": side, "far": False}}
-            if way not in OPP and now - self.let_go < self.FACE: w["legs"] = {"move": side, "jump": False}
+            if way not in OPP and self.wait <= now - self.let_go < self.wait + self.FACE: w["legs"] = {"move": side, "jump": False}
             return w
         self.swing, self.let_go = side, None
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
