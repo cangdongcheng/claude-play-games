@@ -122,3 +122,9 @@ It assumes this setup:
 - The Zenith is in hotbar slot 1, selected with mouse button 5.
 - The player is on a flying mount, and W/A/S/D, H and Escape have their default uses.
 - The character has 500 health, and the info accessories (Shellphone) show on the right.
+
+## About this project
+
+A fan project, not affiliated with or endorsed by Re-Logic. Terraria, its item pictures and the screenshots here belong to Re-Logic.
+
+The code is tied to one laptop: Windows, a 1920x1080 game window, and fixed paths. Films and model files are not in the repo.
