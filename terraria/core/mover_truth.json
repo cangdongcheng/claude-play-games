@@ -1,0 +1,632 @@
+{
+ "how": "By my own eyes on brightened film frames with a tile grid round my body (mover_test.py panels FILM T), 22 Dec 00:10-00:40, written BEFORE mover.py was run on any of them. Each hit: where the attacker was 3, 2 and 1 s before, as [east, up] in tiles from my body's middle (east +, up +); a list of candidates when the frame does not say which one hit; 'black' = the picture there is black (nothing can be seen); 'none' = lit but no attacker found in view. 'frozen' = the game was frozen (identical frames): nothing can move. Hit times: the loop's 'hit' events (runs/20261221.events.jsonl) minus the film's begin. CORRECTED 00:55: the films have gaps (no frames while the game is parked); 'before' is GAME time (a gap counts as one frame), mover_test.film_before. Re-labelled from new panels: claude_61 1281.03, claude_60 244.71/305.08/305.82, claude_59 1430.71/1431.71 (the earlier 'frozen' labels were film-time mistakes).",
+ "tune": {
+  "claude_61": [
+   {
+    "t": 79.11,
+    "3": [
+     [
+      -12,
+      4
+     ]
+    ],
+    "2": [
+     [
+      -9,
+      4
+     ]
+    ],
+    "1": [
+     [
+      -5,
+      3
+     ]
+    ],
+    "note": "zombie in a Santa hat, graveyard, night surface"
+   },
+   {
+    "t": 81.22,
+    "3": [
+     [
+      -4.7,
+      3
+     ]
+    ],
+    "2": [
+     [
+      -3,
+      0.5
+     ]
+    ],
+    "1": [
+     [
+      -2.3,
+      10
+     ]
+    ],
+    "note": "same zombie; I fell into the pit, it stands on the lip"
+   },
+   {
+    "t": 82.33,
+    "3": [
+     [
+      -2.8,
+      0
+     ]
+    ],
+    "2": [
+     [
+      -2,
+      10
+     ]
+    ],
+    "1": [
+     [
+      -3,
+      0
+     ]
+    ],
+    "note": "same zombie, in the pit with me"
+   },
+   {
+    "t": 801.9,
+    "3": [
+     [
+      14,
+      5
+     ]
+    ],
+    "2": [
+     [
+      10.3,
+      -1.8
+     ]
+    ],
+    "1": [
+     [
+      3.7,
+      -1.5
+     ]
+    ],
+    "note": "zombie from the east, night surface"
+   },
+   {
+    "t": 802.91,
+    "3": [
+     [
+      10.3,
+      -1.8
+     ]
+    ],
+    "2": [
+     [
+      4,
+      -1.8
+     ]
+    ],
+    "1": [
+     [
+      2.6,
+      -2
+     ]
+    ],
+    "note": "same zombie"
+   },
+   {
+    "t": 1170.06,
+    "3": "none",
+    "2": [
+     [
+      28,
+      7
+     ]
+    ],
+    "1": [
+     [
+      9.8,
+      -0.6
+     ]
+    ],
+    "note": "green slime with a leaf (hops), day surface; at 2 s far up east, unsure"
+   },
+   {
+    "t": 1173.18,
+    "3": [
+     [
+      3.3,
+      -1.3
+     ]
+    ],
+    "2": [
+     [
+      4.2,
+      -0.4
+     ]
+    ],
+    "1": [
+     [
+      4.2,
+      0
+     ]
+    ],
+    "note": "same slime sitting beside me, I stand still"
+   },
+   {
+    "t": 1281.03,
+    "3": [
+     [
+      4.2,
+      -0.4
+     ]
+    ],
+    "2": [
+     [
+      4.2,
+      -0.4
+     ]
+    ],
+    "1": [
+     [
+      2.8,
+      2.2
+     ]
+    ],
+    "note": "slime hopping at me from the east (game time: the film has a 27 s gap before the hit, the game parked)"
+   },
+   {
+    "t": 1818.57,
+    "3": "black",
+    "2": "black",
+    "1": "black",
+    "note": "under water in the lake, black screen"
+   },
+   {
+    "t": 1846.76,
+    "3": "black",
+    "2": "black",
+    "1": [
+     [
+      -12.6,
+      -0.3
+     ]
+    ],
+    "note": "red slime hopping in from the west on the bank (zoomed: -15 at 1845.56, -2.7 at 1846.3)"
+   },
+   {
+    "t": 1847.57,
+    "3": "black",
+    "2": [
+     [
+      -15.5,
+      0.8
+     ]
+    ],
+    "1": "black",
+    "note": "red slime; the torch goes in and out of the water"
+   },
+   {
+    "t": 1848.47,
+    "3": [
+     [
+      -16,
+      1
+     ]
+    ],
+    "2": "black",
+    "1": [
+     [
+      3.3,
+      -0.3
+     ]
+    ],
+    "note": "red slime passed me to the east"
+   },
+   {
+    "t": 1849.19,
+    "3": [
+     [
+      -4.9,
+      -0.4
+     ]
+    ],
+    "2": "black",
+    "1": [
+     [
+      2.2,
+      0
+     ]
+    ],
+    "note": "red slime"
+   },
+   {
+    "t": 1851.89,
+    "3": [
+     [
+      0.9,
+      0.8
+     ]
+    ],
+    "2": [
+     [
+      -14,
+      0.6
+     ]
+    ],
+    "1": [
+     [
+      -10.8,
+      0.4
+     ]
+    ],
+    "note": "red slime (another, from the west)"
+   },
+   {
+    "t": 1910.01,
+    "3": "black",
+    "2": "black",
+    "1": "black",
+    "note": "under water, black"
+   }
+  ]
+ },
+ "held": {
+  "claude_60": [
+   {
+    "t": 232.39,
+    "3": [
+     [
+      -6,
+      0
+     ]
+    ],
+    "2": [
+     [
+      -6.3,
+      0.5
+     ]
+    ],
+    "1": [
+     [
+      -5.2,
+      0
+     ]
+    ],
+    "note": "blue slime I walked into (death 82 notes), night beach"
+   },
+   {
+    "t": 238.85,
+    "3": [
+     [
+      10.8,
+      3.8
+     ]
+    ],
+    "2": [
+     [
+      9,
+      5.5
+     ]
+    ],
+    "1": [
+     [
+      8,
+      0.7
+     ]
+    ],
+    "note": "Demon Eye from behind"
+   },
+   {
+    "t": 244.71,
+    "3": [
+     [
+      11.7,
+      0
+     ]
+    ],
+    "2": [
+     [
+      8.4,
+      0
+     ]
+    ],
+    "1": [
+     [
+      4.9,
+      0
+     ]
+    ],
+    "note": "zombie walking in from the east"
+   },
+   {
+    "t": 305.08,
+    "3": [
+     [
+      11.2,
+      0
+     ]
+    ],
+    "2": [
+     [
+      7.5,
+      0
+     ]
+    ],
+    "1": [
+     [
+      4.2,
+      0
+     ]
+    ],
+    "note": "game time: the 3 s before are film 242-244 (60 s parked gap); zombie walking in from the east"
+   },
+   {
+    "t": 305.82,
+    "3": [
+     [
+      9.2,
+      0
+     ]
+    ],
+    "2": [
+     [
+      5.6,
+      0
+     ]
+    ],
+    "1": [
+     [
+      1.9,
+      0
+     ]
+    ],
+    "note": "game time: film 242.7-244.7; zombie, in touch at 1 s"
+   }
+  ],
+  "claude_59": [
+   {
+    "t": 453.47,
+    "3": [
+     [
+      -9.4,
+      -5.2
+     ]
+    ],
+    "2": [
+     [
+      -6.7,
+      0.6
+     ]
+    ],
+    "1": [
+     [
+      -4.5,
+      4.1
+     ]
+    ],
+    "note": "zombie in a Santa hat from the west, jumping"
+   },
+   {
+    "t": 471.24,
+    "3": [
+     [
+      9.4,
+      7.6
+     ]
+    ],
+    "2": [
+     [
+      -4.9,
+      7.1
+     ]
+    ],
+    "1": [
+     [
+      -10,
+      2
+     ]
+    ],
+    "note": "Demon Eye circling"
+   },
+   {
+    "t": 476.26,
+    "3": [
+     [
+      8,
+      11
+     ]
+    ],
+    "2": [
+     [
+      -5.2,
+      11
+     ]
+    ],
+    "1": [
+     [
+      -10,
+      6
+     ]
+    ],
+    "note": "Demon Eye"
+   },
+   {
+    "t": 486.25,
+    "3": [
+     [
+      7.2,
+      0
+     ]
+    ],
+    "2": [
+     [
+      4,
+      0
+     ]
+    ],
+    "1": [
+     [
+      5.9,
+      0
+     ],
+     [
+      -10,
+      5
+     ]
+    ],
+    "note": "green zombie east or the Demon Eye west: either"
+   },
+   {
+    "t": 1385.57,
+    "3": [
+     [
+      -13.9,
+      5.5
+     ]
+    ],
+    "2": [
+     [
+      -9.2,
+      6.2
+     ]
+    ],
+    "1": [
+     [
+      -5.2,
+      4.4
+     ]
+    ],
+    "note": "blue-headed creature dropping in from the west"
+   },
+   {
+    "t": 1386.26,
+    "3": [
+     [
+      -11,
+      7.1
+     ]
+    ],
+    "2": [
+     [
+      -6.6,
+      4.3
+     ]
+    ],
+    "1": [
+     [
+      -2.6,
+      0
+     ],
+     [
+      -8.6,
+      3.7
+     ]
+    ],
+    "note": "the blue one in touch, or the Demon Eye"
+   },
+   {
+    "t": 1398.14,
+    "3": [
+     [
+      -16,
+      4.8
+     ]
+    ],
+    "2": [
+     [
+      -11,
+      0.8
+     ]
+    ],
+    "1": [
+     [
+      -6.1,
+      0.8
+     ]
+    ],
+    "note": "zombie from the west"
+   },
+   {
+    "t": 1430.71,
+    "3": [
+     [
+      -11.7,
+      0.6
+     ]
+    ],
+    "2": [
+     [
+      -6.6,
+      0.8
+     ]
+    ],
+    "1": [
+     [
+      -1,
+      0
+     ]
+    ],
+    "note": "game time: film 1396-1398 (32 s parked gap); zombie from the west, in touch at 1 s"
+   },
+   {
+    "t": 1431.71,
+    "3": [
+     [
+      -6.6,
+      0.8
+     ]
+    ],
+    "2": [
+     [
+      -1,
+      0
+     ]
+    ],
+    "1": [
+     [
+      0.5,
+      0
+     ],
+     [
+      -8.2,
+      5.5
+     ]
+    ],
+    "note": "game time; zombie in touch in the water, or the Demon Eye"
+   },
+   {
+    "t": 1443.74,
+    "3": [
+     [
+      15.7,
+      0
+     ],
+     [
+      -9,
+      0
+     ]
+    ],
+    "2": [
+     [
+      11,
+      0
+     ],
+     [
+      -7.5,
+      2.7
+     ]
+    ],
+    "1": [
+     [
+      6.1,
+      0
+     ],
+     [
+      -5.2,
+      2.5
+     ]
+    ],
+    "note": "pale zombie east or Demon Eye west: either"
+   }
+  ]
+ }
+}
