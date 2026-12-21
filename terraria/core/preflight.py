@@ -69,7 +69,7 @@ LOCKS = [
          refuses="everything after it in that loop", when="the event has no standing order (dead always freezes)",
          clears="an order for it (`send set_orders`), or found(why) and a new task", why="20 Dec: one blocking answer to a hit was 'freeze'",
          count=("events", r'"event": "frozen", "why": "(?!stop)')),
-    dict(id="low_at", where="loop.tick (orders low_at)", refuses="the loop: frozen", when="life <= low_at",
+    dict(id="low_at", where="loop.tick (orders low_at)", refuses="the loop: frozen", when="life FALLS to low_at or under during a loop (since 22 Dec not at the start of one)",
          clears="found(why), heal, or a lower low_at", why="death 80: frozen at the third hit, life 56", count=("events", r'"event": "low"')),
     dict(id="stall: no outcome", where="every task's own deadline (descend STALL 2.5 s, go: 3 jumps no gain, budget)",
          refuses="(ends the task) and then `missed before` locks the unit", when="nothing changed where the task looks, for its deadline",
@@ -93,6 +93,7 @@ FREE_DEFAULT = set(range(0x30, 0x3A)) | {0x4D, 0x12, 0xA4, 0xA5}
 KEYNAME = {0x20: "jump", 0x41: "A (west)", 0x44: "D (east)", 0xA0: "Shift (SmartSelect)", 0xA2: "Ctrl (smart cursor)", 0x48: "H (heal)",
            0x49: "I (bag)", "L": "left click", "Ltorch": "left click with the torch lit"}
 # what key-downs each unit sends first (bodies / holds / units as written): the dark guard judges these
+AS_ON_21_DEC = {"on": False}   # test() replays the refusals of 21 Dec, when descend had no light of its own: the forecast is made for that code
 UNIT_KEYS = {"explore": [0xA0, "L", 0x44, 0x41, 0x20], "ride": [0x44, 0x41],   # 22 Dec: the explore build's tasks
     "go": [0x44, 0x20], "walk": [0x44, 0x20], "descend": ["slot", 0xA2, "L"], "dig": ["slot", 0xA2, "L"], "tunnel": ["slot", 0xA2, "L", 0x44],
              "dig1": ["slot", "L"], "place": ["slot", "L?"], "torch": ["slot", "Ltorch"], "use": ["slot", "L"], "block": ["slot", "L"], "chop": ["slot", "L"],
@@ -259,7 +260,7 @@ def check(unit, target=None, S=None):
             elif tb is None or tb > 5.0 or S.get("told_blind_value") is not False:
                 add("REFUSED", "needs a look", f"night: sight needs blind told false within 5 s (told {'never' if tb is None else f'{tb:.0f} s ago'})",
                     "tell blind false IN the call (--tell / the loop's --first), from a look that shows the ground")
-    if S.get("life") is not None and S.get("low_at") is not None and S["life"] <= float(S["low_at"]):
+    if AS_ON_21_DEC["on"] and S.get("life") is not None and S.get("low_at") is not None and S["life"] <= float(S["low_at"]):   # since 22 Dec a loop STARTED under the mark does not freeze for it (loop.py)
         add("FREEZE", "low_at", f"life {S['life']:.0f} <= low_at {S['low_at']}: the loop freezes at its first tick", "heal, or found(why) and a lower low_at")
     g = S["guard"]; b = blind(S); keys = UNIT_KEYS.get(unit, ["L"])
     if b:
@@ -387,9 +388,6 @@ MIDWAY_DONE = [("22:47:29", "+33.0 of 30, ended dark (the torch after: 0% -> 97%
                ("23:11:49", "+24.2 of 24, ended dark (2% -> 0%)")]
 
 
-AS_ON_21_DEC = {"on": False}   # test() replays the refusals of 21 Dec, when descend had no light of its own: the forecast is made for that code
-
-
 def test(say=print):
     AS_ON_21_DEC["on"] = True
     try: return _test(say)
@@ -424,7 +422,8 @@ def selftest():
     S3 = dict(S2, missed=["go"]); assert check("go", dict(tiles=3), S3)[0]["lock"] == "missed before"
     S4 = dict(S2, told_blind=6.0); assert check("descend", dict(tiles=3), S4)[0]["lock"] == "needs a look"
     S5 = dict(S2, lock=True); assert verdict(check("loop", {}, S5)) == "REFUSED"
-    S6 = dict(S2, life=9.0, low_at=10); assert verdict(check("go", dict(tiles=3), S6)) == "FREEZE"
+    S6 = dict(S2, life=9.0, low_at=10); assert verdict(check("go", dict(tiles=3), S6)) != "FREEZE"      # since 22 Dec: a loop started under the mark does not freeze for it
+    AS_ON_21_DEC["on"] = True; assert verdict(check("go", dict(tiles=3), S6)) == "FREEZE"; AS_ON_21_DEC["on"] = False
     print("preflight selftest: ALL OK")
 
 

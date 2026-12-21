@@ -67,6 +67,7 @@ class Loop:
         self.orders = dict(orders or {})
         self.held, self.task, self.missed, self.notes, self.events = {}, None, set(), [], []
         self.frozen, self.alarm, self.life, self.low = False, None, None, False
+        self.low_checked = False
         self.idle_at, self.idle_said = None, False
         self.hit_times = []; self.task_ended = False
         self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
@@ -249,6 +250,12 @@ class Loop:
             if len(self.hit_times) >= n and not self.frozen:
                 self._emit("hits", seen=f"{len(self.hit_times)} hits in {now - self.hit_times[0]:.0f} s", owner=ORDERS); self.hit_times = []; self._apply("hits")
         at = self.orders.get("low_at")
+        # 22 Dec (rehearsal, life 11 among two zombies): the freeze fired at the first tick of EVERY loop started at or under the mark,
+        # so with nothing to heal with no call of mine could move me: a lock that refused everything. The freeze is for the moment life
+        # FALLS through the mark while nobody is looking; a loop started under it was started by a pilot who saw the life in the look.
+        if at is not None and not self.low_checked:
+            self.low_checked = True
+            if life <= at: self.low = True; self._emit("low at the start", seen=f"life {life:.0f} <= {at:g}: started knowing it, no freeze for that; hits are still counted", owner=ORDERS)
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
         if at is not None and life > at + LOSS: self.low = False            # not on a reading that wobbles round the mark (20 Dec: 'low' 14 times)
 
@@ -435,9 +442,11 @@ def selftest():
         if k in (5, 200, 400, 590): W.life -= 12
         L.tick()
     assert len(ev(L, "hit")) == 4 and not ev(L, "hits") and not L.frozen, len(ev(L, "hit"))
-    W = World(); L = loop(W, orders={"low_at": 30, "low": {"drop": []}}); W.life = 29
+    W = World(); L = loop(W, orders={"low_at": 30, "low": {"drop": []}}); W.life = 60; L.tick(); W.life = 29
     for d in (1, -1, 1, -1, 1): W.life += d; L.tick()
     assert len(ev(L, "low")) == 1, ev(L, "low")                                                                          # 13. a wobble round the mark is one "low"
+    W = World(); L = loop(W, orders={"low_at": 30}); W.life = 11; L.tick(); L.tick()                                     # 13b. started under the mark: no freeze for that
+    assert not L.frozen and not ev(L, "low") and len(ev(L, "low at the start")) == 1, (L.frozen, ev(L, "low"))
     W = World(); W.allowed = []; W.allow_dark = lambda sec, why="": W.allowed.append(sec)                               # 14. a hit lets the order act in the dark
     L = loop(W, orders={"hit": {"drop": []}})
     for _ in range(80): L.tick()
