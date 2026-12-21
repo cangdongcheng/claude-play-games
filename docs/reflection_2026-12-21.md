@@ -69,3 +69,28 @@ one enemy, normal strength, and the number is mine.
 
 Items 2 and 3 offline (the reader scored on today's films; contact, knock-back and swing lock in the simulator), and the rule of
 item 4 written into the loop. Bulk work goes to Opus agents; I keep the contracts and the review.
+
+## Added 21:55: where my sword pointed at each of today's 27 hits (key log against the film truth)
+
+Method: the pointer's side and the use key 0.3 s before each hit, from the recorder's key log; the attacker's side from
+`docs/side_reader_2026-12-21.md` (one Opus agent's reading by eye, not a second reader's). Script: inline, not kept.
+
+| the attacker was | hits | my sword |
+|---|---|---|
+| on a clear side, sword pointed **at** it and swinging | 9 | 7 zombies, 2 Demon Eyes got through the swing |
+| on a clear side, sword pointed **away** | 6 | 3 of them after a rule of mine turned it away or a walk left it behind |
+| on me, above me, or not readable | 12 | side cannot matter |
+
+What this changes:
+- I wrote above that "standing still works because enemies walk onto the sword's tip". That is too strong. Nine hits came from the
+  side I was swinging at. Pointing the right way prevents at most 6 of the 27.
+- One of the six had a cause in my own code, found from the key log and fixed (`sure` on the guard): under the lean-to the
+  first hit turned my pointer to the wall for 13 s; the same at the restart before death 82.
+- The larger question is now exact: **why does a walker get through a sword that points at it and swings?** Two answers I can
+  imagine, with different moves after each: (a) it arrives between two swings or inside the swing's start, so the first blow must
+  land at the tip, earlier (start swinging when it is 4 to 5 tiles out, not when it touches); (b) one blow's throw is too short for
+  its speed (3.7 tiles a second measured), so I must give ground as it comes, which is what the player described ("moving slowly and
+  keeping up with knock off speed"). The film frames between my last blow and each of the nine hits can tell which; that is the
+  next reading, and gate 1's ten trials are the test.
+- The lean-to's 330 s without a hit had few arrivals at the opening (two seen on the sheets). It is a result about the place, as
+  said, and a small sample about the sword.
