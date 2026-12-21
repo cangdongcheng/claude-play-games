@@ -24,3 +24,18 @@ Each case: the situation, what they did or would do, why (their words), and what
 - "i would rather use a rope down if i cannot judge if its safe". No rope and the floor not in sight: do not go down.
 - A shaft I must go down: "stand on the edge and dig 1 tile width and always on safe 1 tile to go down safely. if you are skillful enough, you can jump between the protruding 1 tiles".
 - Side buttons (found from my own logs, as told to): the profile binds Hotbar1 to Mouse5 and Hotbar2 to Mouse4; my press of Mouse5 lit slot 1 in every selection today but one missed tap.
+
+## Case 13 (21 Dec, the player): one zombie in a tunnel, Wooden Sword only
+Asked what they do with their feet: "if its only 1 zombie i kill it safely by knock off, standing still is ok and moving slowly and keeping up with knock off speed is also ok".
+So: one zombie is killed by the knock-back alone; feet still, or forward no faster than it is pushed. Said for ONE zombie only.
+Mine to check: my simulator has no knock-back and no swing lock yet, so this cannot be tried on paper before it is built.
+
+## Case 14 (21 Dec, the player): how they knew the sand and the cactus would stop me
+"i rmb you made similar problem where you tried to dig down but failed because of tree. i told you that you cannot dig down with a tree on the block you want to dig because its game mechanics i learnt. i thought its very likely you gonna have same problem with sand and cactus, and looking at the picture, looks like so, but i didnt check you diagnosis and video"
+So: a remembered earlier failure of mine plus a mechanic they knew, carried over to things like it, then one look at the picture. No film, no wiki.
+The tree was in this file as case 11 the whole time; it was not in front of me when the dig missed (now: `causes.jsonl`, shown at a unit's miss).
+
+## Case 15 (21 Dec, the player): when a shortfall is bad luck
+"i think i attribute to bad luck for not clearing the eye in 2 hours from experience and the amount of effort vs my estimation of my own strength"
+My reading, not their words: luck is what is left when the result falls short of what their strength and effort should have given by their experience. It needs an estimate of my own strength made BEFORE the result; I have none yet.
+

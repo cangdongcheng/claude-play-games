@@ -1,0 +1,10 @@
+{"t": "2026-12-20 00:00", "units": ["descend", "dig"], "why": "straight down digs one column and I am two wide: I stood on the rim", "by": "me"}
+{"t": "2026-12-20 00:00", "units": ["descend", "dig", "tunnel"], "why": "a tree (or wood) stands on the block: it cannot be dug. Move over or chop it first (cases.md, case 11)", "by": "the player"}
+{"t": "2026-12-21 10:00", "units": ["guard"], "why": "while use is held the swing keeps its first side; pointing the other way does not turn it. And a hit knocked me off my place", "by": "the player"}
+{"t": "2026-12-21 13:00", "units": ["descend", "tunnel"], "why": "the smart cursor was off, or its box could not be told (sand is the box's yellow; the dark hides it)", "by": "me"}
+{"t": "2026-12-21 14:45", "units": ["descend"], "why": "I stood at the lip of my own pit: open space under the pointer's line, nothing to break. I had walked 5 tiles too far", "by": "me"}
+{"t": "2026-12-21 14:50", "units": ["go"], "why": "I said done while running and coasted 3 tiles on (fixed: early stop and short presses)", "by": "me"}
+{"t": "2026-12-21 14:59", "units": ["place"], "why": "the tile was already filled; or the item was not among the told names, so no key was pressed", "by": "me"}
+{"t": "2026-12-21 15:20", "units": ["go"], "why": "a sand lip over my head with a palm on it: three jumps gained nothing", "by": "me"}
+{"t": "2026-12-21 15:20", "units": ["tunnel"], "why": "sand: it falls back into what I open. No tunnel and no roof in sand; down through it works (knowledge/blocks.md)", "by": "the player"}
+{"t": "2026-12-21 15:20", "units": ["descend", "dig", "tunnel"], "why": "a cactus stands on the block: the same as a tree (knowledge/blocks.md)", "by": "the player"}

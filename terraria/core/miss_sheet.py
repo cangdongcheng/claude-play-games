@@ -65,6 +65,8 @@ def main():
         print(f"{tag.upper()} ({len(rows)}):")
         for e in rows: print(f"  {e['wall']}  {json.dumps(e.get('target'))}  {e['seconds']:.1f} s  {str(e.get('seen'))[:170]}")
         if rows: print("  picture:", sheet([(e, got.get((id(e), 0)), got.get((id(e), 1))) for e in rows], f"{o.unit}: {tag.upper()}  ({name})", os.path.join(o.out, f"{tag}_{o.unit}_{name}.jpg")))
+    import live
+    live.causes_say(o.unit)
     print("read for: what is in every MISSED picture and in no WORKED one; what known cause looks like this one")
 
 

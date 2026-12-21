@@ -187,6 +187,35 @@ def trace_to(path=None):
     w.path = path; return w
 
 
+CAUSES = os.path.join(os.path.dirname(HERE), "knowledge", "causes.jsonl")
+# 21 Dec, the player on how they knew the sand and the cactus would stop me: "i rmb you made similar problem where you tried to dig down
+# but failed because of tree". The tree had been in my files since 20 Dec and was not in front of me when the dig missed. Every cause
+# recorded with found() is filed under the units it was for, and a unit's miss shows what stopped that unit before.
+
+
+def cause_keep(units, why, by="me", path=CAUSES):
+    if not path or not units or not why: return
+    with open(path, "a", encoding="utf-8") as f: f.write(json.dumps(dict(t=time.strftime("%Y-%m-%d %H:%M"), units=sorted(units), why=why, by=by)) + "\n")
+
+
+def causes_for(unit, path=CAUSES, n=8):
+    """What stopped this unit before, newest last: [(date, by, why)]."""
+    out = []
+    try:
+        for line in open(path, encoding="utf-8"):
+            try: c = json.loads(line)
+            except ValueError: continue
+            if unit in c.get("units", []): out.append((c.get("t", "")[:10], c.get("by", "me"), c.get("why", "")))
+    except OSError: pass
+    return out[-n:]
+
+
+def causes_say(unit, say=print, path=CAUSES):
+    c = causes_for(unit, path)
+    if c: say(f"before:   what stopped '{unit}' before (is this one of them, or like one of them?):")
+    for d, by, why in c: say(f"            {d} ({by}) {why}")
+
+
 def load_state(path=STATE):
     try: return json.load(open(path, encoding="utf-8"))
     except Exception: return {"missed": [], "notes": []}
@@ -209,9 +238,10 @@ def save_state(R, state=STATE):
     json.dump({"missed": sorted(list(m) for m in R.missed), "notes": R.notes[-50:], "alarm": R.alarm}, open(state, "w", encoding="utf-8"), indent=1)
 
 
-def found(why, state=STATE, trace=None):
+def found(why, state=STATE, trace=None, causes=None):
     """The pilot reflected: the missed set and the ALARM are cleared, the note kept with what it unlocked."""
     st = load_state(state); was = dict(missed=st.get("missed", []), alarm=st.get("alarm"))
+    cause_keep({m[0] for m in was["missed"]}, why, path=causes)
     st.update(missed=[], alarm=None); st.setdefault("notes", []).append(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=why, unlocked=was))
     json.dump(st, open(state, "w", encoding="utf-8"), indent=1); (trace or trace_to())(dict(found=why, unlocked=was)); return was
 
@@ -313,7 +343,7 @@ def show(r, say, depth=0):
     for p in r.parts: show(p, say, depth + 1)
 
 
-def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None, need=None, say=print):
+def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None, need=None, say=print, causes=None):
     """One unit through spine.Run. Prints expected, seen, result, owner, picture, the board line. Keeps the missed set."""
     import spine
     board = board if board is not None else spine.Board(cond=lambda: conditions(body.read))
@@ -322,6 +352,7 @@ def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None
     say(f"result:   {r.got}" + (f"; owner of the fix: {own}" + ("" if r.got == spine.REFUSED else "; reflect, then `live.py found \"why\"` before this call again") if own else ""))
     say(f"picture:  {r.picture or 'none (done, or refused before acting)'}")
     say(f"board:    {board_line(board, name, mode)}")
+    if not r.ok and causes: causes_say(name, say, causes)
     return r
 
 
@@ -568,13 +599,20 @@ MAX_DT = .3                                       # s: a tick slower than this 5
 
 
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT, beat=None, state=None):
+             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
     key is let go and the game frozen. A run never ends with a key down. -> the Loop (L.cmds: (t, merged commands) when keep)."""
     import loop, holds
     emit = emit or event_writer()
+    if causes:                                   # a miss arrives with what stopped that unit before (the likeness step, at the moment of the miss)
+        emit0 = emit
+        def emit(e):
+            if e.get("event") == "no outcome" and e.get("unit"):
+                c = causes_for(e["unit"], causes)
+                if c: e["before"] = [f"{d} ({by}) {w}" for d, by, w in c]
+            emit0(e)
     S, T = holds.make()
     if board is None:
         import spine; board = spine.Board(cond=lambda: conditions(body.reading))
@@ -650,6 +688,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
                 try:
                     st = load_state(state); st["missed"] = sorted(k.split(" ", 1) for k in L.missed)
                     if L.notes: st.setdefault("notes", []).extend(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=n) for n in L.notes)
+                    for units, w in getattr(L, "unlocked", []): cause_keep(units, w, path=causes)
                     json.dump(st, open(state, "w", encoding="utf-8"), indent=1)
                 except Exception as e: L._emit("state not kept", why=f"{type(e).__name__}: {e}")
             if last_life and L.life is not None:
@@ -725,6 +764,7 @@ def selftest():
     flags_selftest(check)
     lock_selftest(check)
     missed_selftest(check)
+    causes_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -845,6 +885,18 @@ def missed_selftest(check):
     run_loop(B, mode="practice", hz=10, seconds=.3, inbox=inbox, orders={}, emit=ev.append, state=st, board=spine.Board(os.path.join(d, "b.json")),
              first=[dict(cmd="found", why="test: cause recorded"), dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))])
     check(any(e["event"] == "task set" for e in ev) and not [m for m in load_state(st)["missed"] if m[1].find("12") >= 0], "found inside a loop unlocks it, and the file forgets it")
+
+
+def causes_selftest(check):
+    import tempfile
+    d = tempfile.mkdtemp(); c = os.path.join(d, "causes.jsonl"); st = os.path.join(d, "state.json")
+    json.dump({"missed": [["tunnel", "{}"], ["go", "{}"]], "notes": []}, open(st, "w"))
+    found("sand fell back in", st, lambda x: None, causes=c); cause_keep({"descend", "tunnel"}, "a tree stands on the block", by="the player", path=c)
+    got = causes_for("tunnel", c); out = []; causes_say("tunnel", out.append, c)
+    check([w for _, _, w in got] == ["sand fell back in", "a tree stands on the block"] and got[1][1] == "the player" and causes_for("place", c) == [],
+          "a recorded cause is filed under the units it unlocked; a unit's miss can show what stopped it before, and who said so")
+    check(len(out) == 3 and "like one of them" in out[0], "and the question is put with them: is this one of them, or like one of them?")
+    found("no file given", st, lambda x: None); check(len(causes_for("tunnel", c)) == 2, "found without a causes file (tests, films) writes nowhere")
 
 
 def lock_selftest(check):
@@ -1009,7 +1061,7 @@ def main():
             while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
-        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE,
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE, causes=None if o.film else CAUSES,
                               beat=None if o.film else lock_beat)
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
@@ -1019,7 +1071,7 @@ def main():
         print(f"told {o.args[0]} = {o.args[1]}\nsafe to stop (this call sent no key)"); return
     if o.cmd == "found":
         if not o.args: a.error('found "why"')
-        was = found(" ".join(o.args)); print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
+        was = found(" ".join(o.args), causes=CAUSES); print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
     if o.cmd in ("board", "next"):
         b = spine.Board()
         if o.cmd == "board":
@@ -1057,7 +1109,7 @@ def main():
         second_sender(o.cmd)
         if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
         print("film:     " + recorder())
-    r = do(name, target, body=body, mode=mode, need=need)
+    r = do(name, target, body=body, mode=mode, need=need, causes=CAUSES if mode == "live" else None)
     print(f"trace:    {os.path.join(RUNS, time.strftime('%Y%m%d') + '.trace.jsonl')}")
     print(stop_line(body))
     if o.park and mode == "live": import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")

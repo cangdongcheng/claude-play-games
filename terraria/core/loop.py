@@ -117,6 +117,7 @@ class Loop:
         return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
 
     def found(self, why):
+        self.unlocked = getattr(self, "unlocked", []) + [(sorted({k.split(" ", 1)[0] for k in self.missed}), why)]     # which units this cause was for
         self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None
         return self._emit("found", why=why)
 
