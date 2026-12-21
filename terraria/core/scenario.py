@@ -12,6 +12,7 @@ the enemies and my body carry over from run to run.
     scenario.py score                      per game (scenario, seed): finished, measure vs pass mark, seconds, life, deaths, keys, hit rate
     scenario.py selftest
     scenario.py compare shaft [N] [KEYS]   the shaft-at-night options a-f (OPTIONS), N seeds each (30): pass, hits on me, s until set
+    scenario.py compare night [N]          quiz case (i): hide in the pit / dig where I stand / walk on, N seeds each (20)
 State: runs/scenario_state.pkl, ledger: runs/scenario_ledger.jsonl (the folder can be moved with the env SCENARIO_DIR).
 
 THE WORLD (ScenarioWorld, a foes.FoeWorld: L0/L1 body physics and L2 slimes inherited unchanged) adds, each as small as possible:
@@ -511,6 +512,22 @@ def b_hit_in_the_dark(seed):
     return W
 
 
+def b_night_exposed(seed):
+    """21 Dec quiz, case (i) of the night: I stand on the surface at night, two walkers already near (12-20 tiles, sides drawn), more
+    arriving (the night spawner); an open pit 2 wide and 6 deep 10 tiles WEST (my own old pit at spawn); the walk goes east. Ground rolling by steps of at
+    most 2. Measure: alive after 120 s, and what moved: depth gained, tiles walked, seconds until I am 3+ tiles under the surface."""
+    rng = random.Random(seed); W = ScenarioWorld(seed)
+    h = _rough(rng, lim=4, maxstep=2)
+    for c in range(X0C - 14, X0C + 4): h[c] = 0                                        # flat round me and the pit
+    air = [(X0C - 11, -6, 0), (X0C - 10, -6, 0)]
+    W.build(lambda c: h.get(c, 0), air, [X0C - 9, X0C + 15])
+    W.t_off = DAY_S + 20.0; W.spawn = dict(day_slimes=False, night_zombies=True)
+    for k in range(2):
+        side = rng.choice((1, -1)); W.add_zombie(W.mx + side * rng.uniform(12.0, 20.0))
+    W.goal = dict(kind="survive", t=120.0); W.stoprule = {}
+    return W
+
+
 CARRY = "a wooden sword, a copper pickaxe ('pick'), torches (on the bar, counted; the look, the auto-select key, shows one in hand for a moment); blocks only where the scenario says; no rope, no potions"
 NO_PLACE = ("The task place puts down a torch (beside a solid tile left, right or below it) or a block (beside any solid tile), "
             "within 4 tiles (a placeholder): place {item: torch|dirt, at: [dx, dy] | list | 'beside' | 'roof', back: item}.")
@@ -563,6 +580,13 @@ SCEN = {
         know="underground in a tunnel 4 high; a torch in my hand lights a small radius; the tunnel's end, 30 tiles east, has a torch on the wall",
         unknown="an enemy is somewhere outside my light and will reach me; from which side and when",
         score=lambda W: (W.lost_at_finish, W.finish_t is not None and W.lost_at_finish <= 30, f"{W.lost_at_finish:.0f} lost" if W.finish_t is not None else "end not reached")),
+    "night_exposed": dict(
+        build=b_night_exposed, purpose="alive 120 s from now AND the task moved (deeper, or new ground walked)", measure="alive at 120 s; depth gained; tiles walked",
+        pass_="alive with life above 40 at 120 s, and 10+ tiles down or 60+ tiles walked", stop="none (played to the end: deaths are counted)",
+        know="night; I stand on the surface; two walkers near (12-20 tiles, sides unknown); an open pit 2 wide, 6 deep, 10 tiles west; more come",
+        unknown="how many more come, from which side, when",
+        score=lambda W: (W.marks.get("life_at"), W.finish_t is not None and W.marks.get("life_at", 0) > 40 and (W.y0 - W.my >= 10 or abs(W.mx - W.x0) >= 60),
+                         f"life {W.marks.get('life_at')}, down {W.y0 - W.my:.0f}, walked {abs(W.mx - W.x0):.0f}" if W.finish_t is not None else "not yet 120 s")),
 }
 
 
@@ -849,6 +873,60 @@ def cmd_compare(what="shaft", n=30, keys="abcdef"):
     return res
 
 
+# ---------------------------------------------------------------- compare night (case i of the quiz: hide / dig where I stand / walk on)
+GUARD_AUTO = ["guard", {"item": "sword", "side": "auto"}]
+NIGHT_OPTIONS = {
+    "hide": ("walk 10 west into the open pit, then stand there, sword side=auto", [("go", {"way": "west", "tiles": 10})], [GUARD_AUTO], False),
+    "dig": ("descend where I stand (pick), again after each hit until 30 down, then stand at the bottom, sword side=auto", [("descend", {"tiles": 30, "item": "pick"})], [GUARD_AUTO], False),
+    "walk": ("walk on east with the sword out and a light pulse, legs of 40 tiles, until 120 s or the simulated ground ends", [], [GUARD_AUTO, PULSE], True),
+}
+
+
+def compare_night_one(key, seed, horizon=120.0):
+    txt, tasks, stances, walking = NIGHT_OPTIONS[key]; W = SCEN["night_exposed"]["build"](seed); outs = []; cover = [None]
+    def under(): return W.y0 - W.my >= 3.0                                  # 3+ tiles under the ground I started on (flat round me)
+    edge = None
+    if walking:                                  # the simulated ground is world.X0..X1 (280 columns): the walk is played until 10 tiles before its end
+        while W.life > 0 and W.t < horizon:
+            left = (world.X1 - 10) - W.mx
+            if left < 5: edge = round(W.t, 1); break
+            L, *_ = _drive(W, min(30.0, horizon - W.t), task=("go", {"way": "east", "tiles": int(min(40, left))}), stances=stances, orders=KEEP_ON, until_task_end=True)
+            ev = [e for e in L.events if e["event"] in ("done", "no outcome", "refused") and e.get("unit") == "go"]
+            outs.append(ev[-1]["event"] if ev else "cut")
+            if ev and ev[-1]["event"] == "refused": break
+    else:
+        for t in tasks:
+            tries = 0
+            while W.life > 0 and W.t < horizon and tries < 8:
+                tries += 1; d0 = W.y0 - W.my
+                outs.append(_phase(W, (t[0], dict(t[1], **({"tiles": max(1, int(t[1]["tiles"] - d0))} if t[0] == "descend" else {}))), budget=60.0)[0])
+                if cover[0] is None and under(): cover[0] = round(W.t, 1)
+                if t[0] != "descend" or W.y0 - W.my >= t[1]["tiles"] - .5: break
+        while W.life > 0 and W.t < horizon:
+            _drive(W, min(10.0, horizon - W.t), stances=stances, orders=KEEP_ON)
+            if cover[0] is None and under(): cover[0] = round(W.t, 1)
+    if cover[0] is None and under(): cover[0] = round(W.t, 1)
+    return dict(dead=W.life <= 0, life=round(max(0.0, W.life)), hits=len(W.hit_log), t=round(W.t, 1), cover=cover[0], edge=edge,
+                down=round(W.y0 - W.my, 1), walked=round(abs(W.mx - W.x0), 1), outs=outs, kills=len(W.kills))
+
+
+def cmd_compare_night(n=20, keys=("hide", "dig", "walk")):
+    print(f"compare night: {n} seeds each, 120 s at night from the surface, two walkers near and more arriving (placeholder rate). SIMULATOR ONLY.")
+    print(f"{'option':6} {'deaths':>6} {'hits mean':>9} {'life mean':>9} {'cover s (n)':>13} {'down mean':>9} {'walked mean':>11}  outcomes")
+    res = {}
+    for k in keys:
+        rs = [compare_night_one(k, s) for s in range(1, n + 1)]; res[k] = rs
+        cv = [r["cover"] for r in rs if r["cover"] is not None]
+        oc = {}
+        for r in rs:
+            for o in r["outs"]: oc[o] = oc.get(o, 0) + 1
+        print(f"{k:6} {sum(r['dead'] for r in rs):>6} {sum(r['hits'] for r in rs) / n:>9.2f} {sum(r['life'] for r in rs) / n:>9.1f} "
+              f"{(f'{sum(cv) / len(cv):.1f} ({len(cv)})' if cv else '- (0)'):>13} {sum(r['down'] for r in rs) / n:>9.1f} {sum(r['walked'] for r in rs) / n:>11.1f}  {oc}  | {NIGHT_OPTIONS[k][0]}")
+        dt = sorted(r["t"] for r in rs if r["dead"]); eg = [r["t"] for r in rs if r.get("edge") is not None]
+        print(f"       died at s (median) {dt[len(dt) // 2] if dt else '-'}; " + (f"reached the end of the simulated ground alive: {len(eg)} (at {sum(eg) / len(eg):.0f} s mean; NOT played to 120 s)" if eg else "played to 120 s or death"))
+    return res
+
+
 # ---------------------------------------------------------------- selftest
 def _quiet(f, *a, **k):
     buf = io.StringIO()
@@ -979,6 +1057,7 @@ def main(argv=None):
         elif a[0] == "judge": cmd_judge(a[1] if len(a) > 1 else "", " ".join(a[2:]))
         elif a[0] == "score": cmd_score()
         elif a[0] == "selftest": selftest()
+        elif a[0] == "compare" and len(a) > 1 and a[1] == "night": cmd_compare_night(int(a[2]) if len(a) > 2 else 20)
         elif a[0] == "compare": cmd_compare(a[1] if len(a) > 1 else "shaft", int(a[2]) if len(a) > 2 else 30, a[3] if len(a) > 3 else "abcdef")
         else: raise Refused(f"unknown command '{a[0]}'")
     except Refused as r:

@@ -19,11 +19,13 @@ it knows the outcome; the features are predictions and are judged like any other
 
     goals.py selftest          plain asserts on the rule
     goals.py score FEATURES    the rule on a file of options with features, against what the player chose (see `score`)
+    goals.py takein "TASK" MIN the task taken in before any key: measure per minute, means, what to look at first, the stop
+    goals.py cases             the same rule on general means (way(), decide()) in the quiz's four situations, and with one fact changed
 
 Not validated: the weights are mine (guess), tuned on nothing yet. `score` is a check against the player's choices, which is
 verification of the rule's shape; only my own live play can validate it.
 """
-import json, sys
+import json, re, sys
 
 SLOW = .5            # a way whose seen rate is under half the expected one is being left (loop.SLOW: one constant at every level)
 TELLS = .3           # what a full answer to a question that changes my next choice is worth, beside 1.0 = a whole target state (guess)
@@ -92,6 +94,172 @@ def could_help(task, carry, place, table):
     return sorted(out, key=lambda r: -(r["saves"] * r["chance"]) / max(.05, r["minutes"]))
 
 
+# ---- taking a task in (quiz of 21 Dec: "find a cave, find a heart, within 1 hour"; I wrote none of this down, chose the world by
+# habit, and stopped 22 minutes early on a rule about deaths I made up myself). Game knowledge here is a table, not a rule per task.
+TARGETS = {
+    "cave": dict(measure="natural openings reached; then tiles of cave walked inside (per minute)",
+                 means=["walk the surface by day with a look between legs; the minimap and full map show openings",
+                        "follow a natural chasm or pit down (rope, or the edge one tile wide; light it first)",
+                        "a cave mouth already seen beats any new search (travel is paid)"],
+                 not_means="digging down where nothing shows a cave: it is not progress (the player, 20 Dec)"),
+    "heart": dict(measure="NEW screens of cave seen and lit per minute (hearts are a byproduct of new ground seen: the player, 19 Dec)",
+                  means=["walk long lit corridors (a minecart track is a corridor); a torch where the look is dark, none where lit",
+                         "scan every picture for the heart's glow (blue under water)", "go down natural openings; the map for unexplored dark",
+                         "what this place could give: pots and chests (potions: spelunker shows hearts)"],
+                  not_means="walking ground already seen; standing to survive"),
+    "kill": dict(measure="the target's life bar down per minute; fights tried", means=["what I carry that damages it; ground that suits me"], not_means="endless preparation past the deadline (try it: a failed try is information)"),
+    "get": dict(measure="items of it in the bag per minute", means=["where it drops or grows; what I carry that speeds it"], not_means="tools never used for it"),
+    "survive": dict(measure="minutes alive while still moving a goal (safety is a cost, not the goal)", means=["cover that also moves a goal: dig down where I stand, a cave"], not_means="hiding with nothing gained"),
+}
+LOOK_BEFORE = ["time of day (and minutes to dusk/dawn): night at a spawn graveyard killed twice in 14 minutes",
+               "where the character spawns, and which world (the task may name none: choosing it is the first decision)",
+               "what it carries: torches (count), rope, potions, pick, weapon, blocks; life maximum",
+               "what this place could give on the way (map, openings in view, pots, chests)"]
+
+
+def take_in(task_text, minutes, facts=None):
+    """task_text: the player's words. -> dict(goals=[...], measure, means, look_before, stop, budget) written BEFORE any key.
+    Each goal gets the measure of progress per minute, the means that serve it, and what is NOT a means. The stop is the clock or
+    the player, never a rule about deaths (a test world's death costs nothing)."""
+    t = task_text.lower(); facts = facts or {}; goals = []
+    for m in re.finditer(r"(find|kill|beat|defeat|get|collect|craft|survive|reach|explore)\s+(?:a |an |the |\d+ )?([a-z ]+?)(?=,|\.|;| and | then |$| within| in \d)", t):
+        verb, what = m.group(1), m.group(2).strip()
+        kind = next((k for k in TARGETS if k in what), None) or ("kill" if verb in ("kill", "beat", "defeat") else "get" if verb in ("get", "collect", "craft") else
+                                                                 "survive" if verb == "survive" else "cave" if verb in ("explore", "reach") else None)
+        T = TARGETS.get(kind, dict(measure=f"the share of '{what}' done per minute: name what I would SEE when it moves", means=["look it up; what I carry"], not_means="anything I cannot say moves it"))
+        goals.append(dict(goal=f"{verb} {what}", kind=kind, **T))
+    order = " -> ".join(g["goal"] for g in goals) or task_text
+    per = minutes / max(1, len(goals))
+    return dict(task=task_text, goals=goals, order=order, minutes=minutes,
+                budget=[f"{g['goal']}: about {per:.0f} min, checked at half time against its measure" for g in goals],
+                look_before=LOOK_BEFORE, stop=f"the clock ({minutes:g} min) or the player; never a rule about deaths I made up",
+                pass_mark="every goal in the player's words met inside the time")
+
+
+def show_take_in(d, say=print):
+    say(f"TASK: {d['task']}  ({d['minutes']:g} min)  order: {d['order']}")
+    for g in d["goals"]:
+        say(f"  {g['goal']}: measure = {g['measure']}"); [say(f"     means: {m}") for m in g["means"]]; say(f"     not: {g['not_means']}")
+    say("  look before the first key: " + "; ".join(d["look_before"]))
+    say("  budget: " + "; ".join(d["budget"])); say(f"  stop: {d['stop']}"); say(f"  pass: {d['pass_mark']}")
+
+
+# ---- choosing among ways, with what is unknown counted as unknown (the SAME value() above: progress + information, against risk
+# and time). Each way is a general means with features estimated from the facts; nothing here names a scenario.
+# Rates (clock minutes, my own live play of 21 Dec): a leg of 40-50 tiles with a look between = about 1 tile a second of clock;
+# descend about 1 tile a second of game, 30 tiles a step of about 40 s. The hazards are guesses from my deaths (labelled).
+WALK_TPM, DIG_TPM = 60.0, 30.0              # tiles a minute of clock (21 Dec quiz: legs + looks; descend steps)
+P_OPEN_SURF = 1 / 150                       # natural openings per surface tile walked (guess: 200 tiles to the chasm on 21 Dec, more on the map)
+P_CAVE_SHAFT = 1 / 90                       # a shaft meets a cave per tile dug (21 Dec: 90 tiles down to the rail cave; one sample)
+# 22 Dec 00:10: the three night numbers with enemies near are MEASURED in the L3 simulator (scenario.py compare night, 20 seeds each:
+# hide 19 dead, dig 16 dead, walk 10 dead; the walkers lived twice as long and made 88 tiles), not live. They replace my guesses,
+# which had ranked digging among enemies above walking on. Digging in works when it is done BEFORE the first enemy arrives (18 Dec).
+HAZ = dict(day=.02, surface_night=.3, surface_night_enemies=.5, open_pit_night=.5, pit_night_enemies=.95, dig_night_enemies=.8, underground_lit=.05, dark_unlit=.4, dark_water_attacked=1.0)
+UNK_DEATHS, UNK_BUYS = .3, .3               # an unseen place: neither safe nor closed (guesses: half way between my safe and bad places)
+
+
+def _haz(f, where):
+    if where == "surface":
+        if not f.get("night"): return HAZ["day"]
+        return HAZ["surface_night_enemies"] if f.get("enemies", 0) else HAZ["surface_night"]
+    if where == "pit": return (HAZ["pit_night_enemies"] if f.get("enemies", 0) else HAZ["open_pit_night"]) if f.get("night") else HAZ["day"]
+    if where == "water_dark": return HAZ["dark_water_attacked"] if f.get("attacked") else HAZ["dark_unlit"]
+    if where == "under": return HAZ["underground_lit"] if f.get("lit", True) else HAZ["dark_unlit"]
+    return HAZ["day"]
+
+
+def way(kind, f):
+    """Features (value()'s) of one general means in the situation `f` (facts). None when it is not possible here.
+    f: night, enemies, on_surface, lit, water, attacked, torches, rope, known_cave (tiles), opening_seen (tiles), measure ("cave",
+    "heart", "depth"), unseen (share of the way ahead not seen: a dark chasm bottom, the dark beyond my light)."""
+    m = f.get("measure", "cave"); unseen = float(f.get("unseen", 0)); surf = f.get("on_surface", True)
+    if f.get("lit") is False: unseen = 1.0                                       # dark round me: what is there is unknown, not empty
+    near_kind = "under" if not surf else "surface"
+    if kind == "stay":
+        mins = 1.0; return dict(buys=0, minutes=mins, deaths=_haz(f, "water_dark" if f.get("water") and not f.get("lit") else near_kind) * mins, death_min=DEATH_FAR)
+    if kind == "hide":                          # into cover nearby and wait (an open pit or a dip): nothing moves, nothing learnt
+        mins = 1.0; return dict(buys=0, minutes=mins, deaths=_haz(f, "pit") * mins, death_min=DEATH_FAR)
+    if kind == "dig_here":                      # straight down where I stand: a few seconds exposed, then rock round me; reveals a column
+        mins = 1.0; tiles = DIG_TPM * mins
+        buys = (min(1.0, tiles * P_CAVE_SHAFT) if m in ("cave", "heart") else min(1.0, tiles / float(f.get("depth_needed", 30))))
+        expo = .1 * _haz(f, "surface" if surf else "under") + .9 * HAZ["underground_lit"]
+        if surf and f.get("night") and f.get("enemies"): expo = HAZ["dig_night_enemies"]          # they drop in while I dig: measured, see HAZ
+        # a death while digging on the surface at night sends me back through that same night: no 'known, lit way back' (DEATH_NEAR's condition)
+        return dict(buys=buys, chance=1.0, minutes=mins, tells=.2, deaths=expo * mins, death_min=DEATH_FAR if surf and f.get("night") else DEATH_NEAR)
+    if kind == "walk_on":                       # walk the surface (sword out, a light tap now and then): new ground in view
+        if f.get("water"): return None
+        mins = 1.0; tiles = WALK_TPM * mins
+        buys = min(1.0, tiles * P_OPEN_SURF) if m in ("cave", "heart") else 0.0
+        seen = 1.0 if not f.get("night") else .4                                  # by day the whole screen; at night what the light shows
+        o = dict(buys=buys, minutes=mins, tells=seen, deaths=_haz(f, "surface") * mins, death_min=DEATH_FAR)
+        if f.get("night"): o["unsure"] = True                                    # at night I cannot judge what comes (the player's tie rule)
+        return o
+    if kind == "run_to_known":                  # to a cave or opening already seen
+        d = f.get("known_cave", f.get("opening_seen"))
+        if d is None: return None
+        mins = float(d) / WALK_TPM + .05
+        return dict(buys=1.0 if m in ("cave", "heart") else .3, minutes=mins, tells=.3, deaths=_haz(f, "surface") * mins, death_min=DEATH_FAR, here=float(d) < 5)
+    if kind == "light_and_look":                # a torch (or the Shift tap) and one look: costs seconds, turns the unseen into seen
+        if f.get("water") or not f.get("torches", 0): return None
+        return dict(buys=0, minutes=.25, tells=max(unseen, .2), deaths=_haz(f, near_kind) * .25, death_min=DEATH_NEAR)
+    if kind == "drop_in":                       # down into what I have not seen (no rope): unknown counted as unknown
+        return dict(buys=UNK_BUYS + .2 if unseen else .5, minutes=.3, tells=unseen, deaths=UNK_DEATHS * max(unseen, .1), death_min=DEATH_FAR,
+                    unsure=bool(unseen), oneway=not f.get("rope"))
+    if kind == "rope_down":
+        if not f.get("rope"): return None
+        return dict(buys=.5 * (1 - unseen) + UNK_BUYS * unseen, minutes=.5, tells=unseen, deaths=.02 + .1 * unseen, death_min=DEATH_NEAR)
+    if kind == "shaft_beside":                  # a shaft of my own beside an opening: as dig_here, beside something that may lead on
+        o = way("dig_here", dict(f, night=False)); o["buys"] = min(1.0, o["buys"] * 1.5); return o
+    if kind == "jump_and_move":                 # dark and nothing can be lit: move out (jump, the walk key, a Shift tap on the way)
+        mins = .2; return dict(buys=.05, minutes=mins, tells=.5, deaths=_haz(f, "water_dark" if f.get("water") else "under") * mins * .5, death_min=DEATH_FAR)
+    raise ValueError(f"no such way: {kind}")
+
+
+def decide(kinds, facts):
+    """The SAME choose() on general means estimated from the facts. -> (best, {kind: value}, why, {kind: features})."""
+    O = {k: o for k in kinds for o in [way(k, facts)] if o is not None}
+    b, v, why = choose(O); return b, v, why, O
+
+
+CASES = {   # the brief's four situations, as facts; the player's words are the reason for the order expected
+    "i night, exposed, enemies near": (["hide", "dig_here", "walk_on", "run_to_known", "stay"],
+                                       dict(night=True, enemies=2, on_surface=True, torches=18, measure="heart"),
+                                       ["walk_on", "dig_here", "hide"],            # enemies NEAR: walk on (sword out), then dig, hiding last; with none near, dig first (CHANGES)
+                                       '"you chicken out during the night, and you were just hiding. if you hide then dig down from where you were i think it convinces me more"'),
+    "ii day, surface, find a cave": (["walk_on", "dig_here"], dict(night=False, enemies=0, on_surface=True, torches=18, measure="cave"),
+                                     ["walk_on", "dig_here"], '"why not just walk through surface and find cave instead of digging down?"'),
+    "iii chasm, dark bottom, no rope": (["light_and_look", "walk_on", "shaft_beside", "drop_in"],
+                                        dict(night=False, on_surface=True, torches=18, unseen=1.0, measure="cave"),
+                                        ["light_and_look", "walk_on", "shaft_beside"], '"not enough torch, i think you misjudged many times because of violation of information principle at higher level"'),
+    "iv dark, nothing can be lit (water)": (["stay", "jump_and_move", "light_and_look"], dict(night=True, on_surface=False, water=True, lit=False, attacked=True, torches=18),
+                                            ["jump_and_move", "stay"], '"and why not jumping in the dark? ... if you jump and tap shift for torch maybe could have saved you"'),
+}
+CHANGES = [
+    ("i night, exposed, enemies near", dict(enemies=0), "dig_here"),      # nobody near yet: dig in where I stand (cover AND the task)   # (case, fact changed, expected best after): a changed fact must change the choice sensibly
+    ("i night, exposed, enemies near", dict(known_cave=30), "run_to_known"),
+    ("i night, exposed, enemies near", dict(night=False, enemies=0), "walk_on"),
+    ("ii day, surface, find a cave", dict(opening_seen=20), "run_to_known"),
+    ("ii day, surface, find a cave", dict(measure="depth", depth_needed=30), "dig_here"),
+    ("iii chasm, dark bottom, no rope", dict(torches=0), "walk_on"),
+    ("iv dark, nothing can be lit (water)", dict(water=False), "light_and_look"),
+]
+
+
+def cases(say=print):
+    ok = n = 0
+    for name, (kinds, f, want, words) in CASES.items():
+        b, v, why, O = decide(kinds, f); got = sorted(v, key=lambda k: -v[k])
+        first = want[0] if isinstance(want[0], tuple) else (want[0],)
+        pos = [min(got.index(x) for x in first)] + [got.index(k) for k in want[1:] if k in got]
+        good = b in first and pos == sorted(pos) and all(got.index(x) < got.index(want[-1]) for x in first if x in got); ok += good; n += 1
+        say(f"{'OK  ' if good else 'MISS'} ({name}) best {b}; order " + " > ".join(f"{k} {v[k]:.3f}" for k in got) + f"  | the player: {words}")
+    for name, ch, want in CHANGES:
+        kinds, f, _, _ = CASES[name]; b, v, why, O = decide(kinds + (["run_to_known"] if "known_cave" in ch or "opening_seen" in ch else []), dict(f, **ch))
+        good = b == want; ok += good; n += 1
+        say(f"{'OK  ' if good else 'MISS'} ({name}) with {ch}: best {b} ({why})")
+    say(f"goals cases: {ok} of {n} as expected"); return ok, n
+
+
 def score(path):
     """FEATURES file: {"decisions": [{"id":, "set": "tune"|"held-out", "options": {name: features}, "chose": name or None}]}.
     Prints, per set, in how many the rule picks what the player chose; lists the misses with both values."""
@@ -153,10 +321,20 @@ def selftest():
     r = could_help("dig ore", {"Bomb"}, "cavern", T)
     assert [x["item"] for x in r] == ["Bomb", "Mining Potion"] and r[0]["have"] and not r[1]["have"], r
     assert could_help("find ore", set(), "surface", T) == []
+    # hiding with nothing gained loses to ANY way that moves the task or tells something and is no more dangerous
+    for name, (kinds, f, _, _) in CASES.items():
+        O = {k: o for k in kinds + ["hide"] for o in [way(k, f)] if o is not None}
+        for k, o in O.items():
+            if k != "hide" and (o.get("buys", 0) > 0 or o.get("tells", 0) > 0) and o.get("deaths", 0) <= O["hide"]["deaths"]: assert value(o) > value(O["hide"]), (name, k)
+    ok, n = cases(say=lambda *a: None); assert ok == n, f"cases {ok} of {n}"
+    d = take_in("find a cave, find a heart, thats it, within 1 hour", 60)
+    assert [g["kind"] for g in d["goals"]] == ["cave", "heart"] and "death" in d["stop"] and "seen" in d["goals"][1]["measure"], d
     print("goals selftest: ALL OK")
 
 
 if __name__ == "__main__":
     if len(sys.argv) > 1 and sys.argv[1] == "selftest": selftest()
     elif len(sys.argv) > 2 and sys.argv[1] == "score": score(sys.argv[2])
+    elif len(sys.argv) > 1 and sys.argv[1] == "cases": cases()
+    elif len(sys.argv) > 3 and sys.argv[1] == "takein": show_take_in(take_in(sys.argv[2], float(sys.argv[3])))
     else: print(__doc__)

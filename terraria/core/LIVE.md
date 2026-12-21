@@ -78,3 +78,53 @@ One long process owns the fast layer at about 10 ticks a second; the pilot never
 - **How a pilot uses it**: set orders first, then stances, then one task; read events; think ahead (next goal, what this task
   can serve later) while the task runs; on a miss look at the picture, `send found "why"`, then a new task.
 - **Evidence so far**: stand-ins (`loop_test.py stand`) and my films (`loop_test.py film`, `table`). Nothing of it has run live.
+
+## My locks (written 21 Dec night from the code; counts from the quiz hour 22:19-23:15; `preflight.py table` rebuilds it)
+Every place where my own code refuses, freezes or stalls an act. Before a call: `preflight.py UNIT k=v ... [fact=v]` says go / REFUSED / FREEZE / NO OUTCOME / WARN, by which lock, and the one act that clears it (no input to the game; facts default to the state files and the newest picture). `preflight.py test`: tonight's refusals rebuilt as stand-in states, 21 of 21 predicted (one of them after a margin fitted on it, NEAR in preflight.py). `step.py` prints it before every task.
+
+| lock | where | refuses | when | what clears it | why it exists | fired 12/21 22:19-23:15 |
+|---|---|---|---|---|---|---|
+| one-path | gamepad.entry_check (NotEntry) | every key-down, click, wheel or pointer move | the program is not core/live.py, limbs/menu_click.py or freeze.py | send it through core/live.py | 20 Dec: three live runs reached the keys by paths that skipped the gate (limbs/day.py, dig_down.py) | 0 |
+| dark guard | gamepad.check (Dark), on every key-down/button-down | every key-down except the free ones (see below) | dark round me >= DARK_SHARE and light on me < LIT_SHARE (the newest grab, cached 0.4 s) | light on me (a torch placed or in hand, daylight); a hit opens 5 s (loop); `go dark=WHY` opens 5 s; menu_click `dark:WHY` | 20 Dec: three live runs walked, dug and fought at night with no torch (deaths 70-71) | 124 |
+| never two loops | live.lock_take (loop.lock, beat 5 s, 30 s at start) | `live.py loop` | loop.lock has a fresh beat | `live.py send stop`, wait until loop.lock is gone | one owner of the keys at a time | 0 |
+| ALARM | spine.Run.do / _watch | every `do` and `seq` call | life fell 5+ or I died during a `do` unit, or the death text shows | look, then `live.py found "why"` | 20 Dec: life went 100 to 26 during units and nothing noticed | 2 |
+| missed before | spine.Run.do and loop.set_task | the same unit with ANY target | that unit gave no outcome and no found(why) since (kept in live_state.json across programs) | `live.py found "why"` (or `send found` into a running loop) | 21 Dec: a missed tunnel was called again with 5, then 8 tiles; no cause was ever written | 8 |
+| needs a look | spine.Run.do and loop.set_task/set_stance (readers.need) | a unit whose needs are unknown | names older than 120 s; at night sight needs `blind` told false within 5 s; enemy and ground 2 s | look, then tell (or --tell / send tell) in the SAME breath as the call | 20 Dec, the user: unknown is not clear | 2 |
+| parts hold live | spine.Run.do (made_of), loop._gate (parts) | a unit whose part has under 9 of 10 live (n >= 10) | scoreboard.json live score of the part | practise the part alone to 9 of 10; or `override` with a reason (loop) | 20 Dec: a guard whose part (select) stood at 7 of 10: deaths 73, 74 | 0 |
+| smart cursor box | holds.Dig (Descend/Tunnel override themselves since 21 Dec) | `dig` with the smart cursor's box not seen | the box is not found round the aimed tile (it cannot be seen in a dark shaft) | light; or descend/tunnel (they dig to find out) | 20 Dec: 13 digs and tunnels refused in one day, 2 more in the night drill | 5 |
+| freeze on an event | loop._apply: hit, hits (3 in 15 s), low, idle, slow, stance failed, senses lost, too slow, dead | everything after it in that loop | the event has no standing order (dead always freezes) | an order for it (`send set_orders`), or found(why) and a new task | 20 Dec: one blocking answer to a hit was 'freeze' | 2 |
+| low_at | loop.tick (orders low_at) | the loop: frozen | life <= low_at | found(why), heal, or a lower low_at | death 80: frozen at the third hit, life 56 | 1 |
+| stall: no outcome | every task's own deadline (descend STALL 2.5 s, go: 3 jumps no gain, budget) | (ends the task) and then `missed before` locks the unit | nothing changed where the task looks, for its deadline | find the cause, found(why) | 19 Dec: 25 s swinging at nothing (check-when-no-outcome) | 16 |
+| place: already lit | holds.Place.seen (units LIT .10) | (no outcome) a torch placed where it was already lit | bright share round me >= 10% before the torch | place a torch only where the look shows dark; found(why) | the torch is judged by the light it adds | 3 |
+| stop line | live.Live.sense (Stop) | ends the verb | game not in front, mouse moved 60+ px, bag open, wall clock | raise the game; keep the mouse still | the player can always interrupt (CLAUDE.md) | 2 |
+| seq limits | live.seq | the whole sequence before any key | more than 12 lines, or over --for-seconds | split it | 21 Dec: one front, one park | - |
+| units' own refusals | units.py NotThere; strike; heal | that unit | the item is not on the bar by told names; nothing told within 3 tiles to strike; QuickHeal not bound | tell names / give item=WORD; look and tell enemy | never slot numbers (the bar is the player's) | 0 |
+| menu in the dark | limbs/menu_click.py through gamepad.check | its keys (the bag key I) and clicks | the dark guard says dark | `menu_click.py dark:WHY ...` (logged 5 s) | the dark guard sits on win32api itself | 1 |
+(dark-guard openings used in the window: 18 lines in dark_overrides.log)
+
+The dark guard as gamepad.py reads at the end of 21 Dec night (changed tonight by another agent; my description from its docstring and code):
+refuses a key-down or button-down when dark round me >= 50 % and light on me < 10 % (one grab per 0.4 s), EXCEPT: slot keys 1-0, the
+wheel, M, Alt, pointer moves; the game's own Jump and SmartSelect keys (from its bindings: 0x20 and 0xA0 in the last loop's log);
+a left click with a torch lit or with SmartSelect held (placing the torch it brought out). Still refused: walking keys, digging and
+attack clicks, the smart-cursor key (Ctrl), the right click, the bag key. It never refuses under water (the breath meter, core/water.py).
+It opens itself for 10 s when it has refused 3 acts within 6 s after a torch attempt that left me blind ("light cannot be made here").
+`allow_dark(why, <=5 s)` stays the caller's hatch (`go dark=WHY`, a hit in the loop, `menu_click.py dark:WHY`). Not yet seen live.
+
+What the counts say: 124 refusals by the dark guard in the hour (103 clicks, 13 jumps, 4 Ctrl, 3 east, 1 bag key); 8 `missed before`
+refusals, 5 of them in 9 s at 23:05 (I called place and descend again without a found); 2 `needs a look` (blind told 6 s before the
+call, fresh 5 s); 16 tasks ended with no outcome. Of 7 descend no-outcomes, 3 were the dark guard at the start (34, 33, 34 keys refused)
+and 4 stalled midway (8-21 tiles under the last light) with NO refusal logged; 3 other descends went on into the same darkness and
+finished, so "leaving the light" does not split them: cause not known (next: a film look at a stall).
+Still standing in the state files now: live_state.json has `go` missed (23:12:34, the water exit): the first `go` of the next run
+is refused until `live.py found "why"`.
+
+## A step, my lessons, taking a task in (21 Dec night; offline only, none of it run live)
+- `step.py TASK... [--budget S] [--first FILE] [--dry]`: one loop with the tasks, stop, the events that matter, one parked look,
+  runs/step_last.jpg and step_last_br.jpg; prints preflight and rules first and does not send when a lock is predicted (`--anyway`).
+  `step.py cost`: where the clock went. Quiz hour, 32 loops: loop start -> first task 2.4 s, tasks 5.8 s (median), outcome -> loop
+  ended 2.4 s, -> the look's picture 2.1 s, the look -> next loop started 24.3 s (my reading + the next start-up); a cycle 41 s median,
+  game time 22 % of the clock. Mechanical part about 7 s a cycle; the rest is me and start-up (not split by the logs).
+- `rules.py before ACTION [facts]`: at most 5 questions from my memory files for that act (descend, go, place, stop, name, hide...).
+- `goals.py takein "TASK" MIN`: measure per minute, means, what is not a means, what to look at first, the stop (clock or player).
+  `goals.py cases`: the same value() on general means in the quiz's four situations and with one fact changed (10 of 10 as I expected).
+- `scenario.py compare night [N]`: case (i) in L3 (hide in the pit / dig where I stand / walk on guarded). SIMULATOR ONLY.

@@ -1,0 +1,215 @@
+"""core/step.py   One step = one loop with the tasks, stop, the events that matter, ONE parked look, a plain and a brightened picture.
+
+Why (quiz of 21 Dec 2026): a step cost me 30-45 s of clock for 5-20 s of game, through throwaway shell helpers (step.sh, drive.py,
+lk.py, br.py, ev.py in the scratchpad). This is them folded into one kept tool, with my own locks (preflight.py) and my own lessons
+(rules.py) printed BEFORE anything is sent.
+
+    step.py TASK [TASK ...] [--budget S] [--first FILE] [--box X0,Y0,X1,Y1] [--scale K] [--anyway] [--dry]
+        TASK = "unit k=v ..." (a loop task: go, descend, dig, tunnel, place, select, heal) or "stance:NAME k=v ..." (guard, light_pulse)
+        --budget S   seconds each task may take before I stop waiting (default 20)
+        --first FILE command lines applied before the first tick (orders, tells), as `live.py loop --first`
+        --dry        prints preflight, the rules and the EXACT live.py commands; sends nothing, starts nothing
+        --anyway     send even when preflight predicts a refusal (the refusal is then the experiment; say why in the task list)
+    step.py cost [--date YYYYMMDD] [--from HH:MM] [--to HH:MM]
+        where the clock went in that window, from runs/DATE.events.jsonl and the look pictures (no input)
+
+Live, in this order: preflight + rules per task -> `live.py loop --front --for-seconds N [--first FILE]` (background) -> wait for
+"loop started" -> per task `live.py send set_task ...` and wait for its end event -> `live.py send stop` -> wait for loop.lock to go ->
+the events that matter (hits, refusals named by their lock, outcomes) -> `live.py look --park` -> runs/step_last.jpg (plain crop)
+and runs/step_last_br.jpg (brightened, a tile ruler through my body) -> the seconds of each part.
+Not run live yet (21 Dec night: --dry only)."""
+import glob, json, os, re, subprocess, sys, time
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
+RUNS = os.path.join(HERE, "runs"); PY = sys.executable
+LIVE = [PY, "-X", "utf8", os.path.join(HERE, "live.py")]
+ENDS = ("done", "no outcome", "refused")
+MATTER = ("hit", "hits", "low", "dead", "frozen", "no outcome", "refused", "done", "slow", "stance broken", "stance failed", "senses lost", "too slow", "gate override", "body refused", "loop ended")
+
+
+def ev_path(): return os.path.join(RUNS, time.strftime("%Y%m%d") + ".events.jsonl")
+
+
+def ev_since(pos, path=None):
+    path = path or ev_path()
+    if not os.path.exists(path): return [], pos
+    with open(path, encoding="utf-8") as f:
+        f.seek(pos); rows = [json.loads(l) for l in f if l.strip()]; return rows, f.tell()
+
+
+def parse_task(s):
+    p = s.split(); stance = p[0].startswith("stance:")
+    return ("set_stance" if stance else "set_task"), p[0].split(":", 1)[-1], p[1:]
+
+
+def commands(tasks, budget, first=None):
+    """The exact live.py commands a step sends, in order (the dry run prints these)."""
+    loop = LIVE + ["loop", "--front", "--for-seconds", f"{budget * max(1, len(tasks)) + 20:g}"] + (["--first", first] if first else [])
+    out = [("background", loop)]
+    for t in tasks:
+        cmd, name, kv = parse_task(t); out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv))
+    out += [("then", LIVE + ["send", "stop"]), ("then", LIVE + ["look", "--park"])]
+    return out
+
+
+TO_TASK, PER_TASK = 2.4, 2.0        # s, measured 21 Dec 22:19-23:15 (step.py cost): loop started -> first task; a short task (place) takes about 2 s
+
+
+def first_tells(first):
+    """Names told in the --first file: they are told when the loop starts (and age from there)."""
+    told = set()
+    try:
+        for l in open(first, encoding="utf-8"):
+            d = json.loads(l) if l.strip() else {}
+            if d.get("cmd") == "tell": told.add(d.get("name"))
+    except Exception: pass
+    return told
+
+
+def before(tasks, say=print, first=None):
+    """preflight (my locks) and rules (my lessons) for each task. -> True when every task is predicted to go (WARN allowed).
+    A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh 5 s only:
+    23:07:47, a descend after a 2 s torch was refused 'needs a look')."""
+    import preflight, rules
+    ok = True; told = first_tells(first) if first else set()
+    for i, t in enumerate(tasks):
+        cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
+        age = TO_TASK + PER_TASK * i; facts = {}
+        if "names" in told: facts["told_names"] = age
+        if "blind" in told: facts["told_blind"] = age
+        S = preflight.state(facts)
+        if "blind" in told: S["told_blind_value"] = False
+        F = preflight.show(name, target, S, say=say)
+        if F[0]["verdict"] not in ("go", "WARN"): ok = False
+        rules.before(name, {**target, **({"night": S["night"]} if S.get("night") is not None else {}), **({"dark": 1} if preflight.blind(S) else {})}, say=say)
+    return ok
+
+
+def _br(src, dst, box=None, scale=.5):
+    import numpy as np
+    from PIL import Image, ImageDraw
+    im = Image.open(src).convert("RGB"); W, H = im.size; k = W / 1456.0; cx, fy = 728 * k, 405 * k + 1.5 * W / 120.0
+    a = np.asarray(im).astype(np.float32) / 255; b = Image.fromarray((np.clip(a ** .35 * 1.15, 0, 1) * 255).astype(np.uint8)); d = ImageDraw.Draw(b)
+    t = W / 120.0
+    for n in range(-60, 61, 5):
+        x = cx + n * t; d.line([(x, fy - 4), (x, fy + 4)], fill=(255, 0, 255) if n % 10 == 0 else (0, 255, 255))
+        if n % 10 == 0: d.text((x + 2, fy + 6), str(n), fill=(255, 0, 255))
+    for n in range(-30, 31, 5):
+        y = fy + n * t; d.line([(cx - 4, y), (cx + 4, y)], fill=(255, 0, 255))
+        if n % 10 == 0: d.text((cx + 6, y), str(n), fill=(255, 0, 255))
+    for img, out in ((im, dst[0]), (b, dst[1])):
+        c = img.crop(tuple(box)) if box else img
+        c.resize((max(1, int(c.size[0] * scale)), max(1, int(c.size[1] * scale)))).save(out, quality=85)
+
+
+def run(tasks, budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print):
+    T = {"start": time.time()}
+    go = before(tasks, say=say, first=first)
+    cmds = commands(tasks, budget, first)
+    if dry:
+        say("DRY: nothing is sent. The commands, in order:")
+        for how, c in cmds: say(f"  [{how}] " + subprocess.list2cmdline(c))
+        say(f"  then: wait for loop.lock to go; read {os.path.basename(ev_path())}; newest runs/*_look.png -> runs/step_last.jpg, runs/step_last_br.jpg")
+        return None
+    if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
+    import preflight
+    if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
+    pos0 = os.path.getsize(ev_path()) if os.path.exists(ev_path()) else 0
+    proc = subprocess.Popen(cmds[0][1], cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
+    pos, started, rows_all = pos0, None, []
+    while time.time() - T["start"] < 25 and started is None:
+        rows, pos = ev_since(pos); rows_all += rows
+        if any(r["event"] == "loop ended" for r in rows): break
+        started = next((r for r in rows if r["event"] == "loop started"), None); time.sleep(.1)
+    T["loop started"] = time.time(); res = []
+    if started:
+        for (how, c), t in zip(cmds[1:1 + len(tasks)], tasks):
+            subprocess.run(c, cwd=HERE, capture_output=True); t0 = time.time(); name = parse_task(t)[1]; end = None
+            while how == "wait end" and time.time() - t0 < budget and end is None:
+                time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
+                end = next((r for r in rows if (r["event"] in ENDS and r.get("unit") == name) or r["event"] in ("frozen", "loop ended")), None)
+            res.append((t, end, round(time.time() - t0, 1)))
+            if end and end["event"] in ("frozen", "loop ended", "no outcome", "refused"): break
+    T["tasks"] = time.time()
+    subprocess.run(cmds[-2][1], cwd=HERE, capture_output=True)
+    for _ in range(150):
+        if proc.poll() is not None and not os.path.exists(os.path.join(HERE, "loop.lock")): break
+        time.sleep(.1)
+    rows, pos = ev_since(pos); rows_all += rows; T["stopped"] = time.time()
+    for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  {str((e or {}).get('seen') or (e or {}).get('why') or '')[:140]}")
+    refused = {}
+    for r in rows_all:
+        if r["event"] == "body refused":
+            k = re.search(r"blocked ([^;)]+)", str(r.get("why"))); refused[k.group(1) if k else str(r.get("why"))[:40]] = refused.get(k.group(1) if k else str(r.get("why"))[:40], 0) + 1
+        elif r["event"] in MATTER and r["event"] not in ("done",):
+            lock = " [lock: missed before]" if "missed before" in str(r.get("why")) else " [lock: needs a look]" if "needs a look" in str(r.get("why")) else ""
+            say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str(r.get('seen') or r.get('why') or '')[:120]}{lock}")
+    if refused: say("  body refused [lock: dark guard]: " + ", ".join(f"{k} x{n}" for k, n in refused.items()))
+    look = subprocess.run(cmds[-1][1], cwd=HERE, capture_output=True, text=True, encoding="utf-8"); T["look"] = time.time()
+    say("look: " + " | ".join(l.strip()[:70] for l in (look.stdout or "").splitlines() if l.strip().startswith(("life", "menu", "lit", "parked", "slain", "night", "NOT SAFE", "safe"))))
+    fs = glob.glob(os.path.join(RUNS, "*_look.png"))
+    if fs:
+        f = max(fs, key=os.path.getmtime); out = (os.path.join(RUNS, "step_last.jpg"), os.path.join(RUNS, "step_last_br.jpg"))
+        _br(f, out, box, scale); say(f"pictures: {out[0]} (plain), {out[1]} (brightened) from {os.path.basename(f)}")
+    T["pictures"] = time.time()
+    ks = list(T); say("clock: " + ", ".join(f"{ks[i]} {T[ks[i]] - T[ks[i - 1]]:.1f} s" for i in range(1, len(ks))) + f"; total {T[ks[-1]] - T['start']:.1f} s")
+    return res
+
+
+# ---------------------------------------------------------------- where the seconds went (no input)
+def cost(date="20261221", t0="22:19", t1="23:15", say=print):
+    ev = [json.loads(l) for l in open(os.path.join(RUNS, f"{date}.events.jsonl"), encoding="utf-8")]
+    ev = [e for e in ev if t0 <= e.get("wall", "99")[:5] < t1]
+    looks = sorted(os.path.getmtime(f) for f in glob.glob(os.path.join(RUNS, f"{date}_*_look.png")))
+    loops, cur = [], None
+    for e in ev:
+        if e["event"] == "loop started": cur = dict(start=e["t"], tasks=[], ends=[], end=None)
+        elif cur is None: continue
+        elif e["event"] == "task set": cur["tasks"].append(e["t"])
+        elif e["event"] in ("done", "no outcome") and e.get("unit") not in (None,): cur["ends"].append(e["t"])
+        elif e["event"] == "loop ended": cur["end"] = e["t"]; loops.append(cur); cur = None
+    rows = []
+    for i, L in enumerate(loops):
+        if not L["tasks"] or not L["ends"] or L["end"] is None: continue
+        nxt = loops[i + 1]["start"] if i + 1 < len(loops) else None
+        lk = [t for t in looks if L["end"] <= t <= (nxt or L["end"] + 120)]
+        game = sum(max(0.0, e - s) for s, e in zip(L["tasks"], L["ends"]))
+        rows.append(dict(to_task=L["tasks"][0] - L["start"], game=game, between=(L["ends"][-1] - L["tasks"][0]) - game,
+                         stop=L["end"] - L["ends"][-1], look=(lk[0] - L["end"]) if lk else None, think=(nxt - (lk[-1] if lk else L["end"])) if nxt else None,
+                         cycle=(nxt - L["start"]) if nxt else None, nlook=len(lk)))
+    if not rows: say("no loops with tasks in the window"); return rows
+    def med(k):
+        v = sorted(r[k] for r in rows if r[k] is not None); return (v[len(v) // 2], sum(v) / len(v), len(v)) if v else (None, None, 0)
+    cyc = [r for r in rows if r["cycle"] is not None and r["cycle"] < 180]
+    say(f"{len(rows)} loops with a task, {date} {t0}-{t1} (cycles over 180 s left out of the cycle line: {sum(1 for r in rows if r['cycle'] and r['cycle'] >= 180)})")
+    for k, what in (("to_task", "loop started -> first task set (drive.py's fixed 1.5 s + send)"), ("game", "tasks running (game time)"),
+                    ("between", "between tasks in one loop (drive.py's 1.3 s + send)"), ("stop", "last outcome -> loop ended (send stop, the stop order)"),
+                    ("look", "loop ended -> the look's picture (live.py look --park start-up)"), ("think", "the look -> the next loop started (my reading + the next loop's start-up and preflight)"),
+                    ("cycle", "one loop start to the next")):
+        m, a, n = med(k)
+        if k == "cycle": v = sorted(r["cycle"] for r in cyc); m, a, n = (v[len(v) // 2], sum(v) / len(v), len(v)) if v else (None, None, 0)
+        say(f"  {what:95s} median {m:6.1f} s, mean {a:6.1f} s (n {n})" if m is not None else f"  {what}: no data")
+    g = sum(r["game"] for r in cyc); c = sum(r["cycle"] for r in cyc)
+    say(f"  game time is {g:.0f} of {c:.0f} s of clock in the cycles under 180 s ({100 * g / c:.0f} %)" if c else "")
+    return rows
+
+
+def main(argv):
+    if not argv or argv[0] in ("-h", "--help"): print(__doc__); return
+    if argv[0] == "cost":
+        a = dict(zip(argv[1::2], argv[2::2])); cost(a.get("--date", "20261221"), a.get("--from", "22:19"), a.get("--to", "23:15")); return
+    tasks, opt, i = [], dict(budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False), 0
+    while i < len(argv):
+        a = argv[i]
+        if a == "--dry": opt["dry"] = True
+        elif a == "--anyway": opt["anyway"] = True
+        elif a in ("--budget", "--scale"): opt[a[2:]] = float(argv[i + 1]); i += 1
+        elif a == "--first": opt["first"] = argv[i + 1]; i += 1
+        elif a == "--box": opt["box"] = [int(x) for x in argv[i + 1].split(",")]; i += 1
+        else: tasks.append(a)
+        i += 1
+    if not tasks: print("no task given"); return
+    run(tasks, **opt)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
