@@ -62,6 +62,15 @@ SKY_FALL = 4.0          # tiles under the surface over which the sky's light fad
 BREATH_S = 23.0         # s of breath, 10 bubbles (guess: the wiki's 200 breath, one lost every 7 ticks at 60 ticks/s)
 DROWN = 10.0            # life a second once the breath is gone (guess)
 SWIM_UP, SWIM_FALL, SWIM_X = 4.0, 2.0, .5    # tiles/s up with jump held, sinking at most, share of the run speed (guesses)
+# 21 Dec night, for holds.Explore (the player's way: the torch in hand while moving in the dark, Smart Select held). GUESSES, marked:
+HELD_LAG = .25          # s from the Smart Select key down to the torch's light on me (LightPulse note: .1-.45 s on film; guess)
+HELD_SHARE = .9         # a held torch's reach as a share of a placed one's (guess: the same item, my hand a little off my middle)
+SEEN_L = .05            # a tile with at least this light is drawn (seen) in the world's view (guess; sight.SEEN is raw 2 of 255)
+VIEW_SPAN = 9           # columns ahead each way the view reads (scene.SPAN)
+VIEW_EVERY, VIEW_AGE = .3, .1   # the live view (sight.py, ~100 ms a picture) is read at most this often; its picture is this old
+DROP_MAX = 6            # a drop deeper than this is a pit (scene.step_ahead)
+scene_JUMP = 5          # tiles my jump clears (scene.JUMP)
+RISE_MAX, DEEP_MAX = 12, 12     # the view reads heights from my feet up to these (scene.TOP 8 / BOTTOM 9 rows live)
 
 
 class _Clock:
@@ -111,6 +120,10 @@ class World:
         self.breath = float(t.get("breath", BREATH_S)); self.breath_min = self.breath; self.head_under_t = 0.0; self.drowned = 0.0
         self.bag = dict(t.get("bag") or {"1": "sword", "2": "pick", "3": "torch"})
         self.override_until = -9.0; self.kheld = set(); self.guard = t.get("guard"); self._wuse = False
+        self.look_since = None; self.item_back = None                       # Smart Select held since (the torch in hand after HELD_LAG)
+        self.things = [tuple(x) for x in t.get("things", ())]               # (col, row, what): things that stand out when lit
+        self._views = []; self._view_t = -9.0                                # views read, (available at, view)
+        self.front_col = None; self.unlit_run = 0; self.unlit_max = 0; self.unlit_steps = 0; self._litcols = None   # truth for the sims
         if self.guard == "new": self._real_guard()
 
     # ---- tiles
@@ -141,15 +154,73 @@ class World:
     def y(self): return self.y0 - self.my
     def light(self):
         """(dark, lit) round me. Without terrain light: always lit (as before). With it: the sky on and just under the surface, and
-        placed lights within torch_r tiles, fading with distance; nothing else (no held torch, no glowing things)."""
+        placed lights within torch_r tiles, fading with distance, and (21 Dec night) the torch in my hand while Smart Select is held."""
         if not self.lighting: return 0.0, .3
-        cx, cy = self.mx, self.my + 1.5; lit = 0.0
-        for lx, ly in self.lamps: lit = max(lit, TORCH_LIT * max(0.0, 1.0 - math.hypot(lx - cx, ly - cy) / self.torch_r))
-        if not self.underground:
-            sh = self.surface.get(math.floor(self.mx), 0); sh = -UNSEEN_DEPTH if sh in ("S", None) else int(sh)
-            depth = sh - (self.my + 3.0)
-            lit = max(lit, SKY_LIT["night" if self.night else "day"] * max(0.0, min(1.0, 1.0 - depth / SKY_FALL)))
+        lit = self.light_at(self.mx, self.my + 1.5, sky_y=self.my + 3.0)
         return round(max(0.0, min(1.0, 1.0 - 2.5 * lit)), 3), round(lit, 3)
+    def holding_torch(self):
+        """The torch in my hand: Smart Select held at least HELD_LAG s and a torch in the bag (the game brings it out)."""
+        return self.look_since is not None and self.t - self.look_since >= HELD_LAG - 1e-9 and self.slot_for("torch") is not None
+    def light_at(self, x, y, sky_y=None):
+        """Light at the point (x, y): placed torches, the torch in my hand, the sky (on and just under the surface). No shadows
+        (a guess: light here goes through blocks, as the pictures of 21 Dec show it going several tiles into solid near a torch)."""
+        lit = 0.0
+        for lx, ly in self.lamps: lit = max(lit, TORCH_LIT * max(0.0, 1.0 - math.hypot(lx - x, ly - y) / self.torch_r))
+        if self.holding_torch():
+            lit = max(lit, TORCH_LIT * max(0.0, 1.0 - math.hypot(self.mx - x, self.my + 1.5 - y) / (self.torch_r * HELD_SHARE)))
+        if not self.underground:
+            sh = self.surface.get(math.floor(x), 0); sh = -UNSEEN_DEPTH if sh in ("S", None) else int(sh)
+            depth = sh - (y if sky_y is None else sky_y)
+            lit = max(lit, SKY_LIT["night" if self.night else "day"] * max(0.0, min(1.0, 1.0 - depth / SKY_FALL)))
+        return lit
+    def seen_tile(self, c, r): return (not self.lighting) or self.light_at(c + .5, r + .5) >= SEEN_L
+
+    # ---- the view (21 Dec night, holds.Explore): what a lit look shows ahead, per column, as the live view.py gives it
+    def _column(self, c, ft):
+        """One column ahead, from my feet's row: an int (the ground's height there: + a rise, - a drop; its top and the air over it
+        lit), "wall" (solid lit from my feet to above my jump and on past RISE_MAX), "deep" (lit air down past DEEP_MAX), "drop" (a lit
+        lip, the floor below not lit), "water" (lit water at my feet's row or under it), "dark" (not lit). Heights are from MY feet:
+        holds.Explore judges each column against the one before it (a stair of 3s is not a wall)."""
+        sn = self.seen_tile
+        wet = lambda r: X0 <= c < X1 and Y0 <= r < Y1 and self.wet[c - X0, r - Y0]
+        if not (sn(c, ft) and sn(c, ft + 1)): return "dark"
+        if wet(ft) or wet(ft - 1): return "water"
+        if self.s(c, ft):                                            # a rise: how high, lit up to its top
+            k = 0
+            while self.s(c, ft + k) and k <= RISE_MAX: k += 1
+            if k > RISE_MAX: return "wall" if all(sn(c, ft + j) for j in range(scene_JUMP + 1)) else "dark"
+            return k if sn(c, ft + k) else "dark"
+        k = 0                                                        # a drop: lit all the way to its floor
+        while k <= DEEP_MAX:
+            r = ft - 1 - k
+            if not sn(c, r): return "drop" if k >= 1 else "dark"
+            if wet(r): return "water"
+            if self.s(c, r): return -k
+            k += 1
+        return "deep"
+    def view(self):
+        """The newest view that a live reader would have by now (read every VIEW_EVERY s, VIEW_AGE s late): dict(t, x (points),
+        E=[...], W=[...] column codes from the first column ahead of my body outward, things=[dict(dx, dy, what)])."""
+        if self.t - self._view_t >= VIEW_EVERY - 1e-9:
+            self._view_t = self.t; a, b = self.feet(self.mx); ft = int(round(self.my))
+            v = dict(t=self.t, x=self.x(), y=self.y(), E=[self._column(b + d, ft) for d in range(1, VIEW_SPAN + 1)],
+                     W=[self._column(a - d, ft) for d in range(1, VIEW_SPAN + 1)], src="world")
+            v["things"] = [dict(dx=round(c + .5 - self.mx, 1), dy=round(r + .5 - self.my, 1), what=w) for c, r, w in self.things
+                           if abs(c + .5 - self.mx) <= VIEW_SPAN + 1 and self.seen_tile(c, r)]
+            self._views.append((self.t + VIEW_AGE, v)); self._views = self._views[-4:]
+        ready = [v for at, v in self._views if at <= self.t + 1e-9]
+        return ready[-1] if ready else None
+    def _truth_step(self):
+        """For the sims: each new column my front foot enters, was its floor lit (seen) when I stepped? The longest run of unlit ones."""
+        if not self.lighting: return
+        a, b = self.feet(self.mx); ft = int(round(self.my))
+        col = b if self.vx >= 0 else a
+        if self.front_col is not None and col != self.front_col and self._litcols is not None:
+            lit = self._litcols.get(col, False)
+            self.unlit_run = 0 if lit else self.unlit_run + 1; self.unlit_steps += 0 if lit else 1
+            self.unlit_max = max(self.unlit_max, self.unlit_run)
+        self.front_col = col
+        self._litcols = {c: self.seen_tile(c, ft) and self.seen_tile(c, ft - 1) for c in range(col - 3, col + 4)}
     def blind(self):
         import gamepad
         d, l = self.light(); return bool(gamepad.blind(d, l))
@@ -275,7 +346,15 @@ class World:
         self.legq.append((self.t, legs))
         want = hand.get("item")
         if want and want != self.want_item: self.want_item, self.item_at = want, self.t
-        if self.want_item != self.item and self.t - self.item_at >= SEL_S: self.item = self.want_item
+        # Smart Select held (the look): after HELD_LAG the torch is in my hand (its light on me, a use tap places it); let go: the old slot
+        look = (self.VK["SmartSelect"] in self.kheld) if self.guard else bool(hand.get("look"))
+        if look:
+            if self.look_since is None: self.look_since = self.t
+            if self.holding_torch() and self.item != "torch": self.item_back, self.item = self.item, "torch"
+        else:
+            if self.look_since is not None and self.item_back is not None: self.item = self.item_back
+            self.look_since = None; self.item_back = None
+        if not look and self.want_item != self.item and self.t - self.item_at >= SEL_S: self.item = self.want_item
         use = bool(hand.get("use"))
         if use and not self._wuse and self.item == "torch" and self.lighting: self._place_torch()
         self._wuse = use
@@ -334,6 +413,7 @@ class World:
                 if self.dig_t >= DIG_S:
                     self.solid[tgt[0] - X0, tgt[1] - Y0] = False; self.broken.append((round(self.t, 2), tgt)); self.dig_on = None
         else: self.dig_on = None
+        self._truth_step()
         self.t = round(self.t + dt, 6)
 
 

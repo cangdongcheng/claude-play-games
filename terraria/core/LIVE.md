@@ -36,6 +36,9 @@ blind 5 s): a program starts in seconds, so tell them with `--tell` on the `do` 
 | walk way=east/west n=N | 3 | sight, ground | - | at least N-2 tiles gained, by the walker's own ledger |
 | dig way=W n=N | 3 | names, sight | dig1 | N digs with an outcome |
 | shelter [wait] | 3 | names, sight, position | torch, dig, place | 4+ tiles lower (position told before and after), closed over my head, lit |
+| mount [way=W] | 2 | sight | - | within 1 s of the QuickMount key (from the bindings) the picture round my feet changes, and a .5 s push gains over 1.5 x a walk's 3.5 tiles (the land's slide). Stand-in only, not live |
+| throw item=torch [where=down\|east\|west] | 2 | names | key | the torch selected, the Throw key (bindings): within 2 s the box below (or ahead) is 8+ brighter (raw). For a pit's floor BEFORE a drop. Stand-in only, not live |
+| open dx dy [seconds=.2] | 2 | sight | - | a right click held at (dx, dy) from my middle: the reading "menu" (the bag) turns true and the area under the bag changes. Refused (no click) when the dark guard would refuse it, or the bag is already open. Stand-in only, not live |
 `sight`: known by day; at night only when the look told `blind` false. Weak checks are named in each unit's `weak`.
 
 ## Rules the spine enforces
@@ -65,6 +68,17 @@ One long process owns the fast layer at about 10 ticks a second; the pilot never
   `light_pulse [every=3 lasts=.4]` (the auto-select key, read from the game's bindings, held for a moment: the torch comes out).
   **Tasks**: `go way=east|west|away tiles=N [until=READING]` (jumps when progress stops); `dig way=W [item=pick]` (smart cursor
   confirmed, pointer far, use held; done when the patch ahead changes).
+  `explore way=east|west [tiles=60] [trail=13] [things=1]` (21 Dec night): ONE call for a long stretch of cave. Walks only while the lit
+  floor ahead (`view.py`: sight.py + scene.py, read every .3 s, shifted by my slide) is longer than my stopping way; in the dark it
+  holds Smart Select (the torch in hand, the dark guard then sees me lit) and taps use every `trail` tiles (a torch placed as a trail;
+  never under water). Ends standing, the reason in its line, e.g. `explore east: +34 tiles, 3 torch tap(s), 21 s; ended: water ahead
+  at 5 tiles (standing)`: done on tiles / water / a pit over 6 / a wall above my jump / ground that stays unlit with the torch out /
+  something that stands out (new, not my torches) / blocked; no outcome on a hit, a fall into water (it swims back out first), no view.
+  Sims (`explore_sim.py corridors 30 [rough] [dim]`, light numbers GUESSED): right reason 40 of 40 (plain), 39 of 40 (rough floor), 40
+  of 40 (dim torches), 29 of 40 (both: the 11 others stopped on a drop whose floor stayed unlit, or blocked: safe, not the feature);
+  never a step onto unlit ground (go + light_pulse: up to 34-47 in a row); about .63 torches per 10 tiles; 2.7-4.3 tiles a second of
+  game. Plain `go` in the same corridors: 8 of 8 into the pool, 7-8 of 8 into the pit. A tick with a view read: worst 109 ms offline.
+  NOT RUN LIVE. `ride way=W tiles=N` (after `mount`): the way held, no jump; ends on a hit, no gain for .8 s, the breath meter. NOT RUN LIVE.
   `heal` (the game's Quick Heal key, read as QuickHeal from the selected profile, refused when none is bound; tapped .1 s with priority
   over guard and light_pulse, which have the hand back the tick after; done when life rises 5+ within 1.5 s; a miss names the causes
   it cannot tell apart: nothing that heals in the bag, the healing cooldown, the key not taken). Stand-in only: NOT validated live.

@@ -429,6 +429,90 @@ def stand():
     Ll.set_stance("light_pulse", every=1.0, lasts=.4)
     for _ in range(25): Bl.look(); Ll.tick(); Bl.e.advance(.1)
     check(len(got) >= 2 and all(i in pics for i, _ in got), f"light_pulse: one picture per judged look handed to the memory ({len(got)} looks in 2.5 s, times {[t for _, t in got]})")
+    # explore (21 Dec night): walks only on the lit floor ahead (body.view), the torch in hand in the dark, a torch tap every trail
+    # tiles, ends standing with the reason. A stand-in that runs 4 tiles/s while the walk key is held, its view told by the test.
+    class Ex(Stand):
+        def __init__(self, codes, **kw):
+            super().__init__(**kw); self.xx = 0.0; self.codes = codes; self.wet = False; self.views = True; self.bright = .5
+        def x(self): return self.xx
+        def y(self): return 0.0
+        def view(self):
+            if not self.views: return None
+            k = int(self.xx / holds.TILE); h0 = self.codes(k) if isinstance(self.codes(k), int) else 0     # heights from my feet
+            E = [(c - h0 if isinstance(c, int) else c) for c in (self.codes(k + d) for d in range(1, 10))]
+            return dict(t=self.now(), x=self.xx, y=0.0, E=E, W=["dark"] * 9, things=[])
+        def reading(self, name):
+            if name == "water": return readers.Reading(name, {"under": self.wet, "bubbles": 6 if self.wet else 0}, True, "stand-in", 0.0, None)
+            return super().reading(name)
+    def ex_run(codes, ticks=150, wet_at=None, dark=False, views=True, **target):
+        B = Ex(codes); B.picture = lambda tag="": None; B.views = views
+        if dark: B.bright = .05
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "x.json")))
+        r = L.set_task("explore", way="east", **target); keys = []
+        for i in range(ticks):
+            B.look(); L.tick(); keys.append(sorted(B.held, key=str)); B.e.advance(.1)
+            if 0x44 in B.held: B.xx += .4 * holds.TILE
+            if 0x41 in B.held: B.xx -= .2 * holds.TILE
+            if wet_at is not None and B.xx / holds.TILE >= wet_at and 0x41 not in B.held: B.wet = True
+            if wet_at is not None and B.wet and 0x41 in B.held and 0x20 in B.held: B.wet = False
+            if not L.task: break
+        end = [e for e in L.events if e["event"] in ("done", "no outcome") and e["unit"] == "explore"]
+        return B, L, r, keys, (end[0] if end else None)
+    B, L, r, keys, e = ex_run(lambda k: 0, tiles=12)
+    check(e and e["event"] == "done" and "12 tiles done" in e["seen"] and e["seen"].startswith("explore east: +1") and not any(0xA0 in k for k in keys),
+          f"explore on lit level ground: done at 12 tiles, no torch out where it is lit ({e and e['seen']})")
+    B, L, r, keys, e = ex_run(lambda k: 0 if k < 20 else "water", tiles=60)
+    check(e and e["event"] == "done" and "water ahead at" in e["seen"] and B.xx / holds.TILE < 20 and not B.wet,
+          f"explore: water in the lit view ends it, standing before it ({e and e['seen']}; at {B.xx / holds.TILE:.1f}, the water at 20)")
+    B, L, r, keys, e = ex_run(lambda k: 0 if k < 15 else "deep", tiles=60)
+    check(e and e["event"] == "done" and "pit deeper than 6" in e["seen"] and B.xx / holds.TILE < 15, f"explore: a pit deeper than 6 ends it before the lip ({e and e['seen']})")
+    B, L, r, keys, e = ex_run(lambda k: 0 if k < 15 else 8, tiles=60)
+    check(e and e["event"] == "done" and "wall above my jump" in e["seen"], f"explore: a rise of 8 is a wall ({e and e['seen']})")
+    B, L, r, keys, e = ex_run(lambda k: min(12, max(0, (k - 10) // 2 * 1)) if k < 40 else 12, tiles=30)
+    check(e and "wall" not in e["seen"], f"explore: a stair of 1s up to 12 is not a wall, each column judged against the one before ({e and e['seen']})")
+    lit = {"to": 6}
+    def moving_light(k): return 0 if k < lit["to"] else "dark"
+    B, L, r, keys, e = ex_run(moving_light, tiles=40, dark=True, ticks=60)
+    check(any(0xA0 in k for k in keys) and B.xx / holds.TILE < lit["to"], f"explore: the light ahead ends: Smart Select held (the torch out), no step into the dark (at {B.xx / holds.TILE:.1f}, lit to {lit['to']})")
+    check(e and "stays unlit with the torch in hand" in e["seen"], f"explore: still dark with the torch out: ends, 'unknown is not floor' ({e and e['seen']})")
+    Bm = Ex(lambda k: 0); Bm.bright = .05; Bm.picture = lambda tag="": None
+    def follow(k): return 0 if k < int(Bm.xx / holds.TILE) + 6 else "dark"          # the torch in hand lights 6 ahead wherever I am
+    Bm.codes = follow; Lm = loop.Loop(Bm, *holds.make(), mode="practice", clock=Bm.now, board=spine.Board(os.path.join(d, "x2.json")))
+    Lm.set_task("explore", way="east", tiles=40, trail=13); km = []
+    for i in range(200):
+        Bm.look(); Lm.tick(); km.append(sorted(Bm.held, key=str)); Bm.e.advance(.1)
+        if 0x44 in Bm.held: Bm.xx += .4 * holds.TILE
+        if not Lm.task: break
+    taps = sum(1 for a, b in zip(km, km[1:]) if "L" in b and "L" not in a)
+    em = [x for x in Lm.events if x["event"] == "done" and x["unit"] == "explore"]
+    check(em and "40 tiles done" in em[0]["seen"] and taps >= 2 and all(0xA0 in k for k in km if "L" in k),
+          f"explore in the dark with the torch in hand: 40 tiles, a torch tap (use with Smart Select held) every 13 ({taps} taps; {em and em[0]['seen']})")
+    B, L, r, keys, e = ex_run(lambda k: 0 if k < 30 else "dark", tiles=60, wet_at=5)
+    check(e and e["event"] == "no outcome" and "fell into water" in e["seen"] and any(0x41 in k and 0x20 in k for k in keys),
+          f"explore: under water (the breath meter): swims back the way it came with jump held, then no outcome that says so ({e and e['seen']})")
+    B, L, r, keys, e = ex_run(lambda k: 0, tiles=60, views=False, ticks=40)
+    check(e and e["event"] == "no outcome" and "unreadable" in e["seen"] and not any(0x44 in k for k in keys),
+          f"explore: no view at all: not a step, no outcome after {holds.Explore.VIEW_WAIT} s ({e and e['seen']})")
+    # ride (21 Dec night): the way held while mounted; ends on no gain and on the breath meter
+    def ride_run(per_tick, wet_at=None, ticks=60, tiles=40):
+        B = Ex(lambda k: 0); B.picture = lambda tag="": None
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "r.json")))
+        L.set_task("ride", way="east", tiles=tiles); keys = []
+        for i in range(ticks):
+            B.look(); L.tick(); keys.append(sorted(B.held, key=str)); B.e.advance(.1)
+            if 0x44 in B.held: B.xx += per_tick * holds.TILE
+            if wet_at is not None and i >= wet_at: B.wet = True
+            if not L.task: break
+        end = [x for x in L.events if x["event"] in ("done", "no outcome") and x["unit"] == "ride"]
+        return keys, (end[0] if end else None)
+    keys, e = ride_run(3.0)
+    check(e and e["event"] == "done" and not any(0x20 in k for k in keys), f"ride at 30 tiles/s: done at 40, the way held, never a jump ({e and e['seen']})")
+    keys, e = ride_run(0.0)
+    check(e and e["event"] == "no outcome" and "no gain" in e["seen"] and e["seconds"] <= 2.0, f"ride with no gain (off the track): ends within 2 s, says so ({e and e['seen']})")
+    keys, e = ride_run(1.0, wet_at=5)
+    check(e and e["event"] == "no outcome" and "under water" in e["seen"], f"ride: the breath meter ends it ({e and e['seen']})")
+    Bt = Stand(); Bt.apply({"hand": {"look": True, "use": True}}); h1 = set(Bt.held); Bt.e.advance(.1); Bt.apply({"hand": {"look": True, "use": True}}); h2 = set(Bt.held)
+    check(h1 == {0xA0} and h2 == {0xA0, "L"}, f"hand look+use: Smart Select first, the use (left button) only once it is down ({h1}, {h2})")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok
 
 

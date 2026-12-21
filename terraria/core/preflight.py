@@ -93,7 +93,8 @@ FREE_DEFAULT = set(range(0x30, 0x3A)) | {0x4D, 0x12, 0xA4, 0xA5}
 KEYNAME = {0x20: "jump", 0x41: "A (west)", 0x44: "D (east)", 0xA0: "Shift (SmartSelect)", 0xA2: "Ctrl (smart cursor)", 0x48: "H (heal)",
            0x49: "I (bag)", "L": "left click", "Ltorch": "left click with the torch lit"}
 # what key-downs each unit sends first (bodies / holds / units as written): the dark guard judges these
-UNIT_KEYS = {"go": [0x44, 0x20], "walk": [0x44, 0x20], "descend": ["slot", 0xA2, "L"], "dig": ["slot", 0xA2, "L"], "tunnel": ["slot", 0xA2, "L", 0x44],
+UNIT_KEYS = {"explore": [0xA0, "L", 0x44, 0x41, 0x20], "ride": [0x44, 0x41],   # 22 Dec: the explore build's tasks
+    "go": [0x44, 0x20], "walk": [0x44, 0x20], "descend": ["slot", 0xA2, "L"], "dig": ["slot", 0xA2, "L"], "tunnel": ["slot", 0xA2, "L", 0x44],
              "dig1": ["slot", "L"], "place": ["slot", "L?"], "torch": ["slot", "Ltorch"], "use": ["slot", "L"], "block": ["slot", "L"], "chop": ["slot", "L"],
              "strike": ["slot", "L"], "guard": ["slot", "L", 0x44], "light_pulse": [0xA0], "select": ["slot"], "heal": [0x48], "key": ["slot"],
              "shelter": ["slot", "L"], "menu": [0x49, "L"], "look": [], "loop": []}

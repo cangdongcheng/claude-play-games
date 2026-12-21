@@ -427,7 +427,87 @@ class Shelter(Part):
         return ok, f"{down:+.0f} tiles lower, {'closed' if self.closed else 'NOT closed'} over my head, bright share {l:.0%}"
 
 
-UNITS = (Key, Torch, Dig1, Place, Use, Block, Chop, Strike, Walk, Dig, Shelter)
+# ---- 21 Dec night: three small units from the wiki (read tonight, NONE tried live). Stand-in only, not live.
+WALK_PUSH = 3.5                    # tiles a push of PUSH s gains on foot from a stand (step table: .4 s -> 2.6 tiles; .5 s: a guess)
+
+
+class Mount(Part):
+    """Ride the rail (21 Dec quiz: a long cave with a minecart track, 7 minutes in it on foot). The wiki: Quick Mount near a minecart
+    track puts me in a cart; left / right drive it, top speed about 37 tiles a second (three times my run); leaving the track ends it."""
+    name, level, needs, made_of, budget, settle = "mount", 2, ("sight",), (), .2, .0
+    expect = ("within 1 s of the QuickMount key the picture round my feet changes (a cart drawn under me), and a push of PUSH s that "
+              "way then gains far more ground than a walk (more than GAIN x WALK_PUSH tiles by the sliding land)")
+    weak = ("a cart is not recognised, only a change round my feet (a creature, my own swing change it too); no track in reach and "
+            "nothing happens: read as no change (not told from a key the game did not take); the push gain is the land's slide, which "
+            "refuses over about 34 tiles/s: a cart at full speed reads SHORT (and so 'not confirmed', never a false 'riding'); how fast "
+            "a cart gets going is not known (the 1.5 x is a guess); a basic mount that is not a cart (none owned) would also pass")
+    PUSH, GAIN, WAIT = .5, 1.5, 1.0
+    def before(self, run, way="east"):
+        self.at = (ME[0], FEET - .5 * TILE); return dict(feet=patch(self.body, ME[0], FEET, 2 * TILE))
+    def act(self, run, way="east"):
+        self.body.press("QuickMount", .1); self.body.wait(self.WAIT)
+        self.feet1 = patch(self.body, ME[0], FEET, 2 * TILE)
+        self.gain = self.body.push(way, self.PUSH)
+    def seen(self, run, before, way="east"):
+        c = change(before["feet"], getattr(self, "feet1", before["feet"])); g = getattr(self, "gain", None)
+        need = self.GAIN * WALK_PUSH
+        if g is None: return False, f"round my feet changed {c:.0f}; the push gain unread (film: nothing pressed)"
+        ok = c > CHANGED and g > need
+        return ok, (f"round my feet changed {c:.0f} (a cart drawn?) and a {self.PUSH} s push gained {g:+.1f} tiles {way} "
+                    f"(a walk gains about {WALK_PUSH}; riding needs over {need:.1f})" + ("" if ok else ": not riding (no track in reach, the key not taken, or a fast cart read short: look)"))
+
+
+class Throw(Part):
+    """Light the bottom of a pit BEFORE going down (my rule: no drop unless the floor is in the picture). The wiki: the Throw key drops
+    the held item; a thrown torch gives light until it sinks in water."""
+    name, level, needs, made_of, budget, settle = "throw", 2, ("names",), ("key",), .3, .0
+    expect = "within 2 s of the Throw key the box `where` (down: under me and a little ahead; east / west: ahead) is brighter than before"
+    weak = ("brightness only: where the torch fell is not read (into the pit or onto the lip beside me look alike if both are in the "
+            "box); a torch already lighting the box leaves little to add; the throw's direction is the game's (my facing), not aimed")
+    RISE, WAIT = 8.0, 2.0              # raw brightness (0-255) the box must gain; s for it to land
+    BOXES = {"down": (-6, 1, 6, 12), "east": (2, -3, 12, 3), "west": (-12, -3, -2, 3)}   # tiles from my middle / my feet: x0, y0, x1, y1 (y down +)
+    def box(self, where):
+        x0, y0, x1, y1 = self.BOXES[where]
+        return (ME[0] + x0 * TILE, FEET + y0 * TILE, ME[0] + x1 * TILE, FEET + y1 * TILE)
+    def before(self, run, item="torch", where="down"):
+        lit = self.body.read("lit"); self.back = lit.value if lit.known else None
+        return float(self.body.grab(self.box(where)).mean())
+    def act(self, run, item="torch", where="down"):
+        s = slot_of(self.body, item)
+        if not run.do("key", slot=s).ok: return
+        self.body.press("Throw", .1); self.body.wait(self.WAIT)
+        if self.back and self.back != s: run.do("key", slot=self.back)
+    def seen(self, run, before, item="torch", where="down"):
+        now = float(self.body.grab(self.box(where)).mean())
+        return now >= before + self.RISE, f"the box {where} {before:.0f} -> {now:.0f} raw brightness (+{self.RISE:.0f} needed)"
+
+
+class Open(Part):
+    """Open a chest at (dx, dy) tiles from my middle: a right click held about .2 s (CLAUDE.md: chests open so; the right click needs
+    light: the dark guard refuses it in the dark, so this unit refuses first and says so)."""
+    name, level, needs, made_of, budget, settle = "open", 2, ("sight",), (), .3, .3
+    expect = "the bag opens with the chest's panel under it: the reading 'menu' (copilot.bag_shows) turns true and the area under the bag changes"
+    weak = ("any open bag counts (opened by another key), the panel's place under the bag is not measured on a picture of an open chest "
+            "(none in my runs); a Dead Man's Chest is a trap (CLAUDE.md): what the chest is, is the pilot's look; afterwards the bag is "
+            "open and every item use is refused: close it by the same right click on the chest, never Escape")
+    PANEL = (0, 240, 400, 420)         # reference points: under the bag's 5 rows (copilot.bag_shows reads 0-400 x 0-240)
+    def shows(self):
+        r = self.body.read("menu"); return bool(r.known and r.value)       # readers "menu": copilot.bag_shows on the bag's corner, or no hearts
+    def before(self, run, dx=1, dy=0, seconds=.2):
+        d, l = light(self.body)
+        import gamepad
+        self.dark = bool(gamepad.blind(d, l)); self.light = (d, l)
+        return dict(bag=self.shows(), panel=patch(self.body, 200, 330, 90))
+    def act(self, run, dx=1, dy=0, seconds=.2):
+        if self.dark: raise NotThere(f"too dark to open (dark {self.light[0]:.0%}, light on me {self.light[1]:.0%}): the dark guard refuses a right click here; light first (a torch), then open")
+        if self.shows(): raise NotThere("the bag is already open: close it first (right click on the chest, or the bag key), never Escape")
+        self.body.right(ME[0] + float(dx) * TILE, FEET - 1.5 * TILE + float(dy) * TILE, float(seconds))
+    def seen(self, run, before, dx=1, dy=0, seconds=.2):
+        b = self.shows(); c = change(before["panel"], patch(self.body, 200, 330, 90))
+        return (b and not before["bag"] and c > CHANGED), f"bag {'open' if b else 'closed'} (was {'open' if before['bag'] else 'closed'}), the area under it changed {c:.0f}"
+
+
+UNITS = (Key, Torch, Dig1, Place, Use, Block, Chop, Strike, Walk, Dig, Shelter, Mount, Throw, Open)
 
 
 def make(body): return [U(body) for U in UNITS]
@@ -456,6 +536,7 @@ class StandIn:
         if name in self.unknown: return self.R(name, None, False, "stand-in: unknown", None, None)
         if name == "lit": return self.R(name, self.lit, True, "stand-in", 0.0, None)
         if name == "names": return self.R(name, self.names, True, "stand-in", 0.0, None)
+        if name == "menu": return self.R(name, self.bag, True, "stand-in", 0.0, None)
         if name in self.told:
             if self.w["looker"] and self.acted: self.told[name] = (self.told[name][0], self.now())     # the pilot looks again after an act
             v, t = self.told[name]; return self.R(name, v, True, "told", self.now() - t, None)
@@ -493,6 +574,16 @@ class StandIn:
 
     def walk(self, side, n): self.log.append(("walk", side, n)); return (float(n) if self.w["walk"] else 1.0), ("there" if self.w["walk"] else "blocked")
 
+    mounted = bag = False
+    def press(self, action, seconds=.1):
+        self.log.append(("press", action)); self.acted = True
+        if action == "QuickMount" and self.w.get("mount", True): self.mounted = True; self.paint((ME[0] - 20, FEET - 10, ME[0] + 20, FEET + 10), 200)
+        if action == "Throw" and "torch" in self.held() and self.w.get("throw", True): self.paint(Throw.box(Throw, "down"), 90)
+    def push(self, way, seconds, every=.05): self.log.append(("push", way, seconds)); return 12.0 if self.mounted else WALK_PUSH
+    def right(self, x, y, seconds=.2):
+        self.log.append(("right", round(x), round(y), seconds))
+        if self.w.get("chest", True): self.bag = True; self.paint((110, 240, 290, 420), 60)
+
 
 def selftest():
     from spine import Run, Board, owner, DONE, NO_OUTCOME, REFUSED, CALLER
@@ -508,13 +599,13 @@ def selftest():
     ok = True
     def check(good, what):
         nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
-    parts = {"key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "use": ("key",), "block": ("key",), "chop": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
-    target = {"key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "use": dict(item="block", dy=-2), "block": dict(item="block", dy=-2),
+    parts = {"mount": (), "throw": ("key",), "open": (), "key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "use": ("key",), "block": ("key",), "chop": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
+    target = {"mount": dict(way="east"), "throw": dict(where="down"), "open": dict(dx=2, dy=0), "key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "use": dict(item="block", dy=-2), "block": dict(item="block", dy=-2),
               "chop": dict(dx=-2, dy=1, seconds=4), "strike": dict(way="right"),
               "walk": dict(way="east", n=20), "dig": dict(way="down", n=3), "shelter": {}}
-    breaks = {"key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "use": "place", "block": "place", "chop": "chop", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
-    below = {"torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "use": ("keys", "key"), "block": ("keys", "key"), "chop": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
-    world = {"block": dict(night=False), "chop": dict(night=False, tree=True)}     # what these two judge is colour: daylight
+    breaks = {"mount": "mount", "throw": "throw", "open": "chest", "key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "use": "place", "block": "place", "chop": "chop", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
+    below = {"throw": ("keys", "key"), "torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "use": ("keys", "key"), "block": ("keys", "key"), "chop": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
+    world = {"block": dict(night=False), "chop": dict(night=False, tree=True), "open": dict(night=False)}     # what these two judge is colour: daylight
     for u in UNITS:
         n = u.name; W = world.get(n, {}); b = holding(*parts[n]); B = StandIn(clock, **W); R = run(B, b)
         r = R.do(n, **target[n]); check(r.got == DONE and owner(r) is None, f"{n}: done ({r.seen})")
@@ -555,6 +646,17 @@ def selftest():
     check(r.got == NO_OUTCOME and "still there" in r.seen and "held" in r.seen, f"chop where no trunk is: 'trunk still there (or none was)', seconds said ({r.seen[:50]})")
     B = StandIn(clock, night=False, tree=True); r = run(B, holding("key")).do("chop", way="left", seconds=4)
     check(r.got == NO_OUTCOME and "no smart cursor box" in r.seen, f"chop by way with no box in the picture: the place is not known ({r.seen[:45]})")
+    # 21 Dec night: mount, throw, open (stand-in only, not live)
+    B = StandIn(clock, mount=False); r = run(B, Board(path=None)).do("mount", way="east")
+    check(r.got == NO_OUTCOME and "not riding" in r.seen and ("press", "QuickMount") in B.log, f"mount with no track: the key pressed, a walk's gain, not riding ({r.seen[:90]})")
+    B = StandIn(clock); r = run(B, Board(path=None)).do("open", dx=2, dy=0)
+    check(r.got == NO_OUTCOME and "too dark" in r.seen and not any(k == "right" for k, *_ in B.log), f"open in the dark: no right click, says why (the dark guard) ({r.seen[:80]})")
+    B = StandIn(clock, night=False); B.bag = True; r = run(B, Board(path=None)).do("open", dx=2, dy=0)
+    check(r.got == NO_OUTCOME and "already open" in r.seen and not any(k == "right" for k, *_ in B.log), f"open with the bag open: no click, close it first ({r.seen[:70]})")
+    B = StandIn(clock); B.names = {"1": "Copper Shortsword"}; r = run(B, holding("key")).do("throw", where="down")
+    check(r.got == NO_OUTCOME and "no 'torch'" in r.seen and not any(k == "press" for k, *_ in B.log), "throw with no torch on the bar: nothing pressed, says so")
+    B = StandIn(clock); r = run(B, holding("key")).do("throw", where="down")
+    check(r.got == DONE and B.log.index(("key", 4)) < B.log.index(("press", "Throw")) and B.lit == 1, f"throw: the torch selected, the Throw key, the old slot back ({B.log})")
     # the key as a closed loop on "lit", learning the profile (20 Dec: digit 1 lit slot 10, digit 2 slot 9)
     import tempfile; km = os.path.join(tempfile.mkdtemp(), "keymap.json"); prof = {1: 10, 2: 9, 9: 2, 0: 1}
     B = StandIn(clock, profile=prof); B.keymap = km; r = run(B, Board(path=None)).do("key", slot=9)

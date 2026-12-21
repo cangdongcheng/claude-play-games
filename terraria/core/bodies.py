@@ -65,6 +65,40 @@ class LiveBody:
 
     def dig(self, dx, dy, seconds): self.front(); return self.gp.dig_toward(dx, dy, seconds=seconds)
 
+    # 21 Dec night (units mount, throw, open): a game action by its own binding, a push measured by the sliding land, a right click
+    def bound(self, action):
+        k = bindings().get(action)
+        if not isinstance(k, int):
+            raise RuntimeError(f"'{action}' has no keyboard key in the selected profile ({bindings().get('_profile')}): bind it in the game, never assumed")
+        return k
+
+    def press(self, action, seconds=.1):
+        """The key bound to `action` (QuickMount, Throw, ...) held `seconds` (gamepad: the dark guard and the one path apply)."""
+        k = self.bound(action); self.front(); self.gp.key(k, True)
+        try: time.sleep(seconds)
+        finally: self.gp.key(k, False)
+
+    def push(self, way, seconds, every=.05):
+        """The walk key that way held `seconds`, the land's slide read all the while (player.Feel, as LoopBody.x): -> tiles gained
+        that way. Weak: Feel refuses a slide over about 34 tiles/s (420 points/s): a faster ride reads short."""
+        import player
+        k = self.bound("Right" if way == "east" else "Left"); f = player.Feel()
+        class S: pass
+        def look():
+            s = S(); s.crop = lambda _h, box: self.grab(box); s.time = time.time(); f.look(s)
+        self.front(); look(); self.gp.key(k, True); t0 = time.time()
+        try:
+            while time.time() - t0 < seconds: time.sleep(every); look()
+        finally: self.gp.key(k, False)
+        return f.x / (1456 / 120) * (1 if way == "east" else -1)
+
+    def right(self, x, y, seconds=.2):
+        """A right click held `seconds` at (x, y) reference points (CLAUDE.md: about .15-.2 s; the dark guard refuses it in the dark)."""
+        import win32con
+        self.front(); self.gp.point(x, y); time.sleep(.05); self.gp._me(win32con.MOUSEEVENTF_RIGHTDOWN)
+        try: time.sleep(seconds)
+        finally: self.gp._me(win32con.MOUSEEVENTF_RIGHTUP)
+
     def walk(self, side, tiles):
         """The existing walker (agent.walk) until `tiles` are gained; its own ledger row written beside the trace."""
         import game, agent, live
@@ -137,6 +171,9 @@ class FilmBody:
     def freeze(self, why=""): print(f"(film: would freeze: {why})")
     def use(self, x, y, s): self.wait(s)
     def dig(self, dx, dy, s): self.wait(s); return None
+    def press(self, action, seconds=.1): self.wait(max(.1, seconds))
+    def push(self, way, seconds, every=.05): self.wait(seconds); return None
+    def right(self, x, y, seconds=.2): self.wait(seconds)
     def walk(self, side, tiles): self.wait(tiles / 10.0); return 0.0, "film: no walker on paper here"
     def picture(self, tag): return save_png(self.a, "film_" + tag)
     def keys_down(self): return []
@@ -392,6 +429,19 @@ class LoopBody:
 
     def x(self): return self.feel.x
 
+    def view(self):
+        """What the last picture shows ahead, per column (core/view.py: sight.py + scene.py through try/except), read at most every
+        view.EVERY s (sight costs about .1 s) and kept with its time, my x and y then. None when nothing could be read."""
+        import view
+        now = self.now()
+        if now - getattr(self, "t_view", -9.0) >= view.EVERY and self.a is not None:
+            self.t_view = now; t0 = time.perf_counter()
+            try: v = view.from_picture(self.a, self.t_fast if self.t_fast is not None else now, self.x())
+            except Exception as e: v = None; self.refuse("eyes", f"view: {type(e).__name__}: {str(e)[:80]}")
+            if v is not None: v["y"] = self.y()
+            self.last_view = v; self.cost["view"] = time.perf_counter() - t0
+        return getattr(self, "last_view", None)
+
     def water_below(self):
         """Lit water right under my feet (units.water_below; not validated: see there). False on any error."""
         import units
@@ -525,6 +575,11 @@ class LoopBody:
         if hand and hand.get("look"):
             if "SmartSelect" in self.keys: wanted.add(self.keys["SmartSelect"]); look = True
             else: self.refuse("hand", f"look: the auto-select key (SmartSelect) is not readable from the bindings ({self.keys.get('_path') or 'no input profiles.json found'})")
+            # 21 Dec night (holds.Explore): {"look": True, "use": True} = use pressed while Smart Select holds the torch out: it is placed
+            # (the dark guard lets a left click through while Smart Select is held). Only after the look key is already down.
+            if look and hand.get("use") and self.keys["SmartSelect"] in self.held:
+                if "MouseLeft" in self.keys: wanted.add(self.keys["MouseLeft"])
+                else: self.refuse("hand", "'MouseLeft' (use) is not readable from the bindings")
         elif hand and hand.get("press"):                  # a game action by its own binding (e.g. QuickHeal), held while named
             act = hand["press"]
             if act in self.keys: wanted.add(self.keys[act])
