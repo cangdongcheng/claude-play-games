@@ -205,7 +205,8 @@ def stand():
             if on and k == 0x48: B.life += gain
         B.hands.down = down
         L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "h.json")))
-        L.set_stance("guard", item="sword", side="east"); B.look(); L.tick(); B.e.advance(.1)
+        L.set_stance("guard", item="sword", side="east")
+        for _ in range(4): B.look(); L.tick(); B.e.advance(.1)      # the guard first faces its side (walk key tap, use let go), then swings
         r = L.set_task("heal"); cmds = []
         for _ in range(17):
             B.look(); c = L.tick(); cmds.append((sorted(B.held, key=str), c)); B.e.advance(.1)       # (keys held after the tick, its commands)
@@ -338,6 +339,13 @@ def stand():
           "go on a body that runs 12 tiles/s and coasts: ends standing, at or up to 3 tiles past what was asked (a crude body: the live stills are the measure) (" + ", ".join(f"{n}: {x:.1f} after {st[2]} s, {st[1]} press(es)" for n, (x, st) in ends.items()) + ")")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
+    Gf = holds.Guard(); f0 = Gf.want(Lx, 20.0, item="sword", side="east"); f1 = Gf.want(Lx, 20.2, item="sword", side="east"); f2 = Gf.want(Lx, 20.3, item="sword", side="east")
+    check(f0["hand"]["use"] is False and f0.get("legs") == {"move": "east", "jump": False} and f1["hand"]["use"] is False and "legs" not in f1
+          and f2["hand"]["use"] is True and "legs" not in f2,
+          "guard, first swing of a hold: use let go and the walk key tapped toward the side (.12 s), then the swing; no walk key after (" + str((f0.get("legs"), f1["hand"]["use"], f2["hand"]["use"])) + ")")
+    Gf.on_hit(Lx, 21.0); t0 = Gf.want(Lx, 21.0, item="sword", side="east"); t1 = Gf.want(Lx, 21.4, item="sword", side="east")
+    check(t0["hand"]["use"] is False and t0.get("legs") == {"move": "west", "jump": False} and t1["hand"]["use"] is True and t1["pointer"]["toward"] == "west",
+          "guard turned round by a hit: let go, walk key tapped the new way, then the swing that way (" + str((t0.get("legs"), t1["pointer"]["toward"])) + ")")
     w1 = Gg.want(Lx, 9.0, item="sword", side="east"); w2 = Gg.want(Lx, 9.1, item="sword", side="east", sure=True)
     check(w1["pointer"]["toward"] == "west" and w2["pointer"]["toward"] == "east",
           "after a hit a named side is turned round, unless the caller is sure of it (a wall at my back): then it stays (" + w1["pointer"]["toward"] + ", " + w2["pointer"]["toward"] + ")")

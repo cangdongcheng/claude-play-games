@@ -60,13 +60,14 @@ def scene_side(L, within=8):
 
 
 class Guard(Stance):
-    name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer"), 1, True, ("names",), ("select",)
+    name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer", "legs"), 1, True, ("names",), ("select",)
     holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
     weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
             "sure=True is the caller's word, not checked: wrong, and I swing at a wall while the thing is behind me; "
             "the side of the last hit is read from the land's slide, which my own walking also makes")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
     RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
+    FACE = .12                       # seconds of walk key that way while use is let go: turns the body (about a third of a tile; not tuned)
     TURN_GAP = 3.0                   # seconds after a turn in which further hits do not turn me again (one bout; not tuned)
 
     def __init__(self): self.off = None; self.said = False
@@ -93,9 +94,18 @@ class Guard(Stance):
         # keeps the side it started on: my "turn round on a hit" moved the pointer only. A new side = let go, THEN press again
         # (split test live, 21 Dec 12:10: pointer east with use held = damage numbers still west, 2 hits on me from the east; let go
         # and pressed pointing east = the sword drawn east, that zombie dead in about a second, no hit after).
-        if getattr(self, "swing", None) not in (None, side): self.swing, self.let_go = None, now
+        # 21 Dec 22:00, film strips of 9 hits that came from the side my pointer was on (docs/through_the_swing_2026-12-21.md, and my
+        # own eyes on runs/through_swing_back_claude59_1398.jpg): in 6 of them I FACED THE OTHER WAY the whole time. Letting go and
+        # pressing with the pointer on the new side did not turn me (pointer west since 1386 s, body and blade east at 1398 s). The
+        # pointer does not choose the side of a sword swing; in 3 of the 6 a walk key had been the last thing to face me. So a new
+        # side, and the first swing of a hold (I do not know which way I stand), = let go, TAP THE WALK KEY that way for FACE s, then
+        # press. Not on the move: a task with a way has the legs and faces me its way. NOT YET SEEN LIVE: the tap's turn is my reading
+        # of the films and of how I was left facing after walks; the first safe minute of the next run checks it on film.
+        if getattr(self, "swing", None) != side and getattr(self, "let_go", None) is None: self.swing, self.let_go = None, now
         if getattr(self, "let_go", None) is not None and now - self.let_go < self.RELEASE:
-            return {"hand": {"item": item, "use": False}, "pointer": {"toward": side, "far": False}}
+            w = {"hand": {"item": item, "use": False}, "pointer": {"toward": side, "far": False}}
+            if way not in OPP and now - self.let_go < self.FACE: w["legs"] = {"move": side, "jump": False}
+            return w
         self.swing, self.let_go = side, None
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
 

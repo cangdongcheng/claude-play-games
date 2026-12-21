@@ -94,3 +94,18 @@ What this changes:
   next reading, and gate 1's ten trials are the test.
 - The lean-to's 330 s without a hit had few arrivals at the opening (two seen on the sheets). It is a result about the place, as
   said, and a small sample about the sword.
+
+## Added 22:00: the nine hits "through the swing" were mostly not through it
+
+Read frame by frame (`docs/through_the_swing_2026-12-21.md`, one Opus agent; I checked one strip with my own eyes):
+in 6 of the 9 I faced the other way the whole time. The pointer was on the attacker's side and use was held, but my body and
+blade pointed away, and the enemy came in at my back. The remaining three: two timing, one from above. "Throw too short": none.
+
+So of today's 15 hits with a clear side, 12 came at my back (6 with the pointer wrong, 6 with the pointer right and the body
+wrong), and my two imagined answers (timing, throw) were both mostly wrong. I had believed since 12:10 that letting go and
+pressing with the pointer on the new side turns the sword; one success made it a rule. The film says the pointer does not
+choose a sword's side.
+
+Changed tonight, stand-in tests only: the guard taps the walk key toward its side before the first swing and at each turn.
+What really turns me is the first live check of the next run (ten seconds, by day). This is the most likely single cause of
+my fight results today, and it sits at the lowest level: which way my body faces.
