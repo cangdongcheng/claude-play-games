@@ -350,6 +350,9 @@ class World:
         legs, hand, ptr = c.get("legs") or {}, c.get("hand") or {}, c.get("pointer") or {}
         self.legq.append((self.t, legs))
         want = hand.get("item")
+        # 22 Dec (rehearse seed 101): the guard of runs/q3.jsonl names "Sword" (live it is matched against the bar's names); here the
+        # item is a lower-case kind, and "Sword" != "sword" switched the blade off in foes/scenario: every swing hit nothing.
+        if want: w_ = str(want).lower(); want = next((k for k in ("pick", "sword", "axe", "torch") if k in w_), w_)
         if want and want != self.want_item: self.want_item, self.item_at = want, self.t
         # Smart Select held (the look): after HELD_LAG the torch is in my hand (its light on me, a use tap places it); let go: the old slot
         look = (self.VK["SmartSelect"] in self.kheld) if self.guard else bool(hand.get("look"))

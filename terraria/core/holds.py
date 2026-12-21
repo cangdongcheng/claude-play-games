@@ -225,7 +225,7 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
         if dark:                                      # 21 Dec quiz: the logged 5 s escape hatch (gamepad.allow_dark), for getting out of water in the dark
             try: L.body.allow_dark(5.0, "emergency named by the caller: " + str(dark))
@@ -233,7 +233,10 @@ class Go(Task):
         self.leap = float(leap) if leap else None     # 21 Dec quiz: jump held for this long from the start, to clear a narrow pit I looked at
         self.fight = self.FIGHT if fight is None else float(fight); self.fight_till = -9.0
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
-        self.still, self.jumps, self.jump_till, self.last = 0.0, 0, (self.t0 + self.leap if self.leap else -9.0), None
+        # 22 Dec rehearsal (a zombie 13 tiles ahead at a night spawn; walking into it with the sword cost 7 hits in 10 s): the player's
+        # way is "jump over it at a run". leap_after=S delays the leap by S seconds of run: S = (its distance - 3) / 15 from the look.
+        self.jump_from = self.t0 + (float(leap_after) if leap_after and self.leap else 0.0)
+        self.still, self.jumps, self.jump_till, self.last = 0.0, 0, (self.jump_from + self.leap if self.leap else -9.0), None
         self.phase, self.stopped, self.presses, self.press_till, self.calm, self.vlast = "start", False, 0, -9.0, 0, None
         self.budget += 1.5           # the stop: coasting to a stand, and up to PRESSES short presses
         self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
@@ -304,7 +307,7 @@ class Go(Task):
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
         # dark is not the danger, drowning is. So: jump held (swims up) with the way, nothing else judged (no blocked-jump count:
         # holding jump is the swim), until the breath meter is gone ("out of water", said in the outcome).
@@ -322,7 +325,7 @@ class Go(Task):
 
     CLIMB = .6                       # s of jump kept after the breath meter went: the head is out, the bank is still above
 
-    def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
+    def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         if not self.way and way == "away":
             s = last_hit_side(L)
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
@@ -361,9 +364,9 @@ class Go(Task):
             # 21 Dec: 3 jumps under a sand overhang gained nothing and I pressed on for 6 s more. Blocked is an outcome: say it now.
             if self.jumps >= 3 and self.still > 1.0: self.budget = 0.0; return {}
         self.last = (now, x)
-        return {"legs": {"move": self.way, "jump": now < self.jump_till}}
+        return {"legs": {"move": self.way, "jump": getattr(self, "jump_from", 0.0) <= now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
         if getattr(self, "ahead", None):
             k, h, dx = self.ahead

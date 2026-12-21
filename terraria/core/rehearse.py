@@ -6,7 +6,7 @@ between. This is the whole hour: the REAL loop.Loop with holds.make() against a 
 gamepad.check with win32 calls replaced by nothing, scenario.ScenarioWorld's slimes, zombies and clock), one call = one step of mine.
 
     rehearse.py new SEED [--task "find a cave, find a heart"] [--minutes 60] [--start day|dusk|night]
-    rehearse.py step "TASK k=v" ["TASK k=v" ...] [--first FILE] [--budget S] [--anyway]
+    rehearse.py step "TASK k=v" ["TASK k=v" ...] [--first FILE] [--budget S] [--anyway] [--quiet]   (full text: runs/rehearse_log.txt)
     rehearse.py look                     the last look again (free: it is what I already read)
     rehearse.py found "why"              as `live.py found`: clears `missed before` (costs FOUND_S of clock)
     rehearse.py end                      the score and the truth: times, deaths, unlit steps, torches, refusals by lock, minutes by kind, the map
@@ -781,6 +781,7 @@ def predict(S, kind, name, kv, i, first, say):
 def _tick_loop(W, L, seconds, until=None):
     t0 = W.t
     while W.t - t0 < seconds - 1e-6 and not L.frozen and W.life > 0:
+        if W.frozen: break                # 22 Dec (selftest hung on seed 7): the game parked while the loop is not frozen = no time passes
         n = W.napply; L.tick()
         if W.napply == n and not L.frozen: W.apply(W.last_cmd or {})
         if until and until(): return True
@@ -791,7 +792,7 @@ def _tick_loop(W, L, seconds, until=None):
 def _stand(W, seconds, L=None, stances=False):
     if L is not None and stances: return _tick_loop(W, L, seconds)
     t0, life0 = W.t, W.life
-    while W.t - t0 < seconds - 1e-6 and W.life > 0:
+    while W.t - t0 < seconds - 1e-6 and W.life > 0 and not W.frozen:
         W.apply({})
         if W.life < life0 - 1e-9: return True
     return False
@@ -815,6 +816,7 @@ def sim_unit(S, L, name, kv, held, say):
         return "done", f"waited {W.t - t0:.1f} s" + (f"; life fell to {W.life:.0f}" if hit else ""), W.t - t0
     if name == "found":
         L.found(str(kv.get("why", "found"))); S["missed"] = []; S["missed_units"] = []; S["over"] += FOUND_S
+        W.frozen = False                 # 22 Dec: as live, the next line raises the game again (it was parked by the loop's freeze)
         return "done", f"found: {kv.get('why', '')} (missed cleared; {FOUND_S:g} s of clock)", 0.0
     if name == "open":
         _stand(W, .3); return "no outcome", "open: not simulated (this world has no chests); .3 s spent", W.t - t0
@@ -924,12 +926,23 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
     L.missed = set(S["missed"])
     W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
     t_step = W.t; life0 = W.life; nsw, nkill = len(W.sword_hits), len(W.kills); nref = len(W.refusals); nunlit = W.unlit_steps; ntorch = W.carry.get("torch", 0)
+    # 22 Dec (seed 101): every command of --first, in order, as live.dispatch does at the first tick. Before this, set_stance /
+    # drop_stance / set_task lines were dropped silently: the guard of runs/q3.jsonl was never held and no sword swung.
+    first_tasks = []
     for c in first:
-        if c.get("cmd") == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
-        elif c.get("cmd") == "tell": W.told[c["name"]] = (c.get("value"), W.t)
-        elif c.get("cmd") == "found": L.found(c.get("why", "")); S["missed_units"] = []
-    _stand(W, TO_TASK)                                                     # loop started -> first task (the game runs)
-    res = []; held = False; frozen_note = None
+        cmd = c.get("cmd")
+        if cmd == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
+        elif cmd == "tell": W.told[c["name"]] = (c.get("value"), W.t)
+        elif cmd == "found": L.found(c.get("why", "")); S["missed_units"] = []
+        elif cmd == "set_stance":
+            e = L.set_stance(c["name"], **dict(c.get("p", {}))); held_first = e["event"] != "refused"
+            if not held_first: say(f"--first set_stance {c['name']}: REFUSED {e.get('why', '')}")
+        elif cmd == "drop_stance": L.drop_stance(c["name"])
+        elif cmd == "set_task": L.set_task(c["name"], **dict(c.get("p", {}))); first_tasks.append(c["name"])
+        elif cmd == "stop": break
+        else: say(f"--first: unknown command {cmd} (live would emit 'command refused')")
+    _tick_loop(W, L, TO_TASK)                                              # loop started -> first task: the game runs AND the loop ticks (held stances act)
+    res = []; held = bool(L.held); frozen_note = None
     for (kind, name, kv), t in zip(parsed, tasks):
         g0 = W.t
         if W.life <= 0: res.append((t, dict(event="dead"), 0.0)); break
@@ -993,6 +1006,8 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
         S["refusals"]["dark guard (body)"] = S["refusals"].get("dark guard (body)", 0) + sum(cnt.values())
     if len(W.sword_hits) > nsw or len(W.kills) > nkill: say(f"  my sword: {len(W.sword_hits) - nsw} hit(s) given, {len(W.kills) - nkill} kill(s)")
     if W.life < life0 - .5: say(f"  life {life0:.0f} -> {max(0, W.life):.0f}: " + "; ".join(f"{d} by {w}" for t, d, w in W.dmg if t >= t_step))
+    nh = sum(1 for t, d, w in W.dmg if t >= t_step)
+    say(f"HITS: {nh} taken, life {life0:.0f} -> {max(0, W.life):.0f}; my sword {len(W.sword_hits) - nsw} given, {len(W.kills) - nkill} kill(s)")
     if W.unlit_steps > nunlit: say(f"  (truth, not shown live: {W.unlit_steps - nunlit} tiles stepped onto ground that was unlit when stepped)")
     # ---- death: the game's red line, respawn
     if W.life <= 0:
@@ -1169,16 +1184,27 @@ def main(argv):
         a = argv[1:]; seed = a[0] if a else "0"; o = dict(zip(a[1::2], a[2::2]))
         new(seed, o.get("--task", "find a cave, find a heart"), float(o.get("--minutes", 60)), o.get("--start")); return
     if cmd == "step":
-        tasks, first, budget, anyway, i = [], None, 20.0, False, 1
+        tasks, first, budget, anyway, quiet, i = [], None, 20.0, False, False, 1
         while i < len(argv):
             x = argv[i]
             if x == "--first": first = argv[i + 1]; i += 1
             elif x == "--budget": budget = float(argv[i + 1]); i += 1
             elif x == "--anyway": anyway = True
+            elif x == "--quiet": quiet = True
             else: tasks.append(x)
             i += 1
         if not tasks: print("no task given"); return
-        step(tasks, first, budget, anyway); return
+        lines = []
+        step(tasks, first, budget, anyway, say=lines.append)
+        # 22 Dec: every step's full text appended to rehearse_log.txt beside the state; --quiet prints only the task results, the
+        # one-line hit summary and the look (the full text is in the log).
+        with open(os.path.join(_dir(), "rehearse_log.txt"), "a", encoding="utf8") as f:
+            f.write(f"===== step {' '.join(repr(t) for t in tasks)}" + (f" --first {first}" if first else "") + f" --budget {budget:g}" + (" --anyway" if anyway else "") + "\n")
+            f.write("\n".join(map(str, lines)) + "\n")
+        keep = ("task ", "HITS:", "LOOK", "  sight", "  things", "  my place", "  picture", "YOU DIED", "NOT SENT", "TIME IS UP", "the rehearsal", "--first")
+        for x in lines:
+            if not quiet or str(x).startswith(keep): print(x)
+        return
     if cmd == "look": S = load(); print(S["last"]); return
     if cmd == "found":
         S = load(); S["missed"] = []; S["missed_units"] = []; S["over"] += FOUND_S; save(S)
