@@ -570,7 +570,7 @@ class Tunnel(Go):
         ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
         if getattr(self, "stalled", False) and not ok:
             return False, saw + (f"; nothing gave for {self.STALL:g} s of digging ({self.through} time(s) through before that): a block here does not break "
-                                 "(a tree stands on it, or it needs a better pick); not told apart: look at the picture")
+                                 "(a tree or a cactus stands on it: knowledge/blocks.md; or it needs a better pick); not told apart: look at the picture")
         if not ok or self.t_dig is None: return ok and self.t_dig is not None, saw
         side = 1 if self.way == "east" else -1; got = L.body.x() * side / TILE - self.x_dig
         secs = max(.1, (self.t_seen or self.t_dig) - self.t_dig); pace = got / secs; dy = L.body.y() - self.y0          # + is down
