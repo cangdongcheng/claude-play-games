@@ -151,7 +151,7 @@ def show_take_in(d, say=print):
 WALK_TPM, DIG_TPM = 60.0, 30.0              # tiles a minute of clock (21 Dec quiz: legs + looks; descend steps)
 P_OPEN_SURF = 1 / 150                       # natural openings per surface tile walked (guess: 200 tiles to the chasm on 21 Dec, more on the map)
 P_CAVE_SHAFT = 1 / 90                       # a shaft meets a cave per tile dug (21 Dec: 90 tiles down to the rail cave; one sample)
-# 22 Dec 00:10: the three night numbers with enemies near are MEASURED in the L3 simulator (scenario.py compare night, 20 seeds each:
+# 21 Dec 23:45: the three night numbers with enemies near are MEASURED in the L3 simulator (scenario.py compare night, 20 seeds each:
 # hide 19 dead, dig 16 dead, walk 10 dead; the walkers lived twice as long and made 88 tiles), not live. They replace my guesses,
 # which had ranked digging among enemies above walking on. Digging in works when it is done BEFORE the first enemy arrives (18 Dec).
 HAZ = dict(day=.02, surface_night=.3, surface_night_enemies=.5, open_pit_night=.5, pit_night_enemies=.95, dig_night_enemies=.8, underground_lit=.05, dark_unlit=.4, dark_water_attacked=1.0)
