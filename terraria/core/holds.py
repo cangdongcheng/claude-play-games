@@ -66,6 +66,7 @@ class Guard(Stance):
             "the side of the last hit is read from the land's slide, which my own walking also makes")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
     RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
+    TURN_GAP = 3.0                   # seconds after a turn in which further hits do not turn me again (one bout; not tuned)
 
     def __init__(self): self.off = None; self.said = False
 
@@ -97,7 +98,13 @@ class Guard(Stance):
         # standing: the thing may be behind me, so each hit turns me round. On the move it is ahead (film claude_32, 3 hits of 3:
         # the turn pointed the sword BEHIND while I walked into a slime): no turn while a task has a way.
         k = getattr(L, "task", None); way = getattr(getattr(L, "T", {}).get(k["name"]), "way", None) if k else None
-        if way not in OPP: self.turned = not getattr(self, "turned", False)
+        # 21 Dec, film claude_53, the hold with the real turn: ONE zombie stood on me and I turned on each of its 3 hits in 1.5 s.
+        # On me, my sword reached it facing either way (6 facing east, then 5 and 7 facing west), and each turn cost about .3 s
+        # with no swing. So: one turn for a bout of hits (it got past my swing, it may be behind me), then keep swinging; the
+        # next turn only after TURN_GAP without one. No sense tells me its side there: body.knock read nothing at all 10 hits
+        # of that film (underground, dark: the land's slide is not seen).
+        if way not in OPP and now - getattr(self, "turn_at", -1e9) >= self.TURN_GAP:
+            self.turned = not getattr(self, "turned", False); self.turn_at = now
 
     def broken(self, L, now, item="sword", side=None):
         mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
