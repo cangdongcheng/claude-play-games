@@ -203,6 +203,22 @@ class Place(Part):
         return c > 2 * CHANGED, f"the tile over my head changed {c:.0f}"
 
 
+class Use(Part):
+    """An item used once at a point beside me (21 Dec evening: I had borrowed dig1 and place to click a staff and to chop, and their
+    'done' and 'no outcome' meant nothing; dig1 sent no click at all without the smart cursor's box). No smart cursor is asked for."""
+    name, level, needs, made_of, budget, settle = "use", 2, ("names",), ("key",), .5, .5
+    expect = "the picture at the aimed point changed (a thing was placed there, or the item showed there)"
+    weak = "any change at that point counts (the item's own swing, a creature); what the use really did is the pilot's look"
+    def before(self, run, item="block", dx=0, dy=0, seconds=.2):
+        self.at = (ME[0] + float(dx) * TILE, FEET - 1.5 * TILE + float(dy) * TILE); return patch(self.body, *self.at, TILE * .6)
+    def act(self, run, item="block", dx=0, dy=0, seconds=.2):
+        s = slot_of(self.body, item)
+        if run.do("key", slot=s).ok: self.body.use(*self.at, float(seconds))
+    def seen(self, run, before, item="block", dx=0, dy=0, seconds=.2):
+        c = change(before, patch(self.body, *self.at, TILE * .6))
+        return c > CHANGED, f"the picture at ({dx}, {dy}) tiles from my middle changed {c:.0f} (a click of {seconds} s was sent)"
+
+
 class Strike(Part):
     name, level, needs, made_of, budget, settle = "strike", 2, ("names", "enemy"), ("key",), .5, .0
     expect = "nothing within 3 tiles on that side afterwards (enemy told again by a look after the swing)"
@@ -264,7 +280,7 @@ class Shelter(Part):
         return ok, f"{down:+.0f} tiles lower, {'closed' if self.closed else 'NOT closed'} over my head, bright share {l:.0%}"
 
 
-UNITS = (Key, Torch, Dig1, Place, Strike, Walk, Dig, Shelter)
+UNITS = (Key, Torch, Dig1, Place, Use, Strike, Walk, Dig, Shelter)
 
 
 def make(body): return [U(body) for U in UNITS]
@@ -339,11 +355,11 @@ def selftest():
     ok = True
     def check(good, what):
         nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
-    parts = {"key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
-    target = {"key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "strike": dict(way="right"),
+    parts = {"key": (), "torch": ("key",), "dig1": ("key",), "place": ("key",), "use": ("key",), "strike": ("key",), "walk": (), "dig": ("key", "dig1"), "shelter": ("key", "dig1", "torch", "dig", "place")}
+    target = {"key": dict(slot=4), "torch": dict(way="right"), "dig1": dict(way="down"), "place": {}, "use": dict(item="block", dy=-2), "strike": dict(way="right"),
               "walk": dict(way="east", n=20), "dig": dict(way="down", n=3), "shelter": {}}
-    breaks = {"key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
-    below = {"torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
+    breaks = {"key": "keys", "torch": "torch", "dig1": "dig", "place": "place", "use": "place", "strike": "strike", "walk": "walk", "dig": "dig", "shelter": "place"}
+    below = {"torch": ("keys", "key"), "dig1": ("keys", "key"), "place": ("keys", "key"), "use": ("keys", "key"), "strike": ("keys", "key"), "dig": ("keys", "key"), "shelter": ("keys", "key")}
     for u in UNITS:
         n = u.name; b = holding(*parts[n]); B = StandIn(clock); R = run(B, b)
         r = R.do(n, **target[n]); check(r.got == DONE and owner(r) is None, f"{n}: done ({r.seen})")
