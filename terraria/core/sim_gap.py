@@ -42,7 +42,7 @@ def main():
     use = [r for r in rows if r["terrain"] and r["outcome"] in ("done", "no outcome") and r["settings"] and not r["hits"] and not r.get("reader_fault")]
     from collections import Counter
     P("NOTE (21 Dec): the 3 descend rows of 23:19-23:24 were dug live by the OLD descend unit; they are replayed here with the NEW one "
-      "(rewritten 20 Dec night, commit 06c28cc). Left as they are: their gap mixes the unit change with the simulator's gap.")
+      "(rewritten 20 Dec night, commit b38217b). Left as they are: their gap mixes the unit change with the simulator's gap.")
     P(f"reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): {len(rf)} rows {dict(Counter((r['unit'], r['set']) for r in rf))}")
     for r in rf: P(f"   reader fault {r['n']:>5} {r['wall']} {r['set']:8} {r['unit']:7} {r['reader_fault']}")
     rows = [r for r in rows if not r.get("reader_fault")]

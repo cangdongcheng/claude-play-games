@@ -1,5 +1,5 @@
 {
- "note": "Features estimated blind (without chose/reason) on 21 Dec 2026 from runs/goals_blind.json; death_min 1.2 = DEATH_NEAR, 5.0 = DEATH_FAR; 'why' gives each number's reason; 'drop X' options all use the same next-best-other-goal features. Copy with the player's choices mapped on (features unchanged from commit 08264e8).",
+ "note": "Features estimated blind (without chose/reason) on 21 Dec 2026 from runs/goals_blind.json; death_min 1.2 = DEATH_NEAR, 5.0 = DEATH_FAR; 'why' gives each number's reason; 'drop X' options all use the same next-best-other-goal features. Copy with the player's choices mapped on (features unchanged from commit c338b07).",
  "decisions": [
   {
    "id": "D01",
@@ -1837,5 +1837,5 @@
   "D04": "(iii) \"i felt very bored and i thought i could just try the boss\"",
   "D08": "(iii) \"i was also stubborn\"; degenerate option"
  },
- "would_now_estimate": "D30/D07 deaths higher; D20 gem minutes higher; D35 Shift tells ~.5; D40 gel buys 0; D43 rare=True for Fallen Stars. Not applied: features stay as committed in 08264e8."
+ "would_now_estimate": "D30/D07 deaths higher; D20 gem minutes higher; D35 Shift tells ~.5; D40 gel buys 0; D43 rare=True for Fallen Stars. Not applied: features stay as committed in c338b07."
 }

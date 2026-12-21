@@ -1,4 +1,4 @@
-NOTE (21 Dec): the 3 descend rows of 23:19-23:24 were dug live by the OLD descend unit; they are replayed here with the NEW one (rewritten 20 Dec night, commit 06c28cc). Left as they are: their gap mixes the unit change with the simulator's gap.
+NOTE (21 Dec): the 3 descend rows of 23:19-23:24 were dug live by the OLD descend unit; they are replayed here with the NEW one (rewritten 20 Dec night, commit b38217b). Left as they are: their gap mixes the unit change with the simulator's gap.
 reader faults (own class, out of the L0/L1 pass marks; readers have their own tests): 15 rows {('go', 'tune'): 3, ('dig', 'tune'): 4, ('dig', 'held-out'): 3, ('tunnel', 'held-out'): 3, ('descend', 'held-out'): 2}
    reader fault    16 17:41:44 tune     go      validation doc: the grab returned one frozen picture for 60 s; the film shows me moving
    reader fault   404 18:38:36 tune     go      away from what? the side of the last hit was not read (no hi

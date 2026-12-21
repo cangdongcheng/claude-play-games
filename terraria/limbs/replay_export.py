@@ -4,14 +4,14 @@
     replay_export.py one SEED FOES VARIANT OUT       one run (a child process: the body reads its switches on import)
 
 What is recorded, 8 times a second: my place, life, the slot in hand, every creature where it truly is and whether my eyes had it,
-what the body said, and the tiles and light that changed (a torch, a dug block). "old" = the body of commit 4afc0fd (before the evening
+what the body said, and the tiles and light that changed (a torch, a dug block). "old" = the body of commit f4e43ea (before the evening
 of 19 Dec), run from a copy of this folder; "new" = the body as it is now.
 """
 import json, os, subprocess, sys
 
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, "..", "web_replay", "runs.json")
 SLOTS = {1: "sword", 2: "pick", 3: "torch", 4: "bow", 5: "rope", 7: "mirror", 9: "plank"}
-VARIANTS = {"old": "4afc0fd", "new": None}               # the commit whose body.py runs (None: this folder as it is)
+VARIANTS = {"old": "f4e43ea", "new": None}               # the commit whose body.py runs (None: this folder as it is)
 
 
 def one(seed, foes, variant, out):

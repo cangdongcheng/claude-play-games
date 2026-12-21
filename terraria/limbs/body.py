@@ -19,7 +19,7 @@ CREEP, CREEP_OFF, CREEP_PUSH, CREEP_LOOK = not os.environ.get("NOCREEP"), .25, .
 PATCHMAX = 30                        # a patch I never stood on this big counts as a real floor (forward.patch)
 # The switches of 18-19 Dec are gone (22 of them): what was kept is the code now (PATCH WALL JUMPS UP FLOW, the evening's dark-fight fixes,
 # clear-first, hits-left), what was rejected is deleted (REST FELT MOVE SPARE NEW_REFLEX and the OLD_ ways back). Evidence: docs/experiments.md;
-# the old code: git (4afc0fd is the body before the evening of 19 Dec).
+# the old code: git (f4e43ea is the body before the evening of 19 Dec).
 
 MIND = bool(os.environ.get("MIND"))                      # 1: the troubleshooting loop inside the body, asking me when it cannot explain (mind.py, 19 Dec)
 TICK, SIGHT = .04, 13                                     # seconds per decision; how near (tiles) something may come before I shoot

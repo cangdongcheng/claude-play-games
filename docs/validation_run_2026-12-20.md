@@ -42,7 +42,7 @@ Not yet found: why live vitals raised nothing. Next: the tick trace on a safe li
 Validation still open (live only): the grab at 10 Hz, preflight on a parked game (ddagrab frames of a still screen), the side
 button through the game, the 0.3 s gap.
 
-## Causes found offline (c58ff4b), then two more live runs the same evening
+## Causes found offline (e0eb3c2), then two more live runs the same evening
 
 Root cause of the unfelt deaths: preflight swapped the screen grab for its own single picture and never gave it back; the loop
 looked at one frozen picture for 60 s (11 of 12 stored pictures are byte-identical). Ticks cost 0.8 s (now 11-13 ms offline).
@@ -73,14 +73,14 @@ reader exists), so the guard points where I guessed; the light reader is wrong (
 Stop rule reached (two deaths in ten minutes): no more live runs until the enemy reading exists and is scored on these films.
 
 ## While the player was at dinner (films claude_19, claude_20; death 77)
-- The enemy reading (agent, c6b0002) does NOT hold on films: held-out 27 of 37 on "something within 6 tiles", 5 of 11 on its side. It stays unknown; the layer that looks tells the side.
-- Verification fault found by a live gap: `wait --park` did not park (f7dac9c). Every picture I "studied frozen" after a respawn today was of a running world.
+- The enemy reading (agent, 779e06e) does NOT hold on films: held-out 27 of 37 on "something within 6 tiles", 5 of 11 on its side. It stays unknown; the layer that looks tells the side.
+- Verification fault found by a live gap: `wait --park` did not park (1c4f4e4). Every picture I "studied frozen" after a respawn today was of a running world.
 - Validated live in the last run (night, dark, enemy near, told from a truly frozen picture): `go` 60 tiles west in 8 s, done on its own measure (1 of 5 live); 20 s without a hit on 5 life; guard held 22 s.
 - Not validated: select x10 (2 of 2 so far), anything at 9 of 10.
 - Missing, shown by the death: what the body does when its task ends while exposed; healing; the death text reader said "not slain" on the fading death screen.
 
 ## Evening, after the player's "don't be there" (films claude_21 to 24; death 78)
-- Offline results, both failed their marks and are not used: the simulation misses held-out run claude_19 by 22x (a55cd5c); the cursor label from the player's play is a fight only 4 times in 40, and the life-bar reader gets the side 10 of 13 on held-out player_09 (edcfc9a).
+- Offline results, both failed their marks and are not used: the simulation misses held-out run claude_19 by 22x (d04da26); the cursor label from the player's play is a fight only 4 times in 40, and the life-bar reader gets the side 10 of 13 on held-out player_09 (2f05810).
 - Live, validated (night, dark): `go` 60, 60 and 30 tiles done on its own measure (3 of 7 live); the idle order restarts a task; Shift tap under a held sword swing: .3-.4 s lit 4 of 6, .7 s lit 10 of 11; select 3 of 3; a hit and a death are felt within a second.
 - Live, failed: guard (its side is a guess); the mind's look is slower than a flyer's kill (7 s).
 - Faults found by gaps and fixed: `wait --park` did not park; the dark guard's torch check cost 1 s a tick; one missed tap blocked the legs; after a hit the dark guard refused the sword for 4 s.
@@ -256,7 +256,7 @@ My own run scripts had switched the protections off ("idle": carry on; "low": ca
 Verification: loop self-test cases 15 and 16 (task over and bare: frozen; with a guard: not; three hits in 15 s under "carry on": frozen at the third; with an order for "hits": that order; four hits far apart: never "hits"); all other self-tests ALL OK. Not validated live.
 
 ## 21 Dec 00:17-00:36, offline: the game's speed on every film of 20 Dec, and the gap tests in game seconds
-Made by an agent (`terraria/core/game_speed.py`, commits 787628f and 86c5ae5); checked by me: its self-test passes, the readings file gives the same numbers, the two speed-test films agree with my own readings of 23:10 (claude_46: periods .41-.49 s against my .430/.446; claude_47: .36-.40 against .398/.366).
+Made by an agent (`terraria/core/game_speed.py`, commits 2d02c1f and b9d16d1); checked by me: its self-test passes, the readings file gives the same numbers, the two speed-test films agree with my own readings of 23:10 (claude_46: periods .41-.49 s against my .430/.446; claude_47: .36-.40 against .398/.366).
 - 368 sword-swing readings on 20 of 52 films: the game ran at a median **0.68** of full speed while I filmed (quartiles 0.54 / 0.68 / 0.85, range 0.50-0.95; none above 1.03). So a second on yesterday's films was about two thirds of a game second.
 - It changes INSIDE a run (claude_27: 0.81 -> 0.55 in about 25 s): a per-run number is weak; only 13 task rows have readings inside the run, 17 more within 60 s, 9 are recorder-off rows at 1.0; 27 of 42 fights.
 - No readings where I did not swing (films 14-23, 26, 31, 40-43, 52).
@@ -272,7 +272,7 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - First reading, NOT yet explained: the player's own game with the light recorder at 30 a second shows a median of 54-55 ups (0.90-0.92), dips to 41-44, in two samples of a minute. The sword clock on the same film gave 0.96-1.00 at 127-144 s. Either the speed differs by scene or the clocks disagree: to settle on the same seconds of film, and against a stretch with no recorder at all (the baseline of this laptop is unknown).
 
 ## 21 Dec 00:55-01:24, the timer's log beside the player's own play (they play, I only read the corner)
-- The reader refused 61 (the counter shows it often): 453 of 1400 seconds went unread and made the game look slower than it was. Fixed (e237133), three 61 pictures added to the self-test. All 22 unread pictures looked at were 61; the unread seconds of the first log are TAKEN as 61 below.
+- The reader refused 61 (the counter shows it often): 453 of 1400 seconds went unread and made the game look slower than it was. Fixed (93454f3), three 61 pictures added to the self-test. All 22 unread pictures looked at were 61; the unread seconds of the first log are TAKEN as 61 below.
 - Light recorder at 30 a second, 00:55-01:19, 1400 s of play: median 60 ups, 58+ in 80 % of seconds, under 50 in 7 %, mean speed **0.96**. Agrees with the sword clock on the same film's first minutes (0.96-1.00): two independent clocks, same answer.
 - No recorder, 01:20:56-01:23:54, 137 s, fixed reader, all read: median 60, 58+ in 97 %, never under 50, mean speed **0.996**. Short and one scene only: the baseline is not settled by it.
 - Second film: player_11 from 01:23:57 (light, 60 min), `player_11_ups.jsonl` beside it with the fixed reader.
@@ -282,13 +282,13 @@ The player switched the game's timer on: "53fps 53ups (2) (70%)", bottom left. u
 - By 5 minutes: 0.87, 0.83, 0.96, 0.93, 0.94, 0.93, 0.98, 0.95, 0.97, 0.96, 0.97, 0.95. The two slow blocks (01:24-01:34) are the time my agent decoded player_10 "at low load" (01:26-01:38, one process, below-normal priority, key pictures mostly). So my throttled film reading still cost the player's game about a tenth of its speed. Rule from it: no film decoding while they play, throttled or not; and any background work of mine is checked against this number, not against a CPU share.
 - Without those ten minutes the hour is at about 0.95, as the first hour (0.96).
 
-## 21 Dec 03:18-03:32, offline: L2 numbers from the player's film (an agent; commit 4cb2ed7; not checked by me beyond its self-tests)
+## 21 Dec 03:18-03:32, offline: L2 numbers from the player's film (an agent; commit eeaf122; not checked by me beyond its self-tests)
 - The two placeholders are measured, weakly: a slime thrown by one Wooden Sword hit: median 2.7 tiles (0.6-3.5) over 0.3 s (0.15-0.55), **n 3, one fight** (player_10, 126.9-131.1 s). Placeholders left: 0.
 - Hits to kill: 4 (n 1 each for two kinds); sword damage median 6 (5-7, n 8); a blue slime did 6, 7, 7 to the player.
 - L2 replay of my fights: tune 2 of 3 (was 3 of 3 with the throw tuned to 1.0), held-out 5 of 6 (unchanged), in game time 5 of 6 (was 4). Verdict of the script: n too small to pass (10 held-out rows needed). **L2 is still not validated.**
 - The human against one slime by day: 4.2 s, use held throughout, no walking, no jump, no hit taken (n 1).
 
-## L0 recalibrated in true time from the player's film (recorded 04:28, 21 Dec; agent's work, commit cb8c907; checks below by me)
+## L0 recalibrated in true time from the player's film (recorded 04:28, 21 Dec; agent's work, commit 632a3b6; checks below by me)
 Source: player_10, film seconds 0-1800 (game at about full speed there: the sword swing reads 0.335 s, n 6, against 0.333).
 | Number | Was (my films, slowed game) | Now | n | Range | Cross-check |
 |---|---|---|---|---|---|

@@ -744,7 +744,7 @@ def flags_selftest(check):
             o = a.parse_args(argv); e = flag_error(c, flags_given(a, o)); ok = f in HONOURS[c]
             if ok != (e is None) or (not ok and not all(x in e for x in [f] + [d for d in CMDS if f in HONOURS[d]])): wrong.append((c, f, e))
     check(not wrong, f"{len(CMDS)} commands x {len(flags)} flags: a flag is accepted only where honoured, else an error naming who honours it {wrong[:3]}")
-    o = a.parse_args(["wait", "5", "--park"]); check(flag_error("wait", flags_given(a, o)) is None, "wait --park is accepted (and parks: f7dac9c)")
+    o = a.parse_args(["wait", "5", "--park"]); check(flag_error("wait", flags_given(a, o)) is None, "wait --park is accepted (and parks: 1c4f4e4)")
     o = a.parse_args(["look", "--front"]); check("look" in (flag_error("look", flags_given(a, o)) or ""), "look --front: an error (look never raises the game)")
     o = a.parse_args(["loop", "--park"]); check("loop" in (flag_error("loop", flags_given(a, o)) or ""), "loop --park: an error (the stop order freezes; the flag is not read)")
     o = a.parse_args(["look", "--start", "3"]); check("without --film" in (flag_error("look", flags_given(a, o)) or ""), "--start without --film: an error")

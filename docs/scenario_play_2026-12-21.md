@@ -1,6 +1,6 @@
 # Scenarios played by me (21 Dec 2026, night, offline)
 
-`terraria/core/scenario.py` (commit f6d3ec6, built by an agent to my contract): the real loop as my body on the simulated world; I get a frozen look, state purpose and expectation, give a task, stances and orders, the world runs, I judge my own expectation hit or miss. Underground and at night only what is lit is shown. The world is L0-L2 put together plus 14 unmeasured placeholders (zombies, arrivals, light radius): **results compare my options with each other; they predict nothing about the real game.** L2 itself is not validated (held-out 5 of 6, n too small).
+`terraria/core/scenario.py` (commit ab6934d, built by an agent to my contract): the real loop as my body on the simulated world; I get a frozen look, state purpose and expectation, give a task, stances and orders, the world runs, I judge my own expectation hit or miss. Underground and at night only what is lit is shown. The world is L0-L2 put together plus 14 unmeasured placeholders (zombies, arrivals, light radius): **results compare my options with each other; they predict nothing about the real game.** L2 itself is not validated (held-out 5 of 6, n too small).
 
 ## 1. `cave_walk`, seed 11: reached, but FAILED on life (played 03:40-03:46)
 Purpose: be 10 tiles inside a cave whose side I am not told. Pass: at most 120 s and at most 20 life lost.
