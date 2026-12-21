@@ -445,7 +445,13 @@ class Explore(Go):
 
     def progress(self, L, before, **_): return None if (self.braking or self.dark and self.wait_t is not None) else Go.progress(self, L, before, way=self.way)
 
-    def on_hit(self, L, now): self.hit = True; self.budget = 0.0
+    def on_hit(self, L, now):
+        # 22 Dec rehearsal (seed 303, step 19): hit in the dark, the call ended at once, the guard took the hand: a BLACK look with
+        # something beside me. Light first: the end torch goes down before the hit is told (about .7 s with the hand off the sword).
+        if self.dark and getattr(self, "last_said", None) is None and getattr(self, "last_ph", None) is None and not self.end:
+            wet, _b = water_now(L)
+            if not wet: self.hit_pending = True; self.budget = (now - self.t_start) + 2.5; return
+        self.hit = True; self.budget = 0.0
 
     def _got(self, L, before): return (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
 
@@ -492,7 +498,9 @@ class Explore(Go):
     def want(self, L, now, before, **kw):
         if not self.way: return {}
         if getattr(self, "last_ph", None) is None:
-            c = self._walk(L, now, before, **kw)
+            if getattr(self, "hit_pending", False) and not self.end:
+                self.end = (False, self._say_end(L, before, "a hit (the loop's orders take over)")); c = {"legs": {}}
+            else: c = self._walk(L, now, before, **kw)
             if not self.end or self.hit or not self.dark or getattr(self, "last_said", None) is not None: return c
             wet, _b = water_now(L); wb = getattr(L.body, "water_below", None)
             if wet or (wb and wb()): self.last_said = "no torch at the end (water)"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c

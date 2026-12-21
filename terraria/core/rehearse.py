@@ -560,7 +560,8 @@ def look(S, mark=True):
              "  " + sight.line(s),
              "  things (dx east, dy DOWN, tiles from my middle, as `use` takes them): " + ("; ".join(f"{n} at ({dx:+.1f}, {dy:+.1f})" for n, dx, dy, _, _ in th[:10]) or "nothing lit"),
              f"  my place: {W.mx - W.spawn_x:+.0f} tiles east of spawn, {depth:.0f} under spawn's ground | carry: torch {W.carry.get('torch', 0)}, dirt {W.carry.get('dirt', 0)}"
-             + "".join(f", {k} {v}" for k, v in W.items.items() if v) + f" | in hand: {W.item}",
+             + "".join(f", {k} {v}" for k, v in W.items.items() if v) + f" | in hand: {W.item}"
+             + (f"\n  missed: {', '.join(_missed_units(S))}: name the cause first (`found why=...` as the step's first line)" if S.get("missed") else ""),
              f"  picture: {render(W, _p('rehearse_last.png'))}"]
     if clock >= S["minutes"] * 60: lines.append(f"TIME IS UP ({_mmss(clock)}): `rehearse.py end`")
     return dict(text="\n".join(lines), s=s, things=th, night=night, lit=l, blind=bool(gamepad.blind(d, l)), under=under, wet=bool(W.in_water()),
@@ -915,12 +916,16 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
     for i, (kind, name, kv) in enumerate(parsed):
         if name == "go" and kv.get("way"): kv["_before"] = walked.get(kv["way"], 0); walked[kv["way"]] = walked.get(kv["way"], 0) + float(kv.get("tiles", 0) or 0)
         elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}
+        if name in ("use", "open", "name") and walked and "dx" in kv:      # as step.py: 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
+            say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look")
+            go = False; S["refusals"]["NOT SENT: aim older than my move"] = S["refusals"].get("NOT SENT: aim older than my move", 0) + 1; continue
         if name == "found": cleared = True        # as step.py: a found earlier in the step clears 'missed before' for the tasks after it
         if name in SIM_UNITS:
             say(f"preflight {name}: (a unit this world answers itself; its own lock checks run when it runs)"); continue
         keep = S["missed"]; S["missed"] = [] if cleared else keep
+        if name == "place" and walked: kv["_moved"] = 1
         try: F = predict(S, kind, name, kv, i, first, say)
-        finally: S["missed"] = keep; kv.pop("_before", None)
+        finally: S["missed"] = keep; kv.pop("_before", None); kv.pop("_moved", None)
         if F["verdict"] not in ("go", "WARN"):
             go = False; k = ("predicted, sent --anyway: " if anyway else "NOT SENT: ") + str(F["lock"]); S["refusals"][k] = S["refusals"].get(k, 0) + 1
     if not go and not anyway:

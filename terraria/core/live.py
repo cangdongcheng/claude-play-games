@@ -455,6 +455,10 @@ def look_for(name, body, need=None, say=print):
     try:                                                   # where my light ends, and how (sight.py; 21 Dec: "dead end" was the edge of my light)
         import sight; say(sight.line(sight.sight(body.grab((0, 0, 1456, 819)))))
     except Exception as e: say(f"sight:    not read ({type(e).__name__}: {e})")
+    try:                                                   # 22 Dec rehearsal: three steps lost to 'missed before' because no look said it
+        ms = sorted({m[0] for m in load_state().get("missed", [])})
+        if ms: say(f"missed:   {', '.join(ms)}: name the cause first (`found why=...` as the step's first line, or live.py found \"why\")")
+    except Exception: pass
     for n in names:
         r = body.read(n); say(f"  {n:9s} {'known ' + json.dumps(r.value, default=str) if r.known else 'UNKNOWN'}  ({r.why})")
     if U:

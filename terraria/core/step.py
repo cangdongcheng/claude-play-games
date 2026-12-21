@@ -37,24 +37,48 @@ def ev_since(pos, path=None):
 
 
 def parse_task(s):
-    p = s.split(); stance = p[0].startswith("stance:")
+    import shlex; p = shlex.split(s); stance = p[0].startswith("stance:")      # quotes keep a name whole: use item='Life Crystal' (22 Dec rehearsal: an underscore was not it)
     # 22 Dec rehearsal: `found why=TEXT` as a task line (the cause of an earlier miss, named in the SAME step as the next try): three
     # steps of 35 s went to "missed before" because the forecast did not see the found that came first in the step.
     if p[0] == "found": return "found", " ".join(p[1:]).split("=", 1)[-1].replace("_", " ") or "found", []
     return ("set_stance" if stance else "set_task"), p[0].split(":", 1)[-1], p[1:]
 
 
-def commands(tasks, budget, first=None):
-    """The exact live.py commands a step sends, in order (the dry run prints these)."""
-    loop = LIVE + ["loop", "--front", "--for-seconds", f"{budget * max(1, len(tasks)) + 20:g}"] + (["--first", first] if first else [])
-    out = [("background", loop)]
-    for t in tasks:
-        cmd, name, kv = parse_task(t); out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv))   # found: `send found WHY`
-    out += [("then", LIVE + ["send", "stop"]), ("then", LIVE + ["look", "--park"])]
-    return out
-
-
 TO_TASK, PER_TASK = 2.4, 2.0        # s, measured 21 Dec 22:19-23:15 (step.py cost): loop started -> first task; a short task (place) takes about 2 s
+UNIT_HINT = ("use", "throw", "mount", "open")
+
+
+def kind_of(t):
+    """'loop' (a task or stance of the loop, found), 'sleep' (wait seconds=N while the loop holds its stances) or 'unit' (live.py do).
+    22 Dec rehearsal: I had rehearsed `use`, `throw`, `mount` as step lines, and this tool sent every line as a loop task: the
+    first `use` of the morning would have been 'no task use'."""
+    import holds
+    cmd, name, kv = parse_task(t)
+    if cmd == "found" or cmd == "set_stance": return "loop"
+    if name == "wait": return "sleep"
+    return "loop" if name in {T.name for T in holds.TASKS} else "unit"
+
+
+def commands(tasks, budget, first=None):
+    """The exact live.py commands a step sends, in order (the dry run prints these): (how, command, the task line)."""
+    kinds = [kind_of(t) for t in tasks]; n_loop = sum(k != "unit" for k in kinds)
+    out = []; tells = []                                   # a unit by `do` is told what the first file tells the loop (names, blind)
+    try:
+        for l in (open(first, encoding="utf-8") if first else ()):
+            d = json.loads(l) if l.strip() else {}
+            if d.get("cmd") == "tell": tells += ["--tell", str(d.get("name")), json.dumps(d.get("value"))]
+    except Exception: pass
+    if n_loop:
+        out.append(("background", LIVE + ["loop", "--front", "--for-seconds", f"{budget * max(1, n_loop) + 20:g}"] + (["--first", first] if first else []), None))
+        for t, k in zip(tasks, kinds):
+            cmd, name, kv = parse_task(t)
+            if k == "sleep": out.append(("sleep", dict(a.split("=", 1) for a in kv if "=" in a).get("seconds", "2"), t))
+            elif k == "loop": out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv, t))
+        out.append(("stop", LIVE + ["send", "stop"], None))
+    for t, k in zip(tasks, kinds):
+        if k == "unit": cmd, name, kv = parse_task(t); out.append(("unit", LIVE + ["do", name] + kv + ["--front"] + tells, t))
+    out.append(("look", LIVE + ["look", "--park"], None))
+    return out
 
 
 def first_tells(first):
@@ -73,11 +97,16 @@ def before(tasks, say=print, first=None):
     A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh 5 s only:
     23:07:47, a descend after a 2 s torch was refused 'needs a look')."""
     import preflight, rules
-    ok = True; told = first_tells(first) if first else set(); cleared = False; walked = {}
+    ok = True; told = first_tells(first) if first else set(); cleared = False; walked = {}; unit_seen = False
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
         if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
         elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}      # the picture is old after these: a go behind them is blind
+        if name in ("use", "open", "name") and walked and ("dx" in target or "at" in target):       # 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
+            say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look"); ok = False; continue
+        if name == "place" and walked: target["_moved"] = 1      # 22 Dec rehearsal: 'already lit' was forecast from the picture BEFORE the walk in the same step
+        if kind_of(t) == "unit": unit_seen = True
+        elif unit_seen: say(f"preflight {name}: REFUSED by 'a unit goes last': after {'/'.join(sorted(UNIT_HINT))} comes a look, not another walk. Clears: put the units at the end of the step, or take a second step"); ok = False; continue
         if cmd == "found": cleared = True; say(f"found: {name}  (clears 'missed before' for the tasks after it)"); continue
         age = TO_TASK + PER_TASK * i; facts = {}
         if "names" in told: facts["told_names"] = age
@@ -118,34 +147,51 @@ def run(tasks, budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
     cmds = commands(tasks, budget, first)
     if dry:
         say("DRY: nothing is sent. The commands, in order:")
-        for how, c in cmds: say(f"  [{how}] " + subprocess.list2cmdline(c))
+        for how, c, _t in cmds: say(f"  [{how}] " + (subprocess.list2cmdline(c) if isinstance(c, list) else f"sleep {c} s while the loop holds its stances"))
         say(f"  then: wait for loop.lock to go; read {os.path.basename(ev_path())}; newest runs/*_look.png -> runs/step_last.jpg, runs/step_last_br.jpg")
         return None
     if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
     import preflight
     if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
-    pos0 = os.path.getsize(ev_path()) if os.path.exists(ev_path()) else 0
-    proc = subprocess.Popen(cmds[0][1], cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT)
-    pos, started, rows_all = pos0, None, []
-    while time.time() - T["start"] < 25 and started is None:
-        rows, pos = ev_since(pos); rows_all += rows
-        if any(r["event"] == "loop ended" for r in rows): break
-        started = next((r for r in rows if r["event"] == "loop started"), None); time.sleep(.1)
-    T["loop started"] = time.time(); res = []
-    if started:
-        for (how, c), t in zip(cmds[1:1 + len(tasks)], tasks):
-            subprocess.run(c, cwd=HERE, capture_output=True); t0 = time.time(); name = parse_task(t)[1]; end = None
-            while how == "wait end" and time.time() - t0 < budget and end is None:
-                time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
-                end = next((r for r in rows if (r["event"] in ENDS and r.get("unit") == name) or r["event"] in ("frozen", "loop ended")), None)
-            res.append((t, end, round(time.time() - t0, 1)))
-            if end and end["event"] in ("frozen", "loop ended", "no outcome", "refused"): break
-    T["tasks"] = time.time()
-    subprocess.run(cmds[-2][1], cwd=HERE, capture_output=True)
-    for _ in range(150):
-        if proc.poll() is not None and not os.path.exists(os.path.join(HERE, "loop.lock")): break
-        time.sleep(.1)
+    pos = os.path.getsize(ev_path()) if os.path.exists(ev_path()) else 0
+    rows_all, res, broke = [], [], False
+    loop_cmd = next((c for how, c, _t in cmds if how == "background"), None)
+    if loop_cmd:
+        proc = subprocess.Popen(loop_cmd, cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT); started = None
+        while time.time() - T["start"] < 25 and started is None:
+            rows, pos = ev_since(pos); rows_all += rows
+            if any(r["event"] == "loop ended" for r in rows): break
+            started = next((r for r in rows if r["event"] == "loop started"), None); time.sleep(.1)
+        T["loop started"] = time.time()
+        if started:
+            for how, c, t in cmds:
+                if how not in ("wait end", "no wait", "sleep"): continue
+                t0 = time.time(); end = None
+                if how == "sleep": time.sleep(float(c)); res.append((t, {"event": "done", "seen": f"waited {c} s (stances held)"}, round(time.time() - t0, 1))); continue
+                subprocess.run(c, cwd=HERE, capture_output=True); name = parse_task(t)[1]
+                if how == "no wait": res.append((t, {"event": "sent"}, 0.0)); continue
+                while time.time() - t0 < budget and end is None:
+                    time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
+                    end = next((r for r in rows if (r["event"] in ENDS and r.get("unit") == name) or r["event"] in ("frozen", "loop ended")), None)
+                res.append((t, end, round(time.time() - t0, 1)))
+                if end and end["event"] in ("frozen", "loop ended", "no outcome", "refused"): broke = True; break
+        else: broke = True
+        T["tasks"] = time.time()
+        subprocess.run(next(c for how, c, _t in cmds if how == "stop"), cwd=HERE, capture_output=True)
+        for _ in range(150):
+            if proc.poll() is not None and not os.path.exists(os.path.join(HERE, "loop.lock")): break
+            time.sleep(.1)
     rows, pos = ev_since(pos); rows_all += rows; T["stopped"] = time.time()
+    for how, c, t in cmds:                                   # the units, one `live.py do` each, only when the loop part ended well
+        if how != "unit": continue
+        if broke: res.append((t, {"event": "not sent", "seen": "an earlier line of this step did not end well"}, 0.0)); continue
+        t0 = time.time(); r = subprocess.run(c, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
+        ls = [l.strip() for l in ((r.stdout or "") + (r.stderr or "")).splitlines() if l.strip()]
+        rl = next((l for l in ls if l.lower().startswith("result")), ls[-1] if ls else "no output"); sl = next((l for l in ls if l.lower().startswith("seen")), "")
+        ev = "done" if "done" in rl.lower() else "refused" if "refus" in rl.lower() else "no outcome"
+        res.append((t, {"event": ev, "seen": (sl + " | " + rl)[:140]}, round(time.time() - t0, 1)))
+        if ev != "done": broke = True
+    if any(how == "unit" for how, _c, _t in cmds): T["units"] = time.time()
     for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  {str((e or {}).get('seen') or (e or {}).get('why') or '')[:140]}")
     refused = {}
     for r in rows_all:
@@ -155,7 +201,7 @@ def run(tasks, budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
             lock = " [lock: missed before]" if "missed before" in str(r.get("why")) else " [lock: needs a look]" if "needs a look" in str(r.get("why")) else ""
             say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str(r.get('seen') or r.get('why') or '')[:120]}{lock}")
     if refused: say("  body refused [lock: dark guard]: " + ", ".join(f"{k} x{n}" for k, n in refused.items()))
-    look = subprocess.run(cmds[-1][1], cwd=HERE, capture_output=True, text=True, encoding="utf-8"); T["look"] = time.time()
+    look = subprocess.run(next(c for how, c, _t in cmds if how == "look"), cwd=HERE, capture_output=True, text=True, encoding="utf-8"); T["look"] = time.time()
     say("look: " + " | ".join(l.strip()[:70] for l in (look.stdout or "").splitlines() if l.strip().startswith(("life", "menu", "lit", "parked", "slain", "night", "NOT SAFE", "safe"))))
     fs = glob.glob(os.path.join(RUNS, "*_look.png"))
     if fs:

@@ -289,7 +289,7 @@ def check(unit, target=None, S=None):
                 ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: `go dark=WHY` (5 s)" if unit == "go" else "")))
     if unit in ("place", "torch") and str(target.get("item", "torch")).lower().startswith("torch"):
         if S.get("water"): add("NO OUTCOME", "place: water", "under water a torch cannot be placed or burn", "get out of the water first (go dark=WHY / jump)")
-        elif S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
+        elif S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30) and not target.get("_moved"): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
     la = S.get("lit_ahead")
     if la is None and S.get("floor") and target.get("way") in ("east", "west") and unit in ("go", "walk"): la = float(S["floor"]["E" if target["way"] == "east" else "W"])
     if unit in ("go", "walk", "descend", "dig", "tunnel") and la is not None:
