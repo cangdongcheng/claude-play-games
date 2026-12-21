@@ -1,0 +1,4 @@
+{"doc": "By eye from runs/quiz_pit_close_20261221.jpg (claude_61 559-566.5 s, every .5 s) and the brightened hold-out frames: true = the game's hover text (white outlined, or a tombstone's blue box) is drawn by the pointer. Written before name_at.py ran.",
+ "films": {"claude_61": {"559": true, "559.5": false, "560": false, "560.5": true, "561": true, "561.5": false, "562": false, "562.5": false, "563": false, "563.5": true, "564": false, "564.5": true, "565": true, "565.5": false, "566": true, "566.5": false,
+                        "1170.4": false, "1281": false, "1581.4": false, "1626.4": false, "1847.8": false},
+           "claude_62": {"90.2": false, "230.2": false, "520.2": false, "550.2": false, "610.2": false}}}

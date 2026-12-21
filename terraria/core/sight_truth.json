@@ -1,0 +1,954 @@
+{
+"doc": "Labels by eye (21 Dec night, written BEFORE the reader's ends were printed): looks of the 21 Dec quiz, brightened ((p/255)**.35*1.15) and cropped round my body. way W/E = my three body rows, U/D = my column; end: edge = lit up to the picture's edge; dark = the light fades out (unknown beyond); wall = the view ends in lit solid (the ground under a day surface, the sides of my own dug shaft, the pocket of 22:47:37). n = tiles seen, by the 5-tile ticks (rough, +-3), - = not counted. Ambiguous ways (body over a pit lip, the junctions of 22:50-22:51 up and down) were left out, not guessed.",
+"cases": [
+{
+"look": "222242",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "222242",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "222242",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "223531",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "223531",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "223531",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "223531",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "223647",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "223647",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "223647",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "223647",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224028",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224028",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224028",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224106",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224106",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224106",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224140",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224140",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224140",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224140",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224212",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224212",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224212",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224212",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224301",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224301",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224301",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224301",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224338",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "224338",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224338",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224338",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224414",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "224414",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224414",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "224450",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224626",
+"way": "W",
+"end": "wall",
+"n": 5
+},
+{
+"look": "224626",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224737",
+"way": "W",
+"end": "wall",
+"n": 11
+},
+{
+"look": "224737",
+"way": "E",
+"end": "wall",
+"n": 15
+},
+{
+"look": "224737",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224737",
+"way": "D",
+"end": "wall",
+"n": 8
+},
+{
+"look": "224908",
+"way": "W",
+"end": "dark",
+"n": 37
+},
+{
+"look": "224908",
+"way": "E",
+"end": "dark",
+"n": 44
+},
+{
+"look": "224908",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "224908",
+"way": "D",
+"end": "wall",
+"n": 7
+},
+{
+"look": "225011",
+"way": "E",
+"end": "dark",
+"n": 42
+},
+{
+"look": "225042",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "225042",
+"way": "E",
+"end": "dark",
+"n": 37
+},
+{
+"look": "225113",
+"way": "W",
+"end": "dark",
+"n": 29,
+"note": "corrected after the rays were drawn: all three body rows cross a black band at 29; I had read the row above"
+},
+{
+"look": "225113",
+"way": "E",
+"end": "dark",
+"n": 42
+},
+{
+"look": "225113",
+"way": "D",
+"end": "wall",
+"n": 8
+},
+{
+"look": "225144",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225144",
+"way": "E",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225144",
+"way": "U",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225144",
+"way": "D",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225516",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225516",
+"way": "E",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225516",
+"way": "U",
+"end": "dark",
+"n": 0
+},
+{
+"look": "225516",
+"way": "D",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230206",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "230206",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "230206",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230206",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "230244",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"look": "230244",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "230244",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230244",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "230347",
+"way": "W",
+"end": "wall",
+"n": 6
+},
+{
+"look": "230347",
+"way": "E",
+"end": "wall",
+"n": 7
+},
+{
+"look": "230347",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230347",
+"way": "D",
+"end": "wall",
+"n": 3
+},
+{
+"look": "230423",
+"way": "W",
+"end": "wall",
+"n": 6
+},
+{
+"look": "230423",
+"way": "E",
+"end": "wall",
+"n": 7
+},
+{
+"look": "230423",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230423",
+"way": "D",
+"end": "wall",
+"n": 3
+},
+{
+"look": "230523",
+"way": "W",
+"end": "wall",
+"n": 6
+},
+{
+"look": "230523",
+"way": "E",
+"end": "wall",
+"n": 7
+},
+{
+"look": "230523",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230523",
+"way": "D",
+"end": "wall",
+"n": 3
+},
+{
+"look": "230647",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230647",
+"way": "E",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230647",
+"way": "U",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230647",
+"way": "D",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230722",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230722",
+"way": "E",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230722",
+"way": "U",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230722",
+"way": "D",
+"end": "dark",
+"n": 0
+},
+{
+"look": "230754",
+"way": "W",
+"end": "wall",
+"n": 9
+},
+{
+"look": "230754",
+"way": "E",
+"end": "wall",
+"n": 9
+},
+{
+"look": "230754",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230754",
+"way": "D",
+"end": "wall",
+"n": 8
+},
+{
+"look": "230839",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "230839",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230908",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "230908",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230932",
+"way": "W",
+"end": "dark",
+"n": 14
+},
+{
+"look": "230932",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "230932",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "230932",
+"way": "D",
+"end": "wall",
+"n": 6
+},
+{
+"look": "231059",
+"way": "W",
+"end": "dark",
+"n": 40
+},
+{
+"look": "231059",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"look": "231059",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "231059",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"look": "231157",
+"way": "W",
+"end": "dark",
+"n": 11
+},
+{
+"look": "231157",
+"way": "E",
+"end": "dark",
+"n": 10
+},
+{
+"look": "231157",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"look": "231239",
+"way": "W",
+"end": "dark",
+"n": null
+},
+{
+"look": "231239",
+"way": "E",
+"end": "dark",
+"n": null
+},
+{
+"look": "231239",
+"way": "U",
+"end": "edge",
+"n": null
+}
+],
+"water": {
+"225011": true,
+"225042": true,
+"225113": true,
+"230932": true,
+"231157": true,
+"231239": true,
+"224140": false,
+"224301": false,
+"230206": false,
+"230244": false,
+"224737": false,
+"230754": false,
+"230523": false,
+"230347": false,
+"222242": false,
+"223531": false,
+"225144": false,
+"230722": false
+},
+"holdout": [
+{
+"pic": "sight_hold/224230.png",
+"look": "224230",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/224230.png",
+"look": "224230",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/224230.png",
+"look": "224230",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/224230.png",
+"look": "224230",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"pic": "sight_hold/224450.png",
+"look": "224450",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/224940.png",
+"look": "224940",
+"way": "W",
+"end": "dark",
+"n": 20
+},
+{
+"pic": "sight_hold/224940.png",
+"look": "224940",
+"way": "E",
+"end": "dark",
+"n": 26
+},
+{
+"pic": "sight_hold/225025.png",
+"look": "225025",
+"way": "W",
+"end": "dark",
+"n": 41
+},
+{
+"pic": "sight_hold/225025.png",
+"look": "225025",
+"way": "E",
+"end": "dark",
+"n": 28
+},
+{
+"pic": "sight_hold/225055.png",
+"look": "225055",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/225055.png",
+"look": "225055",
+"way": "E",
+"end": "dark",
+"n": 15
+},
+{
+"pic": "sight_hold/225125.png",
+"look": "225125",
+"way": "W",
+"end": "dark",
+"n": 22
+},
+{
+"pic": "sight_hold/225125.png",
+"look": "225125",
+"way": "E",
+"end": "dark",
+"n": 19
+},
+{
+"pic": "sight_hold/230240.png",
+"look": "230240",
+"way": "W",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/230240.png",
+"look": "230240",
+"way": "E",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/230240.png",
+"look": "230240",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/230240.png",
+"look": "230240",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"pic": "sight_hold/230500.png",
+"look": "230500",
+"way": "W",
+"end": "wall",
+"n": 4
+},
+{
+"pic": "sight_hold/230500.png",
+"look": "230500",
+"way": "E",
+"end": "wall",
+"n": 4
+},
+{
+"pic": "sight_hold/230500.png",
+"look": "230500",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/230500.png",
+"look": "230500",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"pic": "sight_hold/230820.png",
+"look": "230820",
+"way": "W",
+"end": "wall",
+"n": 4
+},
+{
+"pic": "sight_hold/230820.png",
+"look": "230820",
+"way": "E",
+"end": "wall",
+"n": 4
+},
+{
+"pic": "sight_hold/230820.png",
+"look": "230820",
+"way": "U",
+"end": "edge",
+"n": null
+},
+{
+"pic": "sight_hold/230820.png",
+"look": "230820",
+"way": "D",
+"end": "wall",
+"n": null
+},
+{
+"pic": "sight_hold/230950.png",
+"look": "230950",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"pic": "sight_hold/230950.png",
+"look": "230950",
+"way": "E",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/230950.png",
+"look": "230950",
+"way": "U",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/231020.png",
+"look": "231020",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"pic": "sight_hold/231020.png",
+"look": "231020",
+"way": "E",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/231020.png",
+"look": "231020",
+"way": "U",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/231045.png",
+"look": "231045",
+"way": "W",
+"end": "dark",
+"n": 0
+},
+{
+"pic": "sight_hold/231045.png",
+"look": "231045",
+"way": "E",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/231045.png",
+"look": "231045",
+"way": "U",
+"end": "dark",
+"n": 0,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+},
+{
+"pic": "sight_hold/231120.png",
+"look": "231120",
+"way": "W",
+"end": "dark",
+"n": 24
+},
+{
+"pic": "sight_hold/231120.png",
+"look": "231120",
+"way": "E",
+"end": "dark",
+"n": 35,
+"note": "relabelled at full size after the first score: the 640-px montage had misled me (the body stands in black / a black patch crosses all three rows)"
+}
+],
+"holdout_doc": "Held out: frames of films claude_61 / claude_62 (1280x720, scaled to 1920x1080 by nearest pixel) at times between the looks, labelled by eye AFTER the reader's rules were set on 'cases' and BEFORE the reader was run on them. Seven labels were revised once at full size after the first score (each carries a note); one dropped (231120 U, not decidable)."
+}
