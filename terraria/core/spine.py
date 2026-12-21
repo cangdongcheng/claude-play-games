@@ -153,6 +153,9 @@ class Run:
             return self._end(r, REFUSED, why=f"ALARM: {self.alarm}. Wait for the respawn, look, then run.found(why)")
         if key in self.missed:
             return self._end(r, REFUSED, why="it gave no outcome with this target: find out why first (run.found), do not retry")
+        was = None if self.stack else next((k for k in sorted(self.missed) if k[0] == name), None)     # a part inside a unit is the unit's own business
+        if was:
+            return self._end(r, REFUSED, why=f"'{name}' gave no outcome before ({was[1]}); another target is the same unit: find out why first (run.found)")
         for p in u.made_of:
             if not self.board.holds(p, self.mode):
                 good, n = self.board.score(p, self.mode)
@@ -225,6 +228,7 @@ def selftest():
     world["aim_far"] = False; R = run_()
     r = R.do("dig", way="down"); assert r.got == NO_OUTCOME and owner(r) == "dig", r.as_dict()               # parts did their job: the unit owns it
     r2 = R.do("dig", way="down"); assert r2.got == REFUSED and "do not retry" in r2.why                      # never retried
+    r3 = R.do("dig", way="left"); assert r3.got == REFUSED and "another target is the same unit" in r3.why, r3.as_dict()   # 21 Dec: nor with another target
     assert b.score("dig", "practice") == (1, 2)                                                             # the refusal was not an attempt
     R.found("the pointer was near my own body"); world["aim_far"] = True; assert R.do("dig", way="down").ok   # after reflecting it may run
     world["keys_work"] = False; world["slot"] = 1

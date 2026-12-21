@@ -104,7 +104,11 @@ class Loop:
         before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
-        if key in self.missed and not _order: return self._emit(REFUSED, unit=name, why="this missed before with the same target: found(why) first", owner=CALLER)
+        # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
+        # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
+        was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
+        if was: return self._emit(REFUSED, unit=name, owner=CALLER, why=("this missed before with the same target" if was == key else
+                                  f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first")
         g = self._gate(t, target.pop("override", None))
         if g: return g
         unknown = self.body.need(t.needs) if t.needs else []
@@ -354,6 +358,10 @@ def selftest():
     m = ev(L, NO_OUTCOME); assert len(m) == 2 and m[1]["owner"] == "dig" and L.board.score("dig", "practice") == (0, 1), m   # now it is dig's own miss
     W = World(); L = loop(W, orders={"hit": {"stances": [["guard", {}]], "task": ["go", {"x": 30}]}})                  # 5. an order's task is not locked by an old miss
     L.missed.add("go " + json.dumps({"x": 30})); assert L.set_task("go", x=30)["event"] == REFUSED                     # the caller may not repeat it blind
+    r = L.set_task("go", x=12); assert r["event"] == REFUSED and "another target is the same unit" in r["why"], r     # 21 Dec: nor with another target
+    assert L.set_task("dig")["event"] != REFUSED or "missed before" not in L.events[-1]["why"]; L.task = None         # another unit is not locked by it
+    L.found("test: the cause is recorded"); assert L.set_task("go", x=12)["event"] == "task set"; L.task = None       # found unlocks
+    L.missed.add("go " + json.dumps({"x": 30}))                                                                        # (as it was, for the order below)
     for _ in range(200): L.tick()
     assert ev(L, "hit") and ev(L, DONE) and W.x >= 29, L.events[-3:]                                                   # the hit's order ran it all the same
     W = World(z=500.0); W.vitals = lambda: dict(life=None, slain=False); L = loop(W); L.set_task("go", x=30)             # 6. I cannot feel: I may not act

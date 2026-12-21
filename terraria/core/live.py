@@ -568,7 +568,7 @@ MAX_DT = .3                                       # s: a tick slower than this 5
 
 
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT, beat=None):
+             trace=None, max_dt=MAX_DT, beat=None, state=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -581,6 +581,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
+    # 21 Dec: every new loop began with an empty missed set, so five misses in a row (15:01-15:04) each started clean. With `state`
+    # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
+    if state: L.missed |= {" ".join(m) for m in load_state(state).get("missed", [])}
     # 20 Dec: a hit in the gap between the game coming to the front and my first tick was never reported (4 times; film claude_45:
     # 66 -> 59 at .1 s), because the loop's first reading had nothing to compare with. The game is frozen between runs, so the
     # life at the last run's end is the baseline (kept in last_life.json; ignored when older than 20 minutes or not a live run).
@@ -643,6 +646,12 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
             if not L.frozen: body.freeze(f"loop ended: {why}")
             else: body.let_go()
             L._emit("loop ended", why=why, seen=dict(keys_down=body.keys_down()))
+            if state:
+                try:
+                    st = load_state(state); st["missed"] = sorted(k.split(" ", 1) for k in L.missed)
+                    if L.notes: st.setdefault("notes", []).extend(dict(t=time.strftime("%Y-%m-%d %H:%M:%S"), why=n) for n in L.notes)
+                    json.dump(st, open(state, "w", encoding="utf-8"), indent=1)
+                except Exception as e: L._emit("state not kept", why=f"{type(e).__name__}: {e}")
             if last_life and L.life is not None:
                 try: json.dump({"life": L.life, "at": time.time()}, open(last_life, "w", encoding="utf-8"))
                 except Exception: pass
@@ -715,6 +724,7 @@ def selftest():
     one_path_selftest(check)
     flags_selftest(check)
     lock_selftest(check)
+    missed_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -817,6 +827,24 @@ def flags_selftest(check):
         except SystemExit as e: return str(e)
     check(fm([]) == 30.0 and fm(["5"]) == 5.0 and fm(["999"]) == film_me.MAX and "--park" in str(fm(["5", "--park"])) and "number" in str(fm(["x"])),
           "film_me.py: MINUTES only; any other argument is an error, more than 180 is said")
+
+
+def missed_selftest(check):
+    """21 Dec: five misses in a row, each in a new loop that knew nothing of the last. A miss is kept from loop to loop."""
+    import tempfile, loop_test, spine
+    d = tempfile.mkdtemp(); st = os.path.join(d, "state.json"); inbox = os.path.join(d, "in.jsonl")
+    json.dump({"missed": [["go", json.dumps({"tiles": 12, "way": "east"}, sort_keys=True)]], "notes": []}, open(st, "w"))
+    ev = []; B = loop_test.Stand(); B.picture = lambda tag="": None
+    open(inbox, "w").write("")
+    run_loop(B, mode="practice", hz=10, seconds=.3, inbox=inbox, orders={}, emit=ev.append, state=st, board=spine.Board(os.path.join(d, "b.json")),
+             first=[dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))])
+    r = [e for e in ev if e["event"] == "refused"]
+    check(bool(r) and "another target is the same unit" in r[0]["why"], f"a new loop still knows what missed before: go with another target is refused ({r[0]['why'][:70] if r else ev[:3]})")
+    check(load_state(st)["missed"] == [["go", json.dumps({"tiles": 12, "way": "east"}, sort_keys=True)]], "and the missed set is still in the file after the loop")
+    ev = []; B = loop_test.Stand(); B.picture = lambda tag="": None
+    run_loop(B, mode="practice", hz=10, seconds=.3, inbox=inbox, orders={}, emit=ev.append, state=st, board=spine.Board(os.path.join(d, "b.json")),
+             first=[dict(cmd="found", why="test: cause recorded"), dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))])
+    check(any(e["event"] == "task set" for e in ev) and not [m for m in load_state(st)["missed"] if m[1].find("12") >= 0], "found inside a loop unlocks it, and the file forgets it")
 
 
 def lock_selftest(check):
@@ -981,7 +1009,7 @@ def main():
             while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
-        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE,
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE,
                               beat=None if o.film else lock_beat)
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
