@@ -223,8 +223,19 @@ def stand():
     B, L, r, cmds = heal_run(keys={k: v for k, v in KEYS.items() if k != "QuickHeal"})
     check(r["event"] == "refused" and "QuickHeal" in r["why"] and not any(x[2] == 0x48 for x in B.hands.log if x[1] == "down"), f"no QuickHeal bound: refused, said ({r['why'][:90]})")
     # descend (rewritten 20 Dec night, the player's notes): footing read first, then STRAIGHT DOWN and still; sides only on a stall
-    def descend_run(sink, hit_at=None, ticks=140, feet=None):
+    # 21 Dec night: descend now makes its own light when the light on me is low (the stand-in's default is dark: .05). These cases
+    # test the digging itself, so they run lit (bright .5); the dark cases follow them.
+    def descend_run(sink, hit_at=None, ticks=140, feet=None, bright=.5, torch_lights=None, water_at=None):
         B = Stand(); B.picture = lambda tag="": None; B.yy = 0.0; B.y = lambda: B.yy; B.feet = list(feet or []); B.asked = 0
+        B.bright = bright; B.wet = False
+        if torch_lights is not None:                                 # a use tap with the Torch (slot 7) lit: the light round me rises
+            down0 = B.hands.down
+            def down(k, on):
+                down0(k, on)
+                if on and k == "L" and B.lit == 7: B.bright = torch_lights; B.taps_torch = getattr(B, "taps_torch", 0) + 1
+            B.hands.down = down
+        read0 = B.reading
+        B.reading = lambda name: readers.Reading(name, {"under": B.wet, "bubbles": 7 if B.wet else 0}, True, "stand-in", 0.0, None) if name == "water" else read0(name)
         def footing():
             B.asked += 1; return B.feet.pop(0) if B.feet else None
         B.footing = footing
@@ -236,6 +247,7 @@ def stand():
             if c.get("legs"): legs.append((i, c["legs"].get("move"), bool((c.get("hand") or {}).get("use"))))
             if (c.get("hand") or {}).get("use"): ptrs.append(c["pointer"]["toward"]); B.yy += sink
             if hit_at is not None and i == hit_at: B.life -= 15
+            if water_at is not None and B.yy >= water_at: B.wet = True
             if not L.task: break
         return B, L, r, ptrs, legs
     two = {"tiles": 2, "edges": [3.0], "margin": 3.0, "nudge": None, "need": 0.0}; three = {"tiles": 3, "edges": [-8.0, 8.0], "margin": 2.0, "nudge": "east", "need": 2.0}
@@ -258,6 +270,21 @@ def stand():
     first_side = next((i for i, p in enumerate(ptrs) if p != "down"), None)
     check(miss and all(k in miss[0]["seen"] for k in holds.Descend.DIRS) and "nothing changed" in miss[0]["seen"] and miss[0]["seconds"] < 6 and set(ptrs) == set(holds.Descend.DIRS) and first_side is not None and first_side >= 24,
           f"descend, never sinking: straight down for {holds.Descend.STALL} s first (the first side at use-tick {first_side}), then each side once, no outcome naming them ({miss[0]['seen'][:150] if miss else L.events[-1]}, {miss[0]['seconds'] if miss else None} s)")
+    # 21 Dec night, the quiz's five stalls: in the dark descend makes its own light first (the torch to hand, one use tap beside me,
+    # the pick back), then digs; never stuck for lack of a torch while one is on the bar
+    B, L, r, ptrs, legs = descend_run(.1, feet=[two], bright=.05, torch_lights=.5, ticks=200)
+    done = [e for e in L.events if e["event"] == "done" and e["unit"] == "descend"]
+    downs = [x for x in B.hands.log if x[1] == "down"]
+    check(done and getattr(B, "taps_torch", 0) == 1 and "lights made 1" in done[0]["seen"] and ("down", 0x37) in [(x[1], x[2]) for x in downs],
+          f"descend in the dark: one torch placed first (slot 7 lit, one use tap), then dug to the end ({done[0]['seen'] if done else L.events[-1]})")
+    B, L, r, ptrs, legs = descend_run(.1, feet=[two], bright=.05, torch_lights=.05, ticks=260)
+    ev = [e for e in L.events if e.get("unit") == "descend" and e["event"] in ("done", "no outcome")]
+    check(ev and getattr(B, "taps_torch", 0) <= holds.Descend.GIVE_UP and "lights made 0" in ev[0]["seen"],
+          f"descend in the dark where a torch raises nothing: tried at most {holds.Descend.GIVE_UP} times, said, dug on ({ev[0]['seen'][:200] if ev else L.events[-1]})")
+    B, L, r, ptrs, legs = descend_run(.1, feet=[two], water_at=1.5)
+    miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
+    check(miss and "under water" in miss[0]["seen"] and "stopped at" in miss[0]["seen"] and B.yy < 2.0,
+          f"descend into water (the breath meter shows): stops at once, says so ({miss[0]['seen'][:120] if miss else L.events[-1]})")
     B, L, r, ptrs, legs = descend_run(.02, hit_at=20, feet=[two])
     miss = [e for e in L.events if e["event"] == "no outcome" and e["unit"] == "descend"]
     check(miss and "a hit" in miss[0]["seen"] and miss[0]["seconds"] < 2.5 and (B.last_cmd.get("hand") or {}).get("item") == "sword", f"descend, a hit: lets go at once, the order's guard has the hand ({miss[0]['seen'] if miss else L.events[-2:]})")

@@ -4,6 +4,7 @@
     dark_guard_test.py films     A: the user's films (player_08, player_09), B: my failed runs today (claude_01, claude_02)
     dark_guard_test.py shots     save 5 blocked moments of the user's play as pictures, to look at by eye
     dark_guard_test.py stand     C: stand-in checks of the guard itself (win32api is replaced by a recorder; the reading is forced)
+                                 (21 Dec night: jump and Smart Select free, water, the self-opening; "a jump must raise" was dropped)
     dark_guard_test.py far       the user's pointer distance from the body while use is held >= 1.5 s (player_08, player_09 key logs)
     dark_guard_test.py dig       stand-in checks of gamepad.dig_toward: pointer far, no dig without smart cursor seen, no outcome stops
 
@@ -130,51 +131,109 @@ def shots(n=5):
 
 
 def stand():
-    """C. win32api's real calls are replaced by a recorder, so nothing reaches Windows."""
+    """C. win32api's real calls are replaced by a recorder, so nothing reaches Windows. The jump and Smart Select keys are the game's
+    own bindings (bodies.bindings(), the file only: no input is sent)."""
     import time, win32con
     sent = []; gamepad._orig["kb"] = lambda *a: sent.append(("kb",) + a); gamepad._orig["me"] = lambda *a: sent.append(("me",) + a)
-    import win32api
-    state = {"blind": True, "torch": False}
-    gamepad.look_now = lambda: {"blind": state["blind"], "dark": .9 if state["blind"] else .1, "lit": 0.0 if state["blind"] else .5}
+    import win32api, bodies
+    state = {"blind": True, "torch": False, "water": False}
+    gamepad.look_now = lambda: {"blind": state["blind"], "dark": .9 if state["blind"] else .1, "lit": 0.0 if state["blind"] else .5,
+                                "water": state["water"]}
     gamepad.lit_slot_is_torch = lambda: state["torch"]
     gamepad.OVERRIDES = os.path.join(CACHE, "overrides_test.log"); gamepad.GUARD_LOG = os.path.join(CACHE, "guard_test.log")
-    if os.path.exists(gamepad.OVERRIDES): os.remove(gamepad.OVERRIDES)
+    for p in (gamepad.OVERRIDES, gamepad.GUARD_LOG):
+        if os.path.exists(p): os.remove(p)
+    def fresh():                                           # a new episode: no refusals, no torch attempt, no override, no cache
+        gamepad._refused.clear(); gamepad._tried.update(t=-1e9, what=""); gamepad._override["until"] = 0; gamepad._torch["t"] = -1e9
+        for k in list(gamepad._downs): win32api.keybd_event(k, 0, win32con.KEYEVENTF_KEYUP, 0) if isinstance(k, int) else None
+        gamepad._downs.clear()
     def raises(f):
         try: f(); return False
-        except gamepad.Dark as e: assert "select the torch and place it" in str(e); return True
+        except gamepad.Dark as e: assert "select the torch and place it" in str(e) and "jump" in str(e) and "Smart Select" in str(e); return True
     D, U = win32con.MOUSEEVENTF_LEFTDOWN, win32con.MOUSEEVENTF_LEFTUP
-    # dark + sword swing -> Dark; a held walk key is let go first
-    win32api.keybd_event(0x31, 0, 0, 0)                    # slot 1 (the sword): passes
-    assert raises(lambda: win32api.keybd_event(0x44, 0, 0, 0)), "walk right in the dark must raise"
-    assert raises(lambda: win32api.mouse_event(D, 0, 0)), "a swing in the dark must raise"
-    assert raises(lambda: gamepad.key(0x20, True)), "a jump through gamepad.key must raise"
-    assert raises(lambda: win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0)), "a right click in the dark must raise"
-    # a held key is released when the guard blocks
-    state["blind"] = False; win32api.keybd_event(0x41, 0, 0, 0); state["blind"] = True; sent.clear()
+    b = bodies.bindings(); fk = gamepad.free_keys()
+    assert fk.get("jump") == b.get("Jump") and fk.get("select") == b.get("SmartSelect"), (fk, b.get("Jump"), b.get("SmartSelect"))
+    JUMP, SEL = fk["jump"], fk["select"]; EAST = b.get("Right", 0x44)
+    # dark + sword swing -> Dark; walking -> Dark (unchanged)
+    fresh(); win32api.keybd_event(0x31, 0, 0, 0)          # slot 1 (the sword): passes
+    assert raises(lambda: win32api.keybd_event(EAST, 0, 0, 0)), "walk east in the dark must raise"
+    assert raises(lambda: win32api.mouse_event(D, 0, 0)), "a swing (dig click without a torch) in the dark must raise"
+    # CHANGED 21 Dec (quiz, death 85): the jump was refused 13 times in a lake. Jump is free in the dark now (it was "must raise")
+    fresh(); sent.clear(); gamepad.key(JUMP, True); gamepad.key(JUMP, False)
+    assert ("kb", JUMP, win32api.MapVirtualKey(JUMP, 0), 0, 0) in sent, "jump must pass in the dark"
+    # Smart Select (the player's "tap shift for torch") is free, and a click while it is held is free (placing what it brought out)
+    fresh(); sent.clear(); win32api.keybd_event(SEL, 0, 0, 0); win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)
+    win32api.keybd_event(SEL, 0, win32con.KEYEVENTF_KEYUP, 0)
+    assert [x[:2] for x in sent if x[0] == "kb"][0] == ("kb", SEL) and ("me", D, 0, 0, 0, 0) in sent, sent
+    assert raises(lambda: win32api.mouse_event(D, 0, 0)), "a click with Smart Select let go (no torch lit) must raise"
+    # still refused: the right click, the bag key
+    fresh(); assert raises(lambda: win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0)), "a right click in the dark must raise"
+    fresh(); assert raises(lambda: win32api.keybd_event(b.get("Inventory", 0x49), 0, 0, 0)), "the bag key in the dark must raise"
+    # a refused key lets go of held refused keys, but not of a held jump (swimming up while a walk is refused)
+    fresh(); state["blind"] = False; win32api.keybd_event(0x41, 0, 0, 0); win32api.keybd_event(JUMP, 0, 0, 0); state["blind"] = True; sent.clear()
     assert raises(lambda: win32api.mouse_event(D, 0, 0)) and ("kb", 0x41, win32api.MapVirtualKey(0x41, 0), win32con.KEYEVENTF_KEYUP, 0) in sent, "held keys let go"
+    assert not any(x[:2] == ("kb", JUMP) and x[3] == win32con.KEYEVENTF_KEYUP for x in sent), "a held jump is kept"
     # key-ups, the wheel, pointer moves, slot keys, the map pass in the dark
-    win32api.keybd_event(0x44, 0, win32con.KEYEVENTF_KEYUP, 0); win32api.mouse_event(U, 0, 0); win32api.mouse_event(0x0800, 0, 0, 120)
+    fresh(); win32api.keybd_event(0x44, 0, win32con.KEYEVENTF_KEYUP, 0); win32api.mouse_event(U, 0, 0); win32api.mouse_event(0x0800, 0, 0, 120)
     win32api.keybd_event(0x39, 0, 0, 0); win32api.keybd_event(0x4D, 0, 0, 0)
-    # dark + select torch + place -> allowed; then lit -> everything allowed
-    state["torch"] = True; win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)
-    assert raises(lambda: win32api.keybd_event(0x44, 0, 0, 0)), "with a torch in hand but still dark, walking still raises"
+    # dark + torch lit + place -> allowed; then lit -> everything allowed
+    fresh(); state["torch"] = True; win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)
+    # the first walk key after it still raises (one refusal does not open the lock; the light may still be coming)
+    assert raises(lambda: win32api.keybd_event(0x44, 0, 0, 0)), "with a torch in hand but still dark, walking still raises (once)"
     state["blind"] = False; state["torch"] = False
     win32api.keybd_event(0x44, 0, 0, 0); win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0); gamepad.tap(0x20, 0)
-    # daylight never blocks: the real reading on a day-like picture and on a dark picture with a torch on me
-    day = np.full((300, 400, 3), 120, np.uint8); assert not gamepad.blind(*gamepad.light_reading(day, tile_w=16, tile_h=16))
-    night = np.zeros((300, 400, 3), np.uint8); assert gamepad.blind(*gamepad.light_reading(night, tile_w=16, tile_h=16))
-    torch = night.copy(); torch[150 - 40:150 + 40, 200 - 40:200 + 40] = 110; assert not gamepad.blind(*gamepad.light_reading(torch, tile_w=16, tile_h=16))
+    # UNDER WATER (the breath meter): nothing is refused, one log line for the episode
+    fresh(); state.update(blind=True, water=True); sent.clear()
+    for _ in range(3): win32api.keybd_event(EAST, 0, 0, 0); win32api.keybd_event(EAST, 0, win32con.KEYEVENTF_KEYUP, 0)
+    win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)
+    assert sum(1 for x in sent if x[:2] == ("kb", EAST) and x[3] == 0) == 3 and ("me", D, 0, 0, 0, 0) in sent, "under water: free"
+    assert sum("under water" in l for l in open(gamepad.GUARD_LOG, encoding="utf8")) == 1, "one log line per episode"
+    state["water"] = False
+    # SELF-OPENING: a torch tried (click with the torch lit) and still blind -> after 3 refusals within 6 s the lock opens 10 s
+    fresh(); state.update(blind=True, torch=True); win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)   # torch click: let through
+    state["torch"] = False
+    assert raises(lambda: win32api.keybd_event(EAST, 0, 0, 0)) and raises(lambda: win32api.keybd_event(EAST, 0, 0, 0))
+    sent.clear(); win32api.keybd_event(EAST, 0, 0, 0)                                  # the 3rd: opens instead of refusing
+    assert ("kb", EAST, 0, 0, 0) in sent, "the lock must open after 3 refusals and a failed torch"
+    assert "light cannot be made here" in open(gamepad.GUARD_LOG, encoding="utf8").read()
+    assert 9.5 < gamepad._override["until"] - time.time() <= 10.01
+    win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)                      # open: a dig click passes too
+    # ... the torch lit in the bar (held) and still blind, with no click, counts as the attempt too
+    fresh(); state.update(blind=True, torch=True)
+    assert raises(lambda: win32api.keybd_event(EAST, 0, 0, 0)) and raises(lambda: win32api.keybd_event(EAST, 0, 0, 0))
+    sent.clear(); win32api.keybd_event(EAST, 0, 0, 0); assert ("kb", EAST, 0, 0, 0) in sent
+    state["torch"] = False
+    # NO torch tried: refusals never open it (walking east in the dark, dig click without a torch stay refused)
+    fresh(); state["blind"] = True
+    for _ in range(6): assert raises(lambda: win32api.keybd_event(EAST, 0, 0, 0)), "walking east in the dark, no torch tried: refused"
+    assert raises(lambda: win32api.mouse_event(D, 0, 0)), "a dig click without a torch: refused"
+    # a torch tried longer ago than 6 s does not count
+    fresh(); gamepad._tried.update(t=time.time() - 7, what="old")
+    for _ in range(4): assert raises(lambda: win32api.keybd_event(EAST, 0, 0, 0))
     # the override is logged and ends after its seconds (at most 5)
-    state["blind"] = True
+    fresh(); state["blind"] = True
     gamepad.allow_dark("stand-in: zombie on me, swing back", .3); win32api.mouse_event(D, 0, 0); win32api.mouse_event(U, 0, 0)
     time.sleep(.35); assert raises(lambda: win32api.mouse_event(D, 0, 0)), "the override must end"
     gamepad.allow_dark("too long", 60); assert gamepad._override["until"] - time.time() <= 5.01
     log = open(gamepad.OVERRIDES, encoding="utf8").read(); assert "zombie on me" in log and "5.0 s: too long" in log
+    # daylight never blocks: the real reading on a day-like picture and on a dark picture with a torch on me
+    day = np.full((300, 400, 3), 120, np.uint8); assert not gamepad.blind(*gamepad.light_reading(day, tile_w=16, tile_h=16))
+    night = np.zeros((300, 400, 3), np.uint8); assert gamepad.blind(*gamepad.light_reading(night, tile_w=16, tile_h=16))
+    torch = night.copy(); torch[150 - 40:150 + 40, 200 - 40:200 + 40] = 110; assert not gamepad.blind(*gamepad.light_reading(torch, tile_w=16, tile_h=16))
+    # the guard's water reading on its own small view of real looks (21 Dec): the lake and the pool read wet, a dark cave dry
+    from PIL import Image
+    import water
+    for k, want in (("225516", True), ("231239", True), ("225113", False), ("230908", False)):
+        a = np.asarray(Image.open(os.path.join(HERE, "runs", f"20261221_{k}_look.png")).convert("RGB"))
+        assert gamepad._water(water.guard_crop(a)) is want, k
     # the guard's own error fails open, loudly
-    gamepad._override["until"] = 0; gamepad.look_now = lambda: 1 / 0; win32api.keybd_event(0x44, 0, 0, 0)
+    fresh(); gamepad.look_now = lambda: 1 / 0; win32api.keybd_event(0x44, 0, 0, 0)
     assert "DARK GUARD ERROR" in open(gamepad.GUARD_LOG, encoding="utf8").read().splitlines()[-1]
-    print("C  stand-in checks: all passed (dark swing/walk/jump/right click raise and let held keys go; slot, wheel, map, key-ups, "
-          "pointer pass; torch in hand places; lit passes all; day never blind; override logged, ends, capped at 5 s; own error fails open with a log line)")
+    print(f"C  stand-in checks: all passed (bindings read: jump 0x{JUMP:02X}, Smart Select 0x{SEL:02X}; dark walk/swing/right click/bag raise "
+          "and let held keys go but keep a held jump; jump, Smart Select and a click with it held pass; slot, wheel, map, key-ups pass; "
+          "torch lit places; under water nothing refused, one log line; torch tried and still blind -> opens after 3 refusals for 10 s; "
+          "no torch tried -> never opens; lit passes all; day never blind; override logged, ends, capped at 5 s; guard reads water on "
+          "real looks; own error fails open with a log line)")
 
 
 def far():
@@ -197,6 +256,8 @@ def dig():
     pts, clicks, taps = [], [], []
     g.point = lambda x, y: pts.append((x, y)); g.mouse = lambda on: clicks.append(on); g.tap = lambda vk, s=.1: taps.append(vk)
     g.look_now = lambda: {"blind": False, "dark": 0.0, "lit": 1.0}; g._smart["on"] = False; g.GUARD_LOG = os.path.join(CACHE, "guard_test.log")
+    g._smart_kept = lambda *a: None           # 21 Dec night: a live "seen on" (core/smart_state.json, 30 min) made case 2 skip its taps
+    g._smart_keep = lambda *a: None           # and the stand-in must not write the live file either
     quiet = lambda *a: None
     def scene_grab(changing):
         n = [0]

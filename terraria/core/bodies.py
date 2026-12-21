@@ -357,8 +357,9 @@ class LoopBody:
         if dead and self.fast.get("hearts_empty") and not self.fast.get("slain_text") and "told" not in d.why:
             dead = self.empty_run >= self.EMPTY_LOOKS
             if not dead: life = None                     # not yet sure: life unknown for these ticks, not "a hit to 0"
-        u = getattr(self, "ups", None)
-        return dict(life=life, slain=dead, night=n.value if n.known else None, ups=u and u["ups"], fps=u and u["fps"])
+        u = getattr(self, "ups", None); w = self.reading("water")       # the breath meter (core/water.py): [under, bubbles] or None
+        return dict(life=life, slain=dead, night=n.value if n.known else None, ups=u and u["ups"], fps=u and u["fps"],
+                    water=[w.value["under"], w.value["bubbles"]] if w.known and w.value else None)
 
     EMPTY_LOOKS = 3                  # about .2-.3 s at 10 ticks a second (films of 20 Dec: the hearts stay dark for the whole death)
     empty_run = 0
@@ -390,6 +391,15 @@ class LoopBody:
         return units.patch(self, units.ME[0] + dx * 30, units.ME[1] + dy * 30, half)
 
     def x(self): return self.feel.x
+
+    def water_below(self):
+        """Lit water right under my feet (units.water_below; not validated: see there). False on any error."""
+        import units
+        try:
+            m = self.reading("menu")
+            if m.known and m.value: return False          # the world list is the same blue (9 of 148 looks of 21 Dec, all menus)
+            return units.water_below(self)
+        except Exception: return False
 
     def y(self):
         """How far I went down, in TILES (positive down), from the land sliding up the picture (the same player.Feel as x()).

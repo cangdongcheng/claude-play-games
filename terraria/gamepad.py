@@ -18,10 +18,25 @@ the gate in core/live.py: limbs/day.py, limbs/dig_down.py, which call win32api d
 importing gamepad (terra_io imports it too) wraps win32api.keybd_event and win32api.mouse_event in this process, so every key-down
 and click of every script passes it, whether it calls gamepad.key or win32api.keybd_event.
     When the view round me is dark and there is no light on me (light_reading: judged by brightness round the body, so a held torch,
-    a placed torch, daylight, a helmet or a potion all pass), every key-down / button-down raises Dark, after letting go of every
-    key and button this process holds, EXCEPT what gets light or information: slot keys 1-0, the wheel, the map key (M), Alt (the
-    window raise), pointer moves, and a left click while the lit slot holds a torch (placing it). Key-ups always pass.
-    allow_dark(reason, seconds<=5): the one escape hatch, each use appended to dark_overrides.log.
+    a placed torch, daylight, a helmet or a potion all pass), a key-down / button-down raises Dark, after letting go of the refused
+    kind of keys this process holds, EXCEPT what gets light, information or OUT:
+      slot keys 1-0, the wheel, the map key (M), Alt (the window raise), pointer moves;
+      the JUMP key and the SMART SELECT key (the game's own bindings, bodies.bindings(): read, never assumed): the player, 21 Dec,
+      "if you jump and tap shift for torch maybe could have saved you"; a jump moves me without walking into the unseen, Smart
+      Select brings the torch to hand;
+      the SMART CURSOR toggle (same bindings): it changes how the pointer aims and moves nothing; refused at 23:04 on 21 Dec, which
+      cost a dig its first click;
+      a left click while the lit slot holds a torch, or while Smart Select is held (placing the torch it brought out).
+    Still refused in the dark: walking keys, digging / attack clicks without light, the right click, the bag key, everything else.
+    Key-ups always pass.
+    THE LOCK MAY NEVER REFUSE EVERYTHING (21 Dec quiz, death 85: in an underground lake no torch can burn, so the one act the guard
+    allowed was impossible; it refused the jump key 13 times, the east key 3 times, clicks and the bag key, and I drowned):
+      under water (the breath meter, core/water.py, in the same small view) the guard does not refuse: light cannot be made there;
+      the answer is getting out. One line in dark_guard.log per episode.
+      SELF-OPENING: when it has refused OPEN_N (3) or more acts within OPEN_SPAN (6) s, and in that time a torch attempt was let through
+      (a torch click, the Smart Select key, or a torch seen lit in the bar) and I am still blind, the act that should clear the lock has
+      been tried and failed: the lock is the fault. It opens for OPEN_FOR (10) s with "light cannot be made here" in dark_guard.log.
+    allow_dark(reason, seconds<=5): the caller's escape hatch, each use appended to dark_overrides.log.
     Cost: one grab of the area round me at most every 0.4 s (CACHE), only when a key goes down and the game is in front.
     Its own errors fail OPEN, loudly: a line in dark_guard.log and on stderr.
 
@@ -64,7 +79,9 @@ DARK_SHARE = .5            # (film-measured, dark_guard_test.py) the area round 
 LIT_CUT, LIT_SHARE = 24, .10   # (films, one cut for all: dark_guard_test.py) light on me: >= this share of the 6x6 tiles round my body brighter than LIT_CUT. My dark runs: the brightest tenth there 13-21; the user's cave play with a torch in hand 30-68. (60 blocked a held torch: player_08 1337 s)
 TILES_X, TILES_Y = 120, 67.5   # tiles across and down a 1920x1080 view at zoom 1 (a tile is 16 game points)
 FREE_VK = set(range(0x30, 0x3A)) | {0x4D, 0x12, 0xA4, 0xA5}     # slot keys 1-0, the map M, Alt (windows.bring_to_front)
-MSG = "dark, no light: select the torch and place it, then look"
+MSG = ("dark, no light: free now are the jump key, the Smart Select key (torch to hand), a click with it held or with a torch lit, "
+       "slot keys, map; get light or get out (select the torch and place it, then look)")
+OPEN_N, OPEN_SPAN, OPEN_FOR = 3, 6.0, 10.0   # refusals / within s / s open: the self-opening (the docstring)
 
 
 class Dark(RuntimeError):
@@ -110,7 +127,11 @@ def blind(dark, lit):
     return (dark >= DARK_SHARE) & (lit < LIT_SHARE)
 
 
-_seen = {"t": -1e9, "blind": False, "dark": 0.0, "lit": 1.0}
+_seen = {"t": -1e9, "blind": False, "dark": 0.0, "lit": 1.0, "water": False}
+_refused = []                 # times of the last refusals (the self-opening counts them)
+_tried = {"t": -1e9, "what": ""}   # the last torch attempt let through in the dark
+_wet = {"on": False}         # an under-water episode is going on (one log line each)
+_free = {}                    # {"jump": vk, "select": vk} from the game's bindings, read once
 _override = {"until": 0.0, "reason": ""}
 _downs = set()                # keys (vk) and buttons ("L", "R") this process holds down
 _orig = {}
@@ -159,18 +180,46 @@ def _say(path, line):
         pass
 
 
+def free_keys():
+    """{"jump": vk, "select": vk}: the game's own Jump and SmartSelect keys (core/bodies.bindings(), the selected profile), read once.
+    A key not readable is simply not freed (never assumed)."""
+    if "read" not in _free:
+        _free["read"] = True
+        try:
+            if os.path.join(HERE, "core") not in sys.path: sys.path.append(os.path.join(HERE, "core"))
+            import bodies
+            b = bodies.bindings()
+            for name, act in (("jump", "Jump"), ("select", "SmartSelect"), ("smart", "SmartCursor")):
+                if isinstance(b.get(act), int): _free[name] = b[act]
+        except Exception as e:
+            _say(GUARD_LOG, f"DARK GUARD: bindings not read ({type(e).__name__}: {e}): jump and Smart Select are not freed")
+    return {k: v for k, v in _free.items() if k in ("jump", "select", "smart")}
+
+
+def _free_vks(): return set(free_keys().values())
+
+
+def _water(a):
+    try:
+        if os.path.join(HERE, "core") not in sys.path: sys.path.append(os.path.join(HERE, "core"))
+        import water
+        return bool(water.under_water(a, tile=16)[0])
+    except Exception as e:
+        _say(GUARD_LOG, f"DARK GUARD: breath meter unread ({type(e).__name__}: {e})"); return False
+
+
 def look_now():
-    """The guard's reading of the live game (cached CACHE s): dict(blind, dark, lit)."""
+    """The guard's reading of the live game (cached CACHE s): dict(blind, dark, lit, water)."""
     now = time.time()
     if now - _seen["t"] < CACHE: return _seen
     h = hwnd()
     if not h or not t.is_foreground(h):
-        _seen.update(t=now, blind=False, dark=0.0, lit=1.0); return _seen        # the game is not in front: these keys do not reach it
+        _seen.update(t=now, blind=False, dark=0.0, lit=1.0, water=False); return _seen        # the game is not in front: these keys do not reach it
     _, _, cw, ch = t.client_rect(h)
     hx, hy = 10.5 * 16 * t.REF_W / cw, 7.5 * 16 * t.REF_H / ch                  # a tile is 16 client pixels (zoom 1)
     a = t.grab(h, (t.REF_W / 2 - hx, t.REF_H / 2 - hy, t.REF_W / 2 + hx, t.REF_H / 2 + hy))
-    d, l = light_reading(a, tile_w=16, tile_h=16)
-    _seen.update(t=now, blind=blind(d, l), dark=d, lit=l); return _seen
+    d, l = light_reading(a, tile_w=16, tile_h=16); b = blind(d, l)
+    _seen.update(t=now, blind=b, dark=d, lit=l, water=_water(a) if b else False); return _seen
 
 
 _torch = {"t": -1e9, "v": False}
@@ -201,8 +250,10 @@ def allow_dark(reason, seconds=3.0):
     _say(OVERRIDES, f"allow_dark {seconds:.1f} s: {reason} (by {os.path.basename(sys.argv[0] or '?')})")
 
 
-def _release_all():
+def _release_all(keep=()):
+    """Let go of every key and button this process holds (keep: those not let go, e.g. a held jump while a walk key is refused)."""
     for k in list(_downs):
+        if k in keep: continue
         try:
             if k == "L": _orig["me"](win32con.MOUSEEVENTF_LEFTUP, 0, 0)
             elif k == "R": _orig["me"](win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
@@ -210,20 +261,46 @@ def _release_all():
             else: _orig["kb"](k, win32api.MapVirtualKey(k, 0), win32con.KEYEVENTF_KEYUP, 0)
         except Exception:
             pass
-    _downs.clear()
+        _downs.discard(k)
+    if not keep: _downs.clear()
+
+
+def torch_tried(what):
+    """A torch attempt was let through in the dark (a torch click, Smart Select, a torch seen lit): the self-opening counts it."""
+    _tried.update(t=time.time(), what=str(what))
 
 
 def check(what, free_if_torch=False):
-    """Raise Dark if `what` (a key-down or button-down) would act in the dark. Fails open on the guard's own errors, loudly."""
-    if time.time() < _override["until"]: return
+    """Raise Dark if `what` (a key-down or button-down) would act in the dark. Fails open on the guard's own errors, loudly.
+    Never refuses under water, and opens itself when refusing has outlived a failed torch attempt (the module's docstring)."""
+    now = time.time()
+    if now < _override["until"]: return
     try:
         s = look_now()
-        if not s["blind"]: return
-        if free_if_torch and _torch_lit_cached(): return
+        if not s["blind"]: _wet["on"] = False; return
+        if s.get("water"):
+            if not _wet["on"]:
+                _wet["on"] = True
+                _say(GUARD_LOG, f"under water (breath meter seen), dark {s['dark']:.0%}: not refusing, light cannot be made here; get out ({what})")
+            return
+        _wet["on"] = False
+        if free_if_torch:
+            sel = free_keys().get("select")
+            if sel is not None and sel in _downs: torch_tried(f"{what} with Smart Select held"); return
+            if _torch_lit_cached(): torch_tried(f"{what} with a torch lit"); return
+        _refused[:] = [x for x in _refused if now - x <= OPEN_SPAN] + [now]
+        if len(_refused) >= OPEN_N and now - _tried["t"] > OPEN_SPAN and _torch_lit_cached():
+            torch_tried("a torch lit in the bar while refusing")              # a torch in hand and still blind: it does not burn here
+        if len(_refused) >= OPEN_N and now - _tried["t"] <= OPEN_SPAN:
+            _override.update(until=now + OPEN_FOR, reason="light cannot be made here")
+            msg = (f"OPENED for {OPEN_FOR:.0f} s: light cannot be made here ({len(_refused)} refusals in {OPEN_SPAN:.0f} s after a torch "
+                   f"attempt that left me blind: {_tried['what']}); letting {what} through")
+            _say(GUARD_LOG, msg); _say(OVERRIDES, "self-opening: " + msg); print("DARK GUARD " + msg, file=sys.stderr, flush=True)
+            _refused.clear(); return
     except Exception as e:
         msg = f"DARK GUARD ERROR, failing open for {what}: {type(e).__name__}: {e}"
         _say(GUARD_LOG, msg); print(msg, file=sys.stderr, flush=True); return
-    _release_all()
+    _release_all(keep=_free_vks())
     _say(GUARD_LOG, f"blocked {what}: dark {s['dark']:.0%}, lit {s['lit']:.0%} ({os.path.basename(sys.argv[0] or '?')})")
     raise Dark(f"{MSG} (blocked {what}; dark {s['dark']:.0%} round me, light on me {s['lit']:.0%})")
 
@@ -234,7 +311,13 @@ def _kb(vk, scan=0, flags=0, extra=0):
     if up: _downs.discard(vk)
     else:
         entry_check(f"key 0x{vk:02X}", _orig["kb"])
-        if vk not in FREE_VK: check(f"key 0x{vk:02X}"); _downs.add(vk)
+        fv = free_keys()
+        if vk == fv.get("select") and vk not in _downs:
+            try:
+                if look_now()["blind"]: torch_tried("the Smart Select key")       # the look: brings the torch out
+            except Exception: pass
+        if vk not in FREE_VK and vk not in fv.values(): check(f"key 0x{vk:02X}")
+        if vk not in FREE_VK: _downs.add(vk)
     return _orig["kb"](vk, scan, flags, extra)
 
 

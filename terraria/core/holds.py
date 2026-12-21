@@ -8,11 +8,15 @@ allows torch temporarily").
                         hit came from (the land threw me the other way). guards = True: a hit while held is guard's miss.
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
+                        Under water (the breath meter) jump is held with the way (swims up); the outcome says "out of water".
     task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
     task descend        hand+pointer: tiles=N (default 4) down by digging down, down_east, down_west in turn; done when body.y() grew N.
+                        Makes its own light (a torch placed beside me before the dark guard's limit); stops at water (breath meter,
+                        or lit water right below) with "dug into water: stopped at N tiles".
     task heal           hand: the game's Quick Heal key (QuickHeal in the selected profile) tapped once (.1 s); life +5 within 1.5 s.
     task place          hand+pointer: item=torch|a block's bar name at=(dx, dy)|list|"beside"|"roof": one use tap per thing, the
                         hand back; torch: brightness round me up after; block: the patch toward it changed (else "not confirmed").
+                        A torch under water is refused at once, no key: "under water: no torch burns here; get out first".
 
 Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
 the sliding land); none knows a creature or an item beyond the word the caller gives. Each says in `weak` what it cannot tell apart.
@@ -51,6 +55,15 @@ def scene_now(L):
     try: r = L.body.reading("scene")
     except Exception: return None
     return r.value if r.known and r.value else None
+
+
+def water_now(L):
+    """(under water, bubbles left) by the breath meter (core/water.py through readers.py), only when the reading is known; else
+    (None, None). 21 Dec quiz (death 85): torches tried in a lake, the jump refused; units must know water before they act."""
+    try: r = L.body.reading("water")
+    except Exception: return None, None
+    if not r.known or not isinstance(r.value, dict): return None, None
+    return bool(r.value.get("under")), r.value.get("bubbles")
 
 
 def scene_side(L, within=8):
@@ -223,6 +236,7 @@ class Go(Task):
         self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         self.ahead, self.pre = None, 0
+        self.wet_t = self.out_t = self.wet_bub = None
         x = L.body.x(); return dict(x=x, best=x)
 
     # The rate the loop checks (loop._slow; 21 Dec, the player: "just by looking at my kill rate"): tiles gained my way a second.
@@ -288,6 +302,24 @@ class Go(Task):
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
     def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
+        # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
+        # dark is not the danger, drowning is. So: jump held (swims up) with the way, nothing else judged (no blocked-jump count:
+        # holding jump is the swim), until the breath meter is gone ("out of water", said in the outcome).
+        wet, bub = water_now(L)
+        if wet:
+            if getattr(self, "wet_t", None) is None: self.wet_t = now; self.wet_bub = bub
+            self.out_t = None; self.last = None
+            if self.way: return {"legs": {"move": self.way, "jump": True}}
+            return {"legs": {"jump": True}}
+        if wet is False and getattr(self, "wet_t", None) is not None and getattr(self, "out_t", None) is None: self.out_t = now
+        c = self._want(L, now, before, way, tiles, until, jump, fight, leap, dark)
+        if getattr(self, "out_t", None) is not None and now - self.out_t < self.CLIMB:      # just out: keep jumping onto the bank
+            c = dict(c or {}); lg = dict(c.get("legs") or ({"move": self.way} if self.way else {})); lg["jump"] = True; c["legs"] = lg
+        return c
+
+    CLIMB = .6                       # s of jump kept after the breath meter went: the head is out, the bank is still above
+
+    def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None):
         if not self.way and way == "away":
             s = last_hit_side(L)
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
@@ -335,6 +367,14 @@ class Go(Task):
             return False, (f"the last lit look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) {self.way}: not run into; the caller decides "
                            "(dig, go round, another way)")
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
+        if getattr(self, "wet_t", None) is not None:
+            wet, bub = water_now(L)
+            if wet: return False, f"{got:+.1f} tiles {self.way}, UNDER WATER ({bub} bubbles left): swimming up with jump held"
+            out = getattr(self, "out_t", None)
+            dry = (f"out of water {L.clock() - out:.1f} s ago" if out is not None else "out of water")
+            if until is None:
+                there = got >= float(tiles)
+                return there, f"{got:+.1f} tiles {self.way} by the sliding land; {dry} (was under with {self.wet_bub} bubbles)"
         if until:
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
@@ -414,9 +454,78 @@ class Descend(Task):
     # this unit's own STALL check, which names a dead stop first and more exactly.
     rate = dict(expect=.9, span=6.0, unit="tiles down")
 
-    def progress(self, L, before, **_): return (L.body.y() - before) if self.phase == "dig" and self.smart else None
+    def progress(self, L, before, **_): return (L.body.y() - before) if self.phase == "dig" and self.smart and not self.lighting else None
+
+    # ---- its own light (21 Dec quiz: five stalls 8-18 tiles under the last torch, each the dark guard refusing the pick's click,
+    # and I placed torches by hand in separate calls). The light round me is watched every tick; when it falls toward the guard's
+    # blind limit (gamepad: dark share >= .5 and light on me < .10) a light is made BEFORE it is reached: the means is chosen by
+    # means.choose("shaft", what the bar holds, hands busy) (a worn light needs the pilot; a torch is placed: select, one use tap
+    # beside me, the pick back), then digging goes on. Never under water (no flame burns there: the dig stops first, below).
+    LOW_DARK, LOW_LIT = .45, .16     # the trigger: a little before the guard's .5 / .10
+    RETRY = 3.0                      # tiles further down before a light that did not raise the light is tried again
+    GIVE_UP = 3                      # lights in a row that raised nothing: no more tries in this call (the guard's self-opening is next)
+    LSEL, LGAP, LSETTLE = 2.0, .3, .3  # s: at most for the item to come to hand; after the tap; for the light to show
+
+    def _light(self, L, now, item):
+        """-> a command while a light is being made, else None (dig on)."""
+        lg = self.lighting
+        aim = lambda: {"at": "beside", "toward": lg["side"], "far": False}
+        if lg is None:
+            if self.light_off: return None
+            dark, lit = L.body.light()
+            if not (dark >= self.LOW_DARK and lit < self.LOW_LIT): return None
+            y = L.body.y()
+            if self.light_y is not None and self.light_failed and y - self.light_y < self.RETRY: return None
+            names = self._owned(L)
+            import means
+            what, r = means.choose("shaft", names, dict(hands_busy=True, moving=True))
+            if what != "use": self.light_off = f"no light I can make while digging ({r})"; return None
+            if r["on"] != "place": self.light_off = f"'{r['name']}' ({r['on']}) is the means, and switching it on is the pilot's"; return None
+            word = "torch" if r["name"] == "Placed Torch" else r["name"].lower()
+            self.lighting = lg = dict(ph="sel", t=now, t0=now, word=word, before=lit, side="east" if self.lights % 2 == 0 else "west")
+            self.light_y = y
+        if lg["ph"] == "sel":
+            if L.body.lit_is(lg["word"]) is True: lg["ph"], lg["t"] = "tap", now
+            elif now - lg["t"] > self.LSEL: return self._light_end(L, now, item, f"'{lg['word']}' never came to hand")
+            else: return {"hand": {"item": lg["word"], "use": False}, "pointer": aim()}
+        if lg["ph"] == "tap":
+            lg["ph"], lg["t"] = "gap", now
+            return {"hand": {"item": lg["word"], "use": True}, "pointer": aim()}
+        if lg["ph"] == "gap":
+            if now - lg["t"] < self.LGAP: return {"hand": {"item": lg["word"], "use": False}, "pointer": aim()}
+            lg["ph"], lg["t"] = "back", now
+        if lg["ph"] == "back":
+            if L.body.lit_is(item) is not True and now - lg["t"] <= self.LSEL: return {"hand": {"item": item, "use": False}}
+            lg["ph"], lg["t"] = "settle", now
+        if now - lg["t"] < self.LSETTLE: return {"hand": {"item": item, "use": False}}
+        lit = L.body.light()[1]
+        return self._light_end(L, now, item, None if lit > lg["before"] + .03 else f"light on me {lg['before']:.0%} -> {lit:.0%}")
+
+    def _light_end(self, L, now, item, failed):
+        lg, self.lighting = self.lighting, None
+        self.budget += now - lg["t0"]; self.lights += 1
+        if failed: self.light_failed += 1; self.light_said = failed
+        else: self.light_failed = 0; self.placed += 1
+        if self.light_failed >= self.GIVE_UP: self.light_off = f"{self.GIVE_UP} lights in a row raised nothing ({failed})"
+        self.last_change = now
+        if self.sub: self._start(L, now)
+        return {"hand": {"item": item, "use": False}}
+
+    def _owned(self, L):
+        sf = getattr(L.body, "bar", None)
+        names = list(sf.values()) if isinstance(sf, dict) and sf else []
+        if not names:
+            try:
+                r = L.body.reading("names"); names = list(r.value.values()) if r.known and isinstance(r.value, dict) else []
+            except Exception: names = []
+        if not names and getattr(L.body, "slot_for", None) and L.body.slot_for("torch") is not None: names = ["Torch"]
+        out = [str(n) for n in names]
+        if any("torch" in n.lower() for n in out): out.append("Placed Torch")         # a torch on the bar can be placed
+        return out
 
     def before(self, L, tiles=4, item="pick"):
+        self.lighting, self.light_off, self.light_y, self.light_failed, self.light_said = None, None, None, 0, ""
+        self.lights = self.placed = 0; self.wet = None
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
         self.last_change = None; self.stuck = False; self.unsure = self.toggled = self.untapped = False
@@ -441,7 +550,16 @@ class Descend(Task):
         self.phase = "dig"; self.last_change = now; self._start(L, now); return None
 
     def want(self, L, now, before, tiles=4, item="pick"):
-        if self.hit or self.stuck: return {}
+        if self.hit or self.stuck or self.wet: return {}
+        # 21 Dec quiz, 23:11: I dug on into a pool's floor and was stuck in my own water-filled shaft with 3 bubbles. Water is a stop,
+        # at once: the breath meter (my head is under), or lit water seen right below my feet (before my head is under; the picture
+        # shows it only where it is lit)
+        wet, bub = water_now(L)
+        if wet: self.wet = f"under water ({bub} bubbles left): stopped at {L.body.y() - before:+.1f} tiles"; self.budget = 0.0; return {}
+        wb = getattr(L.body, "water_below", None)
+        if wb and self.smart and wb():
+            self.wet = f"dug into water: stopped at {L.body.y() - before:+.1f} tiles (water seen right below my feet, my head above it)"
+            self.budget = 0.0; return {}
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
             self.smart = L.body.smart("down"); self.t_foot = now
@@ -455,6 +573,8 @@ class Descend(Task):
         if self.phase == "foot":
             c = self._foot(L, now, {"hand": {"item": item, "use": False}, "pointer": {"toward": "down", "far": True}})
             if c is not None: return c
+        c = self._light(L, now, item)
+        if c is not None: return c
         d, t0, p0, y0 = self.sub
         if now - t0 >= self.SUB:
             import units
@@ -476,11 +596,18 @@ class Descend(Task):
         say = lambda f: "box not seen" if not f else f"{f['tiles']} tiles (edges {f['edges']} px from my centre)"
         return "footing: " + " -> ".join(say(f) for f in self.feet) + (f", {self.nudges} step(s) sideways" if self.nudges else "")
 
+    def light_said_(self):
+        n = getattr(self, "placed", 0); k = getattr(self, "lights", 0)
+        t = f"lights made {n}" + (f" of {k} tried" if k != n else "")
+        if getattr(self, "light_off", None): t += f"; no more lights: {self.light_off}"
+        return t
+
     def seen(self, L, before, tiles=4, item="pick"):
         got = L.body.y() - before
+        if getattr(self, "wet", None): return False, self.wet + f"; {self.light_said_()}"
         if got >= float(tiles):
             if getattr(self, "unsure", False): L.body.smart_proved("descend sank with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
-            return True, (f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s)"
+            return True, (f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s); {self.light_said_()}"
                           + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if getattr(self, "unsure", False) else ""))
         if getattr(self, "toggled", False) and not getattr(self, "untapped", False) and (self.stuck or self.hit):
             self.untapped = True; L.body.smart_tap("descend: nothing broke after the tap either: tapped back")       # the state as I found it
@@ -489,8 +616,8 @@ class Descend(Task):
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
         per = ", ".join(f"{d} {self.changed[d]} of {self.tried[d]} changed" for d in self.DIRS)
         lead = f"nothing changed straight down for {self.STALL} s, nor to either side" if self.stuck else "out of time"
-        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}); {self.footing_said()}: a tree on the block, stone needing longer, "
-                       "or out of reach; not told apart: look at the picture")
+        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}); {self.footing_said()}; {self.light_said_()}: a tree on the block, stone needing longer, "
+                       "out of reach, or the dark guard refusing the pick (look at the refusals); not told apart: look at the picture")
 
 
 class Heal(Task):
@@ -584,7 +711,7 @@ class Tunnel(Go):
             self.t0 = now
         if not self.smart: self.budget = 0.0; return {}                 # say so now, not after the whole budget (39 s live)
         if self.way: self._evidence(L, now)
-        w = dict(Go.want(self, L, now, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight))
+        w = dict(Go._want(self, L, now, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight))
         w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
 
     def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
@@ -667,6 +794,8 @@ class Place(Task):
         self.refused, self.ok, self.said, self.tries = None, False, "", 1
         on, why = self.on_bar(L, item)
         if on is not True: self.refused = f"not done: '{item}' is not on the bar ({why or 'by its told names'}): no key pressed"
+        if self.torch and water_now(L)[0]:                           # 21 Dec quiz: torches tried in the lake (22:55) and the pool (23:11)
+            self.refused = "under water: no torch burns here; get out first (no key pressed)"
         if not self.tg: self.refused = f"not done: no tile named by at={at!r}: no key pressed"
         self.ways = sorted({w for t in self.tg for w in ((self.way_of(t),) if t != "beside" else ("east", "west")) if w})
         self._round(None)

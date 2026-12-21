@@ -19,6 +19,7 @@ NEEDS = {
     "enemies near": dict(box=(-9, 9, -4, 3), enough=.5, far=False),    # fight: what stands within 9 tiles (the walker draws the sword at 9)
     "far side":     dict(box=(4, 10, -3, 3), enough=.4, far=True),     # cross: the far side of a pit
     "pit bottom":   dict(box=(1, 6, 1, 30), enough=.15, far=True),     # cross / a pit that may be the way down: its floor
+    "shaft":        dict(box=(-1, 1, -1, 4), enough=.5, far=False),    # dig down (holds.Descend): where I dig, with the tool in my hand (21 Dec night)
 }
 
 # ---- kinds of means, in the order they are preferred for a near need
@@ -33,15 +34,15 @@ MEANS = [
     dict(name="Torch", kind=HAND, light=1.0, hand=True, seconds=None, used_up=False, price=50, on="hold",
          serves={"ground ahead", "enemies near"}, get="Merchant 50 c (wiki); chests, pots (wiki)", src="Torches (wiki); light 1.0 = reference (guess)"),
     dict(name="Placed Torch", kind=PLACED, light=1.0, hand=False, seconds=None, used_up=True, price=50, on="place",
-         serves={"enemies near"}, get="a Torch, placed on a block or wall (wiki)", src="Torches (wiki)"),
+         serves={"enemies near", "shaft"}, get="a Torch, placed on a block or wall (wiki)", src="Torches (wiki)"),
     dict(name="Campfire", kind=PLACED, light=1.0, hand=False, seconds=None, used_up=False, price=None, on="place",
-         serves={"enemies near"}, get="10 wood + 5 torches (wiki); also +0.5 life/s near it (wiki)", src="Campfires (wiki); light (guess)"),
+         serves={"enemies near", "shaft"}, get="10 wood + 5 torches (wiki); also +0.5 life/s near it (wiki)", src="Campfires (wiki); light (guess)"),
     dict(name="Mining Helmet", kind=WORN, light=.8, hand=False, seconds=None, used_up=False, price=4_00_00, on="equip",
-         serves={"ground ahead", "enemies near"}, get="Merchant 4 gold (wiki); Undead Miner 1/20 (wiki); head slot, defense 2 (wiki)", src="Mining armor (wiki); light .8 (guess)"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="Merchant 4 gold (wiki); Undead Miner 1/20 (wiki); head slot, defense 2 (wiki)", src="Mining armor (wiki); light .8 (guess)"),
     dict(name="Shine Potion", kind=WORN, light=1.0, hand=False, seconds=600, used_up=True, price=None, on="drink",
-         serves={"ground ahead", "enemies near"}, get="Bottled Water + Daybloom + Glowing Mushroom at a bottle (wiki); chests, pots (wiki)", src="Shine Potion (wiki): 10 min; light (guess)"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="Bottled Water + Daybloom + Glowing Mushroom at a bottle (wiki); chests, pots (wiki)", src="Shine Potion (wiki): 10 min; light (guess)"),
     dict(name="Night Owl Potion", kind=SIGHT, light=0.0, hand=False, seconds=600, used_up=True, price=None, on="drink", boost=True,
-         serves={"ground ahead", "enemies near"}, get="Bottled Water + Daybloom + Blinkroot (wiki)", src="Night Owl Potion (wiki): 10 min, widens other light, nothing in total dark"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="Bottled Water + Daybloom + Blinkroot (wiki)", src="Night Owl Potion (wiki): 10 min, widens other light, nothing in total dark"),
     dict(name="Hunter Potion", kind=SIGHT, light=0.0, hand=False, seconds=480, used_up=True, price=None, on="drink",
          serves={"enemies near"}, get="Bottled Water + Daybloom + Blinkroot + Shark Fin (wiki)", src="Hunter Potion (wiki): 8 min, enemies shown red, no light"),
     dict(name="Spelunker Potion", kind=SIGHT, light=0.0, hand=False, seconds=300, used_up=True, price=None, on="drink",
@@ -51,11 +52,11 @@ MEANS = [
     dict(name="Glowstick", kind=FAR, light=.6, hand=True, seconds=300, used_up=True, price=10, on="throw",
          serves={"far side", "pit bottom", "enemies near"}, get="Merchant at night 10 c (wiki); Skeleton Merchant by day (wiki)", src="Glowstick (wiki): 5 min, works under water; light .6 (guess)"),
     dict(name="Shadow Orb", kind=WORN, light=.65, hand=False, seconds=None, used_up=False, price=None, on="summon",
-         serves={"ground ahead", "enemies near"}, get="a broken Shadow Orb 1/5 (wiki); light-pet slot (wiki)", src="Shadow Orb (item) (wiki): 65 %"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="a broken Shadow Orb 1/5 (wiki); light-pet slot (wiki)", src="Shadow Orb (item) (wiki): 65 %"),
     dict(name="Magic Lantern", kind=WORN, light=.65, hand=False, seconds=None, used_up=False, price=10_00_00, on="summon",
-         serves={"ground ahead", "enemies near"}, get="Skeleton Merchant, full moon night, 10 gold (wiki)", src="Magic Lantern (wiki); 65 % (Pets page, not read in full)"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="Skeleton Merchant, full moon night, 10 gold (wiki)", src="Magic Lantern (wiki); 65 % (Pets page, not read in full)"),
     dict(name="Magiluminescence", kind=WORN, light=.8, hand=False, seconds=None, used_up=False, price=None, on="equip",
-         serves={"ground ahead", "enemies near"}, get="12 Demonite or Crimtane Bars + 5 Topaz at an anvil (wiki); accessory, +15 % speed (wiki)", src="Magiluminescence (wiki); light .8 (guess)"),
+         serves={"ground ahead", "enemies near", "shaft"}, get="12 Demonite or Crimtane Bars + 5 Topaz at an anvil (wiki); accessory, +15 % speed (wiki)", src="Magiluminescence (wiki); light .8 (guess)"),
 ]
 BY_NAME = {m["name"].lower(): m for m in MEANS}
 WORTH = 60.0          # seconds of dark ahead that make a timed potion worth drinking (guess)
@@ -78,8 +79,13 @@ def choose(need, owned, situation=None):
     """-> ("use", row) / ("goal", "get light: <cheapest means>") / ("escalate", why).
     owned: item names (or 'Name:kind'). situation: dark_seconds (how long the dark lasts, guess), moving (bool),
     some_light (moon or a lamp near: a boost has something to widen), failed (names that did not work here)."""
-    st = dict(dark_seconds=300.0, moving=True, some_light=False, failed=()); st.update(situation or {})
-    N = NEEDS[need]; have = [r for r in (row(o) for o in owned) if r and need in r["serves"] and r["name"] not in st["failed"]]
+    st = dict(dark_seconds=300.0, moving=True, some_light=False, failed=(), hands_busy=False, under_water=False); st.update(situation or {})
+    # 21 Dec night: hands_busy (the tool is in my hand and stays there: digging down) rules out a means held in the hand and makes a
+    # placed one fit even on the move (a shaft is dug past it, its light stays where the next metres are); under_water rules out
+    # every flame (torch, campfire: wiki, Torches: "cannot be placed in water"), not a worn or thrown light
+    FLAME = {"Torch", "Placed Torch", "Campfire"}
+    N = NEEDS[need]; have = [r for r in (row(o) for o in owned) if r and need in r["serves"] and r["name"] not in st["failed"]
+                             and not (st["under_water"] and r["name"] in FLAME) and not (st["hands_busy"] and r["kind"] in (HAND, FAR))]
     if N["far"]:
         pick = [r for r in have if r["kind"] == FAR]
     else:
@@ -88,7 +94,7 @@ def choose(need, owned, situation=None):
             if r["kind"] == WORN: return 0 if not timed else (1 if st["dark_seconds"] >= WORTH else 9)   # hands free first; a potion only for a long dark
             if r["kind"] == SIGHT: return 2 if r.get("boost") and st["some_light"] and st["dark_seconds"] >= WORTH else (2 if not r.get("boost") and need == "enemies near" and st["dark_seconds"] >= WORTH else 9)
             if r["kind"] == HAND: return 3
-            if r["kind"] == PLACED: return 9 if st["moving"] else 4                  # a lamp stays behind: only where I stay
+            if r["kind"] == PLACED: return 9 if st["moving"] and not st["hands_busy"] else 4      # a lamp stays behind: only where I stay (or dig on past it)
             if r["kind"] == FAR: return 5                                            # a thrown light for a near need: last
             return 9
         pick = sorted((r for r in have if rank(r) < 9), key=rank)
@@ -186,6 +192,12 @@ def selftest():
     assert not L.failed, "a torch not yet in hand is not judged"
     L = Light(["Torch"]); assert L.step("ground ahead", True, 0.0, k0, 3) == (3, None) and L.step("ground ahead", False, 1.0, k0, 3) == (None, None)
     L = Light(["Torch", "Mining Helmet"], on=["Mining Helmet"]); assert L.step("ground ahead", True, 0.0, k0, 3) == (None, None), "worn by the pilot: nothing to do"
+    # the shaft (holds.Descend): hands on the pick; a torch on the bar is placed, a helmet worn first, under water no flame
+    sh = lambda own, **st: choose("shaft", own, dict(hands_busy=True, **st))
+    assert sh(["Torch", "Placed Torch"])[1]["name"] == "Placed Torch", "digging: the torch is placed, not held"
+    assert sh(["Torch", "Placed Torch", "Mining Helmet"])[1]["name"] == "Mining Helmet", "a helmet first: hands free, nothing used up"
+    assert sh(["Torch", "Placed Torch"], under_water=True)[0] == "goal", "under water: no flame burns"
+    assert sh(["Torch"])[0] == "goal", "only a held torch and the hand busy: not met"
     print("means selftest: ALL OK"); return True
 
 

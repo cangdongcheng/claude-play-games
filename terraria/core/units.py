@@ -52,6 +52,25 @@ def patch(body, cx, cy, half):
     return body.grab((cx - half, cy - half, cx + half, cy + half)).astype("int16")
 
 
+WET_SHARE = .6                     # water_below: share of pixels that must be lit water (blue over red by 30, at least 50)
+
+
+def water_below(body):
+    """Is there LIT water right under my feet (the 2 x 2 tiles below them)? 21 Dec night, for descend's stop ("dug into water").
+    NOT VALIDATED: no picture of lit water below me exists yet (the pool of 23:11 read (0-2, 0-2, 2-3) round me: water in the dark
+    is black, and this says False there; the breath meter, core/water.py, is the sense that holds). The rule: at least WET_SHARE of
+    the patch blue over red by 30 and blue at least 50 and at least green. On the 148 looks of 21 Dec: true on 9, all of them the
+    world-list menu (LoopBody.water_below says False under a menu); never in play."""
+    a = body.grab((ME[0] - TILE, FEET, ME[0] + TILE, FEET + 2 * TILE)).astype("int16")
+    return wet_patch(a)
+
+
+def wet_patch(a):
+    if a.size == 0: return False
+    r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return bool(((b >= r + 30) & (b >= 50) & (b >= g)).mean() >= WET_SHARE)
+
+
 def change(a, b):
     return float(np.abs(a - b).mean()) if a.shape == b.shape else 255.0
 

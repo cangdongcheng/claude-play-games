@@ -48,9 +48,36 @@ AIR = JL / RUN                                   # s in the air on a full jump a
 G = 8 * JH / AIR ** 2; V0 = 4 * JH / AIR
 FALL_FREE, FALL_PER = v("fall_free_tiles"), v("fall_damage_per_tile")
 DIG_S, SEL_S, SMART_S, REACH_DOWN = v("dig_seconds_dirt"), v("select_seconds"), v("smart_confirm_seconds"), int(v("reach_down"))
-X0, X1, Y0, Y1 = -80, 200, -60, 40               # the grid
+X0, X1, Y0, Y1 = -80, 200, -120, 40              # the grid (21 Dec night: 120 deep, for 80-tile shafts)
 UNSEEN_DEPTH = int(v("unseen_depth"))            # a shaft whose floor was not in the picture: its floor this deep (assumption)
 WAYC = {"down": 0, "down_west": -1, "down_east": 1}
+
+
+# ---- light and water (21 Dec night, the smallest that lets the dark guard, descend's own light and the breath meter run here).
+# NOT CALIBRATED: every number below is a guess, marked; the live gap is not measured.
+TORCH_R = 12.0          # tiles: a placed torch's light reaches this far, fading to nothing (guess; the wiki gives no radius in tiles)
+TORCH_LIT = .5          # the bright share round me right at a torch (the user's cave play with a torch in hand: 30-68 % brighter than 24)
+SKY_LIT = dict(day=.6, night=.3)   # on the surface (night: the moon; my night looks read dark < .5)
+SKY_FALL = 4.0          # tiles under the surface over which the sky's light fades to nothing (guess)
+BREATH_S = 23.0         # s of breath, 10 bubbles (guess: the wiki's 200 breath, one lost every 7 ticks at 60 ticks/s)
+DROWN = 10.0            # life a second once the breath is gone (guess)
+SWIM_UP, SWIM_FALL, SWIM_X = 4.0, 2.0, .5    # tiles/s up with jump held, sinking at most, share of the run speed (guesses)
+
+
+class _Clock:
+    """gamepad's `time` while the real dark guard runs inside a World: its clock is the world's (and sleep does nothing)."""
+    def __init__(self, W): self.W = W
+    def time(self): return 1e6 + self.W.t
+    def sleep(self, s): pass
+    def strftime(self, *a): import time as _t; return _t.strftime(*a)
+    def localtime(self, *a): import time as _t; return _t.localtime(*a)
+
+
+def old_guard_refuses(W, k):
+    """The dark guard as it was on 21 Dec (gamepad before the quiz): blind = every key-down refused but slot keys, map, Alt, and a
+    left click with a torch lit; no water, no self-opening. For the comparison in sim only."""
+    if W.t < W.override_until or not W.blind(): return False
+    return not (k == "L" and W.item == "torch")
 
 
 class Reading:
@@ -75,6 +102,16 @@ class World:
         self.dig_on, self.dig_t = None, 0.0; self.y0 = self.my
         self.smart_cached = smart_cached                 # gamepad.smart_on: once seen on, later calls in the same loop return at once
         self.lag = START_LAG if first else 0.0; self.legq = []                   # keys not yet down; legs commands in flight
+        # light and water (21 Dec night): off unless the terrain asks for them, so every older world reads as before
+        self.wet = np.zeros_like(self.solid)
+        for c, r0, r1 in t.get("water", ()): self.wet[c - X0, r0 - Y0: r1 - Y0] = True; self.solid[c - X0, r0 - Y0: r1 - Y0] = False
+        self.lighting = bool(t.get("light")); self.night = bool(t.get("night")); self.underground = bool(t.get("underground"))
+        self.torch_r = float(t.get("torch_r", TORCH_R)); self.lamps = []; self.torches_used = 0; self.torch_fails = 0
+        self.surface = {c: (prof[min(len(prof) - 1, max(0, c + 12))]) for c in range(X0, X1)}
+        self.breath = float(t.get("breath", BREATH_S)); self.breath_min = self.breath; self.head_under_t = 0.0; self.drowned = 0.0
+        self.bag = dict(t.get("bag") or {"1": "sword", "2": "pick", "3": "torch"})
+        self.override_until = -9.0; self.kheld = set(); self.guard = t.get("guard"); self._wuse = False
+        if self.guard == "new": self._real_guard()
 
     # ---- tiles
     def s(self, c, r):
@@ -96,20 +133,102 @@ class World:
         return True
 
     # ---- the body interface
-    def vitals(self): return dict(life=max(0.0, self.life), slain=self.life <= 0, night=False)
+    def vitals(self): return dict(life=max(0.0, self.life), slain=self.life <= 0, night=self.night)
     def need(self, names): return []
     def freeze(self): self.frozen = True
     def picture(self): return None
     def x(self): return self.mx * TILE
     def y(self): return self.y0 - self.my
-    def light(self): return 0.0, .3
-    def allow_dark(self, seconds, why=""): pass
+    def light(self):
+        """(dark, lit) round me. Without terrain light: always lit (as before). With it: the sky on and just under the surface, and
+        placed lights within torch_r tiles, fading with distance; nothing else (no held torch, no glowing things)."""
+        if not self.lighting: return 0.0, .3
+        cx, cy = self.mx, self.my + 1.5; lit = 0.0
+        for lx, ly in self.lamps: lit = max(lit, TORCH_LIT * max(0.0, 1.0 - math.hypot(lx - cx, ly - cy) / self.torch_r))
+        if not self.underground:
+            sh = self.surface.get(math.floor(self.mx), 0); sh = -UNSEEN_DEPTH if sh in ("S", None) else int(sh)
+            depth = sh - (self.my + 3.0)
+            lit = max(lit, SKY_LIT["night" if self.night else "day"] * max(0.0, min(1.0, 1.0 - depth / SKY_FALL)))
+        return round(max(0.0, min(1.0, 1.0 - 2.5 * lit)), 3), round(lit, 3)
+    def blind(self):
+        import gamepad
+        d, l = self.light(); return bool(gamepad.blind(d, l))
+    def head_under(self):
+        a, b = self.feet(self.mx); r = int(math.floor(self.my + 2.5))
+        return self.wet[a - X0, r - Y0] if X0 <= a < X1 and Y0 <= r < Y1 else False
+    def in_water(self):
+        a, b = self.feet(self.mx); r = int(math.floor(self.my + .5))
+        return any(X0 <= c < X1 and Y0 <= r < Y1 and self.wet[c - X0, r - Y0] for c in (a, b))
+    def water_below(self):
+        """Water in the 2 tiles under either foot (as units.water_below's patch), seen through open tiles only and only where it is
+        lit (the picture shows black water as nothing)."""
+        if self.light()[1] < .10: return False
+        a, b = self.feet(self.mx); r = int(round(self.my)) - 1
+        for c in (a, b):
+            for rr in (r, r - 1):
+                if not (X0 <= c < X1 and Y0 <= rr < Y1) or self.solid[c - X0, rr - Y0]: break
+                if self.wet[c - X0, rr - Y0]: return True
+        return False
+    def allow_dark(self, seconds, why=""):
+        self.override_until = max(self.override_until, self.t + min(5.0, float(seconds)))
+        if self.guard == "new":
+            import gamepad; gamepad.allow_dark(why or "sim", seconds)
     def lit_is(self, word): return self.item == word
+    def slot_for(self, word):
+        k = [int(n) for n, v in self.bag.items() if word.lower() in v.lower()]; return min(k) if k else None
     def knock(self, t, span=.4): return None
     def reading(self, name):
-        if name == "night": return Reading(True, False)
+        if name == "night": return Reading(True, self.night)
         if name == "life": return Reading(True, max(0.0, self.life))
+        if name == "names": return Reading(True, dict(self.bar() if callable(getattr(self, "bar", None)) else self.bag))
+        if name == "water":                                                 # the breath meter: shown while my head is under
+            u = bool(self.head_under()); return Reading(True, {"under": u, "bubbles": int(math.ceil(10 * max(0.0, self.breath) / BREATH_S)) if u else 0})
         return Reading(False, None, f"'{name}' is not simulated at L0/L1")
+
+    # ---- the dark guard in the world: the REAL gamepad.check (guard="new") with win32api's calls replaced by nothing, its clock
+    # the world's and its view the world's light and breath meter; or the old rule (guard="old", old_guard_refuses)
+    def _real_guard(self):
+        import gamepad, tempfile
+        gamepad._orig["kb"] = lambda *a: None; gamepad._orig["me"] = lambda *a: None
+        gamepad.time = _Clock(self)
+        gamepad.look_now = lambda: dict(blind=self.blind(), dark=self.light()[0], lit=self.light()[1], water=bool(self.head_under()))
+        gamepad.lit_slot_is_torch = lambda: self.item == "torch"
+        gamepad.GUARD_LOG = os.path.join(tempfile.gettempdir(), "world_guard.log"); gamepad.OVERRIDES = os.path.join(tempfile.gettempdir(), "world_overrides.log")
+        gamepad._refused.clear(); gamepad._tried.update(t=-1e9, what=""); gamepad._override.update(until=0.0, reason="")
+        gamepad._torch.update(t=-1e9, v=False); gamepad._downs.clear(); gamepad._wet["on"] = False
+        fk = gamepad.free_keys(); self.VK = dict(Right=0x44, Left=0x41, Jump=fk.get("jump", 0x20), SmartSelect=fk.get("select", 0xA0))
+
+    VK = dict(Right=0x44, Left=0x41, Jump=0x20, SmartSelect=0xA0)
+
+    def _guarded(self, c):
+        """The command as the keys that got down: a key the guard refuses is not held (and asked again next tick, as LoopBody does)."""
+        if not self.guard: return c
+        import gamepad, win32con
+        legs, hand = dict(c.get("legs") or {}), dict(c.get("hand") or {})
+        want = set()
+        if legs.get("move") in ("east", "west"): want.add(self.VK["Right" if legs["move"] == "east" else "Left"])
+        if legs.get("jump"): want.add(self.VK["Jump"])
+        if hand.get("look"): want.add(self.VK["SmartSelect"])
+        if hand.get("use"): want.add("L")
+        for k in sorted(self.kheld - want, key=str):
+            if self.guard == "new": gamepad._me(win32con.MOUSEEVENTF_LEFTUP) if k == "L" else gamepad._kb(k, 0, win32con.KEYEVENTF_KEYUP, 0)
+            self.kheld.discard(k)
+        for k in sorted(want - self.kheld, key=str):
+            try:
+                if self.guard == "new":
+                    gamepad._me(win32con.MOUSEEVENTF_LEFTDOWN) if k == "L" else gamepad._kb(k, 0, 0, 0)
+                elif old_guard_refuses(self, k): raise gamepad.Dark("old guard")
+                self.kheld.add(k)
+            except gamepad.Dark as e:
+                self.refusals.append(dict(t=round(self.t, 2), channel="hand" if k in ("L", self.VK["SmartSelect"]) else "legs", why=f"key {k}: Dark"))
+        if legs:
+            mv = legs.get("move"); key = self.VK["Right"] if mv == "east" else self.VK["Left"] if mv == "west" else None
+            legs = dict(legs, move=mv if key in self.kheld else None, jump=bool(legs.get("jump")) and self.VK["Jump"] in self.kheld)
+        if hand: hand = dict(hand, use=bool(hand.get("use")) and "L" in self.kheld)
+        out = dict(c)
+        if c.get("legs") is not None: out["legs"] = legs
+        if c.get("hand") is not None: out["hand"] = hand
+        return out
 
     def target(self, way):
         """The tile the smart cursor's box would sit on pointing `way`, or None (no box)."""
@@ -151,11 +270,15 @@ class World:
         if self.frozen or self.life <= 0: return
         self.last_cmd = dict(c)
         if self.t < self.lag - 1e-9: c = {}                                    # the body's first sweep: no key down yet
+        c = self._guarded(c)
         legs, hand, ptr = c.get("legs") or {}, c.get("hand") or {}, c.get("pointer") or {}
         self.legq.append((self.t, legs))
         want = hand.get("item")
         if want and want != self.want_item: self.want_item, self.item_at = want, self.t
         if self.want_item != self.item and self.t - self.item_at >= SEL_S: self.item = self.want_item
+        use = bool(hand.get("use"))
+        if use and not self._wuse and self.item == "torch" and self.lighting: self._place_torch()
+        self._wuse = use
         dig = bool(hand.get("use")) and self.item in ("pick", "pickaxe") and ptr.get("toward")
         for _ in range(SUB):                                                    # the game answers a legs key RESPONSE s late
             while len(self.legq) > 1 and self.legq[1][0] <= self.t - RESPONSE + 1e-9: self.legq.pop(0)
@@ -164,7 +287,25 @@ class World:
             self._step(DT / SUB, way, jump, ptr.get("toward") if dig else None)
         self.hist = (self.hist + [(round(self.t, 3), self.x())])[-100:]; self.applied = getattr(self, "applied", 0) + 1
 
+    def _place_torch(self):
+        """One use tap with the torch: it goes beside me at head height when a block is next to that spot and no water is there."""
+        a, b = self.feet(self.mx); hr = int(math.floor(self.my + 1.5))
+        wall = any(self.s(cc, rr) for cc in (a - 1, b + 1) for rr in (hr - 1, hr, hr + 1)) or self.s(a, hr - 2) or self.s(b, hr - 2)
+        if self.wet[a - X0, hr - Y0] or self.in_water() or not wall: self.torch_fails += 1; return
+        self.lamps.append((self.mx, self.my + 1.5)); self.torches_used += 1
+
+    def _water(self, dt):
+        if not self.wet.any(): return
+        if self.head_under():
+            self.head_under_t += dt; self.breath -= dt
+            if self.breath <= 0: self.life -= DROWN * dt; self.drowned += dt
+        else: self.breath = min(BREATH_S, self.breath + dt * BREATH_S / 3.0)
+        self.breath_min = min(self.breath_min, self.breath)
+
     def _step(self, dt, way, jump, dig):
+        self._water(dt)
+        if self.in_water(): return self._swim(dt, way, jump, dig)
+        self._out_jump = False
         acc = RUN / max(.05, T_FULL)
         if way: self.vx = max(-RUN, min(RUN, self.vx + way * acc * dt))
         elif not self.air: self.vx -= math.copysign(min(abs(self.vx), acc * 1.5 * dt), self.vx)
@@ -194,6 +335,40 @@ class World:
                     self.solid[tgt[0] - X0, tgt[1] - Y0] = False; self.broken.append((round(self.t, 2), tgt)); self.dig_on = None
         else: self.dig_on = None
         self.t = round(self.t + dt, 6)
+
+
+def _swim(self, dt, way, jump, dig):
+    """In water (guesses, SWIM_*): slow sideways, slow sinking, jump held swims up; the head out with jump held gives one jump
+    out of the water (onto a bank up to a jump high)."""
+    acc = RUN / max(.05, T_FULL); top = RUN * SWIM_X
+    if way: self.vx = max(-top, min(top, self.vx + way * acc * dt))
+    else: self.vx -= math.copysign(min(abs(self.vx), acc * dt), self.vx)
+    self.vx = max(-top, min(top, self.vx))
+    if jump and not self.head_under() and not getattr(self, "_out_jump", False): self.vy = V0; self._out_jump = True; self.air = True
+    elif jump and self.head_under(): self.vy = max(self.vy, SWIM_UP) if self.vy < SWIM_UP else self.vy
+    else: self.vy = max(-SWIM_FALL, self.vy - G * .25 * dt)
+    self.jump_held = jump
+    nx = self.mx + self.vx * dt
+    if self.vx and not self.free(nx, self.my):
+        if self.free(nx, self.my + 1) and self.free(self.mx, self.my + 1): self.my += 1.0
+        else: nx = self.mx; self.vx = 0.0
+    self.mx = nx
+    ny = self.my + self.vy * dt; f = self.floor(self.mx, self.my)
+    if self.vy > 0 and not self.free(self.mx, ny): self.vy = 0.0; ny = self.my
+    if ny <= f: ny = f; self.vy = 0.0; self.air = False
+    else: self.air = True
+    self.my = ny; self.top_y = self.my                                      # no fall damage in water
+    if dig:
+        tgt = self.target(dig)
+        if tgt != self.dig_on: self.dig_on, self.dig_t = tgt, 0.0
+        elif tgt is not None:
+            self.dig_t += dt
+            if self.dig_t >= DIG_S: self.solid[tgt[0] - X0, tgt[1] - Y0] = False; self.broken.append((round(self.t, 2), tgt)); self.dig_on = None
+    else: self.dig_on = None
+    self.t = round(self.t + dt, 6)
+
+
+World._swim = _swim
 
 
 def run(W, task, params, seconds=60.0):

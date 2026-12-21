@@ -62,6 +62,9 @@ def fast_all(crop, skip=()):
     d, l = gamepad.light_reading(crop(None, (W / 2 - hx, H / 2 - hy, W / 2 + hx, H / 2 + hy)), tile_w=16, tile_h=16)
     out["blind"] = bool(gamepad.blind(d, l)); out["dark_lit"] = (round(d, 2), round(l, 2))
     out["menu"] = bool(copilot.bag_shows(crop(None, (0, 0, 400, 240)))) or cells == 0
+    # 21 Dec quiz (death 85): torches tried in a lake. The breath meter above my head (core/water.py): {"under": bool, "bubbles": n}
+    import water
+    u, b = water.under_water(full); out["water"] = {"under": bool(u), "bubbles": int(b)}
     out["scene"] = None                                     # the last lit look (core/scene.py), kept by the loop body (light_pulse)
     out["enemy"] = None                                     # needs the last three pictures: enemy_from(frames), called by the body
     return out
@@ -78,7 +81,7 @@ def enemy_from(frames):
     return enemy.read(list(frames[-4:]), (t, t * (H / W) * (1456 / 819)))
 
 
-FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy", "scene")     # readings a fast reader exists for
+FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy", "scene", "water")     # readings a fast reader exists for
 LOOK_ONLY = ("ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
 DERIVED = ("sight",)                                                   # made from other readings by a rule, never guessed
 
@@ -97,9 +100,16 @@ def _sight(crop, now, sc, fast):
     return Reading("sight", None, False, "night: look and tell blind (true/false)", None, None)
 
 
+WATER_SCORE = os.path.join(HERE, "water_score.json")        # written by `water.py test films` (its own truth by eye, 21 Dec)
+
+
 def scores(path=SCORE):
-    try: return {k: tuple(v) for k, v in json.load(open(path)).items()}
-    except Exception: return {}
+    try: out = {k: tuple(v) for k, v in json.load(open(path)).items()}
+    except Exception: out = {}
+    if path == SCORE and "water" not in out:
+        try: out["water"] = tuple(json.load(open(WATER_SCORE))["water"])
+        except Exception: pass
+    return out
 
 
 def holds(name, sc=None):
@@ -183,6 +193,9 @@ def selftest():
     tell("blind", True, now=310); r = read("sight", sc=sc2, fast=night, now=311); assert not r.known and "light first" in r.why, r
     assert not read("sight", sc={"night": (5, 10)}, fast=day, now=300).known                                    # night reader not proven: unknown
     assert [n for n, _ in need(["sight"], sc=sc2, now=300, fast=day)] == []
+    r = read("water", sc={"water": (55, 55)}, fast=dict(pic, water={"under": True, "bubbles": 6}), now=400)        # the breath meter
+    assert r.known and r.value["under"] and r.value["bubbles"] == 6, r
+    assert not read("water", sc={"water": (3, 3)}, fast=dict(pic, water={"under": False, "bubbles": 0}), now=400).known
     forget(); print("readers selftest: ALL OK")
 
 
