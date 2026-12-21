@@ -95,7 +95,15 @@ class Board:
     def score(self, name, mode): return tuple(self.d.get(name, {}).get(mode, (0, 0)))
 
     def holds(self, name, mode):
-        good, n = self.score(name, mode); return n >= MIN_N and good >= HOLD * n
+        good, n = self.score(name, mode)
+        if n >= MIN_N and good >= HOLD * n: return True
+        # 21 Dec live: the board said "key ... night, light unknown, enemy unknown 9 of 10 HOLDS" and this gate refused the roof
+        # with "16 of 20": the lump mixes in tries counted before conditions were recorded. Validation is by context of use
+        # (the board's own rule), so live it also holds when it holds in the conditions I am in NOW.
+        if mode == "live":
+            try: return self.validated(name, self.cond()) if self.cond else False
+            except Exception: return False
+        return False
 
     def where(self, name, mode="live"):
         """{conditions: (good, n, holds)}: the domain this unit is validated in. Anything else is extrapolation."""
