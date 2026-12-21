@@ -394,7 +394,7 @@ class Descend(Task):
     def before(self, L, tiles=4, item="pick"):
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
-        self.last_change = None; self.stuck = False
+        self.last_change = None; self.stuck = False; self.unsure = self.toggled = self.untapped = False
         self.phase, self.t_foot, self.feet, self.nudges, self.nudge = "foot", None, [], 0, None      # nudge: (way, until)
         self.budget = self.SETUP + self.SETTLE + self.NUDGES * (self.NUDGE + self.SETTLE) + self.PER_TILE * float(tiles)
         return L.body.y()
@@ -420,7 +420,13 @@ class Descend(Task):
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
             self.smart = L.body.smart("down"); self.t_foot = now
-        if not self.smart: self.budget = 0.0; return {}                 # say so now (21 Dec: 21 s silent beside a palm, live)
+            # 21 Dec, fourth window: the box was under my feet (on), and the detector took sand 5 tiles off for it; in the dark it
+            # sees none. The box's check cannot tell everywhere, so the dig finds out: with the pointer FAR only the smart cursor
+            # breaks anything. Nothing breaks -> ONE tap of the toggle and again; then the outcome has said which it was.
+            if not self.smart:
+                self.smart = self.unsure = True
+                L._emit("gate override", unit="descend", why="smart cursor's box not confirmed: digging to find out (no outcome: one tap of its toggle, then again)", owner="descend")
+        if not self.smart: self.budget = 0.0; return {}
         if self.phase == "foot":
             c = self._foot(L, now, {"hand": {"item": item, "use": False}, "pointer": {"toward": "down", "far": True}})
             if c is not None: return c
@@ -432,7 +438,11 @@ class Descend(Task):
             elif d == "down":
                 if now - self.last_change >= self.STALL: self.i = 1                      # no outcome straight down: the sides, once each
             else: self.i = (self.i + 1) % len(self.DIRS)                                 # this side gave nothing: the other, then down again
-            if now - self.last_change >= self.STALL + 2 * self.SUB and all(self.tried.values()): self.stuck = True; self.budget = 0.0; return {}
+            if now - self.last_change >= self.STALL + 2 * self.SUB and all(self.tried.values()):
+                if self.unsure and not self.toggled and not sum(self.changed.values()) and L.body.smart_tap("descend: nothing broke with the box unconfirmed"):
+                    self.toggled = True; self.last_change = now; self.i = 0; self.tried = {d: 0 for d in self.DIRS}
+                    self.budget += self.STALL + 3 * self.SUB
+                else: self.stuck = True; self.budget = 0.0; return {}
             self._start(L, now); d = self.sub[0]
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
 
@@ -443,7 +453,12 @@ class Descend(Task):
 
     def seen(self, L, before, tiles=4, item="pick"):
         got = L.body.y() - before
-        if got >= float(tiles): return True, f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s)"
+        if got >= float(tiles):
+            if getattr(self, "unsure", False): L.body.smart_proved("descend sank with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
+            return True, (f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s)"
+                          + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if getattr(self, "unsure", False) else ""))
+        if getattr(self, "toggled", False) and not getattr(self, "untapped", False) and (self.stuck or self.hit):
+            self.untapped = True; L.body.smart_tap("descend: nothing broke after the tap either: tapped back")       # the state as I found it
         if self.hit: return False, f"a hit at {got:+.1f} tiles down: let go (the standing order decides)"
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no dig"
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"

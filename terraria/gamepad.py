@@ -141,6 +141,17 @@ def smart_forget(why=""):
     except Exception: pass
 
 
+def smart_tap(why=""):
+    """One Ctrl tap asked by a dig that got no outcome where the box could not tell me the state (sand is the box's yellow, the
+    dark hides it): what I believed about the smart cursor is dropped; the dig's next outcome says what it is."""
+    tap(CTRL, .1); time.sleep(.15); smart_forget(why)
+
+
+def smart_proved(how):
+    """A dig broke blocks with the pointer far away: only the smart cursor does that. It is on."""
+    _smart["on"] = True; _smart_keep(how)
+
+
 def _say(path, line):
     try:
         with open(path, "a", encoding="utf8") as f: f.write(time.strftime("%Y-%m-%d %H:%M:%S ") + line + "\n")

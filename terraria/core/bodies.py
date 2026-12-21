@@ -415,6 +415,17 @@ class LoopBody:
         try: return units.footing(self.grab((0, 0, 1456, 819)))
         except Exception as e: self.said = f"footing: {type(e).__name__}: {str(e)[:80]}"; return None
 
+    def smart_tap(self, why=""):
+        """The toggle, once, for a dig that finds out by its outcome (gamepad.smart_tap). -> False where there is no key to tap."""
+        f = getattr(getattr(self.hands, "gp", None), "smart_tap", None)
+        if not f: return False
+        try: f(why); self.sent.append((round(self.now(), 2), "smart cursor tap", why[:60])); return True
+        except Exception as e: self.refuse("hand", f"smart cursor tap: {type(e).__name__}: {str(e)[:80]}"); return False
+
+    def smart_proved(self, how=""):
+        f = getattr(getattr(self.hands, "gp", None), "smart_proved", None)
+        if f: f(how)
+
     def smart_forget(self, why=""):
         """A dig had no outcome with the smart cursor taken as on: what was kept is no longer believed (gamepad.smart_forget)."""
         f = getattr(getattr(self.hands, "gp", None), "smart_forget", None)
