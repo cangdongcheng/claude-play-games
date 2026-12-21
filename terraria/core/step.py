@@ -137,7 +137,7 @@ def _br(src, dst, box=None, scale=.5):
         c.resize((max(1, int(c.size[0] * scale)), max(1, int(c.size[1] * scale)))).save(out, quality=85)
 
 
-def run(tasks, budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print):
+def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print):
     T = {"start": time.time()}
     go = before(tasks, say=say, first=first)
     # 22 Dec rehearsal: 20 s cut a descend of 20 tiles (28.7 s). A task with tiles=N gets the time its tiles need (about 1.5 s a tile dug, .4 s a tile walked).

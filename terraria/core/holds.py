@@ -294,7 +294,11 @@ class Go(Task):
 
     BACK = .6                        # seconds of backing off after a hit taken while moving
 
-    FIGHT = 2.5                      # seconds standing with the guard ahead after the back-off, before going on (fight=0: flee, no stand)
+    # 22 Dec night (meet_compare.py, 8040 simulated meetings, the real loop): 737 of 879 hits on a walk with the guard came while I
+    # RAN INTO the creature again after the 2.5 s stand (it in front, my blade toward it). Standing on: 15 s as good as 30 (zombie
+    # 3.2 -> 1.0 hits a meeting, two zombies 5.0 -> 1.0, slime 2.3 -> 1.7); the player, 21 Dec: "i kill it safely by knock off,
+    # standing still is ok". Simulator only (zombie throw n=1, no swing lock in it; the order held in both variants).
+    FIGHT = 15.0                     # seconds standing with the guard ahead after the back-off, before going on (fight=0: flee, no stand)
     # 20 Dec, film claude_32: back-off and hop were seen live, and I walked straight back into the same slime twice (3 hits in 9 s).
     # Standing guard runs the same hour: 3 slimes gone at 1 hit. So what stopped me is dealt with before I press on.
 

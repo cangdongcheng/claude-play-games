@@ -542,9 +542,9 @@ SCEN = {
         score=lambda W: (W.finish_t, W.finish_t is not None and W.finish_t <= 120 and W.lost_at_finish <= 20, f"{W.finish_t} s" if W.finish_t is not None else "not inside")),
     "slime_in_the_way": dict(
         build=b_slime_in_the_way, purpose="reach the goal 52 tiles east (40 beyond the slime)", measure="seconds to the goal",
-        pass_="at most the slime-free walk + 15 s and at most 15 life lost", stop="life under 70",
+        pass_="at most the slime-free walk + 25 s and at most 15 life lost", stop="life under 70",     # 22 Dec: + 25 (was 15): after a hit I stand and fight 15 s (Go.FIGHT), fewer hits for seconds
         know="day; flat ground; one green slime about 12 tiles east; the goal 52 tiles east", unknown="when the slime hops, and which way",
-        score=lambda W: (W.finish_t, W.finish_t is not None and W.finish_t <= W.marks.get("baseline", 1e9) + 15 and W.lost_at_finish <= 15,
+        score=lambda W: (W.finish_t, W.finish_t is not None and W.finish_t <= W.marks.get("baseline", 1e9) + 25 and W.lost_at_finish <= 15,
                          (f"{W.finish_t} s" if W.finish_t is not None else "not reached") + f" (slime-free walk {W.marks.get('baseline')} s)")),
     "dig_down": dict(
         build=b_dig_down, purpose="be 10 tiles down by digging straight down (descend)", measure="tiles per second from the first tile down",
