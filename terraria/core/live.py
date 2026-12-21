@@ -1086,6 +1086,8 @@ def main():
     need = (lambda names: readers.need(names, crop=body.crop)) if o.film else None
     if o.cmd == "look":
         look_for(o.unit, body, say=print); enemy_look(body)
+        if not o.film:
+            import things; things.say_open()                 # what I met and never asked about stays in front of me at every look
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "wait":

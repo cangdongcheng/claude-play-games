@@ -44,6 +44,7 @@ FEATURES = dict(
     rate="for a way already being worked: seen rate / expected rate; None for a way not yet tried",
     here="True when I am already at the place (information only: `minutes` must already leave the travel out)",
     main="True for skip / drop / leave it / carry on: not a thing done, a return to the main way; worth BASE (or `base`) a minute",
+    new="True when the thing is not in my ledger (core/things.py): I do not know what it is or what it is for. Unless `tells` says otherwise it counts as a full question answered",
     unsure="True when I cannot judge its risk from what I see (no floor in sight, an unknown enemy): loses a near tie",
     oneway="True when coming back is hard (a drop without rope, a one-way door): loses a near tie",
 )
@@ -52,7 +53,10 @@ FEATURES = dict(
 def value(o):
     """Value per minute of one option (a dict with FEATURES; missing ones count as nothing gained and nothing risked)."""
     if o.get("main"): return float(o.get("base", BASE))                           # skipping is not doing nothing: the main way goes on
-    gain = float(o.get("buys", 0)) * float(o.get("chance", 1)) + TELLS * float(o.get("tells", 0)) + (RARE if o.get("rare") else 0)
+    # 21 Dec, the player: "curiosity to ask 'what is it? and how can i use it' is important". A thing I have no entry for is a question
+    # by itself: looking at it answers what it is, which changes later choices I cannot list yet. No new weight: it is `tells`.
+    tells = float(o.get("tells", 1.0 if o.get("new") else 0))
+    gain = float(o.get("buys", 0)) * float(o.get("chance", 1)) + TELLS * tells + (RARE if o.get("rare") else 0)
     rate = o.get("rate")
     if rate is not None and rate < SLOW: gain *= max(0.0, float(rate)) / SLOW     # the way gives less than I expected: worth that much less (no cliff at SLOW)
     cost = max(.05, float(o.get("minutes", 1))) + float(o.get("deaths", 0)) * float(o.get("death_min", DEATH_FAR))
@@ -122,6 +126,13 @@ def selftest():
     # already here is cheap (the Angler's house: built on the spot), a rare thing first
     o = dict(house_here=dict(buys=.1, chance=1, minutes=3, here=True, rare=True), go_on=dict(buys=.2, chance=.5, minutes=10))
     assert choose(o)[0] == "house_here"
+    # a thing I have never seen, already here, beats a little more of the same (the egg by the lava: "I never saw this item before, so I just dug it")
+    o = dict(dig_it=dict(minutes=1, here=True, new=True), mine_on=dict(buys=.1, chance=.9, minutes=10))
+    assert choose(o)[0] == "dig_it"
+    # ... but not at any price: the same new thing across a lava lake, a death on the way, loses to a good step on the main way.
+    # (Against the weak `mine_on` it still wins with these weights, .027 to .009 a minute: a guess of mine, tuned on nothing.)
+    o = dict(dig_it=dict(minutes=6, new=True, deaths=1.0, death_min=DEATH_FAR), craft_bow=dict(buys=.4, chance=.9, minutes=5))
+    assert choose(o)[0] == "craft_bow"
     # a near tie is said
     assert "near tie" in choose(dict(a=dict(buys=.5, minutes=10), b=dict(buys=.48, minutes=10)))[2]
     # a near tie is decided by what can be judged and come back from (the player: sideways before down; no floor in sight = not down)

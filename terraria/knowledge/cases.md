@@ -39,3 +39,8 @@ The tree was in this file as case 11 the whole time; it was not in front of me w
 "i think i attribute to bad luck for not clearing the eye in 2 hours from experience and the amount of effort vs my estimation of my own strength"
 My reading, not their words: luck is what is left when the result falls short of what their strength and effort should have given by their experience. It needs an estimate of my own strength made BEFORE the result; I have none yet.
 
+## Case 16 (21 Dec, the player): curiosity about new things
+"do you have curiosity programmed? i mean not fear for the dark or seeking information, but asking what new things are, and maybe something that will lead you to wiki? for example i had the new mount and was happy to experiment with it and integrated it into my control. i think curiosity to ask 'what is it? and how can i use it' is important, because terraria has tons of content and interesting things"
+The mount (21 Dec night): "I never saw this item before, and I think it looks like an egg or something, so I just dug it".
+Mine: `core/things.py` keeps what I met and have not asked about; an open question is shown at every look.
+
