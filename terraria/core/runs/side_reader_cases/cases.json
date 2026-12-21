@@ -1,0 +1,18 @@
+[
+ {"file": "c53_328.4_pit_night.png", "tile": 10.667, "side": "west", "kind": "orange", "hit_me": false,
+  "why": "claude_53 328.4 s, 0.3 s before hit 1: my orange 4 over the zombie coming in from the west, night pit"},
+ {"file": "c54_229.5_pit_edge.png", "tile": 10.667, "side": "east", "kind": "bar", "hit_me": false,
+  "why": "claude_54 229.5 s, 0.4 s before hit 11: hurt zombie climbing out of the pit below-east, its bar 1.6 tiles east"},
+ {"file": "c59_470.6_eye_day.png", "tile": 10.667, "side": "west", "kind": "bar", "hit_me": false,
+  "why": "claude_59 470.6 s, 0.6 s before hit 14: Demon Eye west with its green bar, daylight-ish forest"},
+ {"file": "c59_470.6_eye_day.png", "tile": 16.0, "scale": 1.5, "side": "west", "kind": "bar", "hit_me": false,
+  "why": "the same picture blown up 1.5x (as a 1920 x 1080 grab): same reading"},
+ {"file": "c53_329.0_red_on_me.png", "tile": 10.667, "side": "on me", "kind": "bar", "hit_me": true,
+  "why": "claude_53 329.0 s, right after hit 1: red 17 over me (hit_me), zombie standing in me (bar under my feet)"},
+ {"file": "c56_1890_quiet_day.png", "tile": 10.667, "side": "none", "hit_me": false,
+  "why": "claude_56 1890 s: daylight, desert edge, nothing hurt near"},
+ {"file": "c56_426.6_cursor_box.png", "tile": 10.667, "side": "none", "hit_me": false,
+  "why": "claude_56 426.6 s: mining by day; the smart cursor's yellow box and 'Stone Block' pick-up text must not count"},
+ {"file": "c53_334.4_copper_text.png", "tile": 10.667, "side": "none", "hit_me": false,
+  "why": "claude_53 334.4 s: '94 Copper' pick-up text over me (copper-orange like a damage number) must not count"}
+]
