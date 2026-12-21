@@ -10,7 +10,7 @@ to test for later runs and reflect on today's improvements and gaps". No live pl
 | The body walks a named distance: go 5, 6, 8, 12 tiles came out +5.2, +6.0 to +6.8, +8.6, +12.3 | the unit's own number in windows 5 to 7; stills in window 4 |
 | Menus without Escape: crafting (work bench, sword), Journey powers, hover, right click | each step seen in a picture |
 | After a miss I check first that my action was sent | three wrong causes found and corrected at 18:40 |
-| A cause ledger and a thing ledger exist and are used during play | 20 causes, 35 things; open things shown at each look |
+| A cause ledger and a thing ledger exist and are used during play | 21 causes, 30 things; open things shown at each look |
 | Game facts found by my own tests: the swing keeps its first side; sand falls after the plant is cut; blocks do not go on a tree's tiles; this Journey world runs at half strength; a roof and a wall stop walkers and the Demon Eye | film sheets in `terraria/core/runs/` |
 | The loop's own stops work: 3 hits in 13 s and low life froze it every time | events of holds C, I, J and the patrol |
 
