@@ -10,6 +10,7 @@ Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`
 | call | keys? | what |
 |---|---|---|
 | `do UNIT key=value ... [--tell NAME JSON]` | YES | one unit through `spine.Run` (live): expected, seen, result, owner of the fix, picture, board line |
+| `seq FILE [--tell NAME JSON] [--for-seconds 60]` | YES | several `do` lines in one program: one front, one park on every way out; each line through `do`; stops at the first line not done, on a life drop, death, a new menu or the budget, and lists the lines not run; at most 12 lines; a line may carry its own `--tell` |
 | `look [--for UNIT]` | no | a picture; which readings that unit needs are unknown now |
 | `tell NAME JSON` | no | the pilot states a reading (`readers.tell`); `--tell` on `do` does it just before the unit runs |
 | `found "why"` | no | after reflecting: clears the locked calls and the ALARM (`live_state.json`; the note is kept) |

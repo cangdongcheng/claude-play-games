@@ -356,6 +356,96 @@ def do(name, target, body=None, mode="live", board=None, state=STATE, trace=None
     return r
 
 
+SEQ_LINES = 12                                    # most lines a seq file may carry
+SEQ_SECONDS = 60.0                                # default total budget of one seq (--for-seconds)
+
+
+def seq_lines(text):
+    """A seq file -> [(number, words, tells)]: one unit call a line, the words after `do`; blank and # lines skipped.
+    `--tell NAME JSON` on a line is that line's own telling (quote a JSON with spaces)."""
+    import shlex
+    out = []
+    for i, ln in enumerate(text.splitlines(), 1):
+        if not ln.strip() or ln.strip().startswith("#"): continue
+        w = shlex.split(ln, posix=True); words, tells = [], []
+        while w:
+            x = w.pop(0)
+            if x == "--tell":
+                if len(w) < 2: raise ValueError(f"line {i}: --tell NAME JSON")
+                tells.append((w.pop(0), json.loads(w.pop(0))))
+            else: words.append(x)
+        out.append((i, words, tells))
+    return out
+
+
+def seq_guess(lines):
+    """A floor on the seconds a file takes: each line's own seconds (+ wait), else its unit's budget + settle. The real cost is
+    higher (looks, keys, settles inside parts); the wall clock is also checked before every line."""
+    import units
+    U = {u.name: u for u in units.UNITS}; s = 0.0
+    for _, w, _ in lines:
+        t = parse_target(w[1:]); u = U.get(w[0])
+        s += float(t.get("seconds", 0) or 0) + float(t.get("wait", 0) or 0) or ((u.budget + u.settle) if u else 0.0)
+    return s
+
+
+def seq_vitals(body):
+    """life (None = unknown), slain, menu (None = unknown): the readings a sequence is stopped by."""
+    v = {}
+    try: v = body.vitals() or {}
+    except Exception: pass
+    m = None
+    try:
+        r = (getattr(body, "read", None) or body.reading)("menu"); m = bool(r.value) if r.known else None
+    except Exception: pass
+    return v.get("life"), bool(v.get("slain")), m
+
+
+def seq(lines, body, mode="live", board=None, state=STATE, trace=None, need=None, say=print, causes=None,
+        front=None, park=None, tell=None, seconds=SEQ_SECONDS, clock=time.time):
+    """Several units in one program: one front before the first line, one park on every way out. Each line goes through do()
+    (the same Run, refusals, lock, trace, board, state). Stops at the first line not done, on a life drop, on death, on a menu
+    that was not there at the start, or on the wall clock. -> (done count, why stopped or None)."""
+    import units, spine
+    names = {u.name for u in units.UNITS}
+    bad = [f"line {i}: no unit '{w[0] if w else ''}'" for i, w, _ in lines if not w or w[0] not in names]
+    guess = seq_guess(lines) if not bad else 0.0
+    why = (f"{len(lines)} lines; at most {SEQ_LINES} a file" if len(lines) > SEQ_LINES else "; ".join(bad) if bad
+           else f"the lines need at least {guess:.1f} s; the budget is {seconds:g} s" if guess > seconds else None)
+    if why: say(f"seq:      REFUSED before any key: {why}"); return 0, "refused: " + why
+    board = board if board is not None else spine.Board(cond=lambda: conditions(body.read))
+    t0 = clock(); done = 0; stop = None
+    life0, _, menu0 = seq_vitals(body)
+    try:
+        if front: front()
+        for k, (i, w, tl) in enumerate(lines):
+            if k:
+                life, slain, menu = seq_vitals(body)
+                if slain: stop = "slain: the death text shows"
+                elif life is not None and life0 is not None and life < life0: stop = f"hit during the sequence: life {life0:g} -> {life:g}"
+                elif menu and menu0 is False: stop = "a menu shows that was not there at the start"
+                elif clock() - t0 > seconds: stop = f"the budget of {seconds:g} s is used ({clock() - t0:.1f} s)"
+                if stop: say(f"seq:      STOP before line {i}: {stop}"); break
+            for n, v in tl: (tell or (lambda n, v: None))(n, v)
+            say(f"seq:      line {i}: {' '.join(w)}")
+            r = do(w[0], parse_target(w[1:]), body=body, mode=mode, board=board, state=state, trace=trace, need=need, say=say, causes=causes)
+            if not r.ok:
+                stop = f"line {i} '{' '.join(w)}' {r.got}: expected {r.expected}; seen {r.seen or '-'}" + (f"; why {r.why}" if r.why else "")
+                say(f"seq:      STOP at {stop}"); k += 1; break
+            done += 1
+        else: k = len(lines)
+        rest = lines[k:] if stop else []
+        for i, w, _ in rest: say(f"seq:      not run: line {i}: {' '.join(w)}")
+        if not stop:
+            life, slain, _ = seq_vitals(body)
+            if slain or (life is not None and life0 is not None and life < life0):
+                stop = "slain at the end" if slain else f"hit during the sequence: life {life0:g} -> {life:g}"; say(f"seq:      after the last line: {stop}")
+        say(f"seq:      {done} of {len(lines)} done" + (f"; stopped: {stop}" if stop else ""))
+    finally:
+        if park: park()                                     # every way out: done, a miss, a hit, an exception
+    return done, stop
+
+
 def look_for(name, body, need=None, say=print):
     """A picture, and which readings `name` needs that are unknown now: the pilot looks at the picture and tells them."""
     import units, readers
@@ -764,6 +854,7 @@ def selftest():
     flags_selftest(check)
     lock_selftest(check)
     missed_selftest(check)
+    seq_selftest(check)
     causes_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
@@ -887,6 +978,47 @@ def missed_selftest(check):
     check(any(e["event"] == "task set" for e in ev) and not [m for m in load_state(st)["missed"] if m[1].find("12") >= 0], "found inside a loop unlocks it, and the file forgets it")
 
 
+def seq_selftest(check):
+    """seq on stand-ins: one front, one park on every way out, each line through do(), stops on a miss, a hit, a lock, the limits."""
+    import tempfile, spine, units
+    d = tempfile.mkdtemp(); st, tr = os.path.join(d, "state.json"), trace_to(os.path.join(d, "t.jsonl"))
+    T = [0.0]
+    def clock(): T[0] += .05; return T[0]
+    b = spine.Board(os.path.join(d, "board.json")); q = lambda *a: None
+    for _ in range(10): b.count("key", "practice", True)
+    def run(text, body, state=st, seconds=SEQ_SECONDS):
+        ev = []
+        out = seq(seq_lines(text), body, mode="practice", board=b, state=state, trace=tr, say=q, front=lambda: ev.append("front"), park=lambda: ev.append("park"),
+                  need=lambda ns: [(n, "unknown") for n in ns if n in body.unknown], seconds=seconds, clock=clock)
+        return out, ev
+    s = units.StandIn(clock); n0 = len(open(tr.path, encoding="utf-8").read().splitlines()) if os.path.exists(tr.path) else 0
+    (done, stop), ev = run("# three keys\nkey slot=4\n\nkey slot=5 --tell enemy []\nkey slot=1\n", s)
+    n1 = len(open(tr.path, encoding="utf-8").read().splitlines())
+    check(done == 3 and stop is None and ev == ["front", "park"] and [x[1] for x in s.log if x[0] == "key"][-3:] == [4, 5, 1] and n1 - n0 == 3,
+          f"seq: three lines done in order, one front, one park, a trace line each ({done}, {stop}, {ev}, {n1 - n0} lines)")
+    s = units.StandIn(clock, torch=False); said = []; q = said.append; (done, stop), ev = run("key slot=4\ntorch way=right\nkey slot=1\n", s); q = lambda *a: None
+    check(any("not run: line 3: key slot=1" in x for x in said) and done == 1 and "line 2" in stop and "no outcome" in stop and "expected" in stop and ev == ["front", "park"] and s.lit == 4
+          and ["torch", json.dumps({"way": "right"}, sort_keys=True)] in load_state(st)["missed"], f"a miss on line 2 stops it; line 3 not run; parked; the miss kept ({stop})")
+    (done, stop), ev = run("key slot=4\ntorch way=right\n", units.StandIn(clock))
+    check(done == 1 and "refused" in stop and "find out why" in stop and ev == ["front", "park"], f"a line locked from an earlier miss: refused, the sequence stops ({stop[:60]})")
+    found("seq test", st, tr)
+    s = units.StandIn(clock); s.vitals = lambda: dict(life=97.0 if s.log else 100.0, slain=False, night=True)
+    (done, stop), ev = run("key slot=4\nkey slot=5\nkey slot=1\n", s)
+    check(done == 1 and stop.startswith("hit during the sequence: life 100 -> 97") and ev == ["front", "park"] and len(s.log) == 1, f"life drops after line 1: stopped before line 2, parked ({stop})")
+    s = units.StandIn(clock); (done, stop), ev = run("key slot=4\n" * 13, s)
+    check(done == 0 and "13 lines" in stop and ev == [] and not s.log, f"13 lines: refused before any key, no front ({stop})")
+    (done, stop), ev = run("use item=Dirt dx=1 dy=1 seconds=50\nuse item=Dirt dx=1 dy=1 seconds=50\n", s)
+    check("budget" in stop and ev == [] and not s.log, f"over the budget: refused before any key ({stop})")
+    def boom(m):
+        if "line 2" in m: raise RuntimeError("a fault inside the sequence")
+    s = units.StandIn(clock); ev = []
+    try: seq(seq_lines("key slot=4\nkey slot=5\n"), s, mode="practice", board=b, state=st, trace=tr, say=boom, park=lambda: ev.append("park"), clock=clock); raised = False
+    except RuntimeError: raised = True
+    check(raised and ev == ["park"] and len(s.log) == 1, f"an exception between lines: it rises, and the game is parked first (raised: {raised}, {ev})")
+    s = units.StandIn(clock); s.vitals = lambda: dict(life=100.0, slain=bool(s.log))
+    (done, stop), ev = run("key slot=4\nkey slot=5\n", s); check(done == 1 and "slain" in stop and ev[-1] == "park", f"the death text after line 1: stopped ({stop})")
+
+
 def causes_selftest(check):
     import tempfile
     d = tempfile.mkdtemp(); c = os.path.join(d, "causes.jsonl"); st = os.path.join(d, "state.json")
@@ -951,7 +1083,7 @@ def one_path_selftest(check):
         gamepad._orig["kb"] = old[0]; gamepad._REAL["keybd_event"] = old[1]; sys.argv[0] = old[2]; gamepad._override.clear(); gamepad._override.update(old[3])
 
 
-CMDS = ["do", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"]
+CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"]
 FILM = ("--film", "--start")                     # --start only with --film (checked below)
 LIVE = ("--front", "--park")                     # a film has no game to raise or park: refused with --film (checked below)
 # 20 Dec, death 77: `wait --park` took the flag and never parked; the world ran 44 s while I studied a still picture. Every flag a
@@ -959,6 +1091,7 @@ LIVE = ("--front", "--park")                     # a film has no game to raise o
 # that do honour it. Nothing is silently taken. live.py selftest walks the whole command x flag table.
 HONOURS = {
     "do": ("--tell",) + FILM + LIVE,
+    "seq": ("--tell", "--for-seconds") + FILM + LIVE,          # --tell once before the first line; --for-seconds: the total budget
     "light": ("--tell",) + FILM + LIVE, "roof": ("--tell",) + FILM + LIVE,
     "walk": ("--tell", "--tiles") + FILM + LIVE, "dig": ("--tell", "--tiles") + FILM + LIVE,
     "strike": ("--tell", "--seconds", "--wait") + FILM + LIVE,
@@ -1098,6 +1231,21 @@ def main():
         # 20 Dec, death 77: `wait --park` took the flag and did not park; the world ran 44 s while I read a still picture of it
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         st = load_state(); print(f"ALARM: {st['alarm']}" if st.get("alarm") else "", end="\n" if st.get("alarm") else ""); print(stop_line(body)); return
+    if o.cmd == "seq":
+        if len(o.args) != 1: a.error("seq FILE  (one unit call a line, the words after `do`)")
+        lines = seq_lines(open(o.args[0], encoding="utf-8").read())
+        for n, v in (o.tell or []): readers.tell(n, json.loads(v), by="pilot")      # told once, before the first line
+        import gamepad
+        live = mode == "live"
+        if live: second_sender("seq"); print("film:     " + recorder())
+        fr = (lambda: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))) if live and o.front else None
+        pk = (lambda: (gamepad.park(), print("parked: the desktop is in front, the game stands still"))) if live and o.park else None
+        try: done, stop = seq(lines, body, mode=mode, need=need, causes=CAUSES if live else None, front=fr, park=pk,
+                              tell=lambda n, v: readers.tell(n, v, by="pilot"), seconds=o.for_seconds or SEQ_SECONDS, clock=time.time if live else body.now)
+        except BaseException as e:                           # the park already ran (seq's finally); the stop line is still the last line
+            import traceback; traceback.print_exc(); print(f"NOT SAFE TO LEAVE: seq ended by {type(e).__name__}: {e}; parked: {'yes' if pk else 'not asked'}"); sys.exit(1)
+        print(f"trace:    {os.path.join(RUNS, time.strftime('%Y%m%d') + '.trace.jsonl')}")
+        print(stop_line(body)); sys.exit(0 if not stop else 1)
     if o.cmd == "do":
         if not o.args: a.error("do UNIT key=value ...")
         name, target = o.args[0], parse_target(o.args[1:])
