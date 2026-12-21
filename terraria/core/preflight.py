@@ -276,6 +276,7 @@ def check(unit, target=None, S=None):
             add("WARN", "dark guard (self-opening)", "a torch was tried and I am still blind: the guard refuses 3 acts within 6 s, then opens for 10 s", "nothing: it opens; the first acts are lost")
             stuck = []
         if target.get("dark") and unit in ("go", "walk"): stuck = []
+        if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:
             add("REFUSED", "dark guard", ("probably (light near the cut) " if b == "near" else "") + f"dark {S['dark']:.0%} round me, light on me {S['lit']:.0%}: the body refuses " + ", ".join(KEYNAME.get(k, hex(k) if isinstance(k, int) else k) for k in stuck)
                 + (" (the task then ends with no outcome, and `missed before` locks it)" if unit not in ("menu",) else ""),
@@ -386,7 +387,16 @@ MIDWAY_DONE = [("22:47:29", "+33.0 of 30, ended dark (the torch after: 0% -> 97%
                ("23:11:49", "+24.2 of 24, ended dark (2% -> 0%)")]
 
 
+AS_ON_21_DEC = {"on": False}   # test() replays the refusals of 21 Dec, when descend had no light of its own: the forecast is made for that code
+
+
 def test(say=print):
+    AS_ON_21_DEC["on"] = True
+    try: return _test(say)
+    finally: AS_ON_21_DEC["on"] = False
+
+
+def _test(say=print):
     ok = n = 0; rows = []
     for name, unit, target, facts, want, lock in cases():
         S = state(facts); F = check(unit, target, S); got, gl = F[0]["verdict"], F[0]["lock"]
@@ -405,7 +415,10 @@ def selftest():
     g = guard_source(); assert 0x30 in g["free"], g["free"]
     S = state(dict(dark=1.0, lit=0.0, night=1, now=time.time(), told_blind=1, told_names=1, missed="", lock=0, alarm=""))
     S["alarm"] = None
+    AS_ON_21_DEC["on"] = True
     assert verdict(check("descend", dict(tiles=5), S)) == "REFUSED" and check("descend", dict(tiles=5), S)[0]["lock"] == "dark guard"
+    AS_ON_21_DEC["on"] = False
+    assert not [x for x in check("descend", dict(tiles=5), S) if x.get("lock") == "dark guard"], "descend brings its own light now"
     assert verdict(check("place", dict(item="torch", at="beside"), S)) == "go"
     S2 = dict(S, dark=0.1, lit=0.6); assert check("place", dict(item="torch"), S2)[0]["lock"] == "place: already lit"
     S3 = dict(S2, missed=["go"]); assert check("go", dict(tiles=3), S3)[0]["lock"] == "missed before"

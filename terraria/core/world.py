@@ -331,6 +331,11 @@ class World:
         if not self.smart_cached:
             for _ in range(int(round(SMART_S / DT))): self.apply({})
         ok = self.target(way) is not None; self.smart_cached = self.smart_cached or ok; return ok
+    # 22 Dec (rehearse.py): holds.Descend/Dig/Tunnel call these on the body (bodies.LoopBody has them). Here the smart cursor has no
+    # toggle state to tap or to prove: smart() above is the box itself.
+    def smart_tap(self, why=""): return False
+    def smart_proved(self, how=""): return None
+    def smart_forget(self, why=""): return None
     def patch(self, way, half=40):
         a, b = self.feet(self.mx); ft = int(round(self.my)); dx = {"down": 0, "down_west": -1, "down_east": 1}.get(way, 2 if "east" in way else -2)
         cx = b + (dx if dx >= 0 else dx + 1) if way in WAYC else (b + 1 if "east" in way else a - 1)

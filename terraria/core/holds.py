@@ -505,7 +505,7 @@ class Explore(Go):
         if v is None:
             self.noview_t = self.noview_t if self.noview_t is not None else now
             if now - self.noview_t >= self.VIEW_WAIT: self.end = (False, self._say_end(L, before, "the view unreadable (no lit look to read): nothing walked on it")); self.budget = 0.0
-            self.dark = True; self.last = None; return {"hand": {"look": True}, "pointer": {"toward": self.way, "far": False}}
+            self.last = None; return {"hand": {"look": True}, "pointer": {"toward": self.way, "far": False}}   # 22 Dec rehearsal: no view yet is not "dark" (it dropped a torch every 13 tiles by day)
         self.noview_t = None
         moved = (x - v["x"]) * side / TILE
         dy = L.body.y() - v.get("y", L.body.y())                                # tiles I went down since it was read: the ground ahead rises by it
