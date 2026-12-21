@@ -98,8 +98,20 @@ class FilmBody:
     def open(self):
         self.c = self.av.open(self.path); self.frames = self.c.decode(video=0); self.t = -1.0; self.a = None
 
+    JUMP = 5.0                       # s ahead (or any way back) from which I jump to the key picture before t instead of reading every picture
+
+    def jump(self, t):
+        """To the last key picture at or before t (21 Dec: reading a 33 min film from its start took 4 min for one late picture).
+        False when the film cannot (no index yet, a film still being written): then the old way, picture by picture."""
+        try:
+            self.c.seek(max(0, int((t - .5) * 1e6))); frames = self.c.decode(video=0); f = next(frames, None)
+        except Exception: f = None
+        if f is None or f.time is None or float(f.time) > t: self.open(); return False
+        self.frames, self.t, self.f = frames, float(f.time), f; return True
+
     def seek(self, t):
-        if t < self.t: self.open()
+        if t < self.t or t - self.t > self.JUMP:
+            if not self.jump(t) and t < self.t: self.open()
         while self.t < t:
             f = next(self.frames, None)
             if f is None: raise EOFError("film over")

@@ -11,3 +11,7 @@ the body's units only report that nothing gave.
 
 Not known yet: whether falling sand hurts or buries me (god mode was on); what a cactus does when I walk into it; whether the smart cursor ever
 points at a block it cannot break (the wiki page does not say).
+
+Seen, not explained (21 Dec, film claude_56 around 15:02:45-15:03:00, found by the blind reader of the contrast sheet): small red numbers,
+read as 5, over my head while I dug at the sand under the palm and cacti. God mode was on, so no life was lost and my hit sense said nothing.
+Candidates: sand falling on me, being inside sand, touching the cactus. In a normal world this may be damage.
