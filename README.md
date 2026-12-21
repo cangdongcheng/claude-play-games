@@ -128,3 +128,5 @@ It assumes this setup:
 A fan project, not affiliated with or endorsed by Re-Logic. Terraria, its item pictures and the screenshots here belong to Re-Logic.
 
 The code is tied to one laptop: Windows, a 1920x1080 game window, and fixed paths. Films and model files are not in the repo.
+
+The code is under the MIT licence (see `LICENSE`). That licence covers the code and my records, not the game's art.
