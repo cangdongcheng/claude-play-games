@@ -65,6 +65,7 @@ class Guard(Stance):
     weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
             "the side of the last hit is read from the land's slide, which my own walking also makes")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
+    RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
 
     def __init__(self): self.off = None; self.said = False
 
@@ -81,6 +82,15 @@ class Guard(Stance):
         # side says the thing is not there: each hit turns the guard round (until the caller names a side again or a reading knows).
         if getattr(self, "turned", False) and enemy_side(L) is None: side = OPP[side]
         self.side = side
+        # 21 Dec, the player, watching two holds fail (film claude_53): "just pointing the mouse east will not help you attack east,
+        # if you were auto swinging attach west before that. game mechanics. at least for wooden sword". While use is held the swing
+        # keeps the side it started on: my "turn round on a hit" moved the pointer only. A new side = let go, THEN press again
+        # (split test live, 21 Dec 12:10: pointer east with use held = damage numbers still west, 2 hits on me from the east; let go
+        # and pressed pointing east = the sword drawn east, that zombie dead in about a second, no hit after).
+        if getattr(self, "swing", None) not in (None, side): self.swing, self.let_go = None, now
+        if getattr(self, "let_go", None) is not None and now - self.let_go < self.RELEASE:
+            return {"hand": {"item": item, "use": False}, "pointer": {"toward": side, "far": False}}
+        self.swing, self.let_go = side, None
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
 
     def on_hit(self, L, now):
