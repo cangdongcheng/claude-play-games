@@ -18,6 +18,8 @@ ARBITRATION (numbers: see the constants; the A2 numbers in ask_sim.py chose GAP)
     A keyless proposal gets the key by@place (world tiles, rounded), so the same sense proposing the same place again is not news.
   * a key answered "unknown" (a line shows, the name is not in the store) may be asked UNKNOWN_AGAIN more times
   * a key already named is not asked again: its new places move the named thing (the game confirmed that track)
+  * the PATROL (Patrol below, Asker(patrol=...)) proposes only when no sense's proposal waits: the lowest priority; a sense's
+    proposal is not held back by the gap after a patrol ask; a patrol's "nothing" is not remembered (a creature may walk there)
 
 THE ASK BORROWS THE POINTER: tick k the pointer goes on the place (pointer {"at": tile}, nothing pressed), led by my own motion over
 SETTLE; at the first tick with SETTLE s since, the line beside the pointer in THAT tick's picture is read (body.name_line(at):
@@ -87,8 +89,9 @@ def hand_needs(merged, prev):
 
 
 class Asker:
-    def __init__(self, sources=(), gap=GAP, settle=SETTLE, store_path=STORE, emit_refusals=True):
+    def __init__(self, sources=(), gap=GAP, settle=SETTLE, store_path=STORE, emit_refusals=True, patrol=None):
         self.sources, self.gap, self.settle = list(sources), gap, settle
+        self.patrol = patrol      # a Patrol (below): proposes a place only when no sense's proposal waits (the lowest priority)
         self.st = store(store_path)
         self.props = {}           # key -> proposal dict(dx, dy, by, why, key, t, x0, y0)
         self.nothing, self.unknown_n, self.named = set(), {}, {}     # key -> entry (name, life, max, dx, dy, t, x0, y0, by)
@@ -168,7 +171,6 @@ class Asker:
             except Exception as e: r = "unread"; err = f"{type(e).__name__}: {str(e)[:80]}"
             self._answer(L, now, c, r, me, err if r == "unread" else None)
             return merged if "pointer" in merged or self.saved is None else dict(merged, pointer={"px": self.saved})
-        if not self.props: return merged
         cands = []
         for p in self.props.values():
             k = p["key"]
@@ -176,7 +178,12 @@ class Asker:
             dx, dy = self._now_place(p, L, me); d = math.hypot(dx, dy)
             if d > ASK_R: continue
             cands.append((d + SPEED * (now - p["t"]), d, p, dx, dy))
-        if not cands or now - self.t_free < self.gap - 1e-6: return merged
+        if now - self.t_free < self.gap - 1e-6 and not (cands and getattr(self, "last_patrol", False)): return merged
+        if not cands:                                      # nothing a sense proposed waits: the patrol's turn (asked only when it can go now)
+            if self.patrol is None or need or not hasattr(L.body, "name_line"): return merged
+            q = self.patrol.next(self.vx, self.gap + self.settle)
+            p = dict(dx=q["dx"], dy=q["dy"], by=self.patrol.by, why=q["why"], key=q["key"], t=now, x0=me[0], y0=me[1], patrol=True)
+            cands = [(0.0, math.hypot(p["dx"], p["dy"]), p, p["dx"], p["dy"])]
         if need or not hasattr(L.body, "name_line"):
             why = need or "this body cannot read the game's name line (no name_line)"
             self.n["refused"] += 1
@@ -190,7 +197,7 @@ class Asker:
         at = [int(math.floor(dx - lead)), int(math.floor(dy))]
         self.props.pop(p["key"], None)
         self.saved = getattr(L.body, "pointer", None)
-        self.cur = dict(key=p["key"], by=p["by"], why=p["why"], at=at, t_move=now, t_prop=p["t"], p=p)
+        self.cur = dict(key=p["key"], by=p["by"], why=p["why"], at=at, t_move=now, t_prop=p["t"], p=p); self.last_patrol = bool(p.get("patrol"))
         self.n["asks"] += 1
         self._note(L, None, what="ask", key=p["key"], by=p["by"], at=at, dist=round(d, 1), age=round(now - p["t"], 2), why=p["why"])
         return dict(merged, pointer={"at": at, "ask": True})
@@ -200,13 +207,14 @@ class Asker:
         if r == "unread":
             self.n["unread"] += 1; self._note(L, None, what="answer", answer="unread", why=err, **base); return
         if r is None or r.get("kind") != "name":
-            self.nothing.add(c["key"]); self.n["nothing"] += 1; self._confirm(p, None)
+            if not p.get("patrol"): self.nothing.add(c["key"])       # a patrol's empty place may hold a creature on the next pass
+            self.n["nothing"] += 1; self._confirm(p, None)
             self.last = dict(name="nothing", t=now, key=c["key"]); self.answered = True
             self._note(L, None, what="answer", answer="nothing", line=None if r is None else (r.get("why") or "other"), **base); return
         if not r.get("known") or not r.get("name"):
             self.unknown_n[c["key"]] = self.unknown_n.get(c["key"], 0) + 1; self.n["unknown"] += 1
             self.last = dict(name="unknown", t=now, key=c["key"], life=r.get("life"), max=r.get("max")); self.answered = True
-            if self.unknown_n[c["key"]] <= UNKNOWN_AGAIN: self.props[c["key"]] = dict(p, t=now)
+            if self.unknown_n[c["key"]] <= UNKNOWN_AGAIN and not p.get("patrol"): self.props[c["key"]] = dict(p, t=now)
             self._note(L, None, what="answer", answer="unknown", life=r.get("life"), max=r.get("max"), **base); return
         nm = r["name"]; x, y = me
         # the place: the pointer's tile when read (what the game confirmed), in the tiles of my place NOW
@@ -264,6 +272,59 @@ class Asker:
             v["hostile_unknown"] = sorted({n[4]["name"] for n in near if n[4]["hostile"] == "unknown"})
             return v
         return None
+
+
+# ---------------------------------------------------------------- the patrol: a proposer that needs no seeing (22 Dec night)
+SPACING = 1.4     # tiles between stops along a row: the narrowest creature box in knowledge (a slime 'present' 1.4 x 1.6 by eye,
+                  # foes.Numbers l2_by_eye.slime_box_tiles; plain slime 1.9 x 1.3; zombie 1.59 x 2.53, scenario.V measured n=3): a
+                  # creature standing on a patrolled row cannot fit between two stops. Flyers' boxes are not in knowledge
+NEAR, FAR = 5.0, 20.0   # tiles ahead patrolled: named before 5 is the measure; 20 keeps the name line on screen (ASK_R 25)
+WALK_ROWS = {0: 1.0, 1: 1.0}   # tile rows from my feet (0 = my feet's row) a walker's box crosses on ground level with mine to 1-2
+                  # tiles off: a zombie (2.5 high) on ground h tiles off covers row 0 for h -2.0..0.5 and row 1 for -1.0..1.5; a slime
+                  # (1.3) row 0 for -0.8..0.5, row 1 for 0.2..1.5 (box sizes above; the ground ahead is not known to me)
+FLY_ROWS = {3: .25}  # a flyer's row: over my head (rows 0-2 are my body). A guess: no flyer path is in knowledge; Demon Eyes were 77 of
+                  # 125 names on the night film, so flyers matter, but the weight stays low until a film measures their rows
+BEHIND = .3       # weight of the side I came from while moving (walkers behind me fall back: I run ~12 tiles/s, a zombie ~4)
+CREATURE_V = 4.0  # tiles a second a walker closes on its own (a zombie ~4: approach.COMING_S note; a slime hops slower)
+MOVING = 1.0      # tiles a second: slower than this I am standing, both sides alike
+
+
+class Patrol:
+    """Proposes ONE place each time the asker is idle: a stop on the rows walkers and flyers come along, ahead of the way I move
+    weighted over the way I came, nearer stops more often (weight 1 / distance). The cycle: smooth weighted round robin (each stop
+    gains its weight per call, the highest is taken and pays the sum), so every stop comes round, the heavy ones more often. Blind: it
+    reads nothing of the world; only my own motion (the asker's vx from body.x())."""
+    by = "patrol"
+
+    def __init__(self, spacing=SPACING, near=NEAR, far=FAR, rows=None, fly=None, behind=BEHIND):
+        self.walk = sorted(WALK_ROWS if rows is None else rows)
+        rows = {**(WALK_ROWS if rows is None else rows), **(FLY_ROWS if fly is None else fly)}
+        n = int((far - near) / spacing + 1e-9) + 1
+        self.stops = [(side, near + i * spacing, r, wr / (near + i * spacing)) for side in (1, -1) for i in range(n) for r, wr in rows.items()]
+        self.credit = [0.0] * len(self.stops); self.behind = behind; self.spacing = spacing
+
+    def next(self, vx=0.0, period=None):
+        """period: seconds between two patrol asks (the asker's gap + settle). While I move, the stops ahead follow the FLOW: things
+        ahead close at my speed + a walker's (CREATURE_V), so each next stop on a row lies (closing x period x rows) - spacing nearer
+        than the last: the stops then lie side by side in the things' own frame, none twice, until the sweep starts again at FAR."""
+        way = 0 if abs(vx) < MOVING else (1 if vx > 0 else -1)
+        if way and period:
+            self.k = getattr(self, "k", 0) + 1; rows = self.walk
+            if self.k % int(round((1 + self.behind) / self.behind)) == 0 or self.k % int(round(1 / FLY_ROWS[max(FLY_ROWS)])) == 0:
+                pass                                   # this turn goes to the weighted cycle below (behind me, the flyers' row)
+            else:
+                r = rows[self.k % len(rows)]; pos = getattr(self, "pos", {})
+                step = (abs(vx) + CREATURE_V) * period * len(rows) - self.spacing
+                d = pos.get(r, FAR + step) - max(step, self.spacing)
+                if d < NEAR: d = FAR
+                pos[r] = d; self.pos = pos
+                return dict(dx=way * d, dy=r + .5, key=f"patrol:{way * d:+.1f},{r}", why=f"patrol flow: {d:.1f} tiles ahead, row {r}")
+        w = [wt * (1.0 if way == 0 or side == way else self.behind) for side, d, r, wt in self.stops]
+        tot = sum(w)
+        for i, x in enumerate(w): self.credit[i] += x
+        i = max(range(len(w)), key=lambda j: self.credit[j]); self.credit[i] -= tot
+        side, d, r, _ = self.stops[i]
+        return dict(dx=side * d, dy=r + .5, key=f"patrol:{side * d:+.1f},{r}", why=f"patrol: {d:.1f} tiles {'ahead' if way and side == way else 'behind' if way else 'beside'}, row {r}")
 
 
 class Known(dict):

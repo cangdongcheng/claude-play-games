@@ -90,18 +90,24 @@ class Measured(ask.Asker):
         P = out.get("pointer") or {}
         if need and P.get("ask"): self.delayed = getattr(self, "delayed", 0) + 1
         if P.get("ask") and ((merged.get("hand") or {}).get("use")): self.lent = getattr(self, "lent", 0) + 1
+        if P.get("ask"): self.borrowed = getattr(self, "borrowed", 0) + 1
         self.ticks = getattr(self, "ticks", 0) + 1
         return out
 
 
-def run(seed, gap, sheet="enemy", verbose=False):
+ROWS = None          # the patrol's walk rows for a tuning run (None: ask.WALK_ROWS)
+
+
+def run(seed, gap, sheet="enemy", verbose=False, props="approach", dark=False, spacing=None):
+    """props: approach | patrol | both (the proposer set); dark: True = the game names a creature standing in the dark too (else only a
+    lit one, the assumption of A2); spacing: the patrol's stop spacing (None: ask.SPACING)."""
     W, sur = world(seed); named = {}; near = {}; rr = random.Random(seed * 7 + 3)
 
     def name_line(at):
         px, py = W.mx + at[0] + .5, W.my + at[1] + .5
         for e in W.enemies():
             x0, x1, y0, y1 = e.box(None)
-            if x0 <= px <= x1 and y0 <= py <= y1 and W.seen_box((x0, x1, y0, y1)):
+            if x0 <= px <= x1 and y0 <= py <= y1 and (dark or W.seen_box((x0, x1, y0, y1))):
                 if rr.random() < READ_MISS: return dict(kind="name", name=None, known=False, life=None, max=None)
                 named.setdefault(e.uid, W.t)
                 return dict(kind="name", name=name_of(e), known=True, life=20, max=45)
@@ -110,7 +116,9 @@ def run(seed, gap, sheet="enemy", verbose=False):
     P = Proposer(W, seed); box = {}
 
     def setup(L, W_):
-        if sheet != "hit-noask": L.ask = Measured([P], gap=gap)
+        if sheet != "hit-noask":
+            L.ask = Measured([P] if props in ("approach", "both") else [], gap=gap,
+                             patrol=ask.Patrol(**({"spacing": spacing} if spacing else {}), **({"rows": ROWS} if ROWS else {})) if props in ("patrol", "both") else None)
         box["L"] = L
 
     def each(L, W_):
@@ -131,7 +139,8 @@ def run(seed, gap, sheet="enemy", verbose=False):
     asks = A.n["asks"]; got = A.n["names"]
     out = dict(seed=seed, end=r["end"], why=r["why"], x=r["x"], t=round(t_end - t0, 1), surprises=sur, creatures=rows, asks=asks, names=got,
                nothing=A.n["nothing"], unknown=A.n["unknown"], yielded=A.n["yielded"], refused_ticks=A.n["refused"],
-               delayed=getattr(A, "delayed", 0), lent=getattr(A, "lent", 0), ticks=getattr(A, "ticks", 0), real=P.real, false=P.false)
+               delayed=getattr(A, "delayed", 0), lent=getattr(A, "lent", 0), ticks=getattr(A, "ticks", 0), real=P.real, false=P.false,
+               borrowed=getattr(A, "borrowed", 0))
     if verbose:
         for d in A.log: print("   ", d)
     return out
@@ -149,7 +158,8 @@ def summary(rows, label, say=print):
              lag_median=None if not lags else round(statistics.median(lags), 2), lag_p90=None if not lags else round(q(.9), 2),
              asks_per_min=round(asks / mins, 1) if mins else None, wasted=round(waste / asks, 3) if asks else None,
              ends=ends, delayed_ticks=sum(r["delayed"] for r in rows), lent_ticks=sum(r["lent"] for r in rows), ticks=sum(r["ticks"] for r in rows),
-             yielded=sum(r["yielded"] for r in rows), refused_ticks=sum(r["refused_ticks"] for r in rows))
+             yielded=sum(r["yielded"] for r in rows), refused_ticks=sum(r["refused_ticks"] for r in rows),
+             borrowed_share=round(sum(r.get("borrowed", 0) for r in rows) / max(1, sum(r["ticks"] for r in rows)), 3))
     say(json.dumps(s))
     return s
 
@@ -167,6 +177,15 @@ def sweep(seeds, gaps, sheets, say=print):
     return res
 
 
+def three(seeds, gap, say=print, dark=False, spacing=None, sets=("patrol", "approach", "both")):
+    """the patrol follow-up: each proposer set on the 'both lines' sheet"""
+    out = {}
+    for ps in sets:
+        T = time.time(); rows = [run(s, gap, "both", props=ps, dark=dark, spacing=spacing) for s in seeds]
+        out[ps] = summary(rows, f"props={ps} sheet=both gap={gap} dark_named={dark} spacing={spacing or ask.SPACING} seeds {seeds[0]}..{seeds[-1]} ({time.time() - T:.0f} s wall)", say)
+    return out
+
+
 def main(a):
     n = int(a[a.index("--n") + 1]) if "--n" in a else 200
     if a and a[0] == "tune":
@@ -175,6 +194,12 @@ def main(a):
         sweep(list(range(0, n)), gaps, sh); return
     if a and a[0] == "held":
         sweep(list(range(200, 200 + n)), [float(a[1])], ["enemy", "hit", "both", "hit-noask"]); return
+    if a and a[0] == "three":                       # ask_sim.py three FIRST N [--dark] [--spacing S] [--sets patrol,approach,both]
+        sets = tuple(a[a.index("--sets") + 1].split(",")) if "--sets" in a else ("patrol", "approach", "both")
+        global ROWS
+        if "--rows" in a: ROWS = {int(r): 1.0 for r in a[a.index("--rows") + 1].split(",")}
+        three(list(range(int(a[1]), int(a[1]) + int(a[2]))), ask.GAP, dark="--dark" in a,
+              spacing=float(a[a.index("--spacing") + 1]) if "--spacing" in a else None, sets=sets); return
     if a and a[0] == "one":
         g = float(a[2]) if len(a) > 2 and not a[2].startswith("--") else ask.GAP
         sh = a[a.index("--sheet") + 1] if "--sheet" in a else "enemy"
