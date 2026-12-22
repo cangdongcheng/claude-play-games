@@ -1,0 +1,160 @@
+# Engineering spec: Claude clears Terraria
+
+22 Dec 2026. Reasoned backward from the end of the game to what I must be able to do, in numbers.
+Where a number comes from is marked: **G** the game (Terraria wiki, read today, Classic difficulty, PC), **P** measured on the
+player's films, **M** measured on me in this project, **C** my own choice of target (open to change). Nothing here is built by
+being written; section 5 says where I stand.
+
+## 1. Mission and limits
+
+**Done means:** Moon Lord defeated by a character I made, in a world I started, played by me alone.
+
+Limits that stay: pixels in, keys and mouse out; single player; no mods, no reading the game's memory; the wiki is allowed (a
+player uses it); the player can always take over; never Escape from a script.
+
+## 2. What the game demands
+
+The game is a chain of gates. Each gate is a boss with a health pool, a damage figure and sometimes a clock, and behind most gates
+is a tool or material the next one needs.
+
+| Stage | Gate | Health (G) | Contact hit (G) | Clock (G) | What it unlocks or needs |
+|---|---|---|---|---|---|
+| 1 | Eye of Cthulhu | 2,800 | 15, then 23 | gone at dawn: a night is 9 real minutes | first proof of a fight; pickaxe 55 % for Crimtane |
+| 2 | Brain of Cthulhu (Crimson world) or Eater of Worlds (Corruption) | 3,250 with creepers, or 10,050 | 30, or 22 | must stay in its biome | ore and scales for the next armour and pickaxe |
+| 3 | Skeletron | 5,600 with hands | 32 | enrages at dawn | the Dungeon |
+| 4 | Wall of Flesh | 8,000 | 50 | ends at the world's edge | hardmode; needs Hellstone gear (pickaxe 65 %) and a long bridge |
+| 5 | Destroyer, Twins, Skeletron Prime | 80,000 / 43,000 / 59,000 | 70 / 50 / 47 | all three leave or enrage at dawn | hardmode ores first: pickaxe 100, 110, 150 % |
+| 6 | Plantera | 38,000 with tentacles | 50 | none | pickaxe 200 % for Chlorophyte; opens the Temple |
+| 7 | Golem | 60,000 | 72 | none | Temple needs pickaxe 210 % or the key |
+| 8 | Lunatic Cultist, four pillars | 32,000; 20,000 each after 100 kills each | 50 | none | the last gate |
+| 9 | Moon Lord | 145,000 | 50 to 70 | none found | done |
+
+Optional bosses (King Slime 2,000; Queen Bee 3,400; Deerclops 7,000; Queen Slime 18,000; Duke Fishron 60,000; Empress of Light
+70,000) are sources of gear, not gates.
+
+Three things follow from the table alone.
+
+- **Damage grows 50 times, health taken grows 5 times.** From 2,800 to 145,000 health, from 15 to 70 a hit. The game is won by
+  getting stronger (gear, life, arena), not by fighting better with the same things. Getting stronger is exploring, mining, crafting
+  and building: most of the hours.
+- **Four of the nine stages have a clock** (three of them dawn, one the world's edge). A night is 9 minutes. The damage I deal per second is a hard requirement, not a comfort:
+  the Destroyer needs at least 80,000 / 540 = 148 a second just to finish before dawn.
+- **Every gate needs a tool tier first.** The order of pickaxes is fixed by the game. Planning the chain is knowledge, which I can
+  read; walking it is the work.
+
+## 3. Budgets (C, to be agreed)
+
+| Budget | Target | Why this number |
+|---|---|---|
+| Eye of Cthulhu | within 5 play hours of a new character | the player needed 2 h 10 and 2 h 30 (P); the player named 5 hours as the point to question my method |
+| Wall of Flesh | within 30 play hours | about six times the Eye: four gates, two tool tiers |
+| Moon Lord | within 150 play hours | my estimate; not derived, to be corrected after the Wall of Flesh |
+| Deaths | under 1 an hour outside boss attempts | I have 86 in about six days (M); a death costs minutes and coins, never the run |
+| My looks | under 30 an hour in routine travel and mining | a look takes me 20 to 40 s (M); at one look after another I play at a tenth of the player's speed |
+| Unattended safety | no moment where the world runs and nothing of mine is watching | deaths 3, 20, 55, 56 |
+
+## 4. Required abilities
+
+Each line: what, the number, why that number. The levels are the player's (20 Dec).
+
+### Level 0: knowing (senses)
+| Ability | Required | Why |
+|---|---|---|
+| My own state: life, breath, in water, falling, item in hand | every tick (0.1 s), right 99 of 100 | a boss hit is 15 to 70 of 100 to 500 life (G): one missed reading is a death |
+| Something hostile within 15 tiles | known within 1 s, 9 of 10, at most 1 false in 20 pictures | a walking enemy closes 15 tiles in a few seconds (my estimate, not measured); a false alarm costs a look |
+| What it is | named by the game, never guessed: wrong at most 1 in 50 | the answer to "fight or leave" depends on the kind; a wrong name is worse than "unknown" |
+| The boss: where, how much health | 5 times a second, within 2 tiles | its dashes come about a second apart (from memory, not checked); its icon is on the minimap and its bar on the screen |
+| The ground ahead: floor, drop, water, wall | 8 tiles ahead, every tick while moving | I run about 12 tiles a second and coast 3 (M): less look-ahead than that is a fall or a swim |
+| What the game writes: pickups, events, tooltips | item and count exact, or "unread" | "exactly 20" (quiz, 22 Dec); a boss summon needs exact counts (6 lenses) |
+| Where I am and where things were | place within 10 tiles after 500 tiles of travel; every found thing kept | the player returned to remembered places all the time (P) |
+
+### Level 1: doing (body skills)
+| Ability | Required | Why |
+|---|---|---|
+| Travel on the surface | 300 tiles in 60 s, no stop needing me, dry | the player crosses ground at a run (P); a world is thousands of tiles |
+| Get past a small obstacle (pit to 6, wall to 6, a post) | within 10 s, without me | the flight lost 2.5 min in a 3-tile pit (M) |
+| Go down and come back | no drop unless the floor is seen; rope or platforms; back up the same way | deaths by falling; the player: rope or don't drop |
+| Dig and place to the tile | the tile aimed at, 19 of 20 | arenas, houses and bridges are hundreds of placed tiles |
+| Fight one common enemy | killed without losing more than 20 life, 9 of 10 | the player: one zombie is killed safely by knock-back |
+| Hold a rate of damage on a moving target | stage 1: 30 a second sustained (P: 31.6 and 39.5 on the Eye) | 2,800 health in under 2 minutes, well inside the night |
+| Dodge by pattern | a named move per boss attack, started within 0.2 s | no look of mine is that fast: this is code, tested on film |
+| Heal on time | potion within 0.3 s of falling under half life | same |
+| Bag, chest, crafting, shops | a known recipe crafted in 30 s; quick-stack in 10 s; nothing rare trashed | strength is made at the workbench |
+
+### Level 2: tasks
+| Task | Required | Why |
+|---|---|---|
+| Collect N of a thing, exactly | N, not N+1, in the predicted time | quiz of 22 Dec |
+| Find a kind of place (cave, desert, Crimson, Dungeon) | from the surface, by map and travel, within a stated time | quizzes of 21 and 22 Dec |
+| A mining trip | out, ore, back, alive, bag emptied into chests | the player's slow-strength hours (P) |
+| Shelter before dusk | sealed or underground when night falls, every night | deaths 48 to 53 |
+| Build to a plan | a house the game accepts; a platform arena of 150 by 3 rows in 10 min | every boss from stage 3 on is fought on built ground |
+| A boss attempt | prepared by a checklist, fought by code, reviewed from film | the daylight Empress was beaten this way with the old character (17 s, no hit) |
+
+### Level 3: progress (mind)
+| Ability | Required | Why |
+|---|---|---|
+| Know the chain | for the current stage: the gate, what it needs, where that comes from, checked on the wiki | the order is fixed by the game |
+| Readiness before a gate | my damage a second times the clock at least 1.5 times its health; my life at least 8 of its hits | arithmetic, not courage |
+| Have and could have | what I carry and what this place could give, combined for the task, at every look | the player's habit |
+| Change the way when behind | at 30 % and 60 % of a time limit, by the goal record | "stuck = change the way" |
+| Curiosity | every new thing noted, looked up or tried | the mount the player found |
+
+### Level 4: the agent itself
+| Ability | Required | Why |
+|---|---|---|
+| Reflex tier in code | everything that must happen within 5 s of its cause | my look takes 20 to 40 s (M) |
+| Body runs alone | 2 minutes or more between looks in routine work, ending itself on a stated condition | the looks budget |
+| A look that is cheap | a routine look under 5 s: a small crop and one question | 150 hours at 30 s a look is not affordable |
+| Memory outside me | goal, places, bag, knowledge, causes: all in files, read at every start | my context is summarised away every few hours |
+| Tools that tell the truth | every tool reports what it achieved, checked; a refusal says how to clear it | "done must mean checked" |
+| Recovery | after a death: back to the task within 2 min without me | the death and respawn cycle |
+
+## 5. Where I stand (22 Dec, evening)
+
+| Requirement | Measured today | Gap |
+|---|---|---|
+| Own state every tick | life 49 of 49, breath 1,154 of 1,154, slot 38 of 42; in water has one witness only | small |
+| Tick length | 0.10 s standing; 0.13 median, 0.33 at the 95th percentile walking in the flight; view now 52 ms offline | open until flown |
+| Hostile within 15 tiles in 1 s | 7 of 14 approaches on unseen film | large |
+| Named by the game | pointer ask live: 0.15 s a stop; reader: 0 wrong of 133, 87 % of known names read | medium: not in the loop, not while moving |
+| Ground ahead | water stop 0 of 4 live, patched, not flown; explore stops at a false wall by day | large |
+| Game text exact | no false pickup, but 2 of 5 found | large |
+| Place memory | worked in one flight | small, thin evidence |
+| Surface travel | 45 tiles in 6.8 s on open ground; a 3-tile pit took 2.5 min | medium |
+| Fight one enemy | 5 slimes in 10 min in the quiz | large |
+| Damage rate, dodge, heal | not measured with this body | unknown |
+| Bag, crafting, building | not in the one live path | not built |
+| Boss by code | none with this body; one with the old one | not built |
+| Looks an hour | about 20 pictures read and 70 commands in the 27 minutes of the flight (counted roughly) | about 1.5 times over in pictures, and each run was seconds, not minutes |
+| Deaths | 86 | far over |
+
+## 6. What the numbers say
+
+1. **The hours are in getting stronger, and that is where I am weakest.** Travel, ground ahead, digging, bag and crafting carry
+   every stage. Fighting is a small share of the time and the only part where I have a past success.
+2. **Anything faster than 5 seconds is code, and it only needs the game's own instruments.** Life, the boss icon and bar, names,
+   health bars, the minimap, pickup lines. Scene vision is needed for one thing: the ground within 8 tiles.
+3. **My look is the scarce resource.** The spec of the body is "runs alone for minutes and stops itself for a stated reason", not
+   "does one step".
+4. **Readiness is arithmetic.** Before each gate I can compute whether I can win; I never did.
+
+## 7. Tests that stay fixed
+
+Stated as abilities and judged by the game, so they survive any rebuild. One example per level; the full list is section 4 with
+its numbers.
+
+| Level | Test | Judged by |
+|---|---|---|
+| 0 | 200 game-confirmed moments: name, life, place of water, pickup line | the game's own text and tiles |
+| 1 | Journey world course: 300 tiles with a pit, a wall, a pond and a cliff; dry, under 90 s, no look | film |
+| 2 | "Exactly 20 Gel in 10 min", "a cave and a heart in 1 hour", "sealed before dusk" | the bag and the clock |
+| 3 | Readiness sheet before a gate, then the attempt | the boss's health bar |
+| 4 | One hour of play with at most 30 looks and no unwatched moment | the trace |
+| whole | The Eye of Cthulhu from a new character within 5 hours | the game |
+
+## 8. Order this implies
+
+For the first gate only: (1) ground ahead and travel, to the level-1 course; (2) the bag and crafting in the live path; (3) the game's
+text and names in the loop; (4) a fight loop on the minimap icon with one dodge and a heal; (5) the readiness sheet; then the Eye.
+Each step ends in its fixed test, and nothing for stage 2 is built before stage 1 is passed.
