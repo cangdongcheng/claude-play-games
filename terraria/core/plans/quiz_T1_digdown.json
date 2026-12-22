@@ -1,0 +1,182 @@
+{
+ "task": "find a cave, find a heart",
+ "world": "gen",
+ "limit_s": 3600,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"find a cave, find a heart\" why=\"quiz T1\" limit=3600 measure=\"by look: a Life Crystal used (life maximum up 20)\" predict=\"at=20m:0,40m:1\" means=\"walk the surface to natural openings by day, explore caves with the torch in hand, the pick on a crystal\" ends=\"a heart used, or 60 minutes\"",
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, knock it back"
+   }
+  ]
+ },
+ "truth": {
+  "kind": "heart"
+ },
+ "phase0": "surface",
+ "ways": {
+  "surface": "east",
+  "cave": "east",
+  "cave_w": "west"
+ },
+ "about": "T1 way B (the habit the user corrected): dig down where I stand (descend 12 a step) to 24 under spawn's ground or a cave, then as A in the cave (explore east, west, descend 8); crystal as A.",
+ "cycle": [
+  {
+   "if": "have_crystal",
+   "tasks": [
+    "use item=\"Life Crystal\""
+   ]
+  },
+  {
+   "if": "crystal",
+   "tasks": [
+    "use item=pick dx={cx} dy={cy}"
+   ]
+  },
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6"
+   ],
+   "budget": 20
+  },
+  {
+   "if": "depth<24 & surface",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "depth<24 & !cave_in",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface & phase==cave & last~wall above my jump",
+   "tasks": [
+    "explore way=west tiles=60"
+   ],
+   "budget": 50,
+   "set": {
+    "phase": "cave_w"
+   }
+  },
+  {
+   "if": "!surface & phase==cave & last~water ahead",
+   "tasks": [
+    "explore way=west tiles=60"
+   ],
+   "budget": 50,
+   "set": {
+    "phase": "cave_w"
+   }
+  },
+  {
+   "if": "!surface & phase==cave & last~stays unlit",
+   "tasks": [
+    "explore way=west tiles=60"
+   ],
+   "budget": 50,
+   "set": {
+    "phase": "cave_w"
+   }
+  },
+  {
+   "if": "!surface & phase==cave & last~blocked",
+   "tasks": [
+    "explore way=west tiles=60"
+   ],
+   "budget": 50,
+   "set": {
+    "phase": "cave_w"
+   }
+  },
+  {
+   "if": "!surface & phase==cave & last~pit deeper",
+   "tasks": [
+    "explore way=west tiles=60"
+   ],
+   "budget": 50,
+   "set": {
+    "phase": "cave_w"
+   }
+  },
+  {
+   "if": "!surface & phase==cave_w & last~wall above my jump",
+   "tasks": [
+    "descend tiles=8"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface & phase==cave_w & last~water ahead",
+   "tasks": [
+    "descend tiles=8"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface & phase==cave_w & last~stays unlit",
+   "tasks": [
+    "descend tiles=8"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface & phase==cave_w & last~blocked",
+   "tasks": [
+    "descend tiles=8"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface & phase==cave_w & last~pit deeper",
+   "tasks": [
+    "descend tiles=8"
+   ],
+   "budget": 40,
+   "set": {
+    "phase": "cave"
+   }
+  },
+  {
+   "if": "!surface",
+   "tasks": [
+    "explore way={way} tiles=60"
+   ],
+   "budget": 50
+  }
+ ]
+}

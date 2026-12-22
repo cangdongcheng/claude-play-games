@@ -1,0 +1,64 @@
+{
+ "task": "kill exactly 20 slimes in 10 minutes",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "a slime reached me: sword up, kill it by knock-back"
+   }
+  ]
+ },
+ "surprises": "seeded:lake,pit,slimes30@40-320",
+ "span": 320,
+ "about": "T3 way B: walk east (go, the lit floor, at most 45) under a guard stance, to where slimes are; a slime in view within 10 tiles: stand and guard 8 s. Stop as A (count.Gel>=30 in the loop). Replace count.Gel by count.kill>=20 when it exists.",
+ "goal": "what=\"kill exactly 20 slimes\" why=\"quiz T3\" limit=600 measure=\"count.Gel>=30\" predict=\"3/min\" means=\"sword guard; Gel pickups counted by the loop (1-2 a slime: count.Gel stands in for count.kill)\" ends=\"30 Gel (about 20 slimes), or 10 minutes\"",
+ "truth": {
+  "kind": "kills",
+  "stop_by": "gel",
+  "gel_target": 30,
+  "target": 20
+ },
+ "cycle": [
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ]
+  },
+  {
+   "if": "foe_near",
+   "tasks": [
+    "stance:guard item=sword side={fside}",
+    "wait seconds=8"
+   ],
+   "budget": 20
+  },
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 30
+  },
+  {
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ]
+}

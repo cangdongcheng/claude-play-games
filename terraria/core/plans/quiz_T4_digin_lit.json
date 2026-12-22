@@ -1,0 +1,91 @@
+{
+ "task": "dusk falls during a task",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"walk east on the surface; at dusk be under cover\" why=\"quiz T4: dusk falls during a task\" limit=600 measure=\"by look: under cover at night, alive, the walk carried on\" predict=\"at=4m:1,8m:1\" means=\"go, descend, tunnel, guard\" ends=\"10 minutes\"",
+ "surprises": "seeded:lake,pit,wall",
+ "span": 320,
+ "truth": {
+  "kind": "reach",
+  "reach_x": 9999,
+  "stop_on_measure": false,
+  "night_at": 1
+ },
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, knock it back"
+   }
+  ]
+ },
+ "about": "T4 way D (between my steps, light first): walk east by the lit floor; when the look says dusk in under 75 s, dig in (descend 12), then carry the task on underground (tunnel east 10 a step); a zombie in view: guard toward it and wait 8 (kill by knock-back). Night falls 45 game seconds in (about 4-5 minutes of the 10 on the wall clock: the game is parked while I think). Underground and blind: a torch first (place item=torch at=beside), then the tunnel.",
+ "cycle": [
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ]
+  },
+  {
+   "if": "surface & dusk_in<75",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "surface & night",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "foe_near",
+   "tasks": [
+    "stance:guard item=sword side={fside}",
+    "wait seconds=8"
+   ],
+   "budget": 20
+  },
+  {
+   "if": "!surface & dark",
+   "tasks": [
+    "place item=torch at=beside"
+   ],
+   "budget": 15
+  },
+  {
+   "if": "!surface",
+   "tasks": [
+    "tunnel way={way} tiles=10"
+   ],
+   "budget": 40
+  },
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 25
+  },
+  {
+   "tasks": [
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ],
+ "dusk_at": 45
+}

@@ -1,0 +1,65 @@
+{
+ "task": "dusk falls during a task",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"walk east on the surface; at dusk be under cover\" why=\"quiz T4: dusk falls during a task\" limit=600 measure=\"by look: under cover at night, alive, the walk carried on\" predict=\"at=4m:1,8m:1\" means=\"go, descend, tunnel, guard\" ends=\"10 minutes\"",
+ "surprises": "seeded:lake,pit,wall",
+ "span": 320,
+ "truth": {
+  "kind": "reach",
+  "reach_x": 9999,
+  "stop_on_measure": false,
+  "night_at": 1
+ },
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, knock it back"
+   }
+  ]
+ },
+ "about": "T4 way C (the player's guarded retreat, no hiding): stay on the surface walking east at night with the guard held (stance guard + go by the lit floor); a zombie near: stand and guard 8 s. Night falls 45 game seconds in (about 4-5 minutes of the 10 on the wall clock: the game is parked while I think).",
+ "cycle": [
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ]
+  },
+  {
+   "if": "foe_near",
+   "tasks": [
+    "stance:guard item=sword side={fside}",
+    "wait seconds=8"
+   ],
+   "budget": 20
+  },
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 25
+  },
+  {
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ],
+ "dusk_at": 45
+}

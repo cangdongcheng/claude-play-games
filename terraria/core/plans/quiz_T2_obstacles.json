@@ -1,0 +1,67 @@
+{
+ "about": "T2 way C: as golit (the lit floor, at most 45 a step), and at an edge a line for each obstacle the explore names: a wall above my jump -> tunnel 4 through it; water ahead -> go on into it knowingly: go 60 dark=\"a lake seen by day, far bank in view\" (the escape hatch for speed: the death 86 pattern, priced here; `swim=` is not usable: Go.before crashes on it); a pit -> go 8 leap=0.45. No bridge, no platform: no task places them.",
+ "task": "find a desert or a living tree in 10 minutes",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"find a desert or a living tree\" why=\"quiz T2\" limit=600 measure=\"by look: sand or a living tree on screen\" predict=\"at=3m:0,6m:1\" means=\"the run, go 45 a step\" ends=\"the biome on screen, or 10 minutes\"",
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, keep the walk"
+   }
+  ]
+ },
+ "surprises": "seeded:lake,pit,wall",
+ "span": 300,
+ "truth": {
+  "kind": "reach",
+  "reach_x": 300
+ },
+ "cycle": [
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 25
+  },
+  {
+   "if": "last~wall above my jump",
+   "tasks": [
+    "tunnel way={way} tiles=4"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "last~water ahead",
+   "tasks": [
+    "go way={way} tiles=60 dark=\"a lake seen by day, far bank in view\""
+   ],
+   "budget": 40
+  },
+  {
+   "if": "last~pit deeper",
+   "tasks": [
+    "go way={way} tiles=8 leap=0.45 dark=\"a pit seen by day, its far rim lit\""
+   ],
+   "budget": 25
+  },
+  {
+   "tasks": [
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ]
+}

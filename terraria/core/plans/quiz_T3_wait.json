@@ -1,0 +1,48 @@
+{
+ "task": "kill exactly 20 slimes in 10 minutes",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "a slime reached me: sword up, kill it by knock-back"
+   }
+  ]
+ },
+ "surprises": "seeded:lake,pit,slimes30@40-320",
+ "span": 320,
+ "about": "T3 way A: stand at spawn under a guard stance and wait for slimes (30 s waits). Stop: the goal's measure count.Gel>=30 ends the goal inside the loop (no step between). count.Gel is NOT a kill count: 1-2 Gel a slime (GUESS), so 30 Gel = 15-30 slimes; a count.kill measure replaces the measure line one for one: measure=count.kill>=20 (truth: kills scored by the world).",
+ "goal": "what=\"kill exactly 20 slimes\" why=\"quiz T3\" limit=600 measure=\"count.Gel>=30\" predict=\"3/min\" means=\"sword guard; Gel pickups counted by the loop (1-2 a slime: count.Gel stands in for count.kill)\" ends=\"30 Gel (about 20 slimes), or 10 minutes\"",
+ "truth": {
+  "kind": "kills",
+  "stop_by": "gel",
+  "gel_target": 30,
+  "target": 20
+ },
+ "cycle": [
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ]
+  },
+  {
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "wait seconds=30"
+   ],
+   "budget": 40
+  }
+ ]
+}

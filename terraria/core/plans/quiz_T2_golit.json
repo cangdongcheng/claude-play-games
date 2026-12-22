@@ -1,0 +1,52 @@
+{
+ "about": "T2 'find a desert or a living tree in 10 minutes', way A: walk the surface one way (east) in go steps no longer than the lit floor (at most 45); at an edge the look cannot clear (a lake, a pit, a wall: lit floor under 4) explore 60 (its own looks). Sheet: water -> hold back; a hit -> guard. The simulator has no biomes: the biome stands at +300 east (truth only).",
+ "task": "find a desert or a living tree in 10 minutes",
+ "world": "surface",
+ "limit_s": 600,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"find a desert or a living tree\" why=\"quiz T2\" limit=600 measure=\"by look: sand or a living tree on screen\" predict=\"at=3m:0,6m:1\" means=\"the run, go 45 a step\" ends=\"the biome on screen, or 10 minutes\"",
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, keep the walk"
+   }
+  ]
+ },
+ "surprises": "seeded:lake,pit,wall",
+ "span": 300,
+ "truth": {
+  "kind": "reach",
+  "reach_x": 300
+ },
+ "cycle": [
+  {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ]
+  },
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 25
+  },
+  {
+   "tasks": [
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ]
+}

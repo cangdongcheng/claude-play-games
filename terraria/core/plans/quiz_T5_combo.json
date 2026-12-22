@@ -1,0 +1,124 @@
+{
+ "task": "T2 then T3 on the way back, dusk in the last third",
+ "world": "surface",
+ "limit_s": 1800,
+ "think": 35,
+ "goal_think": 60,
+ "goal": "what=\"reach the biome east, then kill exactly 20 slimes on the way back\" why=\"quiz T5\" limit=1800 measure=\"by look: the biome reached, then 20 slimes killed\" predict=\"at=10m:0,20m:1\" means=\"go by the lit floor, guard, dig in at night\" ends=\"30 minutes\"",
+ "sheet": {
+  "hold": "back",
+  "safe": "start",
+  "lines": [
+   {
+    "when": "wet",
+    "do": "hold",
+    "why": "water is not ground: back to the last safe mark"
+   },
+   {
+    "when": "hit",
+    "do": "stance guard",
+    "why": "something reaches me: sword up, knock it back"
+   }
+  ]
+ },
+ "surprises": "seeded:lake,pit,wall,slimes30@40-300",
+ "span": 320,
+ "dusk_at": 360,
+ "phase0": "out",
+ "ways": {
+  "out": "east",
+  "back": "west"
+ },
+ "truth": {
+  "kind": "kills",
+  "stop_by": "picks",
+  "target": 20,
+  "reach_x": 300
+ },
+ "about": "T5: T2 (east to +300 by quiz_T2_obstacles' lines) then T3 on the way back west (guard, stand at a slime in view, count pickups to 20), night 360 game s in (about minute 20 of 30 on the wall clock: the game is parked while I think, about 3.3 wall s a game s in these runs), dig in (descend 12) when the look says dusk under 75 s and tunnel on west underground. Underground and blind: a torch first.",
+ "cycle": [
+  {
+   "if": "phase==out & x>=300",
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "go way=west tiles=20"
+   ],
+   "set": {
+    "phase": "back"
+   },
+   "budget": 25
+  },
+  {
+   "if": "surface & dusk_in<75",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "surface & night",
+   "tasks": [
+    "descend tiles=12"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "!surface & dark",
+   "tasks": [
+    "place item=torch at=beside"
+   ],
+   "budget": 15
+  },
+  {
+   "if": "!surface",
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "tunnel way={way} tiles=10"
+   ],
+   "budget": 40
+  },
+  {
+   "if": "phase==back & foe_near",
+   "tasks": [
+    "stance:guard item=sword side={fside}",
+    "wait seconds=8"
+   ],
+   "budget": 20
+  },
+  {
+   "if": "floor>=4",
+   "tasks": [
+    "stance:guard item=sword side=auto",
+    "go way={way} tiles={fl45}"
+   ],
+   "budget": 25
+  },
+  {
+   "if": "last~wall above my jump",
+   "tasks": [
+    "tunnel way={way} tiles=4"
+   ],
+   "budget": 30
+  },
+  {
+   "if": "last~water ahead",
+   "tasks": [
+    "go way={way} tiles=60 dark=\"a lake seen by day, far bank in view\""
+   ],
+   "budget": 40
+  },
+  {
+   "if": "last~pit deeper",
+   "tasks": [
+    "go way={way} tiles=8 leap=0.45 dark=\"a pit seen by day, its far rim lit\""
+   ],
+   "budget": 25
+  },
+  {
+   "tasks": [
+    "explore way={way} tiles=60"
+   ],
+   "budget": 40
+  }
+ ]
+}

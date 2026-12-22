@@ -109,6 +109,9 @@ NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "lake_d":       ((2, 12), "GUESS", "surface lake depth, tiles; the flight's desert lake looked 6-8 deep (film claude_65, by eye)"),
     "pit_d":        ((2, 6), "the brief", "surface pit depth (swarm); 2 wide"),
     "wall_h":       ((3, 10), "GUESS", "a surface wall's height, 2 wide; a jump is 6.13 high (world_calib.json)"),
+    # 22 Dec evening (rehearsal of the slime quiz, plans/quiz_T3_*.json): the loop counts pickups from body.text_events(); this world
+    # had none, so `count.Gel` never moved. A slime killed by my sword = one pickup event of 1-2 Gel, picked up at once.
+    "gel_per_kill": ((1, 2), "GUESS", "Gel a slime drops (my memory of the wiki's Green Slime: 1-2, NOT read 22 Dec); picked up at once (GUESS: the sword kills within its reach)"),
 }
 N = {k: v[0] for k, v in NUMBERS.items()}
 THINK_S, FOUND_S, RESPAWN_S = N["think_s"], N["found_s"], N["respawn_s"]
@@ -305,6 +308,17 @@ class RehearseWorld(scenario.ScenarioWorld):
         elif sum(z.alive for z in self.zombies) < scenario.V["night_zombie_cap"] * (1 + (k - 1) / 2) and r.random() < scenario.V["night_zombie_per_s"] * k * world.DT:
             p = where()
             if p: self.add_zombie(p[0], p[1] + 1)
+
+    def text_events(self):
+        """22 Dec evening: the game's pickup text, as loop.py reads it (bodies.py live): a new slime kill by my sword = Gel 1-2
+        (gel_per_kill). Zombie kills ("z<uid>") drop nothing here. Added for the slime quiz's rehearsal (count.Gel)."""
+        n = getattr(self, "_ngel", 0); out = []
+        for t, who in self.kills[n:]:
+            if not str(who).startswith("z"):
+                out.append(dict(kind="pickup", item="Gel", count=random.Random(hash((self.seed if hasattr(self, "seed") else 0, n, t)) & 0xffff).randint(*N["gel_per_kill"])))
+            n += 1
+        self._ngel = n; self.gel_events = getattr(self, "gel_events", 0) + len(out)
+        return out
 
     def add_slime_at(self, x, y, plain):
         s = self.add_slime(x); s.y = self.sfloor(x, y + .5, s.w); s.plain = plain; return s
