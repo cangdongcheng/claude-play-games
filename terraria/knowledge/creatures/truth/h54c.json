@@ -1,0 +1,283 @@
+{
+"source": "E:/Claude Play Games/videos/claude_54.mkv",
+"crop": true,
+"t0": 227.5,
+"t1": 240.0,
+"by": "eye, 22 Dec evening, sheets core/runs/approach/held/lab_h54c_*.jpg (1x, brightness x2.5), BEFORE any sense ran on this film; HELD OUT. '?' = uncertain or partly out (not scored); positions +-8 px, worse in the melee",
+"kinds": {
+"Zombie": "a zombie from the left 230.9-240 that fights me at the grave cross; a Santa-hatted walker under the bottom edge (mostly '?')"
+},
+"notes": "21 Dec night, just after respawn in my own graveyard: hits, '17', '1 Silver 21 Copper', fallen stars and their bursts (not creatures), the white pointer, the view jumps at 229.9-230.6 (unsure: marked ?)",
+"frames": {
+"227.9": [],
+"228.3": [],
+"228.6": [
+[
+"Zombie",
+276,
+185,
+"?"
+]
+],
+"228.9": [],
+"229.3": [
+[
+"Zombie",
+273,
+183,
+"?"
+]
+],
+"229.6": [
+[
+"Zombie",
+276,
+170
+]
+],
+"229.9": [
+[
+"Zombie",
+290,
+160,
+"?"
+]
+],
+"230.3": [
+[
+"Zombie",
+318,
+96,
+"?"
+]
+],
+"230.6": [],
+"230.9": [
+[
+"Zombie",
+10,
+64,
+"?"
+]
+],
+"231.3": [
+[
+"Zombie",
+23,
+59
+]
+],
+"231.6": [
+[
+"Zombie",
+46,
+54
+]
+],
+"231.9": [
+[
+"Zombie",
+65,
+62
+]
+],
+"232.3": [
+[
+"Zombie",
+83,
+67
+]
+],
+"232.6": [
+[
+"Zombie",
+106,
+70
+]
+],
+"232.9": [
+[
+"Zombie",
+120,
+70
+]
+],
+"233.3": [
+[
+"Zombie",
+143,
+75
+],
+[
+"Zombie",
+288,
+183,
+"?"
+]
+],
+"233.6": [
+[
+"Zombie",
+166,
+70
+]
+],
+"233.9": [
+[
+"Zombie",
+185,
+88
+]
+],
+"234.3": [
+[
+"Zombie",
+206,
+88
+]
+],
+"234.6": [
+[
+"Zombie",
+248,
+76
+]
+],
+"234.9": [
+[
+"Zombie",
+300,
+96
+]
+],
+"235.3": [
+[
+"Zombie",
+318,
+86
+]
+],
+"235.6": [
+[
+"Zombie",
+341,
+96
+]
+],
+"235.9": [
+[
+"Zombie",
+362,
+118
+]
+],
+"236.3": [
+[
+"Zombie",
+358,
+118
+],
+[
+"Zombie",
+288,
+180,
+"?"
+]
+],
+"236.6": [
+[
+"Zombie",
+331,
+110
+]
+],
+"236.9": [
+[
+"Zombie",
+318,
+113
+]
+],
+"237.3": [
+[
+"Zombie",
+333,
+108
+],
+[
+"Zombie",
+288,
+183,
+"?"
+]
+],
+"237.6": [
+[
+"Zombie",
+361,
+120
+]
+],
+"237.9": [
+[
+"Zombie",
+360,
+121
+]
+],
+"238.3": [
+[
+"Zombie",
+336,
+106
+],
+[
+"Zombie",
+288,
+183,
+"?"
+]
+],
+"238.6": [
+[
+"Zombie",
+321,
+96
+]
+],
+"238.9": [
+[
+"Zombie",
+330,
+114
+]
+],
+"239.3": [
+[
+"Zombie",
+363,
+119
+],
+[
+"Zombie",
+288,
+183,
+"?"
+]
+],
+"239.6": [
+[
+"Zombie",
+361,
+114
+]
+],
+"239.9": [
+[
+"Zombie",
+338,
+112
+]
+]
+}
+}

@@ -63,52 +63,136 @@ def truth_events(T, shape, by_eye=None):
     return ev
 
 
+ANSWERS_ONLY = os.environ.get('ANSWERS_ONLY', '1') == '1'   # new sense starts with no silhouettes: names come from asks
+ASK_S = .3        # s of pointer time per ask (the pointer moves to the candidate, the game prints the name): an assumption
+ORACLE_GATE = .4  # s: an ask is answered from the truth picture nearest its time within this; else it stays unanswered
+BODY = {  # stretch: (key log film, its time minus the stretch's time); w02/w03: the crops' first file time minus claude_64 'begin'
+    'c44': ('claude_44', 0.0), 'c44_noslime': ('claude_44', 0.0), 'c38': ('claude_38', 0.0),
+    'w03': ('claude_64', 469.07), 'w02_bunny': ('claude_64', 274.15),
+    'h39': ('claude_39', 0.0), 'h63': ('claude_63', 0.0), 'h54': ('claude_54', 0.0), 'h54c': ('claude_54', 0.0), 'h14': ('claude_14', 0.0)}
+HELD = {  # labelled by eye 22 Dec evening BEFORE any sense ran on these films; never tuned on. night: night surface or in a shaft
+    'h39': ('day', False), 'h63': ('day', False), 'h54': ('night', True), 'h54c': ('night', False), 'h14': ('night', False)}
+for _h in HELD:
+    _D = json.load(open(os.path.join(TR, _h + '.json'), encoding='utf8'))
+    STRETCH[_h] = (_D['source'], _D['t0'], _D['t1'], _h + '.json', True, (), True)
+
+
+def truth_at(T, k, tl):
+    """labelled creatures at time k: the labelled picture itself, else each creature linked between the labelled pictures before
+    and after (same kind, nearest within 6 tiles, gap <= 1.2 s: the truth_events rule) at its place moved on in a straight line."""
+    if k in T: return T[k]
+    a = max([x for x in T if x < k], default=None); b = min([x for x in T if x > k], default=None)
+    if a is None or b is None or b - a > 1.2: return T.get(a, []) if a is not None and k - a <= ORACLE_GATE else []
+    out = []; f = (k - a) / (b - a)
+    for th in T[a]:
+        nb = [u for u in T[b] if approach.family(u[0]) == approach.family(th[0]) and np.hypot(u[1] - th[1], u[2] - th[2]) <= 6 * tl]
+        if not nb: out.append(th); continue
+        u = min(nb, key=lambda u: np.hypot(u[1] - th[1], u[2] - th[2]))
+        out.append([th[0], th[1] + f * (u[1] - th[1]), th[2] + f * (u[2] - th[2])] + th[3:])
+    return out
+
+
+def oracle(T, k, ask, tl):
+    """OFFLINE STAND-IN FOR THE GAME (an assumption to prove live): the pointer at the ask's point names the labelled creature
+    whose middle is within the asked box (padded by PAD tiles) at the ask's time (truth_at); nothing there -> None.
+    Unlabelled stretches of a film (no labelled picture within 1.2 s) leave the ask unanswered."""
+    a = max([x for x in T if x <= k], default=None); b = min([x for x in T if x >= k], default=None)
+    if (a is None or k - a > 1.2) and (b is None or b - k > ORACLE_GATE): return 'unanswered'
+    bx = ask['box']; pad = PAD * tl
+    hit = [th for th in truth_at(T, k, tl) if bx[0] - pad <= th[1] <= bx[2] + pad and bx[1] - pad <= th[2] <= bx[3] + pad]
+    if not hit: return None
+    return min(hit, key=lambda th: np.hypot(th[1] - ask['point'][0], th[2] - ask['point'][1]))[0]
+
+
 def score(name, sense='new'):
+    """sense: 'new' (asks + body), 'old' (approach.py as it was before 22 Dec evening: ask off, no body), 'finder' (creatures.py)."""
     src, t0, t1, tf, crop, out_of_store, held = STRETCH[name]
+    src = src if os.path.isabs(src) or ':' in src else os.path.join(HERE, src)
     D = json.load(open(os.path.join(TR, tf), encoding='utf8')); T = {round(float(k), 1): v for k, v in D['frames'].items()}
-    if sense == 'new':
-        S = approach.Approach(shapes=approach.Shapes(exclude=out_of_store), tag='test_' + name, save_unknown=False); feed = S.feed; known = {n for n, _, _ in S.shapes.items}
-    else:
+    B = None
+    if sense == 'finder':
         st = creatures.Store(creatures.STORE, exclude=('Bunny',) + tuple(out_of_store)); f = creatures.Finder(store=st, save_unknown=False, tag='old_' + name)
         feed = lambda a, t: f.feed(a, t); S = f; known = {approach.family(n) for n in st.names()} - {creatures.NOTCREATURE}
-    rows = {}; pics = {}; shape = None; walking = set()
+    else:
+        lab = approach.Shapes(exclude=out_of_store)              # the labelled store (also sets MATCH from its leave-one-out)
+        if sense == 'new' and ANSWERS_ONLY: lab = approach.Shapes(path='-none-')   # new: only the game's answers of this stretch
+        S = approach.Approach(shapes=lab, tag='test_' + name, save_unknown=False, ask=sense == 'new')
+        known = {n for n, _, _ in S.shapes.items}
+        if sense == 'new':
+            B = approach.Body.from_film(BODY[name][0], BODY[name][1]); feed = lambda a, t: S.feed(a, t, B.at(t))
+        else: feed = S.feed
+    rows = {}; props = {}; pics = {}; shape = None; walking = set(); place = {}; asks = []; pending = []; t_moved = None; confirmed_at = {}
     for t, a in replay.frames(src, t0, t1, .33, crop=crop):
-        out = feed(a, t); k = round(t, 1); shape = a.shape
-        if sense == 'new' and getattr(S, 'last_land', (0, 0)) != (0, 0): walking.add(k)
-        if k in T: rows[k] = [dict(r, name=approach.family(r['name']) if r['name'] else None) for r in out]; pics[k] = a
+        shape = a.shape; tl = creatures.geom(shape)['tile']
+        for ask in pending:                                  # answered before this picture: >= .33 s after the ask >= ASK_S
+            ans = oracle(T, ask['t'], ask, tl); ask['answer'] = ans
+            if ans != 'unanswered':
+                S.confirm(ask['id'], ans)
+                if ans: confirmed_at.setdefault(approach.family(ans), ask['t'])
+        pending = []
+        out = feed(a, t); k = round(t, 1)
+        bd = B.at(t) if B else None
+        moving = getattr(S, 'last_land', (0, 0)) != (0, 0) or bool(bd and (bd['move'] or bd['use']))
+        if t_moved is None or moving: t_moved = t
+        if moving: walking.add(k)
+        place[k] = 'walk' if moving else ('still2' if t - t_moved >= 60 else 'still1')
+        if sense == 'new':
+            for ask in S.asks: ask['k'] = k; ask['place'] = place[k]; asks.append(ask); pending.append(ask)
+        if k in T:
+            fam = lambda r: dict(r, name=approach.family(r['name']) if r['name'] else None)
+            rows[k] = [fam(r) for r in out]; props[k] = [fam(r) for r in (S.proposed if sense == 'new' else out)]; pics[k] = a
     g, (fx, fy), tl = _feet(shape); pad = PAD * tl
     holds = lambda r, x, y: r['box'][0] - pad <= x <= r['box'][2] + pad and r['box'][1] - pad <= y <= r['box'][3] + pad
-    n = len(rows); false = side_ok = side_n = nm_ok = nm_n = un_n = un_none = 0; worst = []; false_walk = 0
+    n = len(rows); false = side_ok = side_n = nm_ok = nm_n = un_n = un_none = 0; worst = []; false_walk = 0; false_cre = 0
+    first = {}
     for k, reps in rows.items():
         bad = 0
         for r in reps:
-            if not any(holds(r, th[1], th[2]) for th in T[k]): false += 1; bad += 1; false_walk += k in walking
+            if not any(holds(r, th[1], th[2]) for th in T[k]):
+                false += 1; bad += 1; false_walk += k in walking; false_cre += r.get('state', 'creature') == 'creature' and r['name'] is not None
+        for r in props[k]:
+            hit = [th for th in T[k] if holds(r, th[1], th[2])]
+            if hit and r['id'] not in first: first[r['id']] = (k, approach.family(hit[0][0]))
         for th in T[k]:
             kind, x, y = approach.family(th[0]), th[1], th[2]
             if len(th) > 3: continue
             dx = (x - fx) / tl
             if np.hypot(dx, (fy - y) / tl) > NEAR: continue
-            for r in reps:
+            for r in props[k]:
                 if not holds(r, x, y): continue
                 if abs(dx) >= 1: side_n += 1; side_ok += (r['dx'] > 0) == (dx > 0)
-                if kind in known: nm_n += 1; nm_ok += r['name'] == kind; bad += r['name'] != kind
-                else: un_n += 1; un_none += r['name'] is None
+                break
+            for r in reps:
+                if not holds(r, x, y): continue
+                if r['name'] is None: un_n += kind not in known; un_none += kind not in known; break
+                if kind in known or kind in confirmed_at: nm_n += 1; nm_ok += r['name'] == kind; bad += r['name'] != kind
+                else: un_n += 1
                 break
         if bad: worst.append((bad, k))
     ev = truth_events(T, shape, D.get('events')); ev_ok = 0; ev_rows = []
     for (te, x, y, kind) in ev:
         hit = None
-        for k in sorted(rows):
+        for k in sorted(props):
             if te - .05 <= k <= te + 1.05:
                 tk = [th for th in T[k] if approach.family(th[0]) == approach.family(kind)]
                 if not tk: continue
                 th = min(tk, key=lambda th: np.hypot(th[1] - x, th[2] - y)); x, y = th[1], th[2]
-                if any(holds(r, x, y) for r in rows[k]): hit = k; break
+                if any(holds(r, x, y) for r in props[k]): hit = k; break
         ev_ok += hit is not None; ev_rows.append((te, kind, hit))
-    ms = S.ms if sense == 'new' else f.ms
+    asked = {a['id'] for a in asks}
+    again = [(tid, k, kind) for tid, (k, kind) in first.items() if kind in known or (kind in confirmed_at and confirmed_at[kind] < k - .05)]
+    again_ok = sum(tid not in asked for tid, _, _ in again)
+    pl = {p: sum(1 for k in rows if place[k] == p) for p in ('walk', 'still1', 'still2')}
+    waste = {p: sum(1 for a in asks if a.get('answer', 'x') is None and a['place'] == p) for p in pl}
+    curve = {}
+    for a in asks:
+        if a.get('answer', 'x') is None: b = int((a['t'] - t0) // 30) * 30; curve[b] = curve.get(b, 0) + 1
+    ms = S.ms if sense != 'finder' else f.ms
     res = dict(name=name, sense=sense, n=n, ev=len(ev), ev_ok=ev_ok, ev_rows=ev_rows, false=false, false_walk=false_walk,
                n_walk=len(walking & set(rows)), side_n=side_n, side_ok=side_ok, nm_n=nm_n, nm_ok=nm_ok, un_n=un_n, un_none=un_none,
-               ms=float(np.median(ms)), ms90=float(np.percentile(ms, 90)), held=held)
+               ms=float(np.median(ms)), ms90=float(np.percentile(ms, 90)), held=held, false_cre=false_cre, asks=len(asks),
+               answered=sum(1 for a in asks if a.get('answer', 'unanswered') != 'unanswered'), named_asks=sum(1 for a in asks if a.get('answer') not in (None, 'unanswered')),
+               waste=waste, pl=pl, curve=curve, again=len(again), again_ok=again_ok, asks_list=asks)
     worst.sort(key=lambda w: -w[0])
     if sense == 'new': res['sheet'] = sheet(name, [(k, pics[k], T[k], rows[k]) for _, k in worst[:8]])
     return res
@@ -142,13 +226,25 @@ def line(r):
             f"{r['ms']:.0f} ms (p90 {r['ms90']:.0f})")
 
 
+def line2(r):
+    """the ask columns (new only)."""
+    w, p = r['waste'], r['pl']; per = lambda a, b: f'{20 * a / b:4.1f}/20' if b else '  -- '
+    return (f"    asks {r['asks']} (answered {r['answered']}, named {r['named_asks']}, pointer time {r['asks'] * ASK_S:.1f} s) | wasted: walking "
+            f"{w['walk']}/{p['walk']} pic = {per(w['walk'], p['walk'])}, still <60 s {w['still1']}/{p['still1']} = {per(w['still1'], p['still1'])}, "
+            f"still >=60 s {w['still2']}/{p['still2']} = {per(w['still2'], p['still2'])} | curve (30 s bins) {dict(sorted(r['curve'].items()))} | "
+            f"false creatures {r['false_cre']} = {per(r['false_cre'], r['n'])} | met again named without ask {r['again_ok']}/{r['again']}")
+
+
 def main(argv):
     names = argv or ['c44', 'c44_noslime', 'w03', 'c38', 'w02_bunny']
     for nm in names:
         for sense in ('old', 'new'):
-            if sense == 'old' and nm == 'c44_noslime': continue
             r = score(nm, sense); print(line(r), flush=True)
-            if sense == 'new': print('    events (onset, kind, first report):', ' '.join(f"{te:.1f}->{h if h is None else f'{h:.1f}'}" for te, _, h in r['ev_rows']), '| sheet', r.get('sheet'), flush=True)
+            if sense == 'new':
+                print(line2(r), flush=True)
+                print('    events (onset, kind, first proposal):', ' '.join(f"{te:.1f}->{h if h is None else f'{h:.1f}'}" for te, _, h in r['ev_rows']), '| sheet', r.get('sheet'), flush=True)
+                json.dump({k: v for k, v in r.items() if k != 'asks_list'} | {'asks': [dict(a, k=a['k']) for a in r['asks_list']]},
+                          open(os.path.join(OUT, f'result_{nm}.json'), 'w'), indent=0, default=str)
 
 
 if __name__ == '__main__':

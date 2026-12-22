@@ -1,0 +1,14 @@
+{"source": "E:/Claude Play Games/videos/claude_39.mkv", "crop": true, "t0": 0.0, "t1": 11.5,
+ "by": "eye, 22 Dec evening, from gridded sheets core/runs/approach/held/lab_h39_*.jpg (replay.frames crop=True, .33 s, 1x, grid 32 px), BEFORE any sense ran on this film; HELD OUT: never tuned on. x,y = middle in crop px, +-8 px; a 4th element '?' = uncertain or partly out (not scored)",
+ "kinds": {"Slime": "a slime in a gold present (bow) and a plain green slime; both the Slime family"},
+ "notes": "20 Dec evening, the c38 world by day; I fight two slimes beside my tombstone, jump at 1.7-2.4 s (view shifts), the gold slime dies about 9.3 s, the green one about 7.5 s. Not creatures: '28 Copper', 'Gel (2)', '37 Copper', 'Gel (4)' pickup text, damage digits, my sword, the white pointer arrow, torches, gel dust",
+ "frames": {
+ "0.0": [["Slime", 405, 125]], "0.3": [["Slime", 406, 125]], "0.7": [["Slime", 406, 125]], "1.0": [["Slime", 405, 123]],
+ "1.4": [["Slime", 406, 125]], "1.7": [["Slime", 111, 46], ["Slime", 381, 160]], "2.0": [["Slime", 135, 151], ["Slime", 290, 161]],
+ "2.4": [["Slime", 178, 179], ["Slime", 296, 173]], "2.7": [["Slime", 206, 126], ["Slime", 301, 129]], "3.0": [["Slime", 243, 84], ["Slime", 345, 89]],
+ "3.4": [["Slime", 358, 92]], "3.7": [["Slime", 356, 92], ["Slime", 446, 124]], "4.0": [["Slime", 352, 90], ["Slime", 485, 160, "?"]],
+ "4.4": [["Slime", 306, 32], ["Slime", 483, 160, "?"]], "4.7": [["Slime", 256, 70], ["Slime", 476, 147]], "5.0": [["Slime", 418, 122], ["Slime", 255, 125, "?"]],
+ "5.4": [["Slime", 393, 115], ["Slime", 238, 95]], "5.7": [["Slime", 411, 115], ["Slime", 208, 90]], "6.0": [["Slime", 410, 113], ["Slime", 208, 93]],
+ "6.4": [["Slime", 406, 113, "?"], ["Slime", 206, 93]], "6.7": [["Slime", 361, 28], ["Slime", 248, 8, "?"]], "7.0": [["Slime", 300, 20, "?"], ["Slime", 305, 40, "?"]],
+ "7.4": [["Slime", 258, 101], ["Slime", 353, 66]], "7.7": [["Slime", 381, 88]], "8.1": [["Slime", 378, 90]], "8.4": [["Slime", 373, 155]],
+ "8.8": [["Slime", 341, 183, "?"]], "9.1": [["Slime", 285, 85]], "9.4": [], "9.8": [], "10.1": [], "10.5": [], "10.8": [], "11.1": []}}

@@ -44,6 +44,28 @@ CONSTANTS (source of each):
   WHOLE = .7            a track is named by its whole-body views only: silhouettes of at least .7 x its biggest (a slime squashed
                         on landing keeps about .75 of its standing area, by eye on w03 dev); smaller views are fragments (rim, half)
   SHAPE_GRID = 12 x 12  silhouette grid; MATCH from leave-one-out on the labelled masks (printed by `approach.py store`)
+
+22 DEC EVENING: THE SENSE PROPOSES, THE GAME NAMES (design section 10 rules 2, 3, 4, 8).
+ Of 126 false reports on the four development stretches, sorted by eye on enlarged crops (runs/approach/diag/), 91 were my own
+ effects (43 my swing, 19 tile box or pointer, 19 damage or pickup text, 4 the tile I dug, 3 my torch, 3 dust of my hits),
+ 24 the world changing in place (grass, branches, backdrop), 9 no visible cause, 2 real creatures the labels missed.
+ B. WHAT MY BODY DID IS NOT A CREATURE. feed(a, t, body) takes what the body knows this picture (Body.at: pointer, keys held, from
+    the key log). A changed part is mine when (each rule general, its source beside its constant):
+      swing   use held now or USE_AFTER ago, and the part lies wholly within SWING_R of my body's middle
+      pointer the part touches the logged pointer (within PTR_R)
+      tool    a part no bigger than TOOL_BOX inside my tile reach (REACH_X, REACH_Y), with use or smart held or lying toward
+              the pointer (within CONE degrees): the tile box, the tile I dig or place
+      touch   the part comes within NEAR_ME of my body's middle: my held item, my own sprite (torch, pickaxe, sword at rest)
+    A part that is mine never starts a track and never continues a candidate (my swing took over a candidate beside me in
+    w02); it may continue a track already named a creature (a creature that came at me and touches me).
+    text    a track that has only ever risen, almost straight up (RISE_DX), is floating text (damage, pickups), not a walker;
+            a named track whose last three sightings rise so is not reported (it slid onto the number rising off a creature I hit)
+ C. A MOVER IS A CANDIDATE UNTIL THE GAME NAMES IT. A track that travelled and is not mine is a candidate. A new candidate is named
+    from the store of answers (silhouettes confirmed this session) if its whole-body silhouette matches one; else, unless its
+    place and colour are remembered as not-a-creature, the sense emits an ask: put the pointer at `point` and read the name the
+    game prints beside the pointer. confirm(id, name): a name makes it a creature and stores its silhouettes under that name;
+    None stores its world places and colour as not-a-creature (never asked again). A candidate closing on me fast (it reaches me
+    within COMING_S) is reported at once as name None, state 'coming'. Reports: state 'creature' (named) or 'coming'.
 Sends no input to the game."""
 import json, os, sys, time
 import numpy as np
@@ -67,10 +89,65 @@ GH = GW = 12
 MATCH = None                     # set from the store's leave-one-out (Shapes.__init__); see `approach.py store`
 FAMILY = {'Green Slime': 'Slime', 'Blue Slime': 'Slime', 'Slime': 'Slime'}
 NOT = '~'
+# B. what my body did (sources: by eye on the 91 false reports of my own effects, dev stretches c44 c38 w03 w02, 22 Dec;
+#    their geometry printed by runs/approach/diag/causes.json)
+USE_AFTER = .5      # s: a swing of the Wooden Sword or a pickaxe lasts about 20-25 game ticks (.33-.42 s, wiki useTime); +1 picture
+SWING_R = 3.75      # tiles from my body's middle: the farthest corner of 43 swing parts by eye was 3.7 tiles (blade 2 tiles + hand)
+PTR_R = 2.0         # tiles from a pointer place of the last USE_AFTER: the arrow lies below and right of its tip, and the log
+                    # samples the mouse between pictures (pointer parts by eye at .8-2.0 tiles from the logged place)
+REACH_X, REACH_Y = 6.0, 5.0  # tiles from my middle: the game's tile reach is 5 x 4 tiles beyond my body (Player.tileRange, wiki
+                    # "Range"); 19 tile-box, dig and torch parts lay within |dx| 5.6, |dy| 4.4
+TOOL_BOX = 1.6      # tiles: the tool rule takes only parts no bigger than this both ways (tile-box, held-torch and dug-tile
+                    # parts by eye: at most 1.5 x 1.5 away from my body); a sword fight's slimes within reach are bigger or merged
+CONE = 45           # degrees: the smart tile box lies toward the pointer (14 of 19 tile-box parts within 26 degrees)
+NEAR_ME = 1.5       # tiles from my body box: what first appears touching me is my held item or my own sprite (6 parts at 0-1.2)
+RISE_DX = .5        # tiles: text floats up with at most this sideways drift (game CombatText/PopupText rise straight; 19 text parts)
+# C. asks and answers
+COMING_S = 3.0      # s: a candidate that would reach me within this (distance / closing speed) is reported before it is named;
+                    # a zombie walks about 4 tiles a second, so 3 s is 12 tiles: time to turn and swing (my sword ~3.5 tiles)
+ASK_WAIT = .4       # s: a candidate with no whole-body silhouette yet waits one more picture for one (to be named from the store)
+NOT_R = 1.5         # tiles: a remembered not-a-creature place covers its size or this, whichever is larger
+NOT_RGB = 40        # mean colour distance (0-255 per channel) within which a remembered place's look is the same look
 
 
 def family(name):
     return FAMILY.get(name, name)
+
+
+# ---------------------------------------------------------------- B. the body's own record
+class Body:
+    """What my body did, from a key log: claude_NN.jsonl beside each of my films (dig.keylog: t, keys held, mouse as a share of
+    the game picture seen from its middle). Films with one: claude_01..64 (claude_08 too); the kill-camera crops of 22 Dec
+    (runs/cam/w02, w03) lie inside claude_64 (their offset: the first crop file's time minus claude_64.json 'begin').
+    The loop's own traces (runs/*.ticks.jsonl, *.events.jsonl) hold the task and stance only, no pointer and no keys.
+    at(t) -> {'mouse': (mx, my) share, 'use': use held within USE_AFTER, 'smart': smart key within USE_AFTER,
+              'move': a move key within 1 s, 'keys': keys held now}"""
+
+    def __init__(self, rows, offset=0.0):
+        self.rows = rows; self.ts = [r[0] for r in rows]; self.off = offset
+
+    @classmethod
+    def from_film(cls, film, offset=0.0):
+        import dig
+        return cls(dig.keylog(film), offset)
+
+    def at(self, t):
+        import bisect
+        if not self.rows: return None
+        t = t + self.off; i = min(max(bisect.bisect_right(self.ts, t) - 1, 0), len(self.rows) - 1)
+        _, keys, mx, my = self.rows[i]; use = smart = move = False; j = i; mice = []
+        while j >= 0 and self.ts[j] >= t - 1.0:
+            k = self.rows[j][1]; recent = self.ts[j] >= t - USE_AFTER
+            if recent or j == i: mice.append(tuple(self.rows[j][2:4]))
+            use |= recent and ('use' in k); smart |= recent and ('smart' in k); move |= bool(k & {'left', 'right', 'jump'}); j -= 1
+        return dict(mouse=(mx, my), mice=mice[::-1], use=use, smart=smart, move=move, keys=sorted(keys))
+
+
+def pointer_px(mouse, shape):
+    """the key log's mouse share -> picture px: the whole game picture, or the kill camera's crop (replay.cam_crop: 1080 scale)."""
+    mx, my = mouse; H, W = shape[:2]
+    if W >= 1000: return (mx + .5) * W, (my + .5) * H
+    return (mx + .5) * 1920 - (960 - 256), (my + .5) * 1080 - (534 - 128)
 
 
 # ---------------------------------------------------------------- 1 sheets
@@ -265,6 +342,7 @@ class Track:
         Track.n += 1; self.id = Track.n; self.obs = [(t, wx, wy, box, rel)]; self.t_last = t; self.reported = False
         self.sils = []; self.look = None; self.size = max(box[2] - box[0], box[3] - box[1]) / WORK; self.held = None
         self.unknown_saved = False; self.t_moved = t
+        self.sraw = []; self.state = None; self.confirmed = None; self.t_cand = None
 
     def add(self, t, wx, wy, box, rel):
         self.obs.append((t, wx, wy, box, rel)); self.obs = self.obs[-12:]; self.t_last = t; self.t_moved = t
@@ -290,14 +368,21 @@ class Track:
 
 
 class Approach:
-    def __init__(self, shapes=None, text=True, save_unknown=True, tag='', unknown_dir=UNKNOWN, log=False):
+    """feed(a, t, body) -> reports. ask=False is the sense as it was before 22 Dec evening (every traveller reported, unnamed
+    ones as None); ask=True proposes candidates, asks the game to name them (self.asks, answered by confirm) and reports only
+    creatures (named) and candidates coming at me (state 'coming'). self.proposed: every live candidate, asked or not."""
+
+    def __init__(self, shapes=None, text=True, save_unknown=True, tag='', unknown_dir=UNKNOWN, log=False, ask=False, not_store=None):
         self.shapes = shapes if shapes is not None else Shapes()
+        self.ask = ask; self.not_store = not_store; self.asks = []; self.proposed = []; self._asked = {}; self.n_asks = 0
+        self.notes = json.load(open(not_store, encoding='utf8')) if not_store and os.path.exists(not_store) else []
         self.text = text; self.save_unknown = save_unknown; self.tag = tag; self.unknown_dir = unknown_dir
         self.hist = []; self.tracks = []; self.off = np.zeros(2); self.ms = []; self.status = ''; self.last_sheets = []
         self.sil_log = [] if log else None; self._t = 0.0
 
-    def feed(self, a, t=None):
+    def feed(self, a, t=None, body=None):
         t0 = time.perf_counter(); t = time.time() if t is None else t
+        self.asks = []; self.proposed = []; self._body = body
         g = C.geom(a.shape); wb = C._work(a, g); body = C._body_mask(wb.shape, g); self._wb_now = wb; self._a_now = a; self._g = g; self._t = t
         prevs = [h for h in self.hist if h[1].shape == wb.shape and 0 < t - h[0] <= 1.5][-2:]
         out = []
@@ -328,6 +413,11 @@ class Approach:
         fx = (g['feet'][0] - g['win'][0]) / k; fy = (g['feet'][1] - g['win'][1]) / k
         mid = (fx, fy - 1.5 * WORK)                                    # my body's middle, work px
         parts = C._parts(fg, SPECK * WORK * WORK)
+        ptr = None; body_now = self._body if self.ask else None
+        if body_now and body_now.get('mouse') is not None:
+            ptrs = [pointer_px(m, a.shape) for m in body_now.get('mice') or [body_now['mouse']]]
+            ptr = [((px - g['win'][0]) / k, (py - g['win'][1]) / k) for px, py in ptrs]
+        mine = [self._mine(p[0], mid, ptr, body_now) if self.ask else None for p in parts]
         # associate parts with tracks (nearest predicted world place within the gate), else new tracks
         free = list(range(len(parts))); seen = set()
         cand = []
@@ -336,7 +426,7 @@ class Approach:
             for pi in free:
                 b = parts[pi][0]; wx, wy = (b[0] + b[2]) / 2 - self.off[0], (b[1] + b[3]) / 2 - self.off[1]
                 dd = np.hypot(wx - px, wy - py)
-                if dd <= gate: cand.append((dd, ti, pi))
+                if dd <= gate and not (mine[pi] and tr.state != 'creature'): cand.append((dd, ti, pi))
         cand.sort()
         used_p, used_t = set(), set()
         for dd, ti, pi in cand:
@@ -349,7 +439,7 @@ class Approach:
             if moved >= max(b[2] - b[0], b[3] - b[1]):                 # whole body where it is now: its silhouette counts
                 self._vote(tr, fg, wb, b)
         for pi, (b, ys, xs, n) in enumerate(parts):
-            if pi in used_p: continue
+            if pi in used_p or mine[pi]: continue
             wx, wy = (b[0] + b[2]) / 2 - self.off[0], (b[1] + b[3]) / 2 - self.off[1]
             self.tracks.append(Track(t, wx, wy, b, None, ((b[0] + b[2]) / 2 - mid[0], (b[1] + b[3]) / 2 - mid[1])))
             used_t.add(len(self.tracks) - 1)
@@ -361,6 +451,7 @@ class Approach:
                 keep.append(tr); continue
             if not tr.reported and t - tr.t_last <= TRACK_S: keep.append(tr)
         self.tracks = keep
+        if self.ask: return self._candidates(g, mid, t, S)
         out = []
         for tr in self.tracks:
             last = tr.obs[-1]; b = tr.held or last[3]
@@ -380,6 +471,88 @@ class Approach:
         out.sort(key=lambda r: r['dist'])
         return out
 
+    def _mine(self, b, mid, ptr, body):
+        """why a changed part is my own doing (rules B in the header), or None."""
+        T = WORK; cx, cy = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2; dx, dy = (cx - mid[0]) / T, (cy - mid[1]) / T
+        far = max(np.hypot(x - mid[0], y - mid[1]) for x in (b[0], b[2]) for y in (b[1], b[3])) / T
+        gap = lambda p: np.hypot(max(b[0] - p[0], 0, p[0] - b[2]), max(b[1] - p[1], 0, p[1] - b[3])) / T
+        if gap(mid) <= NEAR_ME: return 'touches me'
+        if body and body.get('use') and far <= SWING_R: return 'my swing'
+        if ptr and min(gap(p) for p in ptr) <= PTR_R: return 'pointer'
+        if abs(dx) <= REACH_X and abs(dy) <= REACH_Y and max(b[2] - b[0], b[3] - b[1]) / T <= TOOL_BOX:
+            if body and (body.get('use') or body.get('smart')): return 'my tool'
+            if ptr:
+                p = ptr[-1]; a = abs((np.degrees(np.arctan2(dy, dx) - np.arctan2(p[1] - mid[1], p[0] - mid[0])) + 180) % 360 - 180)
+                if a <= CONE: return 'tile box toward the pointer'
+        return None
+
+    def _rising(self, tr, last=None):
+        """floating text: every sighting (or the last few) higher than the one before, almost no sideways drift."""
+        obs = tr.obs[-last:] if last else tr.obs
+        if len(obs) < 2: return False
+        ys = [o[2] for o in obs]; xs = [o[1] for o in obs]
+        return all(b < a for a, b in zip(ys, ys[1:])) and abs(xs[-1] - xs[0]) / WORK <= RISE_DX
+
+    def _look(self, b):
+        x0, y0, x1, y1 = b; m = self._fg[y0:y1, x0:x1]; px = self._wb_now[y0:y1, x0:x1][m]
+        return px.reshape(-1, 3).astype(np.float32).mean(0) if len(px) else None
+
+    def _known_not(self, tr):
+        """its places and look match a place I was told holds no creature."""
+        rgb = self._look(tr.obs[-1][3])
+        for n in self.notes:
+            r = max(NOT_R, n['size']) * WORK
+            if any(np.hypot(o[1] - n['x'], o[2] - n['y']) <= r for o in tr.obs):
+                if rgb is None or n['rgb'] is None or float(np.abs(rgb - np.asarray(n['rgb'])).mean()) <= NOT_RGB: return True
+        return False
+
+    def _candidates(self, g, mid, t, S):
+        out = []
+        for tr in self.tracks:
+            b = tr.held or tr.obs[-1][3]; moving = tr.t_last == t
+            cxw, cyw = (b[0] + b[2]) / 2, (b[1] + b[3]) / 2
+            name, share = tr.name()
+            if tr.state is None:
+                if len(tr.obs) < 2 or not tr.travelled(): continue
+                if np.hypot(cxw - mid[0], cyw - mid[1]) / WORK <= MINE and all(np.hypot(*o[4]) / WORK <= MINE for o in tr.obs): continue
+                if name == NOT or self._rising(tr): continue
+                tr.reported = True; tr.t_cand = t
+                tr.state = 'creature' if name else ('not' if self._known_not(tr) else 'waiting')
+            if tr.state == 'not': continue
+            if self._rising(tr, 3): continue      # a named track that slid onto the damage number rising off it (c44 dev, by eye)
+            if tr.state == 'waiting':
+                if name: tr.state = 'creature'
+                elif tr.sraw or t - tr.t_cand >= ASK_WAIT:
+                    tr.state = 'asked'; self._asked[tr.id] = tr; self.n_asks += 1
+                    k = g['tile'] / WORK; X0, Y0 = g['win'][:2]
+                    self.asks.append(dict(id=tr.id, t=t, point=(int(X0 + cxw * k), int(Y0 + cyw * k)),
+                                          box=[int(X0 + b[0] * k), int(Y0 + b[1] * k), int(X0 + b[2] * k), int(Y0 + b[3] * k)]))
+            nm = tr.confirmed or (name if tr.state == 'creature' else None)
+            r = self._report(tr, g, b, mid, t, moving, nm, share if nm and not tr.confirmed else 1.0)
+            r['state'] = 'creature' if tr.state == 'creature' else ('coming' if r['eta'] <= COMING_S else tr.state)
+            self.proposed.append(r)
+            if r['state'] in ('creature', 'coming'): out.append(r)
+        self.status = ('reports creatures the game has named (or the store of its answers names) and unnamed candidates coming at '
+                       'me; asks the game to name the rest' + ('' if S else '; no sheet found'))
+        out.sort(key=lambda r: r['dist'])
+        return out
+
+    def confirm(self, tid, name):
+        """the game's answer to an ask: a name, or None (the pointer named nothing there)."""
+        tr = self._asked.pop(tid, None)
+        if tr is None: return
+        if name:
+            tr.confirmed = family(name); tr.state = 'creature'
+            if tr.sraw:
+                big = max(a for a, _ in tr.sraw)
+                self.shapes.items += [(tr.confirmed, f'ask:{tr.id}:{i}', s) for i, (a, s) in enumerate(tr.sraw) if a >= WHOLE * big]
+        else:
+            tr.state = 'not'; rgb = self._look(tr.obs[-1][3]) if getattr(self, '_fg', None) is not None else None
+            for o in tr.obs:
+                self.notes.append(dict(x=float(o[1]), y=float(o[2]), size=float(tr.size), rgb=None if rgb is None else [round(float(v), 1) for v in rgb]))
+            if self.not_store:
+                os.makedirs(os.path.dirname(self.not_store), exist_ok=True); json.dump(self.notes, open(self.not_store, 'w'), indent=0)
+
     def _vote(self, tr, fg, wb, b):
         x0, y0, x1, y1 = b; m = fg[y0:y1, x0:x1]
         if m.sum() < SPECK * WORK * WORK: return
@@ -388,7 +561,7 @@ class Approach:
         if self.sil_log is not None:
             k = self._g['tile'] / WORK; X0, Y0 = self._g['win'][:2]
             self.sil_log.append((self._t, tr.id, [int(X0 + x0 * k), int(Y0 + y0 * k), int(X0 + x1 * k), int(Y0 + y1 * k)], s))
-        name, dd, uid = self.shapes.nearest(s)
+        name, dd, uid = self.shapes.nearest(s); tr.sraw.append((s[1][0] * s[1][1], s))
         tr.sils.append((s[1][0] * s[1][1], name if (name is not None and dd <= MATCH) else None))
         tr.look = colour_word(wb[y0:y1, x0:x1][m].astype(np.float32)); tr.last_sil = (s, dd, name)
 
@@ -419,6 +592,7 @@ class Approach:
         vx = (o1[1] - o0[1]) / WORK / dt if moving else 0.0; vy = -(o1[2] - o0[2]) / WORK / dt if moving else 0.0
         r0 = np.hypot(*o0[4]) / WORK; r1 = np.hypot(*rel) / WORK
         closing = (r0 - r1) > max(1.0, tr.size) * .5 and moving
+        eta = r1 / max((r0 - r1) / dt, 1e-6) if (moving and r0 > r1) else 9e9   # seconds until it reaches me at this closing speed
         # keep its look for holding it when it stops
         if moving:
             x0, y0, x1, y1 = b; tr.patch = self._wb_now[y0:y1, x0:x1].astype(np.int16).copy(); tr.pmask = self._fg[y0:y1, x0:x1].copy()
@@ -427,7 +601,7 @@ class Approach:
                "; no known silhouette"))
         r = dict(name=name, box=box, dx=round(dx, 1), dy=round(dy, 1), dist=round(float(np.hypot(dx, dy)), 1), side=side,
                  vx=round(vx, 1), vy=round(vy, 1), speed=round(float(np.hypot(vx, vy)), 1), closing=bool(closing), moving=moving,
-                 look=tr.look, conf=round(share if name else .5, 2), id=tr.id, why=why)
+                 look=tr.look, conf=round(share if name else .5, 2), id=tr.id, why=why, eta=round(float(eta), 1))
         if name is None and self.save_unknown and not tr.unknown_saved:
             tr.unknown_saved = True; self._save_unknown(r, t)
         return r

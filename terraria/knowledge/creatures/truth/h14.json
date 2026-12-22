@@ -1,0 +1,122 @@
+{
+"source": "E:/Claude Play Games/videos/claude_14.mkv",
+"crop": true,
+"t0": 3.9,
+"t1": 24.0,
+"by": "eye, 22 Dec evening, sheets core/runs/approach/held/lab_h14_*.jpg (1x, brightness x2.5), BEFORE any sense ran on this film; HELD OUT. Only readable frames are labelled: 5.4-7.4 too dark to read, 9.1-22.2 death screen and respawn cut (not scored; the sense still sees them)",
+"kinds": {
+"Zombie": "a green-clad walker with a health bar falling toward me 4.0-5.0 (kind by look), two walkers from the left after respawn 22.6-23.9",
+"Guide": "the town Guide (name text 'Connor') walking right 7.7-8.7"
+},
+"notes": "20 Dec 17:41, Claude 4, night surface (death 73: Zombie). Not creatures: torches, tombstones, the yellow tile box, the white pointer, death text",
+"frames": {
+"4.0": [
+[
+"Zombie",
+268,
+15
+]
+],
+"4.3": [
+[
+"Zombie",
+288,
+70
+]
+],
+"4.7": [
+[
+"Zombie",
+306,
+165
+]
+],
+"5.0": [
+[
+"Zombie",
+315,
+158
+]
+],
+"7.7": [
+[
+"Guide",
+354,
+112
+]
+],
+"8.1": [
+[
+"Guide",
+395,
+117
+]
+],
+"8.4": [
+[
+"Guide",
+428,
+117
+]
+],
+"8.7": [
+[
+"Guide",
+466,
+112
+]
+],
+"22.6": [
+[
+"Zombie",
+8,
+46,
+"?"
+]
+],
+"22.9": [
+[
+"Zombie",
+21,
+61
+]
+],
+"23.2": [
+[
+"Zombie",
+10,
+49,
+"?"
+],
+[
+"Zombie",
+42,
+64
+]
+],
+"23.6": [
+[
+"Zombie",
+23,
+49
+],
+[
+"Zombie",
+58,
+69
+]
+],
+"23.9": [
+[
+"Zombie",
+46,
+64
+],
+[
+"Zombie",
+76,
+74
+]
+]
+}
+}
