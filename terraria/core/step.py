@@ -40,6 +40,8 @@ def parse_task(s):
     import shlex; p = shlex.split(s); stance = p[0].startswith("stance:")      # quotes keep a name whole: use item='Life Crystal' (22 Dec rehearsal: an underscore was not it)
     # 22 Dec rehearsal: `found why=TEXT` as a task line (the cause of an earlier miss, named in the SAME step as the next try): three
     # steps of 35 s went to "missed before" because the forecast did not see the found that came first in the step.
+    # 22 Dec: `until COND COND ...` (the loop freezes when one turns true: "life<40", "night", "t>=600", "count.Gel>=20", "falling")
+    if p[0] == "until": return "until", "until", p[1:]
     if p[0] == "found": return "found", " ".join(p[1:]).split("=", 1)[-1].replace("_", " ") or "found", []
     return ("set_stance" if stance else "set_task"), p[0].split(":", 1)[-1], p[1:]
 
@@ -54,7 +56,7 @@ def kind_of(t):
     first `use` of the morning would have been 'no task use'."""
     import holds
     cmd, name, kv = parse_task(t)
-    if cmd == "found" or cmd == "set_stance": return "loop"
+    if cmd in ("found", "set_stance", "until"): return "loop"
     if name == "wait": return "sleep"
     return "loop" if name in {T.name for T in holds.TASKS} else "unit"
 
@@ -73,7 +75,7 @@ def commands(tasks, budget, first=None):
         for t, k in zip(tasks, kinds):
             cmd, name, kv = parse_task(t)
             if k == "sleep": out.append(("sleep", dict(a.split("=", 1) for a in kv if "=" in a).get("seconds", "2"), t))
-            elif k == "loop": out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd, name] + kv, t))
+            elif k == "loop": out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd] + ([] if cmd == "until" else [name]) + kv, t))
         out.append(("stop", LIVE + ["send", "stop"], None))
     for t, k in zip(tasks, kinds):
         if k == "unit": cmd, name, kv = parse_task(t); out.append(("unit", LIVE + ["do", name] + kv + ["--front"] + tells, t))
@@ -167,7 +169,12 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
             for how, c, t in cmds:
                 if how not in ("wait end", "no wait", "sleep"): continue
                 t0 = time.time(); end = None
-                if how == "sleep": time.sleep(float(c)); res.append((t, {"event": "done", "seen": f"waited {c} s (stances held)"}, round(time.time() - t0, 1))); continue
+                if how == "sleep":                                   # a wait ends early when the loop froze (an `until`, low life, hits) or ended
+                    while time.time() - t0 < float(c) and end is None:
+                        time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
+                        end = next((r for r in rows if r["event"] in ("frozen", "loop ended")), None)
+                    if end: res.append((t, end, round(time.time() - t0, 1))); broke = True; break
+                    res.append((t, {"event": "done", "seen": f"waited {c} s (stances held)"}, round(time.time() - t0, 1))); continue
                 subprocess.run(c, cwd=HERE, capture_output=True); name = parse_task(t)[1]
                 if how == "no wait": res.append((t, {"event": "sent"}, 0.0)); continue
                 while time.time() - t0 < budget and end is None:

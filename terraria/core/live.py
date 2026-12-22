@@ -550,7 +550,7 @@ def lamp_of(own):
 # ---------------------------------------------------------------- the running loop (core/loop.py): one long process, commands down, events up
 INBOX = os.path.join(HERE, "loop_inbox.jsonl")     # down: one JSON line per command, written by `live.py send` (which presses nothing)
 ORDERS = os.path.join(HERE, "orders.json")         # the standing orders, data: kept across runs
-LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop")
+LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop", "until")
 MOVED = 60                                         # screen pixels: the pointer away from where I put it = the player took the mouse
 # 21 Dec, Journey window: I started a loop while the last one still ran; every order was taken twice and that batch was void, and
 # nothing stopped it. One live loop at a time: a lock file with a heartbeat (no process lookup: a dead loop's lock goes stale).
@@ -644,6 +644,7 @@ def send(cmd, args, inbox=INBOX, orders=ORDERS):
         o = holds.PLAYER_ORDER if args == ["player"] else json.loads(open(args[0][1:], encoding="utf-8").read()) if args and args[0].startswith("@") else json.loads(" ".join(args))
         line["orders"] = o; json.dump(o, open(orders, "w", encoding="utf-8"), indent=1)
     elif cmd == "found": line["why"] = " ".join(args)
+    elif cmd == "until": line["conds"] = list(args)
     elif cmd == "tell": line.update(name=args[0], value=json.loads(args[1]))
     with open(inbox, "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
     return line
@@ -671,6 +672,7 @@ def dispatch(L, c, orders=ORDERS):
     elif cmd == "set_task": L.set_task(c["name"], **c.get("p", {}))
     elif cmd == "set_orders": L.set_orders(c["orders"])
     elif cmd == "found": L.found(c.get("why", ""))
+    elif cmd == "until": L.orders["until"] = list(c.get("conds", ())); L.until_said = set(); L._emit("until set", seen=L.orders["until"])
     elif cmd == "tell":
         import readers
         readers.tell(c["name"], c["value"], by="pilot")
@@ -780,7 +782,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
         finally:
             if not L.frozen: body.freeze(f"loop ended: {why}")
             else: body.let_go()
-            L._emit("loop ended", why=why, seen=dict(keys_down=body.keys_down()))
+            L._emit("loop ended", why=why, seen=dict(keys_down=body.keys_down(), **({"IN_THE_AIR_falling_tiles_a_second": round(L.vy)} if L.fall_s >= L.FALL_S else {})))
             if state:
                 try:
                     st = load_state(state); st["missed"] = sorted(k.split(" ", 1) for k in L.missed)

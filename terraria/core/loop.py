@@ -71,6 +71,12 @@ class Loop:
         self.idle_at, self.idle_said = None, False
         self.hit_times = []; self.task_ended = False
         self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
+        # 22 Dec (three quizzes failed on pace: I gave the body one small order per 40 s step and counted by pictures afterwards). The
+        # body can be left to run until something I NAMED turns true: orders["until"] = ["night", "life<40", "t>=600", "count.Gel>=20"],
+        # any reading by its name (a dict's key after a dot), the loop's own clock t (s since its first tick), its counters (note()),
+        # and "falling". True -> frozen with that reason; a reading that is unknown is said once and never counts as true.
+        self.count, self.t_start, self.until_said = {}, None, set()
+        self.vy, self.fall_s, self._y = 0.0, 0.0, None            # tiles/s down from the body's own y(); seconds it has been > FALL
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -117,6 +123,50 @@ class Loop:
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
         return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
 
+    FALL = 8.0                       # tiles/s down that no walk or jump of mine makes for FALL_S s (a jump peaks near 5; terminal speed is 37)
+    FALL_S = .25
+
+    def note(self, kind, n=1):
+        """Something counted (a sense that reads the game's own text calls this: note("Gel", 2)); orders["until"] may name it."""
+        self.count[kind] = self.count.get(kind, 0) + n; return self.count[kind]
+
+    def value_of(self, name, now):
+        head, _, rest = name.partition(".")
+        if head == "t": v = now - (self.t_start if self.t_start is not None else now)
+        elif head == "count": v = self.count if rest else sum(self.count.values())
+        elif head == "falling": v = self.fall_s >= self.FALL_S
+        elif head == "life": v = self.life
+        else:
+            r = self.body.reading(head)
+            if not getattr(r, "known", False): return None
+            v = r.value
+        for k in (rest.split(".") if rest else ()):
+            v = v.get(k, 0 if head == "count" else None) if isinstance(v, dict) else None
+        return v
+
+    def _until(self, now):
+        import re
+        for c in self.orders.get("until", ()):
+            m = re.match(r"^\s*([A-Za-z_][\w.]*)\s*(<=|>=|==|!=|<|>)?\s*(.*?)\s*$", str(c))
+            if not m: continue
+            name, op, want = m.groups()
+            try: v = self.value_of(name, now)
+            except Exception: v = None
+            if v is None:
+                if c not in self.until_said: self.until_said.add(c); self._emit("until unknown", seen=f"'{c}': no known reading by that name now (not watched until it is known)")
+                continue
+            if op:
+                try: w = float(want)
+                except ValueError: w = {"true": True, "false": False}.get(want.lower(), want)
+                try: ok = {"<": v < w, ">": v > w, "<=": v <= w, ">=": v >= w, "==": v == w, "!=": v != w}[op]
+                except TypeError: ok = False
+            else: ok = bool(v)
+            if ok:
+                self.frozen, self.alarm, self.task = True, f"until {c}", None
+                try: self.body.freeze()
+                except Exception: pass
+                return self._emit("frozen", why=f"until {c} (now {v if not isinstance(v, float) else round(v, 1)})")
+
     def found(self, why):
         self.unlocked = getattr(self, "unlocked", []) + [(sorted({k.split(" ", 1)[0] for k in self.missed}), why)]     # which units this cause was for
         self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None
@@ -132,7 +182,16 @@ class Loop:
         dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
         if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen))
         if v: self._watch(v, now)
+        if self.t_start is None: self.t_start = now
+        try:                                                      # falling: the body's own y() over the tick (22 Dec: `go` said "standing"
+            y = self.body.y()                                     # and I was parked in mid-fall in my shaft; nobody had read it)
+            if self._y is not None and dt: self.vy = (y - self._y) / dt; self.fall_s = self.fall_s + dt if self.vy > self.FALL else 0.0
+            self._y = y
+        except Exception: pass
         if self.frozen: return {}
+        if self.orders.get("until"):
+            self._until(now)
+            if self.frozen: return {}
         # 20 Dec, death 77: `go` was done after 60 tiles, no task was left, the body stood 13 s at 5 life and a zombie walked up. A body
         # with nothing to do says so once (with a picture), and the standing order "idle", if the mind left one, starts at once.
         if self.task is None:
@@ -451,6 +510,22 @@ def selftest():
     L = loop(W, orders={"hit": {"drop": []}})
     for _ in range(80): L.tick()
     assert ev(L, "hit") and W.allowed and W.allowed[0] == 5.0, (len(ev(L, "hit")), W.allowed)
+    # 15. until: any named thing turning true freezes the loop with that reason; an unknown reading is said once and is not "true"
+    W = World(); L = loop(W, orders={"until": ["t>=1.0"]})
+    for _ in range(30): L.tick()
+    assert L.frozen and L.alarm == "until t>=1.0" and 1.0 <= W.t <= 1.3, (L.frozen, L.alarm, W.t)
+    W = World(z=99); L = loop(W, orders={"hit": {"drop": []}, "until": ["life<40", "no_such_reading"]}); L.tick(); W.life = 39; L.tick()
+    assert L.frozen and L.alarm == "until life<40" and len(ev(L, "until unknown")) == 1, (L.alarm, ev(L, "until unknown"))
+    W = World(z=99); L = loop(W, orders={"until": ["count.Gel>=3"]}); L.tick(); L.note("Gel", 2); L.tick(); assert not L.frozen
+    L.note("Gel"); L.tick(); assert L.frozen and L.count == {"Gel": 3}, (L.frozen, L.count)
+    W = World(z=99); W.yy = 0.0; W.y = lambda: W.yy; L = loop(W, orders={"until": ["falling"]})          # 16. falling: read from the body's own y()
+    for _ in range(5): L.tick()                                                                          #     standing: not falling
+    assert not L.frozen and L.fall_s == 0.0
+    for _ in range(6): W.yy += 20 * DT; L.tick()                                                         #     20 tiles a second down
+    assert L.frozen and L.alarm == "until falling", (L.frozen, L.alarm, L.vy, L.fall_s)
+    W = World(z=99); W.yy = 0.0; W.y = lambda: W.yy; L = loop(W, orders={"until": ["falling"]})
+    for v in (-5, -3, -1, 1, 3, 5): W.yy += v * DT; L.tick()                                             #     a jump (up, then down at 5): not a fall
+    assert not L.frozen, (L.vy, L.fall_s)
     print("loop selftest: ALL OK")
 
 

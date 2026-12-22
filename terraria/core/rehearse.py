@@ -48,6 +48,7 @@ LIT tiles (no picture is read: sight.py's own misreadings are NOT rehearsed), th
 else "something"), my place, what I carry, and runs/rehearse_last.png (16 px tiles, unlit black). Lines marked "(truth, not shown live)"
 are for the score only. Not modelled: chests, rope climbing, background walls (a torch "beside" uses world.py's floor rule), Demon Eyes,
 other creatures, life regeneration, ore, the map and minimap, sound, the game's names other than the few here, my own pointer."""
+import time
 import heapq, io, json, math, os, pickle, random, shlex, sys, time, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), "limbs")]; sys.path.insert(0, HERE)
 import numpy as np
@@ -707,7 +708,11 @@ def save(S):
     S["gp"] = dict(_refused=list(gamepad._refused), _tried=dict(gamepad._tried), _override=dict(gamepad._override), _torch=dict(gamepad._torch), _wet=dict(gamepad._wet))
     p = _p("rehearse_state.pkl"); tmp = p + ".tmp"
     with open(tmp, "wb") as f: pickle.dump(S, f)
-    os.replace(tmp, p)
+    for i in range(20):                                    # Windows: another reader (a scanner) may hold the old file for a moment
+        try: os.replace(tmp, p); break
+        except PermissionError:
+            if i == 19: raise
+            time.sleep(.05)
 
 
 def new(seed, task="find a cave, find a heart", minutes=60.0, start=None, say=print):

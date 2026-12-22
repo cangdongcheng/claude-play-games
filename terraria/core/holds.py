@@ -421,7 +421,7 @@ class Go(Task):
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
         there = (self.stopped and got >= float(tiles)) if self.precise and until is None else got >= float(tiles)
-        return there, f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + (f", standing, {self.presses} press(es)" if self.precise and until is None else "") + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
+        return there, f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + ((", IN THE AIR (falling)" if getattr(L, "fall_s", 0) >= getattr(L, "FALL_S", 9) else ", standing") + f", {self.presses} press(es)" if self.precise and until is None else "") + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
 
 
 def view_now(L):
