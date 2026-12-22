@@ -149,12 +149,52 @@ def main(film=False):
     print('found >= 9/10, wrong item 0, wrong count <= 1 in 20, false 0, no popup counted twice)')
     truth_check()
 
+    print('\nCLAUDE_66 TUNING FILM (every frame round its nine kills, the loop\'s crop; runs/gametext/c66_rate.py; 22 Dec night:')
+    print('11 of 19 lines read at least once before the upgrade, 14 after; marks: >= 14, no wrong item or count)')
+    ok, rows = c66()
+    for r in rows: print('    ' + r)
+    print('    ' + ('PASS' if ok else 'FAIL'))
+
+    print('\nLIVE CROP RING 20261222_213621 (the kill hook\'s own 1080 crops; by eye: no pickup line in 00111, a tail \'1 Copper\' cut')
+    print('by the crop\'s edge in 00315, \'55 Copper\' + \'Present\' in 00166, \'Fallen Star\' in 00339)')
+    ok, rows = ring_check()
+    for r in rows: print('    ' + r)
+    print('    ' + ('PASS' if ok else 'FAIL'))
+
     print('\nWITHOUT THE GAME FILES (a fresh clone: gamefiles.py build not run)')
     ok, rows = missing_files_check()
     for r in rows: print('    ' + r)
     print('    ' + ('PASS' if ok else 'FAIL'))
 
     if film: film_check()
+
+
+def c66():
+    """the per-line read rate on claude_66 (frames cached by runs/gametext/c66_frames.py; skipped when the cache is not there)"""
+    import io, contextlib
+    if not os.path.exists(os.path.join(OUT, 'c66', 'frames.npz')): return True, ['frame cache missing: run runs/gametext/c66_frames.py (skipped)']
+    sys.path.insert(0, OUT); import c66_rate
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf): c66_rate.main('test')
+    last = buf.getvalue().strip().splitlines()[-1]
+    import re
+    n = int(re.search(r'at least once (\d+) of', last).group(1)); bad = [int(x) for x in re.findall(r'wrong (?:item|count) (\d+)', last)]
+    return n >= 14 and not any(bad), [last]
+
+
+RING = os.path.join(HERE, 'runs', 'kills_cam', '20261222_213621')
+RING_TRUTH = {'00111': [], '00315': [], '00166': ['55 Copper', 'Present'], '00339': ['Fallen Star']}
+
+
+def ring_check():
+    """read_pickups on four live crops of the quiz's crop ring: exactly the lines seen by eye ('Cloud' was read from the
+    interface's 'Claude' in 00111 before END_MIN; '1 Copper', a tail at the crop's edge, in 00315 before EDGE_L)"""
+    if not os.path.isdir(RING): return True, ['ring folder missing (skipped)']
+    rows = []; ok = True
+    for k, want in RING_TRUTH.items():
+        got = sorted(x[0] for x in gt.read_pickups(np.asarray(Image.open(os.path.join(RING, k + '.jpg')).convert('RGB'))))
+        rows.append('%s: read %s, by eye %s' % (k, got, sorted(want))); ok &= got == sorted(want)
+    return ok, rows
 
 
 def missing_files_check():

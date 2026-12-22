@@ -43,6 +43,18 @@ within 1 px. A line is accepted only if its mean, weakest letter, evidence, marg
 no-letter-before checks all pass; else it stays unread (a doubtful one only keeps its popup alive). Truth and tools:
 runs/gametext/truth (eval_truth.py, study.py, sweep.py, misses.py, bench.py). Known misses: popups tilted when new (first
 letter scores ~.25), letters covered by damage numbers at the start, a faint '7' read as '1' (p08 418 s, '74 Copper').
+UPGRADE OF 22 DEC NIGHT (claude_66 film round its nine kills, every frame: runs/gametext/c66_rate.py, c66_causes.py; lines read at
+least once with the right count 11 -> 14 of 19, none wrong): an empty space earns at most SPACE_GAIN ('Gel' alone read 'Gel Dye'),
+a count digit must beat ')' ('Gel (21)'), a first part taller than TALL x its row is also placed by the row's baseline, a column
+crossing the letter band (a tree trunk) is not 'ink before' a line. Time: first letters only at S_RANGE scales, the side scales
+only near a letter (START_NEAR), the line's fill map only after its first letter passed, round my body only damage colours go
+through lines() (DAMAGE_CLASSES) and never the pickup lines' own letters, partial sorts for quantiles, a small flood fill for
+glyphs (_grow): one Events.feed on the loop's crop about half of the time before (runs/gametext/bench_ab.py).
+The live crop rings of the 22 Dec quiz (runs/kills_cam, 451 crisp 1080 crops) showed two false lines the films had not: 'Cloud'
+from the interface's 'Claude' (END_MIN: no stroke just past the last letter) and a tail cut by the crop's edge (EDGE_L).
+On those live crops one Events.feed: median 72 -> 45 ms, p90 176 -> 109 (bench_ab.py ring).
+Still missed on that film: coin lines over a trunk or leaves (the '3' of '30 Copper' on bark), lines on bright sand in the
+720p film's blur (their first letter scores .2-.3).
 
 CONSTANTS (and where their values came from; scale = picture width / 1920 multiplies the pixel ones):
     REACH = 4 px       stroke width of popup text in runs/cam/w02 (2-4 px at 1080, damage digits 4 px)
@@ -255,6 +267,25 @@ def _norm(mask):
     return out / cnt
 
 
+def _q(x, q):
+    """np.percentile(x, 100 q) (linear), by a partial sort: the full sort was a tenth of a read (22 Dec night)"""
+    x = np.asarray(x).ravel(); n = len(x); k = q * (n - 1); lo = int(k); hi = min(lo + 1, n - 1)
+    p = np.partition(x, (lo, hi)); return float(p[lo]) + (k - lo) * (float(p[hi]) - float(p[lo]))
+
+
+def _grow(cur, m):
+    """the pixels of m 8-connected to cur (cur inside m): grown one ring at a time (a glyph's box is small; components() on each
+    box cost ~1 ms, this ~0.1)"""
+    while True:
+        p = np.pad(cur, 1); g = p[1:-1, 1:-1].copy()
+        for dy in (0, 1, 2):
+            for dx in (0, 1, 2):
+                if dy != 1 or dx != 1: g |= p[dy:dy + cur.shape[0], dx:dx + cur.shape[1]]
+        g &= m
+        if (g == cur).all(): return g
+        cur = g
+
+
 def _refill(v, ys, xs, x0, y0, x1, y1, rgb):
     """the glyph's full shape: stroke pixels only mark where it is (JPEG breaks them). Inside its box (+1 px), pixels at least
     halfway from the dark surround (10th percentile) to the fill (median of the stroke pixels) that connect to a stroke pixel.
@@ -262,20 +293,20 @@ def _refill(v, ys, xs, x0, y0, x1, y1, rgb):
     H, W = v.shape
     bx0, by0, bx1, by1 = max(0, x0 - 1), max(0, y0 - 1), min(W, x1 + 1), min(H, y1 + 1)
     box = v[by0:by1, bx0:bx1].astype(np.int16)
-    fill = float(np.median(v[ys, xs])); dark = float(np.percentile(box, 10))
+    fill = _q(v[ys, xs], 0.5); dark = _q(box, 0.1)
     m = box >= (fill + dark) / 2
     seed = np.zeros_like(m); seed[ys - by0, xs - bx0] = True
-    keep = np.zeros_like(m)
-    for cy, cx in components(m):
-        if seed[cy, cx].any(): keep[cy, cx] = True
-    g = Glyph.of_mask(keep, bx0, by0, rgb)
+    g = Glyph.of_mask(_grow(seed & m, m), bx0, by0, rgb)
     if g is not None: g.n = len(ys)
     return g
 
 
-def lines(a, scale=None, st=None):
+def lines(a, scale=None, st=None, classes=None, skip=()):
     """text lines in an RGB picture. scale: picture pixels per 1080p pixel (default: width/1920, or 1 for crops < 1000 wide).
-    st: its stroke_strength at this scale's reach, when already made (Events shares it with the pickup reader)."""
+    st: its stroke_strength at this scale's reach, when already made (Events shares it with the pickup reader).
+    classes: only parts of these colour classes become glyphs (Events: the classes it reads; leaves and bark are 'green' and
+    'other' and were most of the ~70 glyphs a crop that each cost a fill and a match, claude_66 film, 22 Dec night).
+    skip: boxes (x0, y0, x1, y1) already read (Events: the pickup lines): parts with their middle inside one are left out."""
     if scale is None: scale = a.shape[1] / 1920.0 if a.shape[1] >= 1000 else 1.0
     reach = max(2, int(round(REACH * scale)))
     v = a.max(axis=2)
@@ -288,9 +319,13 @@ def lines(a, scale=None, st=None):
     for k in np.flatnonzero(ok):
         ys, xs = pys[k], pxs[k]; x0, y0, x1, y1 = (int(v) for v in pbox[k, :4])
         px = a[ys, xs].reshape(-1, 3).astype(float); br = px.max(1)
-        top = px[br >= np.median(br)].mean(0)
+        top = px[br >= _q(br, 0.5)].mean(0)
         if top.max() < 0.9 * MIN_FILL: continue            # too dark to be (part of) a text line: skip early (speed)
-        raw.append([x0, y0, x1, y1, ys, xs, colour_class(top)])
+        cc = colour_class(top)
+        if classes is not None and cc not in classes: continue
+        mx, my = (x0 + x1) / 2, (y0 + y1) / 2
+        if any(b[0] - 2 <= mx <= b[2] + 2 and b[1] - 2 <= my <= b[3] + 2 for b in skip): continue
+        raw.append([x0, y0, x1, y1, ys, xs, cc])
     # join parts stacked in one column (i, j, :, ;, !, ?) and pieces of one letter that JPEG broke (box mostly inside another)
     raw.sort(key=lambda r: r[0])
     merged = []; active = []
@@ -314,7 +349,7 @@ def lines(a, scale=None, st=None):
             if y1 - y0 < hmin and len(ys) >= 3: pass     # small marks (., ,, -) are kept only inside a line, below
             else: continue
         rgb = a[ys, xs].reshape(-1, 3).astype(float)
-        bright = rgb.max(1); keep = bright >= np.percentile(bright, 50)
+        bright = rgb.max(1); keep = bright >= _q(bright, 0.5)
         g = _refill(v, ys, xs, x0, y0, x1, y1, rgb[keep].mean(0))
         if g is not None: glyphs.append(g)
     # group into lines: same colour class, middles level, gap < 1.2 x the median glyph height. Glyphs are sorted by left
@@ -741,7 +776,15 @@ class FontReader:
         x0, x1 = int(round(pen)), int(round(pen + width)); y0, y1 = int(round(top + 3 * s)), int(round(top + 16 * s))
         if x0 < 0 or x1 > F.shape[1] or y0 < 0 or y1 > F.shape[0] or x1 <= x0: return 0.0
         w = F[y0:y1, x0:x1]
-        return 1.0 - 2.0 * float(w.mean(0).max() if strict else w.mean())
+        if not strict: return 1.0 - 2.0 * float(w.mean())
+        col = w.mean(0)
+        # a column whose fill goes on above AND below the letter band is a thing crossing the line (a tree trunk's edge left of
+        # '75 Copper', claude_66 1366.6 s: blank -.53), not a letter written before it: it does not count
+        d = max(2, int(round(4 * s)))
+        if y0 - d - 2 >= 0 and y1 + d + 2 <= F.shape[0]:
+            up = F[y0 - d - 2:y0 - 2, x0:x1].mean(0); dn = F[y1 + 2:y1 + d + 2, x0:x1].mean(0)
+            col = np.where((up > 0.3) & (dn > 0.3), 0.0, col)
+        return 1.0 - 2.0 * float(col.max())
 
     def starts(self, F, gx0, gy0, gh, k=6, base=None):
         """where the line's first letter may be: possible first letters in groups of like ink (capitals, digits, the rest),
@@ -752,11 +795,14 @@ class FontReader:
         for idx, l, t, ih in self.first_groups:
             s0 = gh / ih if base is None else 1.0
             if not 0.5 <= s0 <= 1.6: continue
-            for f in ((0.95, 1.0, 1.05) if base is None else (0.92, 1.0, 1.08)):
+            for f in ((1.0, 0.95, 1.05) if base is None else (1.0, 0.92, 1.08)):
                 s = round(s0 * f * 50) / 50.0
+                if not S_RANGE[0] <= s <= S_RANGE[1]: continue
                 px, ty = gx0 - l * s, (gy0 - t * s if base is None else base - (t + ih) * s)
                 sc, dx, dy = self.scores(F, idx, px, ty, s, r=2)
                 for j in np.argsort(-sc)[:k]: out.append((float(sc[j]), self.chars[idx[j]], px + dx[j], ty + dy[j], s))
+                if f == 1.0 and sc.max() < START_SCORE - START_NEAR: break     # far from any letter at its own scale: the
+                                                                               # others are not tried (time only)
         out.sort(key=lambda z: -z[0])
         return out[:k]
 
@@ -801,7 +847,10 @@ class FontReader:
                 sp = [st2 for ch, st2 in nx if ch == ' ']
                 if sp:
                     v = self.blank(F, pen, top, s, fnt.adv(' ') * s)
-                    for st2 in sp: nb.append((tot + max(v, FLOOR) - TAU, scs + [v], txt + ' ', st2, pen + fnt.adv(' ') * s, top, s, o, pl))
+                    # an empty space earns at most SPACE_GAIN: it was credited like a letter (+.7) until 22 Dec night, so the empty
+                    # space and the empty end after a name paid twice for the same blank and 'Gel' alone read 'Gel Dye' (claude_66
+                    # 1364.6, 1399.7 s: the 'Dye' letters scored ~0)
+                    for st2 in sp: nb.append((tot + min(SPACE_GAIN, max(v, FLOOR) - TAU), scs + [v], txt + ' ', st2, pen + fnt.adv(' ') * s, top, s, o, pl))
             if not nb: break
             nb.sort(key=lambda b: -b[0]); beam = nb[:BEAM]
             if step >= 2 and float(np.mean(beam[0][1])) < GIVE_UP: break    # nothing like text here: stop early
@@ -824,11 +873,14 @@ class FontReader:
     def digit_lead(self, F, pl, s):
         """the least lead of a count digit over the next best digit at the place it was read (9 if there is no digit): a
         wrong digit read in blur ('36 Copper' for '56 Copper', p08 634 s) leads by little."""
-        lead = 9.0; dig = [self.ci[d] for d in '0123456789']
+        lead = 9.0; dig = [self.ci[d] for d in '0123456789)']; inside = False
         for ch, x, y in pl:
+            if ch == '(': inside = True
             if not ch.isdigit(): continue
             sc, _, _ = self.scores(F, dig, x, y, s, r=2)        # each other digit at its own best place nearby
-            i = '0123456789'.index(ch); lead = min(lead, float(sc[i] - np.delete(sc, i).max()))
+            if not inside: sc = sc[:10]                         # a count digit must also beat the closing bracket: ')' read as
+            i = '0123456789'.index(ch)                          # '1' made 'Gel (21)' of 'Gel (2)' (claude_66 311.5 s)
+            lead = min(lead, float(sc[i] - np.delete(sc, i).max()))
         return lead
 
 
@@ -852,7 +904,8 @@ def fill_map(a, fill, colour=None, v=None):
     """fill likeness of an RGB picture: 0 at the black border (<= F_DARK), 1 at the line's fill brightness. colour: the
     fill's hue (each channel / the brightest); pixels of another hue count less, down to 0 at F_HUE away (a white line
     over a bright day sky, still 20261221_183030: by brightness alone the sky was 'fill' all round the letters). v: a's max
-    channel when already made."""
+    channel when already made. (Tried 22 Dec night: only pixels within 3 px of a dark one as fill, the text's black border; on
+    the claude_66 film it read 13 of 19 lines against 15 without, the tuned truth equal: the film's blur spreads the border.)"""
     v = (a.max(axis=2) if v is None else v).astype(np.float32)
     F = np.clip((v - F_DARK) / max(30.0, fill - F_DARK), 0, 1)
     if colour is None: return F
@@ -860,7 +913,8 @@ def fill_map(a, fill, colour=None, v=None):
     return F * np.clip(1.0 - np.abs(hue - np.asarray(colour, np.float32)).max(axis=2) / F_HUE, 0, 1)
 
 
-RAWLOG = None           # a list: every line's best read is appended (threshold studies, runs/gametext/eval_truth.py)
+RAWLOG = None           # a list: every line's best read is appended (threshold studies, runs/gametext/eval_truth.py); a start that
+                        # gave no read is logged as '#nostart' (first letter below START_SCORE) or '#noread' (no string), its score second
 
 
 def accept(m, margin, mn, b0):
@@ -872,6 +926,19 @@ P_CONTRAST = 40         # stroke contrast for popup letters (lines() uses 55): s
                         # 1214 s) is filled at 100-135 only, below lines()' MIN_FILL 140, so lines() never saw '9 Silver 36 Copper'
 P_FILL = 80             # least fill (max channel) of a popup letter
 LINE_MAX = 450          # longest line from its start, px ('99 Platinum 99 Gold 99 Silver 99 Copper' at scale 1.1: ~375)
+SPACE_GAIN = 0.2        # most an empty space adds to a string: less than two unseen letters cost (2 x (TAU - FLOOR)), so a
+                        # name never grows a word that is not there; > 0 so a real second word ('Flipper Potion', p08 597.5 s) is kept
+S_RANGE = (0.82, 1.2)    # text scale a first letter is tried at: accepted reads (claude_66 film + tuned truth, 170) were at
+                        # .91-1.08 (1st-99th percentile; one at .78): popups at 1080 are drawn near 1. Other scales cost time only
+START_NEAR = 0.15       # a first-letter group scoring this far below START_SCORE at its measured scale is not tried at the
+                        # two scales beside it
+END_W = 4.0             # px at scale 1 past a line's last letter that must hold no letter stroke (a space is ~6)
+END_MIN = -0.2          # least strict blank there for a sure line: accepted reads on claude_66, the tuned truth and the live crop
+                        # rings of 22 Dec (236) had >= -.06 except 'Cloud' of 'Claude' (-.36, 9 crops)
+EDGE_L = 20.0           # px at scale 1: a line starting closer than this to the picture's left edge may be a tail (the letters
+                        # before it are outside): never sure
+TALL = 1.15             # a first part this much taller than the row's median part is also placed by the row's baseline (was 1.3:
+                        # the 'G' of 'Gel' joined to a coin below was 18 px over a row median of 14, claude_66 1399.7 s)
 P_COLOUR = 0.25         # parts of one line differ in colour (each channel / the brightest) by less than this
 
 
@@ -915,6 +982,7 @@ def line_starts(a, st=None):
     if len(bx) == 0: return []
     bx = bx[bx[:, 4] >= 3]
     bx = np.unique(np.concatenate([bx, merge_stacked(bx.copy())]), axis=0)
+    _, first = np.unique(bx[:, :4], axis=0, return_index=True); bx = bx[np.sort(first)]   # one box once (a merged box's size differs)
     h = bx[:, 3] - bx[:, 1]; w = bx[:, 2] - bx[:, 0]
     B = bx[(h >= 7) & (h <= 24) & (bx[:, 4] >= 8) & (w <= 3 * h)]
     if len(B) == 0: return []
@@ -955,22 +1023,35 @@ def read_pickups(a, st=None, seen=None):
         if any(t[1] - 4 <= y0 + gh / 2 <= t[3] + 4 and t[0] - 2 <= x0 <= t[2] for t in taken): continue
         y0b, y1b = max(0, int(y0 - 20)), min(a.shape[0], int(y0 + gh + 20))
         x0b, x1b = max(0, int(x0 - 30)), min(a.shape[1], int(x0 + LINE_MAX))
-        F = np.pad(fill_map(a[y0b:y1b, x0b:x1b], fill, hue, V[y0b:y1b, x0b:x1b]), PAD, constant_values=0.5)
+        # the first letter is searched on the line's first 80 px only (most starts are not text and end here); the fill map of
+        # the whole line is made only for a start that passes (the same values there: the same read as one map)
+        xn = min(x1b, int(x0 + 80))
+        F = np.pad(fill_map(a[y0b:y1b, x0b:xn], fill, hue, V[y0b:y1b, x0b:xn]), PAD, constant_values=0.5)
         gx, gy = x0 - x0b + PAD, y0 - y0b + PAD
         s0 = fr.starts(F, gx, gy, gh)
-        if gh > 1.3 * nh:       # taller than a capital over lower-case letters (13 / 9 at most): maybe joined to something
+        if gh > TALL * nh:      # taller than the letters after it: maybe joined to something (a coin or dust under 'Gel', c66 1399.7 s)
             s0 = sorted(s0 + fr.starts(F, gx, gy, gh, base=bl - y0b + PAD), key=lambda z: -z[0])[:6]
-        if not s0 or s0[0][0] < START_SCORE: continue
+        if not s0 or s0[0][0] < START_SCORE:
+            if RAWLOG is not None: RAWLOG.append(('#nostart', s0[0][0] if s0 else -1, 0, 0, 0, (int(x0), int(y0), int(x0), int(y0 + gh)), 0, 0, 0, 0))
+            continue
+        if xn < x1b: F = np.pad(fill_map(a[y0b:y1b, x0b:x1b], fill, hue, V[y0b:y1b, x0b:x1b]), PAD, constant_values=0.5)
         r = fr.read(F, s0)
-        if r is None: continue
+        if r is None:
+            if RAWLOG is not None: RAWLOG.append(('#noread', s0[0][0], 0, 0, 0, (int(x0), int(y0), int(x0), int(y0 + gh)), 0, 0, 0, 0))
+            continue
         txt, m, margin, mn, pen, b0 = r[:6]
         box = (int(x0), int(y0), int(pen - PAD + x0b), int(y0 + gh))
         sure = accept(m, margin, mn, b0) and r[10] >= EVIDENCE_MIN
         looks = m >= ACCEPT and mn >= MIN_LET and r[10] >= EVIDENCE_MIN
         if sure or looks or RAWLOG is not None:
             el = fr.left_letter(F, r[6], r[7], r[8]); dl = fr.digit_lead(F, r[9], r[8])
-            if RAWLOG is not None: RAWLOG.append((txt, m, margin, mn, b0, box, el, dl, r[8], r[10]))
-        if sure and el < LEFT_MAX and dl >= DIGIT_LEAD:
+            # the end: just past the last letter no letter stroke ('Cloud' read from 'Claude', a name in the game's interface, live
+            # crop 20261222_213621/00111: its 'e' stood there); the start: not at the picture's left edge, else it may be a tail
+            # cut by the edge ('1 Copper' of '1 Silver 1 Copper', 213621/00315, 11 px from the edge)
+            ee = fr.blank(F, pen, r[9][-1][2], r[8], END_W * r[8], strict=True)
+            inside_l = x0 >= EDGE_L * r[8]
+            if RAWLOG is not None: RAWLOG.append((txt, m, margin, mn, b0, box, el, dl, r[8], r[10], ee, inside_l))
+        if sure and el < LEFT_MAX and dl >= DIGIT_LEAD and ee >= END_MIN and inside_l:
             taken.append(box); out.append((txt, box, m, margin))
         elif looks and el < LEFT_MAX and seen is not None:
             seen.append((txt, box))
@@ -1056,6 +1137,10 @@ def cut_off(ln, lns):
     return False
 
 
+READ_CLASSES = ('white', 'orange', 'red', 'yellow')   # line colours Events reads with the store under the pointer: hover
+                                  # names (white), damage dealt (orange, yellow), taken (red); parse() makes no event of green or other
+DAMAGE_CLASSES = ('orange', 'red', 'yellow')          # round my body only damage numbers (names come from the pointer's region):
+                                  # white junk lines (dust, sword, pickups' own letters) were a third of a read's time (22 Dec night)
 POPUP = (-256, -128, 256, -3)     # popup region from the screen's middle at 1920 (px): the crops w02/w03 (512 wide, body at
                                   # x 256, y ~128) held every pickup popup and damage number over me in rows 0-125
 HOVER = (0, 10, 440, 70)          # hover line from the pointer at 1920 (name_at.BOX, a little wider)
@@ -1090,13 +1175,13 @@ class Events:
         if pointer is not None:
             sc = a.shape[1] / 1920.0; px, py = pointer
             regs.append((int(px + HOVER[0] * sc), int(py + HOVER[1] * sc), int(px + HOVER[2] * sc), int(py + HOVER[3] * sc)))
-        for reg in regs:
-            out += self._feed(a, t, reg)
+        for i, reg in enumerate(regs):
+            out += self._feed(a, t, reg, hover=i > 0)
         self.nums = [n for n in self.nums if t - n[4] <= self.NUM_LIFE]
         self.ms.append((time.perf_counter() - t0) * 1000)
         return out
 
-    def _feed(self, a, t, reg):
+    def _feed(self, a, t, reg, hover=False):
         H, W = a.shape[:2]; ox = oy = 0
         if reg is not None:
             x0, y0, x1, y1 = max(0, reg[0]), max(0, reg[1]), min(W, reg[2]), min(H, reg[3])
@@ -1105,9 +1190,9 @@ class Events:
         self.r.scale = scale
         out = []
         st = stroke_strength(a, max(2, int(round(REACH * scale))))
-        lns = lines(a, scale, st)
         seen = []
         picks = read_pickups(a, st, seen) if abs(scale - 1.0) < 0.05 else []
+        lns = lines(a, scale, st, classes=READ_CLASSES if hover else DAMAGE_CLASSES, skip=[bx for _, bx, _, _ in picks])
         def inside(ln):
             return any(min(ln.box[2], bx[2]) - max(ln.box[0], bx[0]) > 0 and min(ln.box[3], bx[3] + 2) - max(ln.box[1], bx[1] - 2) > 0.5 * ln.height
                        for _, bx, _, _ in picks)
