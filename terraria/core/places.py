@@ -205,6 +205,10 @@ class Tracker:
         self.bx = self.by = None; self.dead = False; self.way = None; self.v = 0.0; self.t_last = None; self.t_save = None
         self.active, self.ended = {}, []                  # expectations: id -> dict; resolved ones (for the walk's report)
         self.was_wet = None; self.fall0 = None; self.stand = None
+        # 22 Dec evening (design 10.2, rule 12): the last place a look called safe, the target of the holding state `back` (holds.Hold).
+        # Kept in the ledger as kind "safe" (no looks: no sense confirms it); the newest one is the one. Memory: a hint, re-checked there.
+        sp = sorted((p for p in self.places.values() if p.get("kind") == "safe"), key=lambda p: str(p.get("t", "")))
+        self.safe = dict(x=(sp[-1]["x0"] + sp[-1]["x1"]) / 2, y=float(sp[-1]["y"]), why=sp[-1].get("what", ""), u=float(sp[-1].get("u", 0))) if sp else None
 
     # -- writing
     def _emit(self, L, event, **kw):
@@ -260,6 +264,14 @@ class Tracker:
             near, far, u = rel(self.pose, p, way)
             if near - u - SEEN_U <= d <= near + u + SEEN_U: return dict(a, place=p, say=f"{p['kind']} expected {max(0, near - u):.0f}-{near + u:.0f} tiles {way} ({_how(p)})")
         return None
+
+    def mark_safe(self, L, why):
+        """A look called where I stand safe: written (kind "safe", id by its rounded place) and kept as the newest safe place."""
+        r = add(self.world, "safe", self.pose.x, self.pose.x, self.pose.y, why, "a look (marked by me)", self.pose.ux, None, self.root)
+        self.places = read(self.world, self.root)
+        self.safe = dict(x=self.pose.x, y=self.pose.y, why=why, u=self.pose.ux)
+        self._emit(L, "place written", unit=r["id"], seen=f"safe {self.pose.x:+.0f}, {self.pose.y:.0f} down ±{self.pose.ux:.0f}: {why}")
+        return self.safe
 
     # -- each tick
     def tick(self, L, now):

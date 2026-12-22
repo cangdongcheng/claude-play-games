@@ -1,0 +1,187 @@
+"""core/sheet_test.py   The run's sheet and its holding state (design 10.2, rules 11 and 12), offline: no game, no key.
+
+    sheet_test.py            S1-S5 on the stand-in body of loop_test.py (bodies.LoopBody, keys on paper, 10 ticks a second)
+    sheet_test.py replay     S6: the four lake walks of 22 Dec 11:51-12:18 (film claude_65): when the sheet's `wet` line would have
+                             fired, against when each walk really ended. A replay, not a validation.
+
+What is tuned and what is not: Hold.BUDGET (5 s), Hold.AT (1.5 tiles), Hold.READS (2) are guesses written before these tests and not
+changed by them; the stand-in walks .4 tiles a tick (4 a second, Go's expected rate), the real body about 12."""
+import json, os, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
+import loop, holds, spine, goalrec, readers, places
+from loop_test import Stand
+
+R, L_, J = 0x44, 0x41, 0x20
+
+
+class Walker(Stand):
+    """The stand-in body: runs .4 tiles a tick on the way key; a wall at tile `wall` (east side) stops it whatever it does; the
+    reading "wet" ({"wet": ...}) and "count" are told by the test."""
+    def __init__(self, **kw):
+        super().__init__(**kw); self.xx = 0.0; self.wet = None; self.wall = None; self.picture = lambda tag="": None; self.view = lambda: None
+    def x(self): return self.xx
+    def y(self): return 0.0
+    def reading(self, name):
+        if name == "wet":
+            if self.wet == "unknown": return readers.Reading(name, None, False, "stand-in", 0.0, None)
+            return readers.Reading(name, {"wet": self.wet, "depth": "waist" if self.wet else None}, True, "stand-in", 0.0, None)
+        if name == "water": return readers.Reading(name, {"under": False, "bubbles": 0}, True, "stand-in", 0.0, None)
+        return super().reading(name)
+    def step(self):
+        t = self.xx / holds.TILE
+        if R in self.held: t += .4
+        if L_ in self.held: t -= .4
+        if self.wall is not None:
+            lo, hi = self.wall
+            if self.xx / holds.TILE <= lo < t: t = lo                     # cannot pass going east
+            if self.xx / holds.TILE >= hi > t: t = hi                     # cannot pass going west
+        self.xx = t * holds.TILE
+
+
+def make_loop(B, sheet=None, orders=None, rows=None):
+    S, T = holds.make()
+    L = loop.Loop(B, S, T, mode="practice", clock=B.now, board=spine.Board(os.path.join(tempfile.mkdtemp(), "b.json")), orders=orders or {},
+                  trace=(rows.append if rows is not None else None))
+    L.sheet = goalrec.parse_sheet(sheet) if sheet is not None else None
+    return L
+
+
+def run(L, B, n, each=None):
+    for i in range(n):
+        if each: each(i, B, L)
+        B.look(); L.tick(); B.e.advance(.1); B.step()
+
+
+def ev(L, name): return [e for e in L.events if e["event"] == name]
+
+
+def tests():
+    ok = True
+    def check(good, what):
+        nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
+
+    # ---- S1: a line fires its do within 1 tick of `when` turning true, once per rising edge; the trace has the why
+    B = Walker(); rows = []
+    sh = dict(hold="freeze", lines=[dict(when="wet", do="stance light_pulse", why="water is not ground: light to see the bank"),
+                                    dict(when="count.Gel>=2", do="carry on", why="two gel: enough, keep walking")])
+    L = make_loop(B, sh, rows=rows); B.wet = False
+    wet_at = {12, 13, 14, 15, 16, 30, 31}                                 # true for ticks 12-16 and 30-31: two rising edges
+    def each(i, B, L):
+        B.wet = i in wet_at
+        if i in (5, 8): L.note("Gel", 1)
+    run(L, B, 40, each)
+    f = [e for e in ev(L, "sheet line") if e["unit"] == "wet"]
+    tick_of = lambda t: int(round(t * 10))
+    check(len(f) == 2 and [tick_of(e["t"]) for e in f] == [12, 30], f"S1 the wet line fires once per rising edge, in the tick it turned true (ticks {[tick_of(e['t']) for e in f]}, true at 12-16 and 30-31)")
+    check(all(e["why"] == "water is not ground: light to see the bank" and e["do"] == "stance light_pulse" for e in f) and "light_pulse" in L.held,
+          "S1 each firing is an event with the line's why and do; the do ran (light_pulse held)")
+    tr = [r for r in rows if r.get("sheet")]
+    tw = [r for r in tr if r["sheet"][0]["when"] == "wet"]
+    check(len(tr) == 3 and len(tw) == 2 and tw[0]["sheet"][0]["why"].startswith("water is not ground") and [tick_of(r["t"]) for r in tw] == [12, 30],
+          f"S1 the tick trace carries each firing with its why, in the row of that tick ({len(tr)} rows: Gel, wet, wet)")
+    g = [e for e in ev(L, "sheet line") if e["unit"] == "count.Gel>=2"]
+    check(len(g) == 1 and tick_of(g[0]["t"]) == 8 and not L.frozen, f"S1 a counter line (count.Gel>=2): once, in the tick the 2nd Gel was noted (tick {g and tick_of(g[0]['t'])}); carry on: nothing frozen")
+    B = Walker(); L = make_loop(B, dict(hold="freeze", lines=[dict(when="hit", do="stance light_pulse", why="an enemy reached me: light")]),
+                                orders={"hit": {"stances": [["guard", {}]]}})
+    run(L, B, 20, lambda i, B, L: setattr(B, "life", 85.0) if i == 6 else None)
+    check(len(ev(L, "sheet line")) == 1 and ev(L, "sheet over orders") and "light_pulse" in L.held and "guard" not in L.held and not L.frozen,
+          "S1 an event line (hit): fires on the hit, wins over orders.json, says so in an event")
+
+    # ---- S2: unforeseen event, hold=back: the body reaches the safe place within the budget; blocked: freeze, and why
+    def s2(wall=None, safe="start", go_tiles=10, hit_at=18):
+        B = Walker(); B.wall = wall
+        L = make_loop(B, dict({"hold": "back", "lines": [dict(when="wet", do="hold", why="water is not ground")]}, **({"safe": safe} if safe else {})))
+        L.set_task("go", way="east", tiles=go_tiles)
+        run(L, B, 90, lambda i, B, L: setattr(B, "life", B.life - 15) if i == hit_at else None)
+        return B, L
+    B, L = s2()
+    h, d = ev(L, "holding"), [e for e in ev(L, "done") if e["unit"] == "hold"]
+    secs = d and d[0]["seconds"]
+    check(h and h[0]["unit"] == "back" and "hit" in h[0]["why"] and d and abs(B.xx / holds.TILE) <= holds.Hold.AT and not L.frozen and ev(L, "held")
+          and secs <= holds.Hold.BUDGET and "2 reads" in d[0]["seen"],
+          f"S2 a hit with no line, hold=back: walked back to the start (at {B.xx / holds.TILE:+.1f} tiles) in {secs} s of {holds.Hold.BUDGET:g}, outcome checked ({d and d[0]['seen'][:70]})")
+    run(L, B, 30)
+    check(not L.frozen and L.holding and L.holding["state"] == "held", "S2 then waits there unfrozen (idle is the holding state, not a new event)")
+    hx = B.xx; run(L, B, 3, lambda i, B, L: setattr(B, "life", B.life - 15) if i == 0 else None)
+    check(L.frozen and "did not hold" in ev(L, "frozen")[-1]["why"], f"S2 a second unforeseen hit while holding: freeze ({ev(L, 'frozen')[-1]['why'][:80]})")
+    Bw = Walker(); Lw = make_loop(Bw, dict(hold="back", safe="start", lines=[]))
+    Lw.set_task("go", way="east", tiles=8); run(Lw, Bw, 30)               # walked 8 east from the start
+    Bw.wall = (Bw.xx / holds.TILE - 3.0, Bw.xx / holds.TILE - 2.0)       # then the way back closes: a wall 2-3 tiles west of me
+    run(Lw, Bw, 70, lambda i, B, L: setattr(B, "life", B.life - 15) if i == 0 else None)
+    fz = ev(Lw, "frozen"); nd = [e for e in ev(Lw, "no outcome") if e["unit"] == "hold"]
+    check(Lw.frozen and nd and fz and "did not hold" in fz[-1]["why"] and fz[-1]["t"] - ev(Lw, "holding")[0]["t"] <= holds.Hold.BUDGET + .2,
+          f"S2 the way back blocked: no outcome within the budget, falls through to freeze and says why ({fz and fz[-1]['why'][:120]})")
+    B, L = s2(safe=None)
+    fz = ev(L, "frozen")
+    check(L.frozen and fz and "no safe place known" in fz[-1]["why"], f"S2 no place was called safe: freeze at once, says so ({fz and fz[-1]['why'][:90]})")
+    B, L = s2(go_tiles=40, hit_at=70)
+    fz = ev(L, "frozen")
+    check(L.frozen and fz and "more than" in fz[-1]["why"], f"S2 the safe place further than the budget walks: freeze at once, says so ({fz and fz[-1]['why'][:110]})")
+
+    # ---- S3: no sheet: an unforeseen event freezes as today
+    B = Walker(); L = make_loop(B); L.set_task("go", way="east", tiles=10)
+    run(L, B, 30, lambda i, B, L: setattr(B, "life", 85.0) if i == 10 else None)
+    check(L.frozen and ev(L, "frozen")[0]["why"] == "hit" and not ev(L, "holding") and not ev(L, "sheet"), "S3 no sheet: a hit freezes at once, as before (no holding, no sheet event)")
+    B = Walker(); L = make_loop(B, orders={"until": ["t>=1.0"]})
+    run(L, B, 20)
+    check(L.frozen and L.alarm == "until t>=1.0", "S3 no sheet: a true until freezes, as before")
+    B = Walker(); L = make_loop(B, dict(hold="freeze", lines=[]), orders={"until": ["t>=1.0"]})
+    run(L, B, 20)
+    check(L.frozen and ev(L, "holding") and "until t>=1.0" in ev(L, "frozen")[-1]["why"], "S3 a sheet with hold=freeze: a true until goes to the holding state, which is freeze")
+    L2 = make_loop(Walker(), dict(hold="back", safe="start", lines=[]))
+    L2.body.vitals = lambda: dict(life=0.0, slain=True); run(L2, L2.body, 3)
+    check(L2.frozen and ev(L2, "frozen")[0]["why"] == "dead" and not ev(L2, "holding"), "S3 under a sheet with hold=back, death still freezes at once")
+    L3 = make_loop(Walker(), dict(hold="back", safe="start", lines=[])); run(L3, L3.body, 3); L3.stop()
+    check(L3.frozen and ev(L3, "frozen")[-1]["why"] == "stop" and not ev(L3, "holding"), "S3 under a sheet, the stop (the pilot, the player's mouse) still freezes at once")
+
+    # ---- S4: the sheet is the goal's: gone when it ends or is replaced; no why / unknown hold refused
+    d = tempfile.mkdtemp(); gp, sp = os.path.join(d, "goal.json"), os.path.join(d, "status.txt"); T = [1000.0]; clk = lambda: T[0]; out = []
+    f = os.path.join(d, "sheet.json")
+    def wsheet(obj): json.dump(obj, open(f, "w", encoding="utf-8"))
+    base = ["set", "what=walk east", "why=test", "limit=600", "measure=count.Gel>=20", "predict=2/min"]
+    wsheet(dict(hold="back", lines=[dict(when="wet", do="hold", why="water is not ground")]))
+    rc = goalrec.cli_goal(base + [f"sheet={f}"], gp, sp, clk, out.append, False)
+    check(rc == 0 and goalrec.active_sheet(goalrec.load(gp))["hold"] == "back", "S4 goal set ... sheet=FILE: the sheet is in the record")
+    Bg = Walker(); Lg = make_loop(Bg); Lg.goal = goalrec.Tracker(gp, wall=clk, status=sp); Lg.goal.seed(Lg); run(Lg, Bg, 2)
+    check(Lg.sheet and Lg.sheet["hold"] == "back" and ev(Lg, "sheet"), "S4 the loop reads the sheet from the goal it attaches")
+    T[0] += 1; rc = goalrec.cli_goal(base[:1] + ["what=another"] + base[2:], gp, sp, clk, out.append, False)
+    check(rc == 0 and goalrec.active_sheet(goalrec.load(gp)) is None and "sheet is gone" in "".join(out[-12:]), "S4 a goal replaced: its sheet is gone, and that is said")
+    run(Lg, Bg, 2); check(Lg.sheet is None, "S4 the running loop drops it at its next tick")
+    goalrec.cli_goal(base + [f"sheet={f}"], gp, sp, clk, out.append, False); goalrec.cli_goal(["end", "done by hand"], gp, sp, clk, out.append, False)
+    check(goalrec.active_sheet(goalrec.load(gp)) is None and "sheet" not in goalrec.load(gp), "S4 goal end: the sheet is gone")
+    goalrec.cli_goal(base + [f"sheet={f}"], gp, sp, clk, out.append, False); G = goalrec.load(gp); G["count"] = {"Gel": 20.0}
+    goalrec.check(G, T[0] + 5); check(G.get("ended") and goalrec.active_sheet(G) is None and "sheet" not in G, "S4 the measure reached (goal ended): the sheet is gone")
+    goalrec.cli_goal(base, gp, sp, clk, out.append, False)
+    rc = goalrec.cli_goal(["sheet", f], gp, sp, clk, out.append, False)
+    check(rc == 0 and goalrec.active_sheet(goalrec.load(gp)), "S4 goal sheet FILE: put on the current goal")
+    for bad, why in ((dict(hold="back", lines=[dict(when="wet", do="hold", why="")]), "no why"),
+                     (dict(hold="back", lines=[dict(when="wet", do="hold")]), "no why"),
+                     (dict(hold="up", lines=[]), "not built"), (dict(hold="box", lines=[]), "not built"), (dict(hold="nest", lines=[]), "unknown"),
+                     (dict(lines=[]), "must be named"), (dict(hold="back", lines=[dict(when="dead", do="hold", why="x")]), "cannot be on a sheet"),
+                     (dict(hold="back", lines=[dict(when="wet", do="stance nosuch", why="x")]), "no stance called"),
+                     (dict(hold="back", lines=[dict(when="wet", do="jump", why="x")]), "one of")):
+        wsheet(bad); n = len(out); rc1 = goalrec.cli_goal(["sheet", f], gp, sp, clk, out.append, False); said = " ".join(out[n:])
+        check(rc1 == 2 and why in said and goalrec.active_sheet(goalrec.load(gp))["hold"] == "back", f"S4 refused ({why}), the old sheet kept: {said[:110]}")
+    n = len(out); rc = goalrec.cli_goal(base + [f"sheet={f}"], gp, sp, clk, out.append, False)
+    check(rc == 2 and "goal NOT set" in out[n], "S4 goal set with a bad sheet: the goal is not set either (whole or nothing)")
+
+    # ---- S5: a `when` on an unknown reading never fires and is said once
+    B = Walker(); B.wet = "unknown"
+    L = make_loop(B, dict(hold="freeze", lines=[dict(when="wet", do="call", why="water is not ground"), dict(when="no_such_reading>3", do="call", why="x")]))
+    run(L, B, 30)
+    u = ev(L, "sheet unknown")
+    check(not L.frozen and not ev(L, "sheet line") and len(u) == 2, f"S5 unknown readings: never fire, said once each over 30 ticks ({[e['seen'][:30] for e in u]})")
+    run(L, B, 3, lambda i, B, L: setattr(B, "wet", True) if i == 1 else None)
+    check(L.frozen and len(ev(L, "sheet line")) == 1, "S5 once known and true it fires (call: frozen with the why)")
+    B = Walker(); B.wet = True; L = make_loop(B, dict(hold="freeze", lines=[dict(when="wet", do="stance light_pulse", why="x")]))
+    run(L, B, 20, lambda i, B, L: setattr(B, "wet", "unknown" if 5 <= i < 10 else True))
+    check(len(ev(L, "sheet line")) == 1, "S5 true, unknown, true again: one firing (unknown is no evidence, the last truth is kept)")
+    B = Walker(); B.wet = False; L = make_loop(B, orders={"until": ["wet"]}); run(L, B, 10)
+    check(not L.frozen, "value_of: a dict reading that carries its own name ('wet': {'wet': False}) is False, not a true dict (until wet stays off dry)")
+    print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
+
+
+if __name__ == "__main__":
+    if sys.argv[1:2] == ["replay"]:
+        import sheet_replay; sys.exit(0 if sheet_replay.main(sys.argv[2:]) else 1)
+    sys.exit(0 if tests() else 1)

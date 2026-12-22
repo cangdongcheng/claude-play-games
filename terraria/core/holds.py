@@ -1284,7 +1284,76 @@ class Place(Task):
         return False, f"{self.phase} (thing {self.i + 1} of {len(self.tg)}, try {self.tries}): '{item}' " + ("never came to hand" if self.phase == "select" else "placed, not yet judged")
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride)
+def safe_dx(L):
+    """(tiles east to the last place a look called safe, how it is known), or None. This run's mark (L.safe, the body's own x) first;
+    else the world's memory (core/places.py: Tracker.safe, in the pose's tiles, with the pose's drift)."""
+    s = getattr(L, "safe", None)
+    if s and s.get("bx") is not None:
+        try: return (float(s["bx"]) - float(L.body.x())) / TILE, s.get("why", "")
+        except Exception: pass
+    P = getattr(L, "places", None)
+    if P is not None and getattr(P, "safe", None):
+        return float(P.safe["x"]) - float(P.pose.x), f"{P.safe.get('why', '')} (memory, my pose ±{P.pose.ux:.0f})"
+    return None
+
+
+class Hold(Task):
+    """Design 10.2, rule 12 (22 Dec, accepted by the player): what the run's sheet did not foresee ends in a holding state, not in a
+    decision. The loop sets this task (means=the sheet's hold) on an event or an `until` that has no sheet line and no order.
+
+        means=back   go back the way I came to the last place a look called safe (safe_dx): Go's own walk does it (swim="out": in
+                     water the way to the safe place is the order, Go's swim-out holds jump), so there is ONE walker. Checked outcome:
+                     within AT tiles of it, not wet (the minimap or the breath meter), not falling, READS reads running.
+        no safe place, or one further than the budget can walk at Go's rate, or the walk blocked / stopped before water: no outcome
+        at once, with why; the loop then falls through to freeze (the last resort).
+    `freeze` is not a task: the loop freezes. `box` and `up` are not built (NOT_BUILT says why); a sheet naming them is refused."""
+    name, channels, priority, needs = "hold", ("legs",), 4, ()      # above guard (1, it holds the legs too) and explore (3)
+    MEANS = ("back", "freeze")
+    NOT_BUILT = {"box": "Place puts blocks only at the smart cursor's spot ('beside') or by a tile pointer the live body does not have, "
+                        "and no sense reads a placed block (holds.Place.weak), so 'boxed: 4 sides read solid' cannot be checked",
+                 "up": "no task climbs to a platform above reach; not built"}
+    expect = "back: within AT tiles of the last place a look called safe, dry, not falling, READS reads running, within the budget"
+    weak = ("my place is the land's slide (Go.weak) or the world's memory with its drift; 'safe' is only what a look said, not re-read; "
+            "the reach test uses Go's expected rate (4 tiles/s), not a measured one")
+    BUDGET = 5.0                     # s: "a few seconds" (design 10.2); a sheet may set hold_budget. A GUESS, not measured on film
+    AT = 1.5                         # tiles: my body is 2 wide (places.FELT_U); within this I am at the place
+    READS = 2                        # reads running at the place, dry: one read is not an outcome (as WET_AGREE)
+
+    def before(self, L, means="back", why="", budget=None):
+        self.budget = float(budget or self.BUDGET); self.refused = self.ended = None; self.reads = 0; self.go = self.gb = None
+        self.means, self.done_go = means, False
+        if means != "back": self.refused = f"hold '{means}' is not a walking hold (freeze is the loop's; {', '.join(self.NOT_BUILT)} not built)"
+        s = safe_dx(L) if not self.refused else None
+        if not self.refused and s is None: self.refused = "back: no safe place known (no look called a place safe in this run, none in memory)"
+        if s is not None:
+            dx, self.how = s; reach = Go.rate["expect"] * max(0.0, self.budget - 1.0)
+            if abs(dx) > reach: self.refused = f"back: the safe place is {abs(dx):.1f} tiles {'east' if dx > 0 else 'west'}, more than the {reach:.0f} a {self.budget:g} s budget walks"
+            elif abs(dx) > self.AT:
+                self.way = "east" if dx > 0 else "west"; self.tiles = abs(dx); self.go = Go()
+                self.gb = self.go.before(L, way=self.way, tiles=self.tiles, fight=0)
+        if self.refused: self.budget = 0.0
+        return dict(dx0=None if s is None else s[0])
+
+    def want(self, L, now, before, means="back", why="", budget=None):
+        if self.refused or self.ended or self.go is None or self.done_go: return {}
+        g = self.go
+        ok, saw = g.seen(L, self.gb, way=self.way, tiles=self.tiles, swim="out")
+        if ok: self.done_go = True; return {}
+        if g.budget == 0.0: self.ended = f"back: the walk stopped: {saw}"; self.budget = 0.0; return {}      # Go ended itself: blocked, water ahead, ...
+        return g.want(L, now, self.gb, way=self.way, tiles=self.tiles, swim="out")
+
+    def seen(self, L, before, means="back", why="", budget=None):
+        if self.refused: return False, self.refused
+        s = safe_dx(L); dx = None if s is None else s[0]
+        wet = wet_now(L)[0] is True or water_now(L)[0] is True; falling = getattr(L, "fall_s", 0.0) >= getattr(L, "FALL_S", 9)
+        at = dx is not None and abs(dx) <= self.AT and not wet and not falling
+        self.reads = self.reads + 1 if at else 0
+        if self.reads >= self.READS: return True, f"back: at the safe place ({dx:+.1f} tiles from it), dry, standing, {self.reads} reads ({self.how})"
+        if self.ended: return False, self.ended
+        return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe place" + (", IN WATER" if wet else "") + (", falling" if falling else ""))
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride, Hold)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

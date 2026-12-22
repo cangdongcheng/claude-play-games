@@ -38,6 +38,11 @@ IDLE = 1.0                                   # seconds with no task before the b
 SLOW = .5                                    # a repeating task under this share of its own expected rate is "slow"
 HITS = (3, 15.0)                             # this many hits within this many seconds is "hits": more than one order of "carry on" covers
 FREEZE = {"freeze": True}
+NEVER_HELD = ("dead", "stop", "senses lost", "too slow")   # rule 12's exceptions: these freeze at once, sheet or not (death, the stop, a body that cannot feel or is not fast)
+
+
+def re_ok(c):
+    import re; return bool(re.match(r"^\s*([A-Za-z_][\w.]*)", str(c)))
 
 
 class Stance:
@@ -92,6 +97,12 @@ class Loop:
         # (live.py loop). Its counters are the goal's (seeded here, written through by note()), its pace is judged on the wall clock.
         # None: nothing here changes.
         self.goal = None
+        # 22 Dec evening (design 10.2, rules 11 and 12, accepted by the player: "accept both"): the run's SHEET, the decisions written
+        # before the body moves (core/goalrec.py parse_sheet: lines {when, do, why, kind, act, name, p}, hold, hold_budget, safe). Read
+        # from the goal record each tick when one is attached (gone with the goal); a test may set it directly. None: as before.
+        # A condition line fires once per rising edge (sheet_on: its last known truth; unknown keeps it); an event line on each event.
+        # What has no line and no order goes to the holding state (sheet["hold"]); `holding` is that state while it runs or holds.
+        self.sheet, self.sheet_id, self.sheet_on, self.holding, self.safe, self._row = None, None, {}, None, None, None
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -135,6 +146,7 @@ class Loop:
         if g: return g
         unknown = self.body.need(t.needs) if t.needs else []
         if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
+        if not _order: self.holding = None                       # the pilot's own task: the holding state is over
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
         return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
 
@@ -160,36 +172,130 @@ class Loop:
             r = self.body.reading(head)
             if not getattr(r, "known", False): return None
             v = r.value
+            # 22 Dec: a reading told as a dict that carries its own name ("wet": {"wet": True, "depth": ...}) is that value; the whole
+            # dict was always true by bool() ("until wet" would have fired dry). Its None (cannot tell) is unknown.
+            if not rest and isinstance(v, dict) and head in v: v = v[head]
         for k in (rest.split(".") if rest else ()):
             v = v.get(k, 0 if head == "count" else None) if isinstance(v, dict) else None
         return v
 
-    def _until(self, now):
+    def _eval(self, c, now):
+        """A condition in the until grammar -> (True | False | None, the value): None = no known reading by that name now."""
         import re
+        m = re.match(r"^\s*([A-Za-z_][\w.]*)\s*(<=|>=|==|!=|<|>)?\s*(.*?)\s*$", str(c))
+        if not m: return None, None
+        name, op, want = m.groups()
+        try: v = self.value_of(name, now)
+        except Exception: v = None
+        if v is None: return None, None
+        if op:
+            try: w = float(want)
+            except ValueError: w = {"true": True, "false": False}.get(want.lower(), want)
+            try: ok = {"<": v < w, ">": v > w, "<=": v <= w, ">=": v >= w, "==": v == w, "!=": v != w}[op]
+            except TypeError: ok = False
+        else: ok = bool(v)
+        return ok, v
+
+    def _until(self, now):
         for c in self.orders.get("until", ()):
-            m = re.match(r"^\s*([A-Za-z_][\w.]*)\s*(<=|>=|==|!=|<|>)?\s*(.*?)\s*$", str(c))
-            if not m: continue
-            name, op, want = m.groups()
-            try: v = self.value_of(name, now)
-            except Exception: v = None
-            if v is None:
+            if not re_ok(c): continue
+            ok, v = self._eval(c, now)
+            if ok is None:
                 if c not in self.until_said: self.until_said.add(c); self._emit("until unknown", seen=f"'{c}': no known reading by that name now (not watched until it is known)")
                 continue
-            if op:
-                try: w = float(want)
-                except ValueError: w = {"true": True, "false": False}.get(want.lower(), want)
-                try: ok = {"<": v < w, ">": v > w, "<=": v <= w, ">=": v >= w, "==": v == w, "!=": v != w}[op]
-                except TypeError: ok = False
-            else: ok = bool(v)
+            if self.sheet:                                        # rule 12: under a sheet an until is an event (once per rising edge)
+                key = ("until", c); was = self.sheet_on.get(key); self.sheet_on[key] = ok
+                if not ok or was or any(l["kind"] == "cond" and l["when"] == c for l in self.sheet["lines"]): continue   # a line of that when fires itself
+                self._emit("until true", seen=f"{c} (now {v if not isinstance(v, float) else round(v, 1)})")
+                self._hold(f"until {c}")
+                if self.frozen: return
+                continue
             if ok:
                 self.frozen, self.alarm, self.task = True, f"until {c}", None
                 try: self.body.freeze()
                 except Exception: pass
                 return self._emit("frozen", why=f"until {c} (now {v if not isinstance(v, float) else round(v, 1)})")
 
+    # ---- the sheet (rules 11 and 12) ----
+    def _sheet_now(self):
+        if self.goal is not None:
+            try:
+                import goalrec; self.sheet = goalrec.active_sheet(self.goal.G)
+            except Exception as e:
+                if "sheet" not in self.until_said: self.until_said.add("sheet"); self._emit("sheet error", why=f"{type(e).__name__}: {str(e)[:80]}")
+        sid = self.sheet and self.sheet.get("id")
+        if sid != self.sheet_id:
+            self.sheet_id, self.sheet_on = sid, {}
+            self._emit("sheet", seen=(f"hold={self.sheet['hold']}, {len(self.sheet['lines'])} line(s): " + "; ".join(f"{l['when']} -> {l['do']}" for l in self.sheet["lines"])) if self.sheet else "none: events without an order freeze, as before")
+            if self.sheet and self.sheet.get("safe") == "start" and self.safe is None: self.mark_safe("the run's start: the look that wrote the sheet called it safe")
+
+    def _sheet_conds(self, now):
+        for l in self.sheet["lines"]:
+            if l["kind"] != "cond": continue
+            ok, v = self._eval(l["when"], now)
+            key = ("line", l["when"])
+            if ok is None:                                        # unknown is no evidence: said once, never true, the last truth kept
+                if key not in self.until_said: self.until_said.add(key); self._emit("sheet unknown", seen=f"'{l['when']}': no known reading by that name now (the line waits until it is known)")
+                continue
+            was = self.sheet_on.get(key); self.sheet_on[key] = ok
+            if ok and not was:
+                self._fire(l, f"when {l['when']} (now {v if not isinstance(v, float) else round(v, 1)})")
+                if self.frozen: return
+
+    def _line_for(self, event):
+        return next((l for l in self.sheet["lines"] if l["kind"] == "event" and l["when"] == event), None) if self.sheet else None
+
+    def _has(self, event): return bool(self.orders.get(event) or self._line_for(event))
+
+    def _fire(self, l, seen):
+        e = self._emit("sheet line", unit=l["when"], seen=seen, why=l["why"], do=l["do"])
+        if self._row is not None: self._row.setdefault("sheet", []).append(dict(when=l["when"], do=l["do"], why=l["why"]))
+        act = l["act"]
+        if act == "carry on": return e
+        if act == "call":
+            self.frozen, self.alarm, self.task = True, f"sheet {l['when']}: call", None
+            try: self.body.freeze()
+            except Exception: pass
+            return self._emit("frozen", why=f"sheet: {l['when']} -> call ({l['why']})")
+        if act == "hold": return self._hold(f"sheet: {l['when']}")
+        if act == "stance": r = self.set_stance(l["name"], **dict(l.get("p") or {}))
+        else: self.task = None; self.holding = None; r = self.set_task(l["name"], _order=True, **dict(l.get("p") or {}))
+        if r and r["event"] == REFUSED: return self._hold(f"sheet: {l['when']} -> {l['do']} refused ({r.get('why')})")
+        return e
+
+    def mark_safe(self, why):
+        """A look called the place I stand safe: kept for this run (the body's x) and in the world's memory when attached."""
+        try: bx = float(self.body.x())
+        except Exception: bx = None
+        self.safe = dict(bx=bx, why=why, t=self.clock())
+        if self.places is not None:
+            try: self.places.mark_safe(self, why)
+            except Exception as e: self._emit("places error", why=f"{type(e).__name__}: {str(e)[:80]}")
+        return self._emit("safe place", why=why, seen="this run's x unknown" if bx is None else None)
+
+    def _freeze(self, alarm, why):
+        self.frozen, self.alarm, self.task = True, alarm, None
+        try: self.body.freeze()
+        except Exception: pass
+        return self._emit("frozen", why=why)
+
+    def _hold(self, event):
+        """Rule 12: no line, no order: the run's holding state. While one runs or holds, a second unforeseen event means it did not
+        hold: freeze (the last resort). freeze as the sheet's hold: freeze now."""
+        name = self.sheet["hold"]
+        if self.holding is not None:
+            if event == "idle" and self.holding.get("state") == "held": return None          # waiting at the safe place is the state
+            return self._freeze(f"holding '{name}' did not hold", f"{event} while holding '{name}' ({self.holding.get('event')}): the holding state did not hold; freeze, the last resort")
+        self._emit("holding", unit=name, why=f"{event}: no line on the sheet, no order")
+        if name == "freeze" or "hold" not in self.T: return self._freeze(event, f"{event}: no line on the sheet; the holding state is freeze" if name == "freeze" else f"{event}: this loop has no hold task: freeze")
+        self.holding = dict(event=event, means=name, state="running"); self.task = None
+        r = self.set_task("hold", _order=True, means=name, why=event, **({"budget": self.sheet["hold_budget"]} if self.sheet.get("hold_budget") else {}))
+        if r and r["event"] == REFUSED: return self._freeze(event, f"{event}: the holding state '{name}' could not start ({r.get('why')}): freeze")
+        return r
+
     def found(self, why):
         self.unlocked = getattr(self, "unlocked", []) + [(sorted({k.split(" ", 1)[0] for k in self.missed}), why)]     # which units this cause was for
-        self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None
+        self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None; self.holding = None
         if self.goal:
             try: self.goal.found(why)
             except Exception as e: self._emit("goal not kept", why=f"{type(e).__name__}: {str(e)[:80]}")
@@ -204,8 +310,11 @@ class Loop:
         except Exception as e: v, verr = None, f"{type(e).__name__}: {e}"
         dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
         self.doing = doing_now(self.body)                         # 22 Dec, rule 9: what I am doing (core/doing.py), for every sense and the trace
-        if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen,
-                                       **({"doing": self.doing.row()} if self.doing is not None else {})))
+        self._row = None
+        if self.trace:
+            self._row = dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen,
+                             **({"doing": self.doing.row()} if self.doing is not None else {}))
+            self.trace(self._row)
         if v: self._watch(v, now)
         if self.t_start is None: self.t_start = now
         try:                                                      # falling: the body's own y() over the tick (22 Dec: `go` said "standing"
@@ -228,9 +337,13 @@ class Loop:
             try: self.goal.tick(self, now)
             except Exception as e:
                 if "goal" not in self.until_said: self.until_said.add("goal"); self._emit("goal error", why=f"{type(e).__name__}: {str(e)[:80]}")
+        if self.goal is not None or self.sheet is not None: self._sheet_now()
         if self.frozen: return {}
         if self.orders.get("until"):
             self._until(now)
+            if self.frozen: return {}
+        if self.sheet:
+            self._sheet_conds(now)
             if self.frozen: return {}
         # 20 Dec, death 77: `go` was done after 60 tiles, no task was left, the body stood 13 s at 5 life and a zombie walked up. A body
         # with nothing to do says so once (with a picture), and the standing order "idle", if the mind left one, starts at once.
@@ -238,7 +351,7 @@ class Loop:
             if self.idle_at is None: self.idle_at = now
             elif not self.idle_said and now - self.idle_at >= IDLE:
                 self.idle_said = True; self._emit("idle", seen=f"no task for {IDLE:.0f} s; held: {sorted(self.held) or 'nothing'}", owner=ORDERS)
-                if self.orders.get("idle"): self._apply("idle")
+                if self._has("idle"): self._apply("idle")
                 # 20 Dec, the handoff count: 304 s bare after a task had ended, 19 hits in them. A body whose task is over, with
                 # no guard up and no order for "idle", is the mind's turn: freeze (the default of every event without an order),
                 # do not stand there. (A run that never had a task, stances only, was set up to stand: it is only told.)
@@ -304,7 +417,7 @@ class Loop:
         if got >= SLOW * r["expect"]: return False
         k["slow"] = True
         self._emit("slow", unit=k["name"], expected=f"about {r['expect']:g} {r['unit']} a second", seen=f"{got:.2f} a second over the last {now - tr[0][0]:.1f} s", owner=k["name"])
-        if self.orders.get("slow"): self._apply("slow")
+        if self._has("slow"): self._apply("slow")
         return self.frozen
 
     def _end_task(self, got, saw, now, why="", starved=False):
@@ -318,6 +431,9 @@ class Loop:
                 except Exception: pass
         self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
                    owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode))
+        if k["name"] == "hold" and self.holding is not None:      # rule 12: a holding state that did not hold falls through to freeze
+            if got == DONE: self.holding["state"] = "held"; self._emit("held", unit=self.holding["means"], seen=saw, why=f"after {self.holding['event']}: safe without me; waiting, the mind is called")
+            else: self._freeze(f"holding '{self.holding['means']}' did not hold", f"the holding state '{self.holding['means']}' did not hold ({saw}{'; ' + why if why else ''}): freeze, the last resort")
 
     def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
 
@@ -370,6 +486,12 @@ class Loop:
 
     def _apply(self, event):
         if self.frozen: return None                               # frozen: no order starts anything
+        if event not in NEVER_HELD and self.sheet:                # rules 11, 12: the sheet's line first (it wins over orders.json), else the holding state
+            l = self._line_for(event)
+            if l:
+                if self.orders.get(event): self._emit("sheet over orders", unit=event, why=f"the sheet's line ({l['do']}) wins over orders.json ({json.dumps(self.orders[event])[:80]})")
+                return self._fire(l, event)
+            if not self.orders.get(event): return self._hold(event)
         o = FREEZE if event == "dead" else self.orders.get(event) or FREEZE
         if o.get("freeze"):
             self.frozen, self.alarm, self.task = True, event, None

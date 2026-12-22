@@ -82,6 +82,103 @@ def parse_predict(s):
     return dict(text=s)
 
 
+# ---------------------------------------------------------------- the sheet (design 10.2, rule 11; accepted 22 Dec: "accept both")
+# The decisions of a run, written before the body moves: lines of when / do / why, and the run's holding state (rule 12). Data for ONE
+# goal: kept in this record, gone when the goal ends or is replaced. The loop (core/loop.py) reads it from the record it attaches.
+#   when   a loop event (SHEET_EVENTS) or a condition in the grammar of orders["until"] (a reading by name, count.X, t, falling)
+#   do     "stance NAME k=v ...", "task NAME k=v ...", "carry on", "hold" (the run's holding state), "call" (freeze and report)
+#   why    never empty: a line without it is refused
+#   hold   the holding state by name: "back" | "freeze" (holds.Hold.MEANS); "box" and "up" are refused, not built (holds.Hold.NOT_BUILT)
+#   hold_budget   seconds (default holds.Hold.BUDGET); safe   "start": the place the run starts at is the safe place (the look that
+#                 wrote the sheet calls it so); without it only `live.py send safe "WHY"` (a look) marks one
+SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed")
+NOT_ON_SHEET = {"dead": "death always freezes at once", "stop": "the pilot's or the player's stop always freezes",
+                "senses lost": "a body that cannot feel may not act: freeze", "too slow": "a body that is not fast may not act: freeze"}
+
+
+def _units():
+    try:
+        import holds
+        return {S.name for S in holds.STANCES}, {T.name for T in holds.TASKS}, holds.Hold.MEANS, holds.Hold.NOT_BUILT
+    except Exception:
+        return None, None, ("back", "freeze"), {}
+
+
+def parse_do(s):
+    """-> dict(act, name, p). ValueError with the reason."""
+    w = str(s or "").split()
+    if not w: raise ValueError("do: empty")
+    head = w[0].lower()
+    if " ".join(w).lower() in ("carry on", "hold", "call"): return dict(act=" ".join(w).lower())
+    if head not in ("stance", "task") or len(w) < 2: raise ValueError(f"do '{s}': one of 'stance NAME k=v', 'task NAME k=v', 'carry on', 'hold', 'call'")
+    p = {}
+    for a in w[2:]:
+        k, eq, v = a.partition("=")
+        if not eq: raise ValueError(f"do '{s}': '{a}' is not key=value")
+        try: p[k] = json.loads(v)
+        except ValueError: p[k] = v
+    st, tk, _, _ = _units()
+    if head == "task" and w[1] == "hold": raise ValueError("do 'task hold': write do 'hold' (the run's holding state)")
+    known = st if head == "stance" else tk
+    if known is not None and w[1] not in known: raise ValueError(f"do '{s}': no {head} called '{w[1]}' ({', '.join(sorted(known))})")
+    return dict(act=head, name=w[1], p=p)
+
+
+def parse_sheet(obj, gid=None):
+    """A sheet as written (dict with lines + hold, or a bare list of lines) -> the checked sheet. ValueError on the first fault; a sheet is
+    set whole or not at all."""
+    if isinstance(obj, list): obj = dict(lines=obj)
+    if not isinstance(obj, dict): raise ValueError("sheet: a JSON object {\"hold\": NAME, \"lines\": [{\"when\", \"do\", \"why\"}, ...]}")
+    bad = set(obj) - {"lines", "hold", "hold_budget", "safe"}
+    if bad: raise ValueError(f"sheet: unknown keys {sorted(bad)}")
+    _, _, means, not_built = _units()
+    hold = str(obj.get("hold") or "").strip()
+    if not hold: raise ValueError(f"sheet: hold= the run's holding state must be named ({', '.join(means)})")
+    if hold in not_built: raise ValueError(f"sheet: hold '{hold}' is not built: {not_built[hold]}")
+    if hold not in means: raise ValueError(f"sheet: hold '{hold}' unknown ({', '.join(means)})")
+    out = []
+    for i, ln in enumerate(obj.get("lines") or []):
+        if not isinstance(ln, dict): raise ValueError(f"sheet line {i + 1}: {{\"when\", \"do\", \"why\"}}")
+        when, do, why = (str(ln.get(k) or "").strip() for k in ("when", "do", "why"))
+        if not why: raise ValueError(f"sheet line {i + 1} ({when} -> {do}): no why: every line says why")
+        if not when: raise ValueError(f"sheet line {i + 1}: no when")
+        if when in NOT_ON_SHEET: raise ValueError(f"sheet line {i + 1}: when '{when}' cannot be on a sheet: {NOT_ON_SHEET[when]}")
+        if when in SHEET_EVENTS: kind = "event"
+        else:
+            m = EXPR.match(when)
+            if not m or (m.group(2) and not m.group(3)): raise ValueError(f"sheet line {i + 1}: when '{when}': a loop event ({', '.join(SHEET_EVENTS)}) or NAME [OP VALUE] as until")
+            kind = "cond"
+        out.append(dict(when=when, do=do, why=why, kind=kind, **parse_do(do)))
+    if len({l["when"] for l in out}) < len(out): raise ValueError("sheet: two lines with the same when: one decision per condition")
+    S = dict(hold=hold, lines=out, id=gid or f"{time.time():.3f}")
+    if obj.get("hold_budget") is not None:
+        b = float(obj["hold_budget"])
+        if not 0 < b <= 30: raise ValueError("sheet: hold_budget in seconds, 0 < b <= 30 (a few seconds)")
+        S["hold_budget"] = b
+    if obj.get("safe") is not None:
+        if obj["safe"] != "start": raise ValueError("sheet: safe= only \"start\" (the run's start is the safe place)")
+        S["safe"] = "start"
+    return S
+
+
+def load_sheet(path, gid=None):
+    try: obj = json.load(open(path, encoding="utf-8"))
+    except (OSError, ValueError) as e: raise ValueError(f"sheet file {path}: {type(e).__name__}: {e}")
+    return parse_sheet(obj, gid)
+
+
+def active_sheet(G):
+    """The sheet the loop follows now, or None: no goal, an ended goal, or no sheet."""
+    if not G or G.get("ended"): return None
+    return G.get("sheet")
+
+
+def sheet_text(S):
+    if not S: return "sheet:    none (every event without an order freezes, as before)"
+    return (f"sheet:    hold={S['hold']}" + (f" ({S['hold_budget']:g} s)" if S.get("hold_budget") else "") + (", safe=start" if S.get("safe") else (" (NO safe place named: the unforeseen freezes until `live.py send safe WHY`)" if S["hold"] == "back" else ""))
+            + "".join(f"\n  when {l['when']} -> {l['do']}   (why: {l['why']})" for l in S["lines"]))
+
+
 def needed(G, el):
     """What the prediction says the measure should be at `el` seconds after the goal was set (None: the prediction has no number)."""
     P, base = G["predict"], G.get("base", 0.0)
@@ -145,9 +242,11 @@ def check(G, now, reading=None):
     v = value(G, reading)
     if reached(G, v):
         G["ended"] = f"reached: {G['measure']['text']} (now {v:g}) at {mmss(el)}"
+        G.pop("sheet", None)                                     # the sheet is one goal's: gone with it
         return [dict(event="goal reached", why=G["ended"], seen=dict(measure=v, used=mmss(el)))]
     if lim and el >= lim:
         G["ended"] = f"the limit passed ({mmss(lim)}): {G['measure']['text']} stands at {'unknown' if v is None else f'{v:g}'}"
+        G.pop("sheet", None)
         return [dict(event="goal ended", why=G["ended"] + "; no further keys under this goal", owner="the goal")]
     due = [i for i, c in enumerate(G.get("checks", [])) if el >= c * lim and i not in G["told"]]
     if not due: return out
@@ -345,7 +444,7 @@ def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None
 
 
 def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=True):
-    """live.py goal [show] | set k=v ... | add NAME [N] | judge on|behind "TEXT" | end "WHY". -> exit code."""
+    """live.py goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind "TEXT" | end "WHY". -> exit code."""
     sub = args[0] if args else "show"; rest = args[1:]; G = load(path); now = clock()
     if sub == "show": say(line(G, now)); return 0
     if sub == "set":
@@ -354,13 +453,23 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
             k, eq, v = a.partition("=")
             if not eq: say(f"goal set: '{a}' is not key=value"); return 2
             kv[k.strip()] = v
-        bad = set(kv) - {"what", "why", "limit", "measure", "predict", "means", "ends", "checks", "short"}
+        bad = set(kv) - {"what", "why", "limit", "measure", "predict", "means", "ends", "checks", "short", "sheet"}
         if bad: say(f"goal set: unknown keys {sorted(bad)}"); return 2
-        try: N = make(kv.get("what"), kv.get("why"), kv.get("limit"), kv.get("measure"), kv.get("predict"), kv.get("means"), kv.get("ends"), kv.get("checks"), kv.get("short"), now=now)
+        try:
+            N = make(kv.get("what"), kv.get("why"), kv.get("limit"), kv.get("measure"), kv.get("predict"), kv.get("means"), kv.get("ends"), kv.get("checks"), kv.get("short"), now=now)
+            if kv.get("sheet"): N["sheet"] = load_sheet(kv["sheet"], gid=N["id"])
         except ValueError as e: say(f"goal NOT set: {e}"); return 2
-        if G is not None and not G.get("ended"): say(f"goal:     replaces '{G['what']}' ({mmss(now - G['start'])} used, not ended)")
-        save(N, path, status); say_set(N, say, extra); return 0
+        if G is not None and not G.get("ended"): say(f"goal:     replaces '{G['what']}' ({mmss(now - G['start'])} used, not ended)" + ("; its sheet is gone with it" if G.get("sheet") else ""))
+        save(N, path, status); say_set(N, say, extra)
+        if N.get("sheet"): say(sheet_text(N["sheet"]))
+        return 0
     if G is None: say(line(None)); return 2
+    if sub == "sheet":                                    # 22 Dec, rule 11: the run's decisions on the current goal; presses nothing
+        if not rest: say(sheet_text(active_sheet(G))); return 0
+        if G.get("ended"): say(f"sheet NOT set: the goal '{G['what']}' ended: set the next goal first"); return 2
+        try: G["sheet"] = load_sheet(rest[0], gid=f"{G['id']}.{int(now * 1000)}")
+        except ValueError as e: say(f"sheet NOT set: {e}"); return 2
+        save(G, path, status); say(sheet_text(G["sheet"])); return 0
     if sub == "add":
         if not rest: say("goal add NAME [N]"); return 2
         n = float(rest[1]) if len(rest) > 1 else 1.0; t = add(G, rest[0], n); save(G, path, status); say(f"goal:     count.{rest[0]} = {t:g} (+{n:g}, told by me)"); say(line(G, now)); return 0
@@ -369,8 +478,8 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
         except ValueError as e: say(f"goal judge: {e}"); return 2
         save(G, path, status); say(line(G, now)); return 0
     if sub == "end":
-        G["ended"] = "ended by me: " + (" ".join(rest) or "no reason"); save(G, path, status); say(line(G, now)); return 0
-    say("goal [show] | set k=v ... | add NAME [N] | judge on|behind TEXT | end WHY"); return 2
+        G["ended"] = "ended by me: " + (" ".join(rest) or "no reason"); G.pop("sheet", None); save(G, path, status); say(line(G, now)); return 0
+    say("goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind TEXT | end WHY"); return 2
 
 
 # ---------------------------------------------------------------- tests (fake clock, temporary files)

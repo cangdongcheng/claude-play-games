@@ -11,10 +11,12 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
                                                           the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
     live.py preflight | selftest                          the checklist (no key) | stand-ins (no game, no key)
     live.py loop [--hz 10] [--for-seconds S]              the running loop (core/loop.py + holds.py): preflight, then ticks until stop
-    live.py send set_stance|drop_stance|set_task NAME k=v | set_orders JSON|@FILE|player | found "why" | tell NAME JSON | stop
+    live.py send set_stance|drop_stance|set_task NAME k=v | set_orders JSON|@FILE|player | found "why" | tell NAME JSON | safe "why" | stop
                                                           one command down to the loop (a line in loop_inbox.jsonl; no key)
     live.py events [--since N]                            the loop's events after number N (runs/YYYYMMDD.events.jsonl), pictures named
-    live.py goal [show] | set what= why= limit= measure= predict= means= ends= [checks=] | add NAME [N] | judge on|behind "TEXT" | end "WHY"
+    live.py goal [show] | set what= why= limit= measure= predict= means= ends= [checks=] [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind "TEXT" | end "WHY"
+                                                          sheet (design 10.2, rules 11-12): {"hold": "back"|"freeze", "lines": [{"when", "do", "why"}],
+                                                          "hold_budget": S, "safe": "start"}; kept in the goal, gone with it; presses nothing
                                                           the goal record (core/goalrec.py): every key call is refused without one;
                                                           --safety "WHY" on a key call passes the goal lock for that one call (logged)
 --film PATH --start S: the same on a film (mode film, keys on paper). --front / --park: raise the game before, park it after.
@@ -627,7 +629,7 @@ def lamp_of(own):
 # ---------------------------------------------------------------- the running loop (core/loop.py): one long process, commands down, events up
 INBOX = os.path.join(HERE, "loop_inbox.jsonl")     # down: one JSON line per command, written by `live.py send` (which presses nothing)
 ORDERS = os.path.join(HERE, "orders.json")         # the standing orders, data: kept across runs
-LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop", "until")
+LOOP_CMDS = ("set_stance", "drop_stance", "set_task", "set_orders", "found", "tell", "stop", "until", "safe")
 MOVED = 60                                         # screen pixels: the pointer away from where I put it = the player took the mouse
 # 21 Dec, Journey window: I started a loop while the last one still ran; every order was taken twice and that batch was void, and
 # nothing stopped it. One live loop at a time: a lock file with a heartbeat (no process lookup: a dead loop's lock goes stale).
@@ -720,7 +722,7 @@ def send(cmd, args, inbox=INBOX, orders=ORDERS):
     elif cmd == "set_orders":
         o = holds.PLAYER_ORDER if args == ["player"] else json.loads(open(args[0][1:], encoding="utf-8").read()) if args and args[0].startswith("@") else json.loads(" ".join(args))
         line["orders"] = o; json.dump(o, open(orders, "w", encoding="utf-8"), indent=1)
-    elif cmd == "found": line["why"] = " ".join(args)
+    elif cmd in ("found", "safe"): line["why"] = " ".join(args)
     elif cmd == "until": line["conds"] = list(args)
     elif cmd == "tell": line.update(name=args[0], value=json.loads(args[1]))
     with open(inbox, "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
@@ -755,6 +757,7 @@ def dispatch(L, c, orders=ORDERS):
     elif cmd == "set_task": L.set_task(c["name"], **c.get("p", {}))
     elif cmd == "set_orders": L.set_orders(c["orders"])
     elif cmd == "found": L.found(c.get("why", ""))
+    elif cmd == "safe": L.mark_safe(c.get("why") or "a look called it safe")          # 22 Dec, rule 12: the target of the holding state `back`
     elif cmd == "until": L.orders["until"] = list(c.get("conds", ())); L.until_said = set(); L._emit("until set", seen=L.orders["until"])
     elif cmd == "tell":
         import readers
