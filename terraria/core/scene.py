@@ -254,6 +254,27 @@ def selftest():
     print("scene selftest: ALL OK")
 
 
+DAY_CASES = os.path.join(HERE, "scene_day_cases.npz")
+
+
+def day_cases(say=print, within=3):
+    """OPEN (22 Dec, film claude_65): explore ended twice at once with "a wall above my jump at 1 tiles" on dry sand by day and under
+    water. read() calls a lit column with no top edge "lit and solid all the way up" (h 9); that holds where air is dark (caves,
+    night), not where the sky, the backdrop or water are lit. Crops round my body (BOX at 1920 x 1080, put back on a black picture)
+    with labels by eye: no wall within `within` tiles that way. -> the number of cases that still read a wall there."""
+    import json
+    z = np.load(DAY_CASES); meta = json.loads(str(z["meta"])); x0, y0, x1, y1 = meta["box"]; bad = 0
+    for c in meta["cases"]:
+        a = np.zeros((1080, 1920, 3), np.uint8); a[y0:y1, x0:x1] = z[c["key"]]
+        g = read(a)["ground"]; sd = -1 if c["way"] == "west" else 1
+        walls = [d for d in range(1, within + 1) if isinstance(g.get(sd * d), int) and g[sd * d] > JUMP]
+        wrong = bool(walls) and c["truth"].get("wall_within") is None; bad += wrong
+        say(f"{'WRONG' if wrong else 'ok   '} {c['split']:8s} {c['key']}: {c['way']} {[g.get(sd * d) for d in range(1, 7)]}" + (f"  wall read at {walls}" if wrong else ""))
+    say(f"scene day cases: {bad} of {len(meta['cases'])} read a wall where there is none (open: see the docstring)")
+    return bad
+
+
 if __name__ == "__main__":
+    if "daycases" in sys.argv: day_cases()
     if "selftest" in sys.argv: selftest()
     elif "score" in sys.argv: score(sys.argv[-1] if sys.argv[-1] in ("held", "tune") else "tune")

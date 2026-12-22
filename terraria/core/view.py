@@ -94,13 +94,29 @@ def water_ahead(v, way, moved=0.0, reach=REACH):
         elif seen and dry > wet: out.append(("vetoed", d, wide, f"sight says water, the minimap shows ground in {dry} of {len(seen)} columns there"))
         elif codes is None: out.append(("sight alone", d, wide, "no minimap to compare with"))
         else: out.append(("unchecked", d, wide, "sight says water where the minimap is blind (under my icon, or not seen yet)"))
+    # 22 Dec (film claude_65, a sunlit desert lake, 4 walks): sight saw no water on any of 9 live looks there (its colours are torch-lit
+    # and unlit water; teal by day is neither) and its lit "floor" ran straight across the lake's surface (59 tiles), so the old
+    # rule "map alone only where sight has no lit floor that far" let the blind witness overrule the one that saw it (the minimap
+    # showed the lake 5 tiles ahead before walk 1, 17 ahead in walk 4). A lit floor is not evidence against water: sight cannot
+    # tell a lit surface of water from ground it can walk. So the map's water is always weighed, and where sight also sees water
+    # (agree) the nearer edge of the two is the one stood before (the map is tile data; sight's edge was 10 tiles too far, walk 3).
     if codes:
         k = next((i + 1 for i, c in enumerate(codes) if c == "water"), None)
-        floor = (v.get("floor") or {}).get("E" if sd > 0 else "W")
-        if k is not None and 2 < k - moved <= reach + 4 and not any(o[0] in ("agree", "sight alone", "unchecked") for o in out) and (floor is None or floor < k - moved):
-            out.append(("map alone", k - moved, sum(c == "water" for c in codes), "the minimap shows water, sight has no lit floor that far"))
-    live = sorted((o for o in out if o[0] not in ("vetoed", "unchecked")), key=lambda o: o[1])
+        if k is not None and 2 < k - moved <= reach + 4 and _run(codes, k - 1) >= MY_WIDTH:      # the width rule sight's bodies have (a one-column
+            m = ("map alone", k - moved, _run(codes, k - 1), "the minimap shows water (sight does not)")    # "water" on film claude_63 at 141.7 s was none)
+            ag = [o for o in out if o[0] == "agree"]
+            if ag and m[1] < min(o[1] for o in ag):
+                a = min(ag, key=lambda o: o[1]); out.append(("agree", m[1], a[2], a[3] + f"; the edge from the minimap, {a[1] - m[1]:.0f} tiles nearer than sight's"))
+            elif not ag: out.append(m)
+    live = sorted((o for o in out if o[0] not in ("vetoed", "unchecked")), key=lambda o: (o[1], o[0] != "agree"))
     return live[0] if live else (out[0] if out else None)
+
+
+def _run(codes, i):
+    """Columns of water in a row from codes[i] (the map's width of the body ahead; icons inside it are not counted as an end)."""
+    n = 0
+    while i < len(codes) and codes[i] in ("water", "icon"): n += codes[i] == "water"; i += 1
+    return n
 
 
 def ahead(v, way, moved=0.0):
@@ -118,5 +134,39 @@ def test():
         print(os.path.basename(p), v and v["src"], "E", v and v["E"], "W", v and v["W"], "things", v and len(v["things"]))
 
 
+CASES = os.path.join(HERE, "water_cases.json")
+STOPS = ("agree", "sight alone", "map alone")
+NEAR_OK = 4                      # tiles: a stop's distance may be this far off the edge by eye (labels +-1, a tile column is +-1)
+
+
+def cases(say=print, path=CASES):
+    """water_ahead on the labelled moments of water_cases.json (cut from films and live looks; see its doc). Per split: water due
+    (an edge within REACH, at least MY_WIDTH wide, past my body) found / missed, and stop verdicts where none is due (false).
+    One read each: the walk's own rule (two reads running for one witness without memory) is not judged here. -> the false count."""
+    import json
+    C = json.load(open(path, encoding="utf-8"))["cases"]; out = {}
+    for c in C:
+        tr = c["truth"]
+        if tr.get("in_water"): continue
+        w = water_ahead(c["v"], c["way"]); stop = bool(w and w[0] in STOPS); e = tr.get("edge")
+        due = e is not None and 2 < e <= REACH and tr.get("wide", 99) >= MY_WIDTH
+        r = out.setdefault(c["split"], dict(due=0, found=0, near=0, missed=[], false=[], right=0))
+        if due:
+            r["due"] += 1
+            if stop: r["found"] += 1; r["near"] += abs(w[1] - e) <= NEAR_OK
+            else: r["missed"].append((c["id"], e, w and w[0]))
+        elif stop and not (e is not None and e <= 2): r["false"].append((c["id"], e, w[0], round(w[1], 1)))
+        else: r["right"] += 1
+    bad = 0
+    for k, r in out.items():
+        say(f"{k}: water due {r['due']}: found {r['found']} ({r['near']} within {NEAR_OK} tiles of the edge by eye), missed {len(r['missed'])}; "
+            f"none due {r['right'] + len(r['false'])}: false stops {len(r['false'])}")
+        for m in r["missed"]: say("   missed", *m)
+        for f in r["false"]: say("   false ", *f)
+        bad += len(r["false"])
+    return bad
+
+
 if __name__ == "__main__":
     if sys.argv[1:2] == ["test"]: test()
+    if sys.argv[1:2] == ["cases"]: sys.exit(1 if cases() else 0)

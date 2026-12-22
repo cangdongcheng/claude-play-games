@@ -806,7 +806,15 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     S, T = holds.make()
     if board is None:
         import spine; board = spine.Board(cond=lambda: conditions(body.reading))
-    tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
+    # 22 Dec (film claude_65): the row was written when the loop wrote it, at the START of its tick, so what the tick spent after
+    # that (the view: sight + scene + minimap, ~200 ms every other tick of a walk) was never in "ms" and the tick looked 60 ms
+    # long while it took .25-.32 s. The row is now kept and written after the tick with every part's cost and the whole ("tick").
+    pend = []
+    tr = (lambda row: pend.append(row)) if trace else None
+
+    def flush(took):
+        for row in pend: trace(row, dict(getattr(body, "cost", None) or {}, tick=took))
+        pend.clear()
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.places = places                             # 22 Dec: core/places.py (the live command attaches the world's memory; None: as before)
     L.goal = goal                                 # 22 Dec: core/goalrec.Tracker (the live command attaches the goal; None: as before)
@@ -836,7 +844,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
 
     def one_tick():
         nonlocal mine, seen_ref
-        body.look(); merged = L.tick()
+        t_in = time.perf_counter(); body.look(); merged = L.tick(); flush(time.perf_counter() - t_in)
         if keep: L.cmds.append((round(body.now(), 2), merged))
         for r in body.refusals[seen_ref:]: L._emit("body refused", unit=r["channel"], why=r["why"])
         seen_ref = len(body.refusals); mine = body.hands.cursor()

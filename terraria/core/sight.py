@@ -46,13 +46,15 @@ def _grid(a):
     x0 = cx - .5 * T - T * int((cx - .5 * T) // T); y0 = fy - T * int(fy // T)
     xs = np.round(np.arange(x0, W + .01, T)).astype(int); ys = np.round(np.arange(y0, H + .01, T)).astype(int)
     xs = xs[xs <= W]; ys = ys[ys <= H]
-    sub = a[ys[0]:ys[-1], xs[0]:xs[-1]].astype(np.float32)
-    drawn = (sub.max(2) >= SEEN).astype(np.float32)
+    # 22 Dec (film claude_65, the walk's ticks at .25-.32 s): sub.max(2) over a float copy of the whole picture took ~140 of sight's
+    # ~145 ms. The same sums on the uint8 channels with an integer accumulator: equal results, about a tenth of the time.
+    sub = a[ys[0]:ys[-1], xs[0]:xs[-1]]
+    drawn = np.maximum(np.maximum(sub[..., 0], sub[..., 1]), sub[..., 2]) >= SEEN
     rx = xs[:-1] - xs[0]; ry = ys[:-1] - ys[0]
     n = np.outer(np.diff(ys), np.diff(xs)).astype(np.float32)
-    def red(m): return np.add.reduceat(np.add.reduceat(m, ry, axis=0), rx, axis=1)
+    def red(m): return np.add.reduceat(np.add.reduceat(m, ry, axis=0, dtype=np.int32), rx, axis=1).astype(np.float32)
     share = red(drawn) / n
-    col = np.stack([red(sub[..., i]) / n for i in range(3)], -1)
+    col = red(sub) / n[..., None]                                       # the three channels in one pass
     C0 = int(round((cx - xs[0]) / T - .5)); R0 = int(round((fy - ys[0]) / T)) - 1     # row R0 = k 1 (just over my feet)
     return share, col, C0, R0, (xs, ys, T)
 
