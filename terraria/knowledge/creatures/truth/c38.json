@@ -1,0 +1,17 @@
+{"source": "E:/Claude Play Games/videos/claude_38.mkv", "crop": true,
+ "by": "eye, 22 Dec, from gridded sheets runs/creatures/lab_c38_[abcd].jpg (replay.frames crop=True, every 3rd picture at .33 s); x,y = middle in crop px (512 x 192 at 1080 scale); labelled before the finder was run on this film (156.6 and 157.6 corrected from y 42 to 88 after the overlay audit runs/creatures/truth_audit_c38.jpg showed my misread row: the slime is plainly at 88); a 4th element '?' = partly out of the picture (not scored)",
+ "kinds": {"Slime": "slime wearing a white present bow (blue body) or a gold bow (green body); never in the store's pictures (store: w01 + w02 of 22 Dec)"},
+ "frames": {
+ "113.8": [], "114.8": [], "115.8": [], "116.8": [], "117.8": [], "118.8": [], "119.8": [], "120.8": [], "121.8": [],
+ "122.8": [["Slime", 440, 186, "?"]], "123.8": [], "124.8": [["Slime", 425, 120]], "125.8": [["Slime", 405, 128]],
+ "146.6": [["Slime", 405, 123]], "147.6": [["Slime", 406, 120]], "148.6": [["Slime", 405, 120]], "149.6": [["Slime", 408, 105]],
+ "150.6": [["Slime", 318, 92]], "151.6": [["Slime", 318, 83]], "152.6": [["Slime", 291, 45]], "153.6": [["Slime", 301, 112]],
+ "154.6": [["Slime", 343, 108]], "155.6": [["Slime", 295, 25]], "156.6": [["Slime", 183, 88]], "157.6": [["Slime", 185, 88]],
+ "158.6": [["Slime", 263, 28]],
+ "178.8": [["Slime", 295, 67]], "179.8": [], "180.8": [], "181.8": [], "182.8": [], "183.8": [], "184.8": [],
+ "185.8": [["Slime", 85, 4, "?"]], "186.8": [["Slime", 253, 49]], "187.8": [["Slime", 345, 109]],
+ "211.2": [["Slime", 345, 110]], "212.2": [["Slime", 241, 10]], "213.2": [["Slime", 159, 78]], "214.2": [["Slime", 158, 78]],
+ "215.2": [["Slime", 237, 29]], "216.2": [["Slime", 318, 109], ["Slime", 508, 100, "?"]], "217.2": [["Slime", 348, 51]],
+ "218.2": [["Slime", 365, 101]], "219.2": [["Slime", 287, 5, "?"]],
+ "220.2": [["Slime", 195, 92], ["Slime", 405, 122], ["Slime", 40, 5, "?"]], "221.2": [["Slime", 193, 90], ["Slime", 403, 120], ["Slime", 40, 5, "?"]],
+ "222.3": [["Slime", 285, 50], ["Slime", 401, 123], ["Slime", 40, 5, "?"]]}}

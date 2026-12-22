@@ -1,0 +1,10 @@
+{"source": "runs/cam/w02", "by": "eye, 22 Dec, runs/creatures/lab_w02_0.jpg; held out of the store (the store is taught from w02 t >= 6.5 s and w01)",
+ "kinds": {"Slime": "grey slime with a present (hover 'Slime')", "Bunny": "white critter with a red Santa hat (hover 'Bunny')"},
+ "notes": "not creatures: 'Bunny:' hover text 0.0, small brown item (470,160) from 4.3, damage 6 and blood 5.2-5.9",
+ "frames": {
+ "0.0": [["Bunny", 418, 148], ["Slime", 495, 140]], "0.3": [["Bunny", 418, 148], ["Slime", 497, 135]], "0.6": [["Bunny", 418, 148], ["Slime", 497, 135]],
+ "0.9": [["Bunny", 418, 148], ["Slime", 497, 135]], "1.3": [["Bunny", 418, 148], ["Slime", 497, 135]], "1.6": [["Bunny", 418, 148], ["Slime", 497, 135]],
+ "1.9": [["Bunny", 418, 148], ["Slime", 497, 135]], "2.3": [["Bunny", 418, 148], ["Slime", 497, 135]], "2.6": [["Bunny", 418, 148], ["Slime", 497, 135]],
+ "2.9": [["Bunny", 418, 148], ["Slime", 497, 135]], "3.3": [["Bunny", 418, 148], ["Slime", 497, 135]], "3.6": [["Bunny", 418, 148], ["Slime", 497, 135]],
+ "3.9": [["Bunny", 418, 148], ["Slime", 497, 135]], "4.3": [["Bunny", 418, 148], ["Slime", 485, 118]], "4.6": [["Bunny", 418, 148], ["Slime", 420, 90]],
+ "4.9": [["Bunny", 408, 150], ["Slime", 396, 108]], "5.2": [["Slime", 355, 150]], "5.6": [["Slime", 355, 150]], "5.9": [["Slime", 355, 150]]}}
