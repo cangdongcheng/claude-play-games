@@ -1288,7 +1288,7 @@ class Place(Task):
 
 
 def safe_dx(L):
-    """(tiles east to the nearest safe mark, how it is known, its body x or None), or None. 22 Dec night: the run's marks first
+    """(tiles east to the nearest safe mark, how it is known, its body x or None), or None. 22 Dec afternoon: the run's marks first
     (L.marks, places.RunMarks: the body's own marks as it went, the run's start and a look's `safe`), the nearest BEHIND me (the way
     the last task went); else this run's look mark (L.safe); else the world's memory (core/places.py: Tracker.safe, in the pose's
     tiles, with the pose's drift)."""
@@ -1315,11 +1315,11 @@ class Hold(Task):
                      Go's own walk does it (swim="out": in water the way to the mark is the order, Go's swim-out holds jump), so
                      there is ONE walker. Checked outcome: within AT tiles of it, not wet (the minimap or the breath meter), not
                      falling, READS reads running.
-        Budget (22 Dec night, no longer a fixed 5 s): START_S + STOP_S + MARGIN x the distance at the body's run speed measured in
+        Budget (22 Dec afternoon, no longer a fixed 5 s): START_S + STOP_S + MARGIN x the distance at the body's run speed measured in
         this run (places.RunMarks.speed; before one is measured places.SPEED, 12 tiles/s by the 21 Dec stills). More than the cap
         (the sheet's hold_budget, else CAP): no outcome at once, with why; no mark, or the walk blocked / stopped before water: the
         same. The loop then falls through to freeze (the last resort).
-        On the way (22 Dec night, the swarm): an overshoot or a knock off the mark is walked again (TRIES); a hit is answered as Go
+        On the way (22 Dec afternoon, the swarm): an overshoot or a knock off the mark is walked again (TRIES); a hit is answered as Go
         answers one and lengthens the budget by that, unless the hold is for harm and life is down to BLOWS of the run's biggest
         blow (then it ends: freeze); a walk that stopped (blocked, no gain for STUCK_S) holds HERE when my own reads say what a
         mark's would for HERE_S (dry, on ground, not hit, lit, life steady, still).
@@ -1396,7 +1396,7 @@ class Hold(Task):
         self._still = (now, ok); return ok
 
     def on_hit(self, L, now):
-        """22 Dec night (swarm, 16 of 26 holds that did not hold came after hits): the walk back ran into what was behind me and was
+        """22 Dec afternoon (swarm, 16 of 26 holds that did not hold came after hits): the walk back ran into what was behind me and was
         thrown off the way for its whole budget, fight=0. A hit on the way back is answered as Go answers one (back off, then stand
         while a guard is held: Go.FIGHT), and the budget grows by exactly that, as Go's does."""
         if self.refused or self.ended: return
@@ -1417,7 +1417,7 @@ class Hold(Task):
     def want(self, L, now, before, means="back", why="", budget=None):
         if self.refused or self.ended: return {}
         if self.go is None or self.done_go:
-            # 22 Dec night (swarm seeds 0, 53): Go's walk said done in the air after a swim-out (its water branch counts tiles, not a
+            # 22 Dec afternoon (swarm seeds 0, 53): Go's walk said done in the air after a swim-out (its water branch counts tiles, not a
             # stand) and coasted 2.3 tiles past the mark; a hit's knock threw me 5 tiles off a mark I stood at. The hold then waited
             # out its budget. Standing, dry, off the mark: walk to it again, with the budget that walk needs from here.
             dx = self._dx(L)
@@ -1440,7 +1440,7 @@ class Hold(Task):
     HERE_S = 1.0                     # s: places.RunMarks.STRETCH; where I stand reads safe this long = a mark here (the walk to one stopped)
 
     def _here(self, L, now):
-        """22 Dec night (swarm seeds 75, 94, 151, 157: fallen into a pit 6 deep or blocked by a wall, the mark above out of reach): a
+        """22 Dec afternoon (swarm seeds 75, 94, 151, 157: fallen into a pit 6 deep or blocked by a wall, the mark above out of reach): a
         pose that reads as a mark would (places.RunMarks.good: dry, on ground, not hit, lit; life steady; y still) for HERE_S is a
         safe mark where I stand. Only once the walk to the nearest mark has stopped. -> True when held here."""
         M = getattr(L, "marks", None)

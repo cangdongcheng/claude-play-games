@@ -13,7 +13,7 @@ gamepad.check with win32 calls replaced by nothing, scenario.ScenarioWorld's sli
     rehearse.py selftest [N]             a scripted player (fixed policy, task lines only) plays N seeds (10) to the end; scores; the
                                          shortest path cost to the nearest heart per seed (test mode only: it reads the map)
     rehearse.py paths [N]                that cost alone (test mode)
-  22 Dec evening (self-consistency, debugging; a simulator cannot test seeing):
+  22 Dec afternoon (self-consistency, debugging; a simulator cannot test seeing):
     rehearse.py new SEED --goal "what=... why=... limit=... measure=... predict=..." [--sheet FILE] [--world surface]
                                          the goal and its sheet exactly as `live.py goal set ... sheet=FILE` (goalrec), attached to each
                                          step's loop as live.py run_loop attaches it (goalrec.attach / first_check / pilot_refused)
@@ -1430,7 +1430,7 @@ CONTACT = .5         # tiles: an enemy box this near my box (2 x 3) counts as in
 
 
 def safe_truth(W):
-    """22 Dec night: is the body REALLY safe now, by the simulator's truth (never shown to the loop)? -> list of what is wrong (empty =
+    """22 Dec afternoon: is the body REALLY safe now, by the simulator's truth (never shown to the loop)? -> list of what is wrong (empty =
     safe): in water (waist, head or feet), not on ground (in the air, or the floor not under my feet), an enemy in contact."""
     bad = []
     if W.waist_wet() or W.head_under() or W.in_water(): bad.append("in water")

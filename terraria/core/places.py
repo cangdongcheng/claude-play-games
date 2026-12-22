@@ -205,7 +205,7 @@ class Tracker:
         self.bx = self.by = None; self.dead = False; self.way = None; self.v = 0.0; self.t_last = None; self.t_save = None
         self.active, self.ended = {}, []                  # expectations: id -> dict; resolved ones (for the walk's report)
         self.was_wet = None; self.fall0 = None; self.stand = None
-        # 22 Dec evening (design 10.2, rule 12): the last place a look called safe, the target of the holding state `back` (holds.Hold).
+        # 22 Dec afternoon (design 10.2, rule 12): the last place a look called safe, the target of the holding state `back` (holds.Hold).
         # Kept in the ledger as kind "safe" (no looks: no sense confirms it); the newest one is the one. Memory: a hint, re-checked there.
         sp = sorted((p for p in self.places.values() if p.get("kind") == "safe"), key=lambda p: str(p.get("t", "")))
         self.safe = dict(x=(sp[-1]["x0"] + sp[-1]["x1"]) / 2, y=float(sp[-1]["y"]), why=sp[-1].get("what", ""), u=float(sp[-1].get("u", 0))) if sp else None
@@ -399,14 +399,14 @@ class Tracker:
 
 
 class RunMarks:
-    """22 Dec night (design 10.2, rule 12; the swarm of 200 day walks: `back` refused in 118 of 200 because "the run's start" was the
+    """22 Dec afternoon (design 10.2, rule 12; the swarm of 200 day walks: `back` refused in 118 of 200 because "the run's start" was the
     only safe place, 86-190 tiles behind). While a movement task runs, the BODY marks safe places from its own readings as it goes:
     a pose where, for STRETCH seconds running, every tick read on ground (not falling), dry (wet False by the minimap, not under by the
     breath meter), not hit, life not falling, and lit enough for the dark guard. The mark is the pose in the MIDDLE of that stretch
     (good readings on both sides of it), and a new one only SPACING tiles from the last. Data of ONE run: held by the loop, dropped
     when the sheet changes (the sheet is the goal's: gone with the goal); never written to the ledger (Tracker.mark_safe is the look's).
     Also measures the body's run speed (tiles/s over 1 s windows of good ticks while moving), for the holding state's budget."""
-    # Chosen 22 Dec night on the swarm's tuning seeds 0-199 (rehearse.py swarm, all else fixed), endings of 200 and the hold's walk:
+    # Chosen 22 Dec afternoon on the swarm's tuning seeds 0-199 (rehearse.py swarm, all else fixed), endings of 200 and the hold's walk:
     #   STRETCH .5 / SPACING 4: 1 held UNSAFE (by the simulator's truth), 8 frozen, walk median 6.6 tiles
     #   STRETCH 1  / SPACING 4: 0 unsafe, 8 frozen, median 7.4, p90 13.3      <- kept
     #   STRETCH 2  / SPACING 4: 0 unsafe, 15 frozen, median 10.1 (fewer marks: the nearest is further, more holds fail)

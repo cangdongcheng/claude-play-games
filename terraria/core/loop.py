@@ -97,13 +97,13 @@ class Loop:
         # (live.py loop). Its counters are the goal's (seeded here, written through by note()), its pace is judged on the wall clock.
         # None: nothing here changes.
         self.goal = None
-        # 22 Dec evening (design 10.2, rules 11 and 12, accepted by the player: "accept both"): the run's SHEET, the decisions written
+        # 22 Dec afternoon (design 10.2, rules 11 and 12, accepted by the player: "accept both"): the run's SHEET, the decisions written
         # before the body moves (core/goalrec.py parse_sheet: lines {when, do, why, kind, act, name, p}, hold, hold_budget, safe). Read
         # from the goal record each tick when one is attached (gone with the goal); a test may set it directly. None: as before.
         # A condition line fires once per rising edge (sheet_on: its last known truth; unknown keeps it); an event line on each event.
         # What has no line and no order goes to the holding state (sheet["hold"]); `holding` is that state while it runs or holds.
         self.sheet, self.sheet_id, self.sheet_on, self.holding, self.safe, self._row = None, None, {}, None, None, None
-        # 22 Dec night (the swarm: `back` refused when the run's start was the only safe place, 86-190 tiles behind): the body marks
+        # 22 Dec afternoon (the swarm: `back` refused when the run's start was the only safe place, 86-190 tiles behind): the body marks
         # safe places from its own readings while a task moves it (places.RunMarks); data of the run, new with each sheet.
         import places; self.marks = places.RunMarks(); self.last_hit_t = None; self.last_way = None
 
@@ -243,7 +243,7 @@ class Loop:
                 if key not in self.until_said: self.until_said.add(key); self._emit("sheet unknown", seen=f"'{l['when']}': no known reading by that name now (the line waits until it is known)")
                 continue
             was = self.sheet_on.get(key); self.sheet_on[key] = ok
-            # 22 Dec night (swarm fault 2, `lakes 1 --seed0 10`): wet flickered off and on while its own hold swam me out, and the
+            # 22 Dec afternoon (swarm fault 2, `lakes 1 --seed0 10`): wet flickered off and on while its own hold swam me out, and the
             # second rising edge was taken for a second surprise: frozen. While a hold runs, its own cause is not news.
             if ok and not was and self.holding is not None and self.holding.get("event") == f"sheet: {l['when']}":
                 self._emit("not news", unit=l["when"], seen=f"when {l['when']} again while its own hold '{self.holding['means']}' runs: the same cause, not a new event"); continue
@@ -295,7 +295,7 @@ class Loop:
         if self.holding is not None:
             if event == "idle" and self.holding.get("state") == "held": return None          # waiting at the safe place is the state
             # swarm fault 2: a CONDITION that caused the hold (a sheet line's `when`, an until) turning true again is not news. Harm is:
-            # a hit, hits, low are new events each time (tried 22 Dec night: hits taken as "not news" -> 6 deaths at dusk in 200 runs).
+            # a hit, hits, low are new events each time (tried 22 Dec afternoon: hits taken as "not news" -> 6 deaths at dusk in 200 runs).
             if event == self.holding.get("event") and event.startswith(("sheet: ", "until ")):
                 return self._emit("not news", unit=event, seen=f"{event} again while its own hold '{name}' runs ({self.holding.get('state')}): the same cause, not a new event")
             return self._freeze(f"holding '{name}' did not hold", f"{event} while holding '{name}' ({self.holding.get('event')}): the holding state did not hold; freeze, the last resort")
@@ -372,7 +372,7 @@ class Loop:
             elif not self.idle_said and now - self.idle_at >= IDLE:
                 self.idle_said = True; self._emit("idle", seen=f"no task for {IDLE:.0f} s; held: {sorted(self.held) or 'nothing'}", owner=ORDERS)
                 if self._has("idle"): self._apply("idle")
-                # 22 Dec night (swarm fault 3, seeds 31, 34, 63, ...): a guard up made an ended task "only told", and under a sheet the
+                # 22 Dec afternoon (swarm fault 3, seeds 31, 34, 63, ...): a guard up made an ended task "only told", and under a sheet the
                 # loop stood idle to the cap with the goal not reached. Under a sheet an idle body after a task is rule 12's case:
                 # its line, else the holding state (a guard held does not make standing a decision).
                 elif self.task_ended and self.sheet: self._apply("idle")
@@ -447,12 +447,12 @@ class Loop:
 
     STALL_SPANS = 4                  # a repeating task whose progress has not passed its best by one unit for this many of its own spans
     STALL_PAUSES = 3                 # plus this many of the pauses it declares (`pause`: Go's back-off and stand after a hit) has STOPPED.
-    # Chosen 22 Dec night on the swarm's tuning seeds 0-199 with this check off: the longest stretch with no tile gained in a run that
+    # Chosen 22 Dec afternoon on the swarm's tuning seeds 0-199 with this check off: the longest stretch with no tile gained in a run that
     # still REACHED was 51.8 s (seed 3; the rest <= 33.4 = two stands), the stuck run (seed 134) 83.6 s. 4 x 3 + 3 x 15.6 = 58.8 s:
     # three back-offs and stands that gained nothing. A margin of 7 s over the worst seen: the held-out seeds may cut a slow winner.
 
     def _stalled(self, k, t, now):
-        """22 Dec night (swarm fault 4, seed 134): one `go` ran 118 s through 8 slime hits: each hit's stand (progress unknown, so `slow`
+        """22 Dec afternoon (swarm fault 4, seed 134): one `go` ran 118 s through 8 slime hits: each hit's stand (progress unknown, so `slow`
         never measured) also lengthened its budget, and it never ended. Progress is judged over the whole task, pauses included: no gain
         of one unit past the best for STALL_SPANS spans + the task's declared pause -> the task ends with no outcome and says why.
         -> the reason (also k["stalled"]) or None."""

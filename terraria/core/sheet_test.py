@@ -179,7 +179,7 @@ def tests():
     check(len(ev(L, "sheet line")) == 1, "S5 true, unknown, true again: one firing (unknown is no evidence, the last truth is kept)")
     B = Walker(); B.wet = False; L = make_loop(B, orders={"until": ["wet"]}); run(L, B, 10)
     check(not L.frozen, "value_of: a dict reading that carries its own name ('wet': {'wet': False}) is False, not a true dict (until wet stays off dry)")
-    # ---- S7: the four faults of the swarm of 200 day walks (22 Dec night), each on the stand-in
+    # ---- S7: the four faults of the swarm of 200 day walks (22 Dec afternoon), each on the stand-in
     # F1: `back` went only to the run's start, refused beyond 16 tiles. Now the body marks safe places as it goes (places.RunMarks) and
     #     back goes to the nearest one behind me; the budget follows the distance at the speed measured this run.
     B = Walker(); B.wet = False; B.bright = .3

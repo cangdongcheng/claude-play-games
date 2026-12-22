@@ -110,7 +110,7 @@ Each line: what, the number, why that number. The levels are the player's (20 De
 | Tools that tell the truth | every tool reports what it achieved, checked; a refusal says how to clear it | "done must mean checked" |
 | Recovery | after a death: back to the task within 2 min without me | the death and respawn cycle |
 
-## 5. Where I stand (22 Dec, late evening, after the swarm; offline numbers on film not tuned on unless said)
+## 5. Where I stand (22 Dec, mid-afternoon, after the swarm; offline numbers on film not tuned on unless said)
 
 | Requirement | Measured today | Gap |
 |---|---|---|
@@ -161,10 +161,10 @@ For the first gate only: (1) ground ahead and travel, to the level-1 course; (2)
 text and names in the loop; (4) a fight loop on the minimap icon with one dodge and a heal; (5) the readiness sheet; then the Eye.
 Each step ends in its fixed test, and nothing for stage 2 is built before stage 1 is passed.
 
-## 9. How to make it happen (22 Dec, evening)
+## 9. How to make it happen (22 Dec, afternoon)
 
 The skeleton stays: four parts, ten rules. Three things are added on top; the two marked * touch the skeleton lightly. The player
-accepted both the same evening ("accept both"): rules 11 and 12, section 10.2 of `docs/design_2026-12-20.md`.
+accepted both the same afternoon ("accept both"): rules 11 and 12, section 10.2 of `docs/design_2026-12-20.md`.
 
 ### 9.1 Sensing in three layers
 
