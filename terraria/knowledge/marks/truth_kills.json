@@ -1,0 +1,38 @@
+{
+  "by": "by eye, 22 Dec night, from sheets of the kill-camera crop round me (kills.crop_round_me of the film frame, 2x, a tile grid from my feet), 1.7 s before to 0.4 s after each kill of knowledge/kills/truth.json; no marks output was drawn on these sheets. Places in tiles from my feet (+ right, + up), read off the grid (+-0.5 tile).",
+  "how": "bar: the dying creature's health bar as last seen before it vanished: [film t of that frame, dx, dy]. null = no bar of the dying creature in the crop in the 1.7 s before (below the crop's bottom edge, or never hurt visibly). sure: as in kills/truth.json (unsure kills are excused: not scored for or against).",
+  "kills": {
+    "c66_1": [{"t": 310.0, "bar": [309.67, 3.9, -1.6], "sure": true},
+              {"t": 326.9, "bar": [326.53, 3.9, -1.6], "sure": true}],
+    "c66_2": [{"t": 397.9, "bar": [397.67, -4.1, -1.2], "sure": true},
+              {"t": 400.3, "bar": [399.93, 2.6, 0.9], "sure": true}],
+    "c66_3": [{"t": 1203.0, "bar": [1203.0, 2.0, -2.1], "sure": true, "note": "red bar at the crop's bottom edge, seen once"}],
+    "c66_4pre": [],
+    "c66_4": [{"t": 1364.1, "bar": null, "sure": true, "note": "death burst at about (3.5, 0); its bar never in the crop"},
+              {"t": 1365.5, "bar": [1365.13, -0.9, -1.2], "sure": true},
+              {"t": 1372.0, "bar": null, "sure": true, "note": "a present slime a step below me: its bar under the crop's bottom edge"},
+              {"t": 1398.9, "bar": null, "sure": true, "note": "as 1372.0: bar last seen at the bottom edge 1397.2"}],
+    "c65_c": [{"t": 899.5, "bar": [899.47, 2.8, 0.0], "sure": true, "note": "Demon Eye, dim red bar at night"},
+              {"t": 902.5, "bar": [902.47, -2.9, 0.5], "sure": true, "note": "Demon Eye knocked back left"},
+              {"t": 902.5, "bar": null, "sure": false}],
+    "c65_d": [{"t": 912.5, "bar": [912.47, 4.7, -1.0], "sure": true},
+              {"t": 912.5, "bar": null, "sure": false},
+              {"t": 915.5, "bar": null, "sure": false},
+              {"t": 921.5, "bar": [921.13, 4.2, -1.25], "sure": true, "note": "red bar touching a green one"},
+              {"t": 926.5, "bar": [926.47, 2.9, -1.2], "sure": true, "note": "red bar touching a yellow one on its left"}],
+    "p08_a": [], "p08_b": [], "p08_d": [], "p08_f": [],
+    "p08_c": [{"t": 303.5, "bar": [303.13, -5.5, -1.0], "sure": true, "note": "the slime jumped to about -2.6 before it died"},
+              {"t": 306.1, "bar": [306.13, -2.4, 0.7], "sure": true}],
+    "p08_e": [{"t": 443.3, "bar": [442.97, -1.2, -1.0], "sure": true},
+              {"t": 444.0, "bar": [443.3, -3.5, -1.75], "sure": true},
+              {"t": 444.0, "bar": null, "sure": false}]
+  },
+  "life": {
+    "by": "the game's hover line 'Name: life/max' under the pointer (claude_66, frames where a bar lay near the pointer; read by eye), and the hovered creature's bar: [x0, x1, y] of the bar box at 720 (film pixels)",
+    "claude_66": [{"t": 317.73, "life": [15, 22], "bar720": [735, 756, 390]},
+                  {"t": 324.07, "life": [8, 22], "bar720": [753, 768, 374]},
+                  {"t": 370.33, "life": [8, 22], "bar720": [754, 777, 395]},
+                  {"t": 555.67, "life": [8, 22], "bar720": [624, 647, 382]},
+                  {"t": 585.33, "life": [8, 22], "bar720": [680, 702, 382]}]
+  }
+}

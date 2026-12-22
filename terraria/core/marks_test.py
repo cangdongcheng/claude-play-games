@@ -162,7 +162,80 @@ def crowd_report(res, side):
               f"fill vs game {r['hover_ok']}/{r['hover_found']} found of {r['hover']};  ms {r['ms']} {'PASS' if r['ms'] <= 15 else 'FAIL'}")
 
 
+# ---------------------------------------------------------------- at labelled kills (the kill counter's crop, truth_kills.json)
+KTRUTH = os.path.join(HERE, '..', 'knowledge', 'marks', 'truth_kills.json')
+FILMS = "E:/Claude Play Games/videos"
+K_NEAR, K_TIME, K_FOUND = 2.0, 1.0, 1.5      # a vanishing within 2 tiles and 1 s of the labelled last bar; a bar found within 1.5 tiles
+
+
+def kill_marks(split, every=.33, quiet=False):
+    """marks.Marks on the kill counter's crop (kills.crop_round_me of each film frame, as kills_test harvest) over each segment of
+    a kills split -> bars found at the labelled last sightings, low-bar vanishings at labelled kills (1 s, 2 tiles), false
+    vanishings a minute, fill vs the game's hover line (claude_66), ms per read."""
+    import kills, kills_test
+    T = json.load(open(KTRUTH, encoding='utf8'))
+    R = dict(bars=0, found=0, kills=0, vanish=0, false=0, minutes=0.0, ms=[], miss=[], falses=[])
+    for s in kills_test.segments(split):
+        labs = T['kills'].get(s['id'], [])
+        want = {round(l['bar'][0], 2): l for l in labs if l['bar']}
+        M = marks.Marks(); ev = []; seen = {}
+        film = os.path.join(FILMS, s['film'] + '.mkv')
+        for t, a in replay.frames(film, s['t0'], s['t1'], every):
+            c = kills.crop_round_me(a); t0 = time.perf_counter()
+            ev += M.feed(c, t); R['ms'].append((time.perf_counter() - t0) * 1000)
+            for k, l in want.items():
+                if abs(t - k) < every / 2 + .01: seen[k] = [e for e in ev if e['kind'] == 'creature_at' and e['t'] == t]
+        R['minutes'] += (s['t1'] - s['t0']) / 60
+        gone = [e for e in ev if e['kind'] == 'creature_gone' and (e['kill'] or str(e.get('why', '')).startswith('one sighting'))]
+        used = set()
+        for k, l in want.items():
+            if not l['sure']: continue
+            R['bars'] += 1; _, dx, dy = l['bar']
+            bs = [b for e in seen.get(k, []) for b in e['bars']]
+            if any(((b['dx'] - dx) ** 2 + (b['dy'] - dy) ** 2) ** .5 <= K_FOUND for b in bs): R['found'] += 1
+            R['kills'] += 1
+            m = [i for i, e in enumerate(gone) if i not in used and abs(e['last_seen'] - k) <= K_TIME
+                 and ((e['dx'] - dx) ** 2 + (e['dy'] - dy) ** 2) ** .5 <= K_NEAR]
+            if m: used.add(m[0]); R['vanish'] += 1
+            else: R['miss'].append((s['id'], l['t'], [(round(e['last_seen'], 2), e['dx'], e['dy'], e['fill']) for e in gone if abs(e['last_seen'] - k) <= 2]))
+        for i, e in enumerate(gone):
+            if i in used: continue
+            # excused: near any labelled kill (sure or not) in time: a kill whose bar the eye did not see, or an unsure one
+            if any(abs(e['last_seen'] - l['t']) <= 2.0 for l in labs): continue
+            R['false'] += 1; R['falses'].append((s['id'], round(e['last_seen'], 2), e['dx'], e['dy'], e['fill'], e['why'], 'strong' if e.get('strong', True) else 'weak'))
+    # fill against the game's own number (hover line), on the same crop
+    fe = []
+    for L in (T['life'].get('claude_66') if split == 'live_c66' else []):
+        for t, a in replay.frames(os.path.join(FILMS, 'claude_66.mkv'), L['t'] - .01, L['t'] + .05, every):
+            c = kills.crop_round_me(a); x0, x1, y = L['bar720']
+            k = a.shape[1] / 1920.0; cx0, cy0 = a.shape[1] // 2 - int(256 * k), int(534 * k) - int(128 * k)   # as kills.crop_round_me
+            sx, sy = 512 / (2 * int(256 * k)), 192 / (int(128 * k) + int(64 * k))
+            bx, by = ((x0 + x1) / 2 - cx0) * sx, (y + 2 - cy0) * sy
+            bs = marks.bars(c)
+            near = sorted(bs, key=lambda b: abs(b['cx'] - bx) + abs(b['cy'] - by))
+            truth = L['life'][0] / L['life'][1]
+            if near and abs(near[0]['cx'] - bx) < 24 and abs(near[0]['cy'] - by) < 12:
+                b = near[0]; fe.append((L['t'], round(truth, 2), b['fill'], b.get('f_len'), b.get('f_hue')))
+            else: fe.append((L['t'], round(truth, 2), None, None, None))
+            break
+    R['fill'] = fe
+    ms = sorted(R['ms']); R['ms_med'] = round(ms[len(ms) // 2], 1) if ms else None; R['ms_p90'] = round(ms[int(len(ms) * .9)], 1) if ms else None
+    del R['ms']
+    if not quiet:
+        print('%s: bars found at the last sighting %d/%d; low-bar vanishings at a kill (1 s, 2 tiles) %d/%d; false vanishings %d in %.1f min '
+              '(%.2f a minute); ms per read median %s p90 %s' % (split.upper(), R['found'], R['bars'], R['vanish'], R['kills'], R['false'],
+              R['minutes'], R['false'] / max(R['minutes'], 1e-9), R['ms_med'], R['ms_p90']))
+        errs = [abs(f[2] - f[1]) for f in fe if f[2] is not None]
+        if fe: print('  fill vs the game (t, truth, fill, by length, by hue):', fe, ' mean |err| %.2f over %d found of %d' % (
+            sum(errs) / max(1, len(errs)), len(errs), len(fe)))
+        for m in R['miss']: print('  missed', m)
+        for f in R['falses']: print('  false', f)
+    return R
+
+
 if __name__ == '__main__':
+    if '--kills' in sys.argv:
+        kill_marks(sys.argv[sys.argv.index('--kills') + 1]); sys.exit(0)
     if '--crowd' in sys.argv:
         side = 'tuned' if 'tuned' in sys.argv else 'held'
         crowd_report(crowd(side), side); sys.exit(0)

@@ -22,6 +22,14 @@ Scores (22 Dec night, marks_test.py --crowd held, whole 720p screens; the old fi
   Misses: no candidate where bars touch or lie over sprites (translucent), fill not ending (dark back unseen at night).
 Kill-camera crops keep the 1080 finder below: w03 41/43, c38 20/21, c59_night 12/15 with 5 false, kills 5/5 with 1 false (as before).
 
+UPGRADE 22 Dec night (the first flight, claude_66; marks_test.py --kills, truth knowledge/marks/truth_kills.json):
+  * a crop is read by BOTH finders (the 1080 one never took a low bar, a 2 px red cap and a dark back: 0 of 6 dying bars on the
+    claude_66 crops) and one bar seen by both is one bar; the low bar's cap is its brightest bar-coloured pixel, not its brightest
+  * every bar carries its fill's two witnesses, f_len (length) and f_hue (the game's colour rule, f_of_hue in both finders: the
+    1080 finder's rule was .1 low), fill their mean, f_dis how far apart (None when one is missing); events carry f_dis
+  * the tracker joins bars to tracks nearest first over all tracks at once, same-fill pairs before pairs that need a hit, within
+    a gate of knockback then walking speed, never to a fill above the track's own: a vanished bar ends its own track
+
     marks.py bars PICTURE...        boxes, place from my feet, fill and colour, for each picture
     marks.py film FILM T0 T1        the tracker's events on a film stretch (whole screens, 720p ok), at 3 pictures a second
 """
@@ -201,10 +209,13 @@ def _bar(a, M, y, x0, x1, bk, W, touch):
     else:                                                     # a back with no shaded fill: a low bar, its fill only the caps
         bx0, bx1 = bk; n = 0
         if bx0 < 3: return 'back at the edge'
-        cap = a[y:y + 3, bx0 - 3:bx0]; cm = cap.max(2)
+        # the cap is 2 px at 1080, 1.3 at 720: the 3 columns looked at hold background too (claude_66 397.3: sand R 171 B 76 beside
+        # a cap R 157 G 20 B 4 was taken as 'the cap' and refused for its blue). The cap is the brightest BAR-COLOURED pixel there.
+        cap = a[y:y + 3, bx0 - 3:bx0].astype(np.int32); cm = cap[..., :2].max(2)
+        cm = np.where(cap[..., 2] * MASK_B <= cm + 8, cm, 0)
         bmean = M[y:y + 3, bx0:bx1 + 1].mean()
-        k = np.unravel_index(np.argmax(cm), cm.shape); cpx = cap[k]
-        if cm[k] < CAP * bmean or int(cpx[2]) * MASK_B > int(max(cpx[0], cpx[1])) + 8: return 'back with no bar-coloured cap'
+        k = np.unravel_index(np.argmax(cm), cm.shape)
+        if cm[k] == 0 or cm[k] < CAP * bmean: return 'back with no bar-coloured cap'
         q = _hue(cap[cm >= .7 * cm[k]])
         qb = _hue(a[y:y + 3, bx0:bx1 + 1])
         if abs(f_of_hue(q) - f_of_hue(qb)) > HUE_BACK: return 'cap hue %.2f differs from back %.2f' % (q, qb)
@@ -280,7 +291,10 @@ K_FILL_SHARE = .66    # at least this share of the 36 columns must be fill or ba
                     # (about 2+4+3 columns on 00152) pass neither test
 K_MIN_FILL = 2        # fill columns at least: the game draws at least 3 px of fill (00241, a red bar near empty: 3 fill columns)
 K_BACK_STD = 9        # the back's two bright rows vary along x by at most this (per channel std); measured 1..4 on 00152/00241/00284
-K_HUE_TOL = .3        # the game colours the fill by the life left f: G/R = 2f below half, 1/(2(1-f)) above (red -> yellow -> green).
+K_HUE_TOL = .25       # (.3 until the rule below was corrected: f_of_hue on these same w02 sightings gives .275 .375 .51 .65 .676,
+                    # night .89, i.e. at most .205 from the share; grass .82..91 against .14..36. claude_59 1394.1: a water line
+                    # at .29 got through .3, runs/marks/c59_1394.1_old_red_new_cyan.jpg)
+                    # the game colours the fill by the life left f: G/R = 2f below half, 1/(2(1-f)) above (red -> yellow -> green).
                     # The f this hue implies must lie within K_HUE_TOL of the fill's share of the bar. Measured on w02 (122 sightings):
                     # share .07 -> G/R .35 (f .18), .30 -> .55 (.28), .45 -> .82 (.41), .76 -> 1.11 (.55), .85 -> 1.18 (.58): the share
                     # runs high near full (the back's end cap passes neither test); night claude_59 467.1: share ~.85, G/R 2.4 (f .79).
@@ -383,7 +397,7 @@ def _k_check(a, H, fillrow, backrow, x, y):
     if bandL.min() > K_OUTLINE * a[y: y + 8, fcol].sum(2).mean(): return 'no left outline'
     rgb = a[y: y + 2, fcol].reshape(-1, 3).mean(0)
     q = rgb[1] / max(rgb[0], 1.0)                              # the game colours the fill by the life left: its hue must fit its length
-    fq = q / 2 if q <= 1 else 1 - 1 / (2 * q)
+    fq = f_of_hue(q)                                           # the game's rule (was q/2 .. 1-1/2q: .1 low, the rule's f - .1 shift missed)
     if abs(fq - share) > K_HUE_TOL: return 'hue does not fit length (f %.2f, share %.2f)' % (fq, share)
     if nb >= 4:                                                # the back is drawn in the same colour, darker
         cols = np.nonzero(bk)[0] + x
@@ -412,7 +426,10 @@ def _to_720(a):
     s = 1.5 if W < 1000 else W / 1280.0
     if abs(s - 1) < 1e-3: return np.ascontiguousarray(a[..., :3]), 1.0
     from PIL import Image
-    return np.asarray(Image.fromarray(np.ascontiguousarray(a[..., :3])).resize((int(round(W / s)), int(round(H / s))), Image.BILINEAR)), s
+    return np.asarray(Image.fromarray(np.ascontiguousarray(a[..., :3])).resize((int(round(W / s)), int(round(H / s))), RESAMPLE)), s
+
+
+RESAMPLE = 2        # PIL filter bringing a picture to 720 (2 bilinear; 1 Lanczos, 3 bicubic): see marks_test.py --kills
 
 
 def geom(shape):
@@ -430,27 +447,53 @@ def colour_name(f):
     return 'green' if f > .6 else 'yellow' if f > .45 else 'orange' if f > .3 else 'red'
 
 
-def bars(a):
+def bars(a, weak=False):
     """every creature health bar in the picture (a crop of the kill camera, 512 x 192 at 1080 scale, or a whole screen of any size).
     -> list of {box (picture px), cx, cy (the bar's middle), dx, dy (tiles from my feet, + = right / up), fill (0..1), colour}.
     Whole screens: the 720 finder (find); kill-camera crops: the 1080 finder (_k_find)."""
     fx, fy, t = geom(a.shape)
-    res = []
-    if a.shape[1] < 1000:
-        for x, y, share, rgb in _k_find(np.ascontiguousarray(a[..., :3])):
-            x0, y0, x1, y1 = x, y - 2, x + K_BAR_W, y + K_BACK_H + 2
-            cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-            res.append(dict(box=[int(round(v)) for v in (x0, y0, x1, y1)], cx=round(cx, 1), cy=round(cy, 1),
-                            dx=round((cx - fx) / t, 2), dy=round((fy - cy) / t, 2), fill=round(share, 2), colour=_k_colour(rgb)))
-        return res
-    b, s = _to_720(a)
-    for r in find(b):
-        x0, y0, x1, y1 = r['x0'] * s, (r['y'] - 2) * s, (r['x1'] + 1) * s, (r['y'] + 6) * s
+    def one(x0, y0, x1, y1, f_len, f_hue, src):
         cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
-        res.append(dict(box=[int(round(v)) for v in (x0, y0, x1, y1)], cx=round(cx, 1), cy=round(cy, 1),
-                        dx=round((cx - fx) / t, 2), dy=round((fy - cy) / t, 2), fill=r['fill'], colour=colour_name(r['fill']),
-                        f_len=r['f_len'], f_hue=r['f_hue']))
-    return res
+        fill, dis = _fill(f_len, f_hue)
+        return dict(box=[int(round(v)) for v in (x0, y0, x1, y1)], cx=round(cx, 1), cy=round(cy, 1), dx=round((cx - fx) / t, 2),
+                    dy=round((fy - cy) / t, 2), fill=fill, colour=colour_name(fill), f_len=None if f_len is None else round(f_len, 2),
+                    f_hue=None if f_hue is None else round(f_hue, 2), f_dis=dis, src=src)
+    b, s = _to_720(a)
+    r7 = [one(r['x0'] * s, (r['y'] - 2) * s, (r['x1'] + 1) * s, (r['y'] + 6) * s, r['f_len'], r['f_hue'], '720') for r in find(b)]
+    if a.shape[1] >= 1000: return r7
+    # On a crop a bar the 720 finder alone sees is WEAK: not a bar of this picture by itself (bars(a) leaves it out), but a
+    # candidate the tracker takes only with more evidence (Marks.feed: bars(a, weak=True))
+    # a kill-camera crop: the 1080 finder (detail: a bar's back against bright sky) AND the 720 finder on the crop brought to 720
+    # (a low bar: a 2 px red cap and a dark back, which the 1080 finder never takes: claude_66 film crops, 0 of 6 dying bars;
+    # runs/marks/c66_397_at.jpg). One bar seen by both is one bar: the 1080 box, both finders' witnesses of its fill.
+    rk = []
+    for x, y, share, rgb in _k_find(np.ascontiguousarray(a[..., :3])):
+        rk.append(one(x, y - 2, x + K_BAR_W, y + K_BACK_H + 2, share, f_of_hue(rgb[1] / max(rgb[0], 1.0)), '1080'))
+    out = list(rk)
+    for r in r7:
+        same = [k for k in rk if abs(k['cy'] - r['cy']) <= K_BACK_H and
+                min(k['box'][2], r['box'][2]) - max(k['box'][0], r['box'][0]) >= SAME_X * K_BAR_W]
+        if not same:
+            if weak: r['weak'] = True; out.append(r)
+            continue
+        k = same[0]
+        lens = [v for v in (r['f_len'], k['f_len']) if v is not None]; hues = [v for v in (r['f_hue'], k['f_hue']) if v is not None]
+        # the 720 finder's length is the measured one (from the back's end, FEND_BIAS) when it saw the back; else the 1080 share
+        fl = r['f_len'] if r['f_len'] is not None else (lens[0] if lens else None)
+        fh = sum(hues) / len(hues) if hues else None
+        k['fill'], k['f_dis'] = _fill(fl, fh); k['f_len'] = None if fl is None else round(fl, 2); k['f_hue'] = None if fh is None else round(fh, 2)
+        k['colour'] = colour_name(k['fill']); k['src'] = 'both'
+    return out
+
+
+def _fill(f_len, f_hue):
+    """the life share from its two witnesses (the fill's length and the game's colour rule), and how far apart they are.
+    Both seen: their mean (claude_66 hover lines, game 15/22 8/22 8/22: length .58 .28 .33, hue .63 .39 .35, mean .60 .33 .34).
+    One seen: that one, disagreement None."""
+    if f_len is None and f_hue is None: return 0.0, None
+    if f_len is None or f_hue is None:
+        return round(min(1.0, max(0.0, f_hue if f_len is None else f_len)), 2), None
+    return round(min(1.0, max(0.0, (f_len + f_hue) / 2)), 2), round(abs(f_len - f_hue), 2)
 
 
 def ui_mask(shape):
@@ -471,7 +514,8 @@ class Marks:
     """fed (picture, t) about 3 times a second, like gametext.Events. Keeps the bars seen; -> list of new events:
         creature_hurt  {x, y, dx, dy, fill}          a bar appeared (something got hurt)
         creature_at    {bars: [{id, dx, dy, fill, colour}]}  bars now (every picture that has any)
-        creature_gone  {id, dx, dy, fill, kill: bool, why}  a bar no longer seen for GONE s: kill = it was low and in view;
+        creature_gone  {id, dx, dy, fill, kill: bool, why, last_seen, f_dis, n}  a bar no longer seen for GONE s, with the place
+                       and fill of its own last sighting (never a neighbour's): kill = it was low and in view;
                        a bar that was high, or was near the picture's edge, went out of view: kill False
         damage_dealt   passed on from gametext events given to feed (text=...), with the bar it lies over (id) if any
     gametext reads cost 92 ms (text_proc.py); give its events through feed(text=...) rather than read here."""
@@ -480,48 +524,90 @@ class Marks:
     LOW = .5            # a bar at or under this fill, gone in view, is a kill. The kill ledger's last bars before a death were red or
                         # yellow (docs/quiz_2026-12-22_slimes.md: 'bar red', 'bar yellow'); a hit takes 5..12 of a slime's 14..30
     EDGE = 2.0          # tiles from the picture's left or right side: a bar gone there may have walked out of view (slimes hop ~2 tiles)
-    EDGE_V = .75        # tiles from the top or bottom: the kill camera shows only 4 tiles below my middle, so a slime on my own ground
-                        # has its bar 1..1.5 tiles from the bottom (w03 26.1: y 170 of 192); only a bar already cut is 'at the edge'
+    # top and bottom: only a bar already cut (its box past the picture) has left the crop. The kill camera shows only 4 tiles
+    # below my middle: a slime on my own ground has its bar 1..1.5 tiles from the bottom (w03 26.1: y 170 of 192), one on the
+    # step below on the last rows (w02 34.7). (Was EDGE_V = .75 tiles from the side: it lost the w02 35.2 kill.)
     MATCH = 5.0         # tiles a bar may move between two pictures 0.33 s apart: a slime knocked back by my hit moved 3.75 tiles in one
                         # picture (w02 15.2 -> 15.5 s)
+    SPEED = 6.0         # tiles a second a creature unseen for longer than one picture may have gone beyond MATCH (a hop or a walk; the
+                        # knockback is in MATCH). Was MATCH per picture (15 tiles/s): claude_66 396.1 a track jumped 9.3 tiles in .67 s
+                        # onto another slime's bar (runs/marks/c66_397_*.jpg)
+    FILL_UP = .15       # a bar may continue a track only if its fill is at most the track's lowest fill + this (the readings' own noise:
+                        # length and hue differ by up to .1 on the claude_66 hover lines); life does not rise between sightings
+    FILL_SAME = .08     # two readings of one unhurt bar differ by at most this (w03 30.7-32.4: .25-.28; claude_66 396.7-399.4: .40-.48)
+
+    CONSIST = 1.0       # tiles: a weak bar (the low-bar path alone) is a creature only when read again within this of its first place
+                        # (a still low bar repeats its place to .1 tile: claude_66 1362.5-1363.2 and 1364.2-1365.2)
+    KNOCK_T = .5        # s a knockback lasts at MATCH per picture (w03 32.0 -> 32.4: a hit slime went 5.9 tiles in .37 s)
+
+    def gate(self, dt):
+        """tiles a creature can have moved in dt s since its bar was last seen: knockback speed (MATCH a picture) for KNOCK_T s,
+        then SPEED"""
+        return self.MATCH * max(1.0, min(dt, self.KNOCK_T) / .33) + self.SPEED * max(0.0, dt - self.KNOCK_T)
 
     def __init__(self):
         self.tracks = {}; self.n = 0; self.ms = []
 
+    @staticmethod
+    def _hurt(t, k, b):
+        return dict(t=t, kind='creature_hurt', id=k, x=b['cx'], y=b['cy'], dx=b['dx'], dy=b['dy'], fill=b['fill'], f_dis=b.get('f_dis'))
+
     def feed(self, a, t, text=None):
         t0 = time.perf_counter()
         H, W = a.shape[:2]; fx, fy, tl = geom(a.shape)
-        bs = [b for b in bars(a) if not any(r[0] <= b['cx'] <= r[2] and r[1] <= b['cy'] <= r[3] for r in ui_mask(a.shape))]
-        out = []; used = set()
-        for k, tr in sorted(self.tracks.items(), key=lambda kv: -kv[1]['t']):
-            best = None
+        bs = [b for b in bars(a, weak=True) if not any(r[0] <= b['cx'] <= r[2] and r[1] <= b['cy'] <= r[3] for r in ui_mask(a.shape))]
+        out = []; used = set(); taken = set()
+        # ONE TRACK IS ONE CREATURE. Every (track, bar) pair that may be the same creature: the bar lies within the distance it
+        # can have moved since the track's last sighting (gate) and its fill is not above the track's own (a creature's life does
+        # not rise between sightings; FILL_UP is the reading's noise). Pairs are joined nearest first over ALL tracks at once, so
+        # a bar goes to the track it is nearest to, never to a farther track that happens to be looked at first; a track with no
+        # pair keeps its last real place and fill and ends after GONE s: a vanished bar is not handed to a neighbour.
+        pairs = []
+        for k, tr in self.tracks.items():
+            g = self.gate(t - tr['t']) if tr['said'] else self.CONSIST     # a weak bar is confirmed only in the same place
             for i, b in enumerate(bs):
-                if i in used: continue
                 d = ((b['dx'] - tr['dx']) ** 2 + (b['dy'] - tr['dy']) ** 2) ** .5
-                if d <= self.MATCH * max(1, (t - tr['t']) / .33) and (best is None or d < best[0]): best = (d, i)
-            if best:
-                b = bs[best[1]]; used.add(best[1])
-                tr.update(dx=b['dx'], dy=b['dy'], fill=min(tr['fill'], b['fill']) if t - tr['t'] < 1.5 else b['fill'], last_fill=b['fill'],
-                          colour=b['colour'], t=t, cx=b['cx'], cy=b['cy'], n=tr['n'] + 1)
+                # a creature's fill changes only when it is hit: a bar of the same fill (within the reading's noise) is the likelier
+                # continuation, so those pairs go first, nearest first; then the pairs that need a hit (w03 32.7: a .26 bar 4.1 tiles
+                # from a .25 track and 1.75 from a .48 one was the .25 creature, its length and hue read as before)
+                if d <= g and b['fill'] <= tr['fill'] + self.FILL_UP:
+                    pairs.append((abs(b['fill'] - tr['last_fill']) > self.FILL_SAME, d, k, i))
+        for _, d, k, i in sorted(pairs):
+            if k in taken or i in used: continue
+            taken.add(k); used.add(i); tr = self.tracks[k]; b = bs[i]
+            tr.update(dx=b['dx'], dy=b['dy'], fill=min(tr['fill'], b['fill']), last_fill=b['fill'], f_dis=b.get('f_dis'),
+                      colour=b['colour'], t=t, cx=b['cx'], cy=b['cy'], box=b['box'], n=tr['n'] + 1, strong=tr['strong'] or not b.get('weak'),
+                      top=max(tr['top'], b['fill']))
+            if not tr['said']: tr['said'] = True; out.append(self._hurt(t, k, b))      # a weak track confirmed by its second read
         for i, b in enumerate(bs):
             if i in used: continue
-            self.n += 1
-            self.tracks[self.n] = dict(id=self.n, dx=b['dx'], dy=b['dy'], fill=b['fill'], last_fill=b['fill'], colour=b['colour'], t=t, t0=t,
-                                       cx=b['cx'], cy=b['cy'], n=1)
-            out.append(dict(t=t, kind='creature_hurt', id=self.n, x=b['cx'], y=b['cy'], dx=b['dx'], dy=b['dy'], fill=b['fill']))
+            self.n += 1; strong = not b.get('weak')
+            self.tracks[self.n] = dict(id=self.n, dx=b['dx'], dy=b['dy'], fill=b['fill'], last_fill=b['fill'], f_dis=b.get('f_dis'),
+                                       colour=b['colour'], t=t, t0=t, cx=b['cx'], cy=b['cy'], box=b['box'], n=1, strong=strong,
+                                       top=b['fill'], said=strong)
+            if strong: out.append(self._hurt(t, self.n, b))
         for k in list(self.tracks):
             tr = self.tracks[k]
             if t - tr['t'] >= self.GONE:
-                edge = (min(tr['cx'], W - tr['cx']) < self.EDGE * tl or tr['cy'] < self.EDGE_V * tl
-                        or H - tr['cy'] < self.EDGE_V * tl)
-                low = tr['last_fill'] <= self.LOW
-                kill = low and not edge and tr['n'] >= 2
-                why = ('low bar gone in view' if kill else 'one sighting only' if low and not edge and tr['n'] < 2 else
-                       'went out of view at the edge' if edge else 'high bar gone: out of view or hidden, not a kill')
-                out.append(dict(t=t, kind='creature_gone', id=k, dx=tr['dx'], dy=tr['dy'], fill=tr['last_fill'], kill=kill, why=why,
-                                last_seen=tr['t']))
                 del self.tracks[k]
-        live = [dict(id=k, dx=tr['dx'], dy=tr['dy'], fill=tr['last_fill'], colour=tr['colour']) for k, tr in self.tracks.items() if tr['t'] == t]
+                if not tr['said']: continue                         # a weak bar seen once: never a creature (no event)
+                # LEFT THE CROP (its own ending, never a kill): last seen within EDGE tiles of the left or right side (it may have
+                # walked out), or cut by the top or bottom (its box past the picture). A whole bar at the bottom is in view
+                # (w02 34.7: a slime landed on the step below me, its bar whole on the last rows; it died there at 35.2)
+                bx = tr['box']
+                left = min(tr['cx'], W - tr['cx']) < self.EDGE * tl or bx[1] < 0 or bx[3] > H
+                low = tr['last_fill'] <= self.LOW
+                # a low bar vanishing is a kill only from a track seen in two reads (a weak track: two reads in the same place).
+                # NOT required: a fuller bar of the same track before (tried: it refused claude_66 1365.5, a slime whose bar I first
+                # saw already red under me, 8 reads in one place; c66 vanishings at kills 0/6)
+                kill = low and not left and tr['n'] >= 2
+                why = ('left the crop' if left else 'low bar gone in view' if kill else
+                       'one sighting only' if low and tr['n'] < 2 and tr['strong'] else
+                       'high bar gone: out of view or hidden, not a kill')
+                out.append(dict(t=t, kind='creature_gone', id=k, dx=tr['dx'], dy=tr['dy'], fill=tr['last_fill'], kill=kill, why=why,
+                                ending='left the crop' if left else 'vanished', strong=tr['strong'], last_seen=tr['t'], f_dis=tr.get('f_dis'), n=tr['n']))
+        live = [dict(id=k, dx=tr['dx'], dy=tr['dy'], fill=tr['last_fill'], colour=tr['colour'], f_dis=tr.get('f_dis'))
+                for k, tr in self.tracks.items() if tr['t'] == t and tr['said']]
         if live: out.append(dict(t=t, kind='creature_at', bars=live))
         for e in text or ():
             if e.get('kind') == 'damage_dealt':
