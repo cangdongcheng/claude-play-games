@@ -1,0 +1,237 @@
+{
+ "made": "22 Dec 2026, by eye on film pictures (edge strips and contact sheets), before scoring",
+ "split": "tuned = player_12, player_10, claude_65; held = player_08, player_11, player_09 (chosen before the constants were fitted; see notes)",
+ "events": [
+  {
+   "film": "player_08",
+   "t": 5003,
+   "pm": 2,
+   "what": "sun glow enters at the left edge",
+   "how": "left-edge strip 4990-5042 s every 2 s: none at 5000, faint 5002-5004, core 5008"
+  },
+  {
+   "film": "player_08",
+   "t": 5949,
+   "pm": 2,
+   "what": "sun glow leaves the right edge",
+   "how": "right-edge strip 5880-6010 s: faint at 5947.5, gone 5950"
+  },
+  {
+   "film": "player_10",
+   "t": 1176,
+   "pm": 2,
+   "what": "sun glow leaves the right edge",
+   "how": "right-edge strip 1150-1250 s every 4 s: glow 1174, gone 1178"
+  },
+  {
+   "film": "player_12",
+   "t": 1630,
+   "pm": 2,
+   "what": "sun glow leaves the right edge",
+   "how": "right-edge strip 1600-1680 s every 3 s: faint 1627, gone 1630"
+  },
+  {
+   "film": "player_12",
+   "t": 1674,
+   "pm": 3,
+   "what": "crescent moon at the left edge",
+   "how": "left-edge strip 1625-1690 s: bag over the edge until 1667, crescent at the edge 1676"
+  },
+  {
+   "film": "player_10",
+   "t": 1238,
+   "pm": 4,
+   "what": "moon near the left edge (x about 10 of 1280)",
+   "how": "left strip 1150-1250: the view was dark ground 1202-1234, moon at 1238"
+  }
+ ],
+ "stretches": [
+  {
+   "film": "player_12",
+   "part": "tuned",
+   "kind": "day",
+   "t0": 886,
+   "t1": 1597,
+   "out": 1630,
+   "note": "sun in view by eye (sheet); ups counter: no pause"
+  },
+  {
+   "film": "player_12",
+   "part": "tuned",
+   "kind": "night",
+   "t0": 1680,
+   "t1": 1757,
+   "note": "after the sunset; crescent and stars by eye"
+  },
+  {
+   "film": "player_12",
+   "part": "tuned",
+   "kind": "underground",
+   "t0": 646,
+   "t1": 846,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "day",
+   "t0": 75,
+   "t1": 721,
+   "note": "blue sky and sun by eye; 499-721 underground in day"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "day",
+   "t0": 2054,
+   "t1": 2290,
+   "note": "sun by eye"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "night",
+   "t0": 1238,
+   "t1": 1670,
+   "note": "after the sunset 1176; pink moon by eye"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "night",
+   "t0": 3160,
+   "t1": 3275,
+   "note": "pink moon by eye (sheet 3190, 3253)"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "underground",
+   "t0": 499,
+   "t1": 615,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "underground",
+   "t0": 760,
+   "t1": 1012,
+   "note": "caves (sheet); 642-722 cut out: the reader found the sun there and the picture (647 s) shows the player back on the surface: my label was wrong"
+  },
+  {
+   "film": "player_10",
+   "part": "tuned",
+   "kind": "underground",
+   "t0": 2328,
+   "t1": 3068,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "claude_65",
+   "part": "tuned",
+   "kind": "day",
+   "t0": 112,
+   "t1": 691,
+   "note": "Journey noon, time frozen (sun still at x 160)"
+  },
+  {
+   "film": "claude_65",
+   "part": "tuned",
+   "kind": "day",
+   "t0": 1397,
+   "t1": 1787,
+   "note": "noon again"
+  },
+  {
+   "film": "claude_65",
+   "part": "tuned",
+   "kind": "night",
+   "t0": 726,
+   "t1": 1356,
+   "note": "Journey midnight: black sky, thin crescent at the top middle"
+  },
+  {
+   "film": "player_08",
+   "part": "held",
+   "kind": "day",
+   "t0": 5003,
+   "t1": 5949,
+   "out": 5949,
+   "note": "both edges by eye, 946 s apart; the sun's track linear in film time (no pause)"
+  },
+  {
+   "film": "player_08",
+   "part": "held",
+   "kind": "day",
+   "t0": 3427,
+   "t1": 4076,
+   "note": "sun and blue sky by eye (sheet)"
+  },
+  {
+   "film": "player_08",
+   "part": "held",
+   "kind": "underground",
+   "t0": 373,
+   "t1": 2196,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "underground",
+   "t0": 0,
+   "t1": 700,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "underground",
+   "t0": 971,
+   "t1": 1881,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "underground",
+   "t0": 3206,
+   "t1": 3597,
+   "note": "caves (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "night",
+   "t0": 791,
+   "t1": 911,
+   "note": "stars, pink moon dot (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "night",
+   "t0": 2063,
+   "t1": 2726,
+   "note": "dark sky after a dusk at 1942-2002 (sheet)"
+  },
+  {
+   "film": "player_11",
+   "part": "held",
+   "kind": "day",
+   "t0": 2906,
+   "t1": 3146,
+   "note": "sun rising at 2906, day sky (sheet)"
+  },
+  {
+   "film": "player_09",
+   "part": "held",
+   "kind": "hidden",
+   "t0": 131,
+   "t1": 699,
+   "note": "rain clouds then night with no moon in view (sheets every 16-30 s)"
+  }
+ ],
+ "notes": "Labels changed after a reader run: player_10 499-1012 split (tuned film only). Held-out films were labelled from sheets and strips before any held score; their sun tracks were looked at while choosing films (player_08 slopes), not fitted."
+}
