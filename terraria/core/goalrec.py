@@ -79,7 +79,90 @@ def parse_predict(s):
             sec = float(t[:-1]) * 60 if t.endswith("m") else float(t.rstrip("s"))
             pts.append((sec, float(v)))
         return dict(text=s, at=sorted(pts))
-    return dict(text=s)
+    w = parse_work(s)
+    return dict(text=s, work=w) if w else dict(text=s)
+
+
+# ---------------------------------------------------------------- the task taken in: the sum, my own rates, what the limit will meet
+# 22 Dec night, quiz "find the ocean in 20 min" (failed, deaths 87-88): the goal was set with a prediction in words. The sum was never
+# done (about 2,900 tiles; my travel over a stretch of real play makes 2.5 tiles a second: 19 minutes with nothing in the way), and
+# the world was at dusk: night fell two minutes in, with no line for it on the sheet. Both were knowable before the first key.
+WORK = re.compile(r"(\d+(?:\.\d+)?)\s*([a-z]+)\s+at\s+(\d+(?:\.\d+)?)\s*(?:/|a|per)\s*(s|sec|second|m|min|minute)\b", re.I)
+RATES = os.path.join(HERE, "..", "knowledge", "rates.json")
+OVER = 1.15      # a prediction may be this much above my best measured whole rate before it needs a reason
+
+
+def parse_work(s):
+    """'2900 tiles at 7/s', 'west 300 tiles at 60 a minute' -> dict(n, unit, per_s, needs=seconds); None when it is not a sum."""
+    m = WORK.search(s or "")
+    if not m: return None
+    n, unit, r, per = float(m.group(1)), m.group(2).lower(), float(m.group(3)), m.group(4).lower()
+    per_s = r / (60.0 if per.startswith("m") else 1.0)
+    return dict(n=n, unit=unit, per_s=per_s, needs=n / per_s) if per_s > 0 else None
+
+
+def rates(unit, path=None):
+    """My measured rates for a unit (knowledge/rates.json), best first within each kind. [] when I have none."""
+    try: rows = json.load(open(path or RATES, encoding="utf-8")).get(unit, [])
+    except (OSError, ValueError): return []
+    return sorted((r for r in rows if isinstance(r, dict) and r.get("per_s")), key=lambda r: -r["per_s"])
+
+
+def intake(P, lim, short=None, rates_path=None):
+    """The sum of a goal with a limit, checked. -> lines to say. ValueError = not set (short= sets it anyway, with the reason kept)."""
+    w = P.get("work"); out = []
+    if not w or not lim: return out
+    out.append(f"  arithmetic: {w['n']:g} {w['unit']} at {w['per_s']:g}/s needs {mmss(w['needs'])} of {mmss(lim)} ({w['needs'] / lim:.0%}); {mmss(max(0, lim - w['needs']))} spare")
+    R = rates(w["unit"], rates_path); whole = [r for r in R if r.get("kind") == "whole"]
+    for r in R: out.append(f"    measured {r['per_s']:g} {w['unit']}/s ({r.get('kind', '?')}): {r.get('what', '')} [{r.get('from', '')}]")
+    if not R: out.append(f"    no measured rate for '{w['unit']}' in knowledge/rates.json: the rate is a guess until a run measures it")
+    bad = None
+    if w["needs"] > lim: bad = f"the sum does not fit: {w['n']:g} {w['unit']} at {w['per_s']:g}/s needs {mmss(w['needs'])}, the limit is {mmss(lim)}"
+    elif whole and w["per_s"] > whole[0]["per_s"] * OVER:
+        own = w["n"] / whole[0]["per_s"]
+        bad = (f"the prediction ({w['per_s']:g} {w['unit']}/s) is above my best measured whole rate ({whole[0]['per_s']:g}/s: {whole[0].get('what', '')}); "
+               f"at my own rate it needs {mmss(own)}" + (f", over the limit ({mmss(lim)})" if own > lim else f" of {mmss(lim)}"))
+    if bad and not short: raise ValueError(bad + ": change the way, or say what is different this time with short='REASON'")
+    if bad: out.append(f"    SET ANYWAY ({short}): {bad}")
+    return out
+
+
+# What the limit will meet: a change of the world I can foresee from a reading, and the readings a sheet line would name for it.
+# One row a kind of change; the row's `at` gives (seconds until it, or None = unknown, text). Unknown counts as inside the limit.
+def _night(now, world=None, state=None):
+    try:
+        import sunclock
+        d = json.load(open(state or sunclock.STATE, encoding="utf-8")); gap = now - d["wall"]
+        if d.get("g") is None or not 0 <= gap <= sunclock.LoopSun.GAP or (world is not None and d.get("world") != world):
+            return None, "the time of day is not known (no sky reading in this world in the last half hour)"
+        g = (d["g"] + gap * (d.get("speed") or 1.0)) % 1440; err = d.get("err", 0.0) + gap
+        if g >= sunclock.DAY: return 0.0, f"it is night now (dawn in about {mmss(1440 - g)}, +-{err:.0f} s)"
+        left = max(0.0, sunclock.DAY - g - err)
+        return left, f"night falls in {mmss(sunclock.DAY - g)} +-{err:.0f} s (at the least {mmss(left)})"
+    except Exception:
+        return None, "the time of day is not known (no sky reading kept)"
+
+
+FORESEEN = [dict(name="night", readings=("dusk_in", "night_sky", "night", "dawn_in"), at=_night)]
+
+
+def meets(G, now, world=None, state=None):
+    """-> [(name, text, has_line)] for each foreseeable change that falls inside the goal's limit (or whose time is unknown)."""
+    lim = G.get("limit"); out = []
+    if not lim: return out
+    S = G.get("sheet") or {}; whens = " ".join(str(l.get("when", "")) for l in S.get("lines", []))
+    for F in FORESEEN:
+        t, text = F["at"](now, world, state)
+        if t is None or t < lim - (now - G["start"]): out.append((F["name"], text, any(r in whens for r in F["readings"])))
+    return out
+
+
+def unplanned(G, now, world=None, state=None):
+    """Rule 11 at the door: a change I can foresee inside the limit has its line on the sheet before the body moves. -> text or None."""
+    miss = [(n, t) for n, t, has in meets(G, now, world, state) if not has]
+    if not miss: return None
+    return "; ".join(f"{n}: {t}" for n, t in miss) + (". The sheet has no line for it (a `when` naming " +
+            " / ".join(next(F["readings"] for F in FORESEEN if F["name"] == miss[0][0])[:3]) + "): say what I do then, or set it anyway with short='REASON'")
 
 
 # ---------------------------------------------------------------- the sheet (design 10.2, rule 11; accepted 22 Dec: "accept both")
@@ -192,7 +275,7 @@ def needed(G, el):
     return None
 
 
-def make(what, why, limit, measure, predict, means="", ends="", checks=None, short=None, now=None):
+def make(what, why, limit, measure, predict, means="", ends="", checks=None, short=None, now=None, rates_path=None):
     """-> the record (dict). ValueError with what is missing; nothing is silently defaulted except the checkpoints."""
     if not (what or "").strip(): raise ValueError("what=: the goal in words")
     lim, lim_note = parse_limit(limit); M = parse_measure(measure); P = parse_predict(predict)
@@ -204,6 +287,11 @@ def make(what, why, limit, measure, predict, means="", ends="", checks=None, sho
              miss=None, ask=None, ended=None, id=f"{int((now or time.time()) * 1000)}")
     if lim and M.get("pace") and "per_min" not in P and "at" not in P:
         raise ValueError("predict=: a countable measure with a limit needs a number: a rate (2/min) or milestones (at=3m:6,6m:12)")
+    if lim and M.get("by_look") and not ("at" in P or "per_min" in P or "work" in P or re.match(r"^unknown\s*:\s*\S", P["text"], re.I)):
+        raise ValueError("predict=: a goal by look with a limit needs a number too: the sum ('2900 tiles at 2.5/s'), milestones (at=3m:0,6m:1), "
+                         "or 'unknown: WHY it cannot be put in numbers'")
+    if lim: G["intake"] = intake(P, lim, short, rates_path)
+    if short and "work" in P: G["short"] = short
     if lim and M.get("pace"):
         reach = needed(G, lim)
         if reach < M["target"] and not short:
@@ -348,6 +436,8 @@ def say_set(G, say=print, extra=True):
     say(line(G, G["start"]))
     say(f"  why: {G['why'] or '-'} | means: {G['means'] or '-'} | ends: {G['ends']}")
     if lim and "reach" in G: say(f"  arithmetic: {P['text']} over {mmss(lim)} reaches {G['reach']:g} of {M['target']:g}" + (f" (SHORT, set anyway: {G['short']})" if G.get("short") else ""))
+    for t in G.get("intake") or []: say(t)
+    for t in G.get("meets") or []: say("  inside the limit: " + t)
     if lim:
         try:
             import goals
@@ -495,6 +585,13 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
             N = make(kv.get("what"), kv.get("why"), kv.get("limit"), kv.get("measure"), kv.get("predict"), kv.get("means"), kv.get("ends"), kv.get("checks"), kv.get("short"), now=now)
             if kv.get("sheet"): N["sheet"] = load_sheet(kv["sheet"], gid=N["id"])
         except ValueError as e: say(f"goal NOT set: {e}"); return 2
+        if extra:                                         # live only: what the limit will meet (22 Dec night: night fell two minutes into the ocean quiz)
+            try: import places; world = places.current()
+            except Exception: world = None
+            un = unplanned(N, now, world)
+            if un and not kv.get("short"): say(f"goal NOT set: inside the limit: {un}"); return 2
+            if kv.get("short"): N["short"] = kv["short"]
+            for n, t, has in meets(N, now, world): N.setdefault("meets", []).append(f"{n}: {t}" + ("" if has else f" (no line; set anyway: {kv.get('short')})"))
         if G is not None and not G.get("ended"): say(f"goal:     replaces '{G['what']}' ({mmss(now - G['start'])} used, not ended)" + ("; its sheet is gone with it" if G.get("sheet") else ""))
         save(N, path, status); say_set(N, say, extra)
         if N.get("sheet"): say(sheet_text(N["sheet"]))
@@ -503,9 +600,14 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
     if sub == "sheet":                                    # 22 Dec, rule 11: the run's decisions on the current goal; presses nothing
         if not rest: say(sheet_text(active_sheet(G))); return 0
         if G.get("ended"): say(f"sheet NOT set: the goal '{G['what']}' ended: set the next goal first"); return 2
-        try: G["sheet"] = load_sheet(rest[0], gid=f"{G['id']}.{int(now * 1000)}")
+        try: S2 = load_sheet(rest[0], gid=f"{G['id']}.{int(now * 1000)}")
         except ValueError as e: say(f"sheet NOT set: {e}"); return 2
-        save(G, path, status); say(sheet_text(G["sheet"])); return 0
+        if extra and not G.get("short"):                  # a new sheet may not drop the line for a change the limit will meet
+            try: import places; world = places.current()
+            except Exception: world = None
+            un = unplanned(dict(G, sheet=S2), now, world)
+            if un: say(f"sheet NOT set: inside the limit: {un}"); return 2
+        G["sheet"] = S2; save(G, path, status); say(sheet_text(G["sheet"])); return 0
     if sub == "add":
         if not rest: say("goal add NAME [N]"); return 2
         n = float(rest[1]) if len(rest) > 1 else 1.0; t = add(G, rest[0], n); save(G, path, status); say(f"goal:     count.{rest[0]} = {t:g} (+{n:g}, told by me)"); say(line(G, now)); return 0
@@ -566,7 +668,7 @@ def selftest():
     T[0] += 200; G = load(p); judge(G, "on", "the dunes are in the picture", T[0]); save(G, p, st); T[0] += 20; ev.clear()
     chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and not ev, "a look given after a checkpoint's time answers it: the next call goes, no second ask")
     # 22 Dec flight: inside the loop a goal that asks a look freezes the loop (it stood idle for 100 s with every stance refused)
-    cli_goal(["set", "what=look round", "limit=600", "measure=by look: the lake", "predict=east 100 tiles"], p, st, clk, say, False)
+    cli_goal(["set", "what=look round", "limit=600", "measure=by look: the lake", "predict=east 100 tiles at 2/s"], p, st, clk, say, False)
     class _L:
         frozen = False; alarm = task = None
         def __init__(s): s.ev = []; s.body = type("B", (), {"freeze": lambda b: s.ev.append(("freeze",))})()
@@ -607,6 +709,29 @@ def selftest():
     L3.found("walk toward them instead of standing"); chk(L3.goal.refusal() is None and not L3.frozen and load(p)["miss"] is None, "send found inside the loop clears the goal miss in the file")
     L4, _ = run([[{"kind": "pickup", "item": "Gel", "count": 15}]])
     chk(L4.frozen and any(e["event"] == "goal reached" for e in L4.events) and L4.alarm == "goal ended", "20 Gel reached inside the loop: goal reached, frozen (not 21)")
+    # ---- the task taken in (22 Dec night, the ocean quiz): the sum, my own rates, what the limit will meet
+    import tempfile
+    rp = os.path.join(tempfile.mkdtemp(), "rates.json"); json.dump({"tiles": [{"per_s": 2.5, "kind": "whole", "what": "three steps"}, {"per_s": 7.0, "kind": "moving"}]}, open(rp, "w"))
+    def mk(pred, lim="1140", short=None):
+        try: return make("find the ocean", "quiz", lim, "by look: a beach and open sea", pred, short=short, now=1000.0, rates_path=rp)
+        except ValueError as e: return str(e)
+    r = mk("east along the surface"); chk(isinstance(r, str) and "needs a number" in r, "by look with a limit and a prediction in words: not set, the sum is asked")
+    r = mk("2900 tiles at 7/s"); chk(isinstance(r, str) and "above my best measured whole rate" in r and "19:20" in r and "over the limit" in r, "the quiz's own plan: 7/s is the moving rate; at my whole rate it needs 19:20 of 19:00: not set")
+    r = mk("2900 tiles at 2.5/s"); chk(isinstance(r, str) and "does not fit" in r, "the sum at my own rate does not fit the limit: not set")
+    r = mk("2900 tiles at 7/s", short="one long task a step, no rounds between"); chk(isinstance(r, dict) and r.get("short") and any("SET ANYWAY" in t for t in r["intake"]), "set anyway with the reason kept and said")
+    r = mk("360 tiles at 2.5/s"); chk(isinstance(r, dict) and any("needs 2:24" in t for t in r["intake"]) and not r.get("short"), "a sum that fits at my own rate: set, the arithmetic and my measured rates said")
+    r = mk("unknown: no map of this world yet"); chk(isinstance(r, dict), "'unknown: WHY' is a prediction I may give by look")
+    chk(parse_work("west 300 tiles at 60 a minute")["needs"] == 300 and parse_work("east 100 tiles") is None, "the sum is read from words: N UNIT at RATE a second or a minute")
+    sp = os.path.join(tempfile.mkdtemp(), "sun.json"); G9 = mk("360 tiles at 2.5/s")
+    def sun(g, ago=10.0, world="w"): json.dump(dict(g=g, err=20.0, speed=None, world=world, wall=1000.0 - ago), open(sp, "w"))
+    sun(780.0); u = unplanned(G9, 1000.0, "w", sp); chk(u and "night falls in" in u and "no line" in u, "dusk two minutes off, a 19-minute goal, no sheet: night is inside the limit and has no line")
+    G9["sheet"] = dict(lines=[dict(when="dusk_in<90", do="task descend tiles=8", why="be under cover before the night")])
+    chk(unplanned(G9, 1000.0, "w", sp) is None and meets(G9, 1000.0, "w", sp)[0][2], "a sheet line that names dusk_in: planned")
+    G9["sheet"] = dict(lines=[dict(when="wet", do="carry on", why="x")]); chk(unplanned(G9, 1000.0, "w", sp), "a sheet without a line for it: still unplanned")
+    sun(100.0); G8 = mk("360 tiles at 2.5/s", lim="600"); chk(unplanned(G8, 1000.0, "w", sp) is None, "morning and a 10-minute goal: night is outside the limit, nothing asked")
+    sun(100.0, world="other"); chk("not known" in (unplanned(G8, 1000.0, "w", sp) or ""), "the clock of another world: the time of day is unknown, and unknown counts as inside the limit")
+    sun(1000.0); chk("night now" in (unplanned(G8, 1000.0, "w", sp) or ""), "set at night: it is night now, the sheet must say what I do in it")
+    chk("not known" in (unplanned(G8, 1000.0, "w", sp + ".none") or ""), "no sky reading kept: unknown, asked")
     print("goalrec selftest: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

@@ -1,0 +1,11 @@
+{
+ "about": "My own measured rates, by unit. goalrec.py checks a goal's prediction against them: a prediction faster than my best 'whole' rate is refused unless I say why (short=). kind: 'whole' = over a stretch of real play with my own rounds between steps (the rate a task really gets); 'moving' = inside one task while it ran; 'body' = the key held, nothing else. Add a row after every live run that measured one; never edit a row to make a plan fit.",
+ "tiles": [
+  {"per_s": 2.5, "kind": "whole", "what": "surface travel, three go steps with my rounds between them", "from": "claude_67, 22 Dec 2026 21:25-21:27: about 362 tiles in about 145 s"},
+  {"per_s": 7.0, "kind": "moving", "what": "inside one long go task on the surface", "from": "claude_67: 164.8 tiles in 23.7 s, 136.8 in 19.7 s"},
+  {"per_s": 12.0, "kind": "body", "what": "the run, key held, flat ground", "from": "step table, 21 Dec 2026 (memory: runs about 12 tiles a second)"}
+ ],
+ "kills": [
+  {"per_s": 0.0083, "kind": "whole", "what": "slimes by day, sword, walking to them", "from": "quiz of 22 Dec 2026 morning: 5 kills in 600 s"}
+ ]
+}
