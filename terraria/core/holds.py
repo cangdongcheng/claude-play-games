@@ -285,6 +285,31 @@ class LightPulse(Stance):
         return None
 
 
+def travel(key, default):
+    """A number of knowledge/travel.json (what a walk may count on, each with its source: the wiki pages read 22 Dec, my own
+    measures); `default` when the store or the key is missing (said nowhere: the store is the place to change it)."""
+    T = getattr(travel, "_T", None)
+    if T is None:
+        import json
+        try: T = json.load(open(os.path.join(os.path.dirname(HERE), "knowledge", "travel.json"), encoding="utf-8"))
+        except Exception: T = {}
+        travel._T = T
+    try: return T[key]["value"]
+    except Exception: return default
+
+
+def far_bank(v, way, moved=0.0):
+    """The minimap's water ahead (view's "mm" codes, 1 tile a column): (tiles to it, tiles wide, far bank in view) or None. The far
+    bank is in view when the run of water ends in ground (an int) inside what the minimap shows; else the width is a lower bound."""
+    codes = (v or {}).get("mm") and v["mm"].get("E" if way == "east" else "W")
+    if not codes: return None
+    k = next((i for i, c in enumerate(codes) if c == "water"), None)
+    if k is None: return None
+    j = k
+    while j < len(codes) and codes[j] in ("water", "icon"): j += 1
+    return (k + 1 - moved, j - k, j < len(codes) and isinstance(codes[j], int))
+
+
 class Go(Task):
     name, channels, priority, needs = "go", ("legs",), 0, ()
     expect = ("N tiles gained that way by the sliding land (or the named reading turned true) before the deadline; or, short of N, "
@@ -293,10 +318,20 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
         # 22 Dec evening (rehearsal fault 3): want and seen took swim=, before did not: `go ... swim=out`, the one way out of water that
         # the wet gate's own refusal names, crashed with a TypeError before a key. swim= is read in want (wet_gate, the swim-out).
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
+        # 22 Dec night (the ocean quiz, 21:27:17): a pond about 20 wide, its far bank in view, ended the walk and I had no way in.
+        # cross=REASON (the caller's choice, logged as dark= is): water ahead whose far bank the minimap shows, no wider than
+        # cross_max_w (knowledge/travel.json: a third of the breath at the water speed), is walked through: in, along the bottom with
+        # the move key and jump pulsed (no swimming up without Flippers: the wiki; death 86), out on the far bank, and on. Its guard:
+        # the breath meter at cross_turn_bubbles or less (or half the breath gone by the clock) and not out = back by the bank I came from.
+        self.cross = str(cross) if cross else None; self.crossed, self.cross_no, self.crossing = 0, None, False
+        if self.cross:
+            try: L._emit("gate override", unit=self.name, why=f"cross= {self.cross}: water ahead with its far bank in view may be walked through", owner="the caller")
+            except Exception: pass
+        self.ran_on, self.drops_ok, self.gaps = 0, 0, 0     # hits run through, drops with their floor seen walked, gaps jumped at a run
         if str(swim or "").lower() == "out" and not dark and (wet_now(L)[0] is True or wet_now(L)[1] or water_now(L)[0]):
             # the way out of water works in dark water too: the same logged 5 s hatch as dark= (under the breath meter the guard opens
             # by itself; waist deep it did not). Only while a reading of mine says wet.
@@ -400,17 +435,31 @@ class Go(Task):
     # 20 Dec, film claude_32: back-off and hop were seen live, and I walked straight back into the same slime twice (3 hits in 9 s).
     # Standing guard runs the same hour: 3 slimes gone at 1 hit. So what stopped me is dealt with before I press on.
 
+    # 22 Dec night, the ocean quiz's walk 4 (21:36:24-21:37:00, trace runs/20261222_213621.ticks.jsonl): six hits in 36 s; after each the
+    # walk backed off .6 s and stood (the last stand 15 s): 25 s of 36 with no move key, and 4 of the 6 hits came while I stood or backed
+    # off. The night hid which side they came from (no knock read; the frames before the hits show nothing lit but me). A stop under
+    # attack is the worst place to stand (the player: jump over it at a run, do not stop and stand). So: only when a reading SAYS the
+    # harm is ahead (thrown back against my way, or the enemy reading on my way) the old back-off and stand (a fight is the sheet's);
+    # else the walk runs on with a hop. A knock read late (within AWAY s) that says "ahead" still turns it into the old stand.
+    def _harm_ahead(self, L):
+        return bool(self.way) and (last_hit_side(L) == self.way or enemy_side(L) == self.way)
+
     def on_hit(self, L, now):
         if not self.way: return
+        self.budget += self.BACK + getattr(self, "fight", self.FIGHT)          # the deadline as before (the step's wait follows it)
+        if self.name == "go" and not self._harm_ahead(L):
+            self.hop = getattr(self, "jumpmode", "blocked") != "never"; self.ran_on = getattr(self, "ran_on", 0) + 1
+            self.decide_till = now + self.AWAY; self.phase, self.vlast = "run", None
+            return
         self.back_till, self.hop = now + self.BACK, getattr(self, "jumpmode", "blocked") != "never"
-        self.fight_till = self.back_till + getattr(self, "fight", self.FIGHT); self.budget += self.BACK + getattr(self, "fight", self.FIGHT)
+        self.fight_till = self.back_till + getattr(self, "fight", self.FIGHT)
         self.phase, self.vlast = "run", None
 
     AHEAD, PRE = 3, 2                # tiles of the remembered ground read ahead; a step this near (or nearer) is jumped at once
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
         # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
         # dark is not the danger, drowning is. So: jump held (swims up) with the way, nothing else judged (no blocked-jump count:
         # holding jump is the swim), until the breath meter is gone ("out of water", said in the outcome).
@@ -427,17 +476,28 @@ class Go(Task):
         if getattr(self, "wet_t", None) is None and (wet or q["agreed"]):
             self.wet_t = now; self.wet_bub = bub; self.wet_by = "breath" if wet else "minimap"; self.wet_depth = q["depth"]
             late = now - self.t_begin > self.WET_START if self.wet_by == "breath" else not swim     # minimap: the gate already held the start
-            self.back_out = bool(self.BACK_OUT and self.way and late)
+            if getattr(self, "cross", None) and not getattr(self, "crossing", False) and self.way:     # in before the view judged it: judge now
+                fb = far_bank(view_now(L), self.way)
+                if fb and fb[2] and fb[1] <= float(travel("cross_max_w", 40)): self.crossing = True; self.cross_seen = (0, fb[1])
+            self.back_out = bool(self.BACK_OUT and self.way and late and not getattr(self, "crossing", False))
+            if getattr(self, "crossing", False): self.cross_t0 = now
         inside = getattr(self, "wet_t", None) is not None and (wet or q["wet"] is True
                                                                 or (self.wet_by == "minimap" and q["wet"] is None and getattr(self, "out_t", None) is None))
         if inside:
             self.out_t = None; self.last = None
+            if self.way and getattr(self, "crossing", False) and not self.back_out:
+                c = self._cross(now, q)
+                if c: return c
             if self.way: return {"legs": {"move": OPP[self.way] if getattr(self, "back_out", False) else self.way, "jump": True}}
             return {"legs": {"jump": True}}
         if getattr(self, "wet_t", None) is not None and getattr(self, "out_t", None) is None and self._dry(q): self.out_t = now
         if getattr(self, "back_out", False) and getattr(self, "out_t", None) is not None:
             if now - self.out_t < self.CLIMB + .3: return {"legs": {"move": OPP[self.way], "jump": True}}
             self.budget = 0.0; return {}
+        if getattr(self, "crossing", False) and getattr(self, "out_t", None) is not None and now - self.out_t >= self.CLIMB:
+            # out on the far bank and up: the crossing is done, the walk goes on and watches for the next water as before
+            self.crossed += 1; self.crossing = False; self.wet_t = self.out_t = self.wet_by = self.water_ahead = None; self.wet_seen = self.wet_run = 0
+            if getattr(self, "obst", None) is not None and self.obst[0] == "water": self.obst = None
         c = self._want(L, now, before, way, tiles, until, jump, fight, leap, dark, to=True)      # to: walk TO what is seen ahead (Explore and Tunnel call _want without it)
         if getattr(self, "out_t", None) is not None and now - self.out_t < self.CLIMB:      # just out: keep jumping onto the bank
             c = dict(c or {}); lg = dict(c.get("legs") or ({"move": self.way} if self.way else {})); lg["jump"] = True; c["legs"] = lg
@@ -447,6 +507,68 @@ class Go(Task):
         """The episode's opener says out of water and the other witness does not say in."""
         if getattr(self, "wet_by", None) == "minimap": return q["wet"] is False and not q["under"]
         return q["under"] is False and q["wet"] is not True
+
+    PULSE = .3                       # s: jump down, then up, in turn while crossing (a held jump does not lift me again: death 86)
+
+    def _cross(self, now, q):
+        """One tick of a chosen crossing, in water: on along the bottom with jump pulsed; the breath guard turns me back. None = back."""
+        half = float(travel("breath_s", 23.33)) / 2.0; bub = q["bub"]
+        low = bool(q["under"]) and bub is not None and bub <= float(travel("cross_turn_bubbles", 5))
+        if low or now - getattr(self, "cross_t0", now) > half:
+            self.back_out = True
+            self.cross_no = (f"turned back in the water: the breath meter at {bub} bubbles" if low else f"turned back in the water: {half:.0f} s in it, half my breath") + \
+                ", not yet out on the far side"
+            return None
+        return {"legs": {"move": self.way, "jump": int((now - getattr(self, "cross_t0", now)) / self.PULSE) % 2 == 0}}
+
+    def _water(self, L, before, v, gone, d, detail):
+        """Water seen ahead by a travel walk: crossed when the caller chose a crossing (cross=) and the minimap shows its far bank no
+        further than cross_max_w; else the stop KEEP before it, as before, its outcome saying whether the far bank is in view."""
+        fb = far_bank(v, self.way, gone); W = float(travel("cross_max_w", 40))
+        bank = (f"its far bank in view, {fb[1]} tiles of water on the minimap" if fb and fb[2] else
+                f"its far bank NOT in view (at least {fb[1]} tiles of water on the minimap)" if fb else "its far bank unknown (no minimap)")
+        if getattr(self, "cross", None):
+            if fb and fb[2] and fb[1] <= W:
+                self.crossing = True; self.cross_seen = (round(d), fb[1])
+                if getattr(self, "obst", None) is not None and self.obst[0] == "water": self.obst = None
+                return
+            self.cross_no = "not crossed: " + bank + (f", wider than {W:g} (a third of my breath at the water speed: knowledge/travel.json)" if fb and fb[2] else "")
+        elif fb and fb[2] and fb[1] <= W:
+            bank += f": a crossing is possible, the caller's choice: go ... cross=\"why\" (at most {W:g} wide)"
+        self._mark(L, before, "water", d, f"{detail}; {bank}")
+
+    def _run_said(self):
+        """What the walk did to keep going, for the outcome (only what happened)."""
+        out = []
+        if getattr(self, "crossed", 0): out.append(f"crossed {self.crossed} water(s) by the bottom (cross= {self.cross})")
+        if getattr(self, "cross_no", None) and not getattr(self, "obst", None): out.append(self.cross_no)
+        if getattr(self, "ran_on", 0): out.append(f"ran on after {self.ran_on} hit(s) whose side was not ahead (no stand)")
+        if getattr(self, "drops_ok", 0): out.append(f"walked on over {self.drops_ok} drop(s) with the floor in the picture (under {travel('fall_free', 25)} tiles: no harm, wiki Fall_damage)")
+        if getattr(self, "gaps", 0): out.append(f"jumped {self.gaps} gap(s) with no floor at a run, the far lip in view")
+        return ("; " + "; ".join(out)) if out else ""
+
+    def _pit(self, L, now, s, a, side):
+        """The remembered scene's pit ahead on a travel walk: None when it is no stop (its floor is in the picture and shallower than
+        the free fall: walk on; or no floor but its far lip in view within the jump at my speed: jump now, at a run), else `a`."""
+        deep = int(travel("floor_seen_deepest", 8))
+        if -a[1] <= deep and -a[1] < float(travel("fall_free", 25)):
+            k = round(L.body.x() / TILE) + a[2]
+            if k not in getattr(self, "_drops", set()): self._drops = getattr(self, "_drops", set()) | {k}; self.drops_ok = len(self._drops)
+            return None
+        g = s.get("ground") or {}; d0 = abs(a[2]); air = float(travel("jump_length_run", 10.24)) / float(travel("run_speed", 11.36))
+        reach = getattr(self, "vnow", 0.0) * air
+        for e in range(d0 + 1, d0 + int(travel("gap_jump_max", 4)) + 1):
+            h = g.get(e * side)
+            if isinstance(h, int) and h >= -2:
+                if e + 2 > reach: return a                                      # too slow to clear it (my body is 2 wide): the stop, as before
+                if d0 > 2: return None                                          # on toward the lip: the jump is taken AT it (a step down
+                if now > self.jump_till:                                        # before it would eat an early one: rehearsal seed 3)
+                    self.jump_till = now + .45; self.jumped = getattr(self, "jumped", 0) + 1
+                    k = round(L.body.x() / TILE) + a[2]
+                    if k not in getattr(self, "_gapk", set()): self._gapk = getattr(self, "_gapk", set()) | {k}; self.gaps = len(self._gapk)
+                return None
+            if not (h is None or (isinstance(h, int) and h <= -(deep + 1))): return a
+        return a
 
     BACK_OUT = True                  # water met on the way: back out by the bank I came from (Explore has its own)
     WET_START = 1.0                  # s: wet within this of the start = I started in the water, the way is my order
@@ -468,6 +590,8 @@ class Go(Task):
             sd = 1 if self.way == "east" else -1; gone = (L.body.x() - v.get("x", L.body.x())) * sd / TILE
             w = view.water_ahead(v, self.way, gone)
             if w and w[0] == "vetoed": self.wet_vetoed = getattr(self, "wet_vetoed", 0) + 1
+            if to and w and w[0] in ("agree", "sight alone", "map alone") and getattr(self, "cross", None) and not getattr(self, "crossing", False):
+                self._water(L, before, v, gone, w[1], f"{w[2]} tiles wide; {w[3]}, one read (a crossing was chosen)")   # the caller looked: one read
             self.wet_seen = getattr(self, "wet_seen", 0) + 1 if w and w[0] in ("sight alone", "map alone") else 0
             P = getattr(L, "places", None)        # 22 Dec, core/places.py: what I remember raises an expectation; it never stops me by itself
             if w and (w[0] == "agree" or (w[0] in ("sight alone", "map alone") and self.wet_seen >= 2)):
@@ -477,7 +601,7 @@ class Go(Task):
                     try: P.saw(L, "water", self.way, w[1], w[2], how="seen by two senses" if w[0] == "agree" else f"seen by {w[0]}, twice running")
                     except Exception: pass
                 if not to: self.budget = 0.0; return {}
-                self._mark(L, before, "water", w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
+                self._water(L, before, v, gone, w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
             # ONE witness (sight alone, the minimap alone, sight where the minimap is blind) is enough INSIDE the range where I
             # remember water this way; the same witness outside any expectation is weighed as before (two reads running).
             if P and w and w[0] in ("sight alone", "map alone", "unchecked"):
@@ -489,13 +613,15 @@ class Go(Task):
                         try: P.saw(L, "water", self.way, w[1], w[2], how=f"seen by {w[0]} inside the remembered range")
                         except Exception: pass
                     if not to: self.budget = 0.0; return {}
-                    self._mark(L, before, "water", w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
+                    self._water(L, before, v, gone, w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
             # a drop: the view's codes ahead ('drop', 'deep', or a fall deeper than DROP_MAX) are read for it ONLY inside a range where I
             # remember one (without memory this walk never stopped on them: unchanged).
             # (not with leap=: the caller looked and chose to jump what is ahead, as for the remembered scene's pit below)
             if P and not self.leap and any(a["looks"] == "drop" and a["way"] == self.way for a in getattr(P, "active", {}).values()):
                 for i, c in enumerate(view.ahead(v, self.way, gone) or ()):
-                    if c in ("drop", "deep") or (isinstance(c, int) and c <= -view.DROP_MAX):
+                    # 22 Dec night (walk 2, 21:26:31): '-6' ended the walk on a slope I could walk; a floor IN the picture is no stop
+                    # on a travel walk (the free fall is 25 tiles: knowledge/travel.json); only no floor ('drop', 'deep', '-9') is
+                    if c in ("drop", "deep") or (isinstance(c, int) and c <= -(int(travel("floor_seen_deepest", 8)) + 1 if to else view.DROP_MAX)):
                         d = i + view.FIRST; ex = P.expected(L, "drop", self.way, d)
                         if ex:
                             why = f"the view shows '{c}' there, one read, inside what I remember: {ex['say']}"
@@ -511,13 +637,20 @@ class Go(Task):
             if last_hit_side(L) == OPP[self.way]: self.back_till = -9
             else: self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
         if now < getattr(self, "fight_till", -9): self.last = None; self.t0 = now; return {}      # stand: the guard has the hand
+        if now < getattr(self, "decide_till", -9) and self._harm_ahead(L):      # the knock came late and says: ahead. The old stand.
+            self.decide_till = -9; self.ran_on -= 1; self.back_till = now + self.BACK; self.fight_till = self.back_till + getattr(self, "fight", self.FIGHT)
+            self.last = None; return {"legs": {"move": OPP[self.way], "jump": False}}
         if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4; self.jumped = getattr(self, "jumped", 0) + 1
         x = L.body.x(); side = 1 if self.way == "east" else -1
+        pv = getattr(self, "_pv", None)                                            # my speed now (tiles/s), for a jump at a run
+        if pv and now > pv[0]: self.vnow = .5 * getattr(self, "vnow", 0.0) + .5 * abs(x - pv[1]) / TILE / (now - pv[0])
+        self._pv = (now, x)
         if to and not self.leap:                    # the remembered scene's wall or pit (below) is marked before the stop is judged
             s0 = scene_now(L)
             if s0 is not None:
                 import scene
                 a0 = scene.step_ahead(s0, side, self.AHEAD)
+                if a0 and a0[0] == "pit": a0 = self._pit(L, now, s0, a0, side)
                 if a0 and a0[0] in ("wall", "pit"): self._mark(L, before, a0[0], abs(a0[2]), f"the last lit look shows a {a0[0]} of {a0[1]:+d} tiles")
         cap = self.obst[1] if to and getattr(self, "obst", None) is not None else None          # an obstacle seen ahead: walk to KEEP before it
         if cap is not None and self.stopped: self.budget = 0.0; return {}
@@ -534,6 +667,7 @@ class Go(Task):
         if s is not None:
             import scene
             a = scene.step_ahead(s, side, self.AHEAD)
+            if to and a and a[0] == "pit" and not self.leap: a = self._pit(L, now, s, a, side)
             if a and a[0] in ("wall", "pit") and not self.leap:
                 if not to: self.ahead = a; self.budget = 0.0; return {}
                 self._mark(L, before, a[0], abs(a[2]), f"the last lit look shows a {a[0]} of {a[1]:+d} tiles")
@@ -552,9 +686,10 @@ class Go(Task):
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": getattr(self, "jump_from", 0.0) <= now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
         if getattr(self, "refused", None): return False, self.refused
         ok, saw = self._seen(L, before, way, tiles, until, jump, fight, leap, dark, leap_after)
+        saw += self._run_said()
         ok, saw = not_while_wet(L, ok, saw)
         P = getattr(L, "places", None)                  # what memory expected this way, and what came of it (core/places.py)
         if P:
@@ -567,7 +702,7 @@ class Go(Task):
         ob = getattr(self, "obst", None)
         if ob is not None and getattr(self, "wet_t", None) is None and (until is not None or ob[1] < float(tiles)):
             got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
-            what = self.OBST[ob[0]].format(n=max(0, round(ob[2] - got))) + f" ({ob[3]})"
+            what = self.OBST[ob[0]].format(n=max(0, round(ob[2] - got))) + f" ({ob[3]})" + (f"; {self.cross_no}" if ob[0] == "water" and getattr(self, "cross_no", None) else "")
             if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {self.KEEP:g} tiles before {what}"
             said = (f"{got:+.1f} tiles {self.way} of {float(tiles):g} asked ({float(tiles) - got:.1f} short), standing, {self.presses} press(es); "
                     f"ended: {what}: stopped {self.KEEP:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
@@ -581,7 +716,7 @@ class Go(Task):
             return False, (f"the last lit look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) {self.way}: not run into; the caller decides "
                            "(dig, go round, another way)")
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
-        if getattr(self, "water_ahead", None) and getattr(self, "obst", None) is None:      # (a walk TO it: the obstacle branch above)
+        if getattr(self, "water_ahead", None) and getattr(self, "obst", None) is None and not getattr(self, "crossing", False):      # (a walk TO it: the obstacle branch above)
             return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide "
                            f"({self.water_ahead[2]}): stopped before it. Not ground: bridge it at the surface (blocks), or go round")
         if getattr(self, "back_out", False):
@@ -1448,22 +1583,30 @@ class Place(Task):
         return False, f"{self.phase} (thing {self.i + 1} of {len(self.tg)}, try {self.tries}): '{item}' " + ("never came to hand" if self.phase == "select" else "placed, not yet judged")
 
 
-def safe_dx(L):
+def safe_dx(L, harm=None):
     """(tiles east to the nearest safe mark, how it is known, its body x or None), or None. 22 Dec afternoon: the run's marks first
     (L.marks, places.RunMarks: the body's own marks as it went, the run's start and a look's `safe`), the nearest BEHIND me (the way
     the last task went); else this run's look mark (L.safe); else the world's memory (core/places.py: Tracker.safe, in the pose's
-    tiles, with the pose's drift)."""
+    tiles, with the pose's drift).
+    harm ('east' | 'west', 23 Dec): the side the harm is on, by my readings (Hold.harm_side). A mark on that side is not safe NOW
+    (quiz 22 Dec 21:30:52: 'back' walked me west into the zombies, 100 to 29 in 5 s): only marks on the other side, or at my feet, count;
+    None when there is none (the hold then stands here with the guard up)."""
     try: x = float(L.body.x())
     except Exception: x = None
+    away = (lambda dx: dx is not None and (dx * (1 if harm == "east" else -1) <= Hold.AT)) if harm in OPP else (lambda dx: True)
     M = getattr(L, "marks", None)
     if M is not None and x is not None:
-        n = M.nearest(x, getattr(L, "last_way", None))
-        if n: return n[1], f"{n[0]['by']} mark: {n[0]['why']}", n[0]["bx"]
+        if harm in OPP:
+            c = [(m, (m["bx"] - x) / TILE) for m in M.marks if m.get("bx") is not None]
+            c = [p for p in c if away(p[1])]
+            n = min(c, key=lambda p: abs(p[1])) if c else None
+        else: n = M.nearest(x, getattr(L, "last_way", None))
+        if n: return n[1], f"{n[0]['by']} mark: {n[0]['why']}" + (f" (away from the harm {harm})" if harm in OPP else ""), n[0]["bx"]
     s = getattr(L, "safe", None)
-    if s and s.get("bx") is not None and x is not None:
+    if s and s.get("bx") is not None and x is not None and away((float(s["bx"]) - x) / TILE):
         return (float(s["bx"]) - x) / TILE, s.get("why", ""), float(s["bx"])
     P = getattr(L, "places", None)
-    if P is not None and getattr(P, "safe", None):
+    if P is not None and getattr(P, "safe", None) and away(float(P.safe["x"]) - float(P.pose.x)):
         return float(P.safe["x"]) - float(P.pose.x), f"{P.safe.get('why', '')} (memory, my pose ±{P.pose.ux:.0f})", None
     return None
 
@@ -1506,9 +1649,21 @@ class Hold(Task):
     def before(self, L, means="back", why="", budget=None):
         self.refused = self.ended = None; self.reads = 0; self.go = self.gb = None; self.tbx = None; self.how = ""; self.tries = 0; self.plan = ""
         self.means, self.done_go, self.t_start, self.here_t, self.here_life = means, False, L.clock(), None, None; self.budget = self.NEAR_S
-        self._px = self._still = None; self.why = why
+        self._px = self._still = None; self.why = why; self.here_mode = False
         if means != "back": self.refused = f"hold '{means}' is not a walking hold (freeze is the loop's; {', '.join(self.NOT_BUILT)} not built)"
-        s = safe_dx(L) if not self.refused else None
+        # 23 Dec (quiz 22 Dec 21:30:52): after 'hits' the hold walked to the nearest mark behind me, west, where the zombies came from:
+        # 100 to 29 in 5 s. Held for harm, the hold first asks my readings where the harm is; a mark on that side is not safe now.
+        self.harm, self.harm_how = self.harm_side(L) if (means == "back" and str(why).split(":")[0] in self.HARM) else (None, "")
+        s = safe_dx(L, harm=self.harm) if not self.refused else None
+        if not self.refused and s is None and self.harm in OPP:
+            # no mark away from the harm: stand HERE with the guard up toward it (rule 12's 'safe': not walking into it). Its outcome is
+            # the place reading as a mark would for HERE_S (_here: on ground, not hit, life steady), within HERE_WAIT; a further hit while
+            # it holds is the loop's 'did not hold' (freeze, the game paused). Not said at once: in the swarm (23 Dec) a stand said at
+            # once was judged in the air, a zombie in contact.
+            self.here_mode = True; self.budget = self.HERE_S + self.HERE_WAIT
+            self.plan = (f"HERE: the harm is {self.harm} ({self.harm_how}); no safe mark away from it" + (f" (the nearest is toward it)" if safe_dx(L) else "")
+                         + f": I stand with the guard up toward {self.harm}, not walking into it" + self._guard_up(L))
+            return dict(dx0=None)
         if not self.refused and s is None: self.refused = "back: no safe place known (no mark of this run, no look called a place safe, none in memory)"
         if s is not None:
             dx, self.how, self.tbx = s
@@ -1525,6 +1680,34 @@ class Hold(Task):
                 if abs(dx) > self.AT: self._walk(L, dx)
         if self.refused: self.budget = 0.0
         return dict(dx0=None if s is None else s[0])
+
+    def harm_side(self, L):
+        """Where the harm is, by my readings: -> ('east'|'west', how) or (None, why not). The enemy reading when it is known (seen);
+        else the side the blows of this bout came from (the land's throw, body.knock, the other way: two in three agree); else the
+        nearest thing the last lit look showed within 8 tiles. The guard's own side is NOT evidence: under side=auto it is the way
+        the task walks (21:30:52: it pointed east along the tunnel, then west along the hold's own walk)."""
+        e = enemy_side(L)
+        if e in OPP: return e, "the enemy reading (seen)"
+        import loop as _l
+        now = L.clock(); votes = []
+        for h in [x for x in getattr(L, "events", []) if x.get("event") == "hit" and now - x["t"] <= _l.HITS[1]]:
+            try: k = L.body.knock(h["t"])
+            except Exception: k = None
+            if k in OPP: votes.append(OPP[k])
+        if votes:
+            w = max(OPP, key=votes.count)
+            if 3 * votes.count(w) >= 2 * len(votes): return w, f"{votes.count(w)} of {len(votes)} blows of this bout threw me {OPP[w]}"
+        sc = scene_side(L)
+        if sc in OPP: return sc, "the last lit look showed something within 8 tiles"
+        return None, "no reading places it (enemy unknown, no throw read, nothing in the last lit look)"
+
+    def _guard_up(self, L):
+        """The guard up toward the harm (the run's guard stance, its item kept), when this loop has one. -> words for the plan."""
+        if "guard" not in getattr(L, "S", {}): return "; this loop has no guard stance"
+        p = dict((L.held.get("guard") or {}).get("p") or {}); p["side"] = self.harm
+        try: r = L.set_stance("guard", **p)
+        except Exception as e: return f"; the guard not set ({type(e).__name__})"
+        return "" if r and r.get("event") == "stance set" else f"; the guard not set ({(r or {}).get('why', '?')})"
 
     def _need(self, dx): return self.START_S + self.STOP_S + self.MARGIN * abs(dx) / self.v if abs(dx) > self.AT else self.NEAR_S
 
@@ -1571,12 +1754,13 @@ class Hold(Task):
             if L.life <= worst:
                 self.ended = (f"back: hit again while holding after '{self.why}', life {L.life:.0f}, at most what {self.BLOWS} blows of "
                               f"{L.hit_max:.0f} take: the harm goes on"); self.budget = 0.0; return
+        if getattr(self, "here_mode", False): self.here_t = self.here_life = None; return      # standing HERE: the reads start again
         f = Go.FIGHT if any(getattr(L.S.get(n), "guards", False) for n in L.held) else 0.0
         self.budget += Go.BACK + f
         if self.go is not None and not self.done_go: self.go.fight = f; self.go.on_hit(L, now)
 
     def want(self, L, now, before, means="back", why="", budget=None):
-        if self.refused or self.ended: return {}
+        if self.refused or self.ended or getattr(self, "here_mode", False): return {}
         if self.go is None or self.done_go:
             # 22 Dec afternoon (swarm seeds 0, 53): Go's walk said done in the air after a swim-out (its water branch counts tiles, not a
             # stand) and coasted 2.3 tiles past the mark; a hit's knock threw me 5 tiles off a mark I stood at. The hold then waited
@@ -1598,6 +1782,7 @@ class Hold(Task):
 
     HARM = ("hit", "hits", "low")    # holds caused by harm: a hit during them may end them (on_hit)
     BLOWS = 2                        # ... when life is at most this many of the run's biggest blows (on_hit: the swarm's numbers there)
+    HERE_WAIT = 3.0                  # s: a stand HERE (harm placed, no mark away from it) gets this long to read as a mark
     HERE_S = 1.0                     # s: places.RunMarks.STRETCH; where I stand reads safe this long = a mark here (the walk to one stopped)
 
     def _here(self, L, now):
@@ -1612,6 +1797,10 @@ class Hold(Task):
 
     def seen(self, L, before, means="back", why="", budget=None):
         if self.refused: return False, self.refused
+        if getattr(self, "here_mode", False):
+            if self.ended: return False, self.ended
+            if self._here(L, L.clock()): return True, f"{self.plan}; held: {self.HERE_S:g} s of my reads as a mark (dry, on ground, not hit, lit, life steady)"
+            return False, f"{self.plan}; not yet {self.HERE_S:g} s of reads as a mark (on ground, not hit, life steady)"
         dx = self._dx(L)
         wet = wet_now(L)[0] is True or water_now(L)[0] is True
         falling = not self._standing(L)

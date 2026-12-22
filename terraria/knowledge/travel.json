@@ -1,0 +1,20 @@
+{
+  "_what": "What a walk across the surface may count on (22 Dec night, after the ocean quiz). Read by core/holds.py (Go) through holds.travel(); each number with its source and status. Wiki pages read 22 Dec on terraria.wiki.gg.",
+  "run_speed": {"value": 11.36, "unit": "tiles/s", "status": "wiki", "source": "terraria.wiki.gg/wiki/Movement_speed: base running speed 15 mph, 11.36 tiles/s, 3 px/tick", "mine": "11.48 measured on flat ground (core/world_calib.json, n 49)"},
+  "walk_speed_quiz": {"value": [5.6, 7.7, 8.0], "unit": "tiles/s while the move key was held", "status": "measured 22 Dec", "source": "the quiz's three walks (claude_67, runs/20261222_2125*-2126* traces): gain by the loop over the seconds the key was down; the film's slide agrees for walks 1 and 2 (58.1 / 168.2 tiles), per second 8-10 at best on that hilly ground at night"},
+  "fall_free": {"value": 25, "unit": "tiles", "status": "wiki", "source": "terraria.wiki.gg/wiki/Fall_damage: 'The default maximum safe falling distance is 25 tiles'; beyond it 10 damage a tile"},
+  "fall_damage_per_tile": {"value": 10, "unit": "life a tile past fall_free", "status": "wiki", "source": "terraria.wiki.gg/wiki/Fall_damage"},
+  "floor_seen_deepest": {"value": 8, "unit": "tiles", "status": "documented (my code)", "source": "core/scene.py BOTTOM 9 rows: a drop's floor is read down to -8; '-9' = lit at my level, no lit floor under it (no floor in the picture)"},
+  "jump_height": {"value": 6.12, "unit": "tiles", "status": "wiki", "source": "terraria.wiki.gg/wiki/Movement_speed: 98.07 px, 15 ticks at 5.01 px/tick, gravity .4", "mine": "6.13 measured (world_calib.json, n 56)"},
+  "jump_length_run": {"value": 10.24, "unit": "tiles", "status": "derived", "source": "world_calib.json: run speed 11.48 x air time .892 s (4 jumps); no clean jump at full speed measured"},
+  "gap_jump_max": {"value": 4, "unit": "tiles of no floor", "status": "chosen", "source": "under half of jump_length_run: the jump may start up to 3 tiles before the lip and the speed may be below full (the quiz's walks: 8-10 t/s)"},
+  "breath_s": {"value": 23.33, "unit": "s", "status": "wiki", "source": "terraria.wiki.gg/wiki/Breath_meter: 'lasts for 23.33 seconds', 10 bubbles, refilled from empty in 1.11 s"},
+  "water_speed": {"value": 5.625, "unit": "tiles/s", "status": "wiki", "source": "terraria.wiki.gg/wiki/Movement_speed: in water horizontal speed x .5 (7.67 mph, 5.625 tiles/s); gravity .2; jump 30 ticks at 6.01"},
+  "water_note": {"value": "no swimming up without Flippers: the player sinks and walks the bottom", "status": "wiki + live", "source": "terraria.wiki.gg/wiki/Water: 'cannot swim in water and will sink to the bottom'; death 86 (22 Dec): jump held did not lift me in a lake for 38 s"},
+  "cross_max_w": {"value": 40, "unit": "tiles", "status": "derived", "source": "a third of breath_s at water_speed: 23.33 / 3 x 5.625 = 43.7, rounded down; the way back must fit in what is left"},
+  "cross_turn_bubbles": {"value": 5, "unit": "bubbles of 10", "status": "chosen", "source": "half the breath meter: at or under it, not yet out on the far side = turn back by the bank I came from"},
+  "zombie_speed": {"value": 3.73, "unit": "tiles/s", "status": "measured n 4 (a lower bound in game seconds)", "source": "core/zombie_calib.json zombie.walk_speed_tiles_per_s (films claude_14, claude_19); the wiki gives no speed"},
+  "zombie_damage": {"value": 14, "unit": "life", "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie: damage 14 (Classic), life 45, surface at night", "mine": "9-16, median 13 on my films (zombie_calib, n 25)"},
+  "demon_eye_damage": {"value": 18, "unit": "life", "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye: damage 18 pre-Hardmode Classic, life 60, follows the player and bounces off blocks, cannot enter water"},
+  "demon_eye_speed": {"value": 15.0, "unit": "tiles/s sideways", "status": "GUESS", "source": "not on the wiki; my memory of the game's AI (4 px/tick), not read; the player: the eyes are faster than I am"}
+}

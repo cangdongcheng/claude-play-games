@@ -6,6 +6,8 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
     live.py tell NAME JSON                                the pilot states a reading (readers.tell)
     live.py found "why"                                   the pilot reflected on the miss: unlocks the missed calls (kept in live_state.json)
     live.py wait SECONDS [--until day|alive]              no key: watch life and death; ends early on day / respawn, or on the ALARM
+    live.py names [--front --park]                        the bar's names off the screen: each slot by its own key (free in the dark),
+                                                          the name the game writes above the bar read; cached by the slot's picture
     live.py board | next                                  the scoreboard (unit, level, live k of n, holds?) | the lowest unit to practise now
     live.py light [east|west] | walk east|west [--tiles N] | dig WAY [--tiles N] | strike left|right [--seconds S --wait W] | roof
                                                           the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
@@ -169,14 +171,242 @@ def preflight(g=None, film=False, rec=None, say=print, front=True):
     if not getattr(g, "life_given", False) and cells and np.median(cells) > 0:
         g.most = 20.0 * float(np.median(cells))                                    # max life from the hearts, the middle of all looks (one look read 9 hearts for 5)
     cells = heart_cells(g.s.crop); red = hands.red()
-    line(cells > 0 and red > 14, "hearts readable", f"{cells} heart cells, red {red} of full {g.full}, life {s.life if s else '?':.0f} of {g.most:.0f}" + ("  (red over full: full.txt is for another character)" if red > 1.1 * g.full and not film else ""))
-    line(grids > 0, "ground reader answering", f"{grids} new readings in {n} looks, {time.time() - t0:.1f} s")
+    # 23 Dec (quiz 22 Dec 21:32-21:35): dead, every heart is dark, this line failed and the loop would not start, so nothing kept the
+    # game in front for the respawn timer. Every heart shown and dark = dead (the loop's own reading): the loop starts in its respawn
+    # wait (loop.Loop: no key until I read alive).
+    dead = dead_now(g.s.crop) if cells > 0 else False
+    if dead: line(None, "hearts readable", f"{cells} heart cells, every one dark: DEAD; the loop starts in its respawn wait (no key until my life reads)")
+    else: line(cells > 0 and red > 14, "hearts readable", f"{cells} heart cells, red {red} of full {g.full}, life {s.life if s else '?':.0f} of {g.most:.0f}" + ("  (red over full: full.txt is for another character)" if red > 1.1 * g.full and not film else ""))
+    line(None if dead else grids > 0, "ground reader answering", f"{grids} new readings in {n} looks, {time.time() - t0:.1f} s" + (" (dead: not needed for the respawn wait)" if dead else ""))
     if rec is None:
         line(None, "recorder", "not asked (--dry, --film or preflight alone)")
     else:
         proc, path = rec; line(proc.poll() is None and bool(path), "recorder started", path or "no file named in core/film_me.log")
     say("  " + fearmod.words(F).replace("\n", "\n  ") + f"\n  fear allows: " + (", ".join(v for v, t in fearmod.TOLERATE.items() if F.value <= t) or "nothing"))
     return ok
+
+
+# ---------------------------------------------------------------- the selected item's name, as the game writes it above the bar
+# 23 Dec (quiz 22 Dec 21:29): the first-orders file carried ANOTHER character's names (runs/flight_first.jsonl, Claude 5); I wrote one
+# for Claude 4 by guessing from the icons and put the pickaxe in the axe's slot: the tunnel dug a trunk with the axe for 16 s. The game
+# writes the selected item's name above the bar in its own font. Readers that already existed: limbs/hotbar.py (icons learned by hand,
+# per character), core/gametext.py (the game's font and item names: read_pickups), core/nameline.py (names under the pointer). Used
+# here: gametext's font (its open reading, then a check of a candidate name letter by letter, a prefix allowed: "Massive Copper Axe"
+# for "Copper Axe"). Measured on the quiz's pictures (runs/20261222_2129-2137 looks): the open reading read "Torch" and not "Massive
+# Copper Axe" nor "Hurtful Wooden Sword" (the beam lost the prefix; gametext.py is not mine); the check scored the right name .55-.75
+# (weakest letter .49-.70) and every wrong one .21-.31.
+TITLE = (0, 0, 560, 44)                 # px at 1920 x 1080: the name line above the bar (the bar starts about y 46)
+TITLE_OK, TITLE_NO = .45, .35           # mean letter score: at least OK = the name; under NO = not that name (between: unsure)
+NAMES_SEEN = os.path.join(RUNS, "names_seen.json")      # slot -> {name, sig, t}: re-read when the slot's picture changes
+
+
+def _title(a):
+    """The name line of a full game picture, padded with dark rows (the font reader looks above and below a line)."""
+    k = a.shape[1] / 1920.0; x0, y0, x1, y1 = (int(round(v * k)) for v in TITLE)
+    c = np.asarray(a[y0:y1, x0:x1, :3], dtype=np.uint8)
+    if abs(k - 1) > .01:
+        from PIL import Image
+        c = np.asarray(Image.fromarray(c).resize((TITLE[2], TITLE[3])))
+    pad = np.full((20, c.shape[1], 3), 12, np.uint8); return np.concatenate([pad, c, pad], 0).copy()
+
+
+def _lines(a):
+    """The name line(s) of the title crop: [(x0, y0, gh, F, word extents [(x0, x1)])], F = the font's fill map padded by 40."""
+    import gametext as gt
+    c = _title(a); V = c.max(axis=2); out = []
+    for x0, y0, gh, fill, bl, nh, hue in gt.line_starts(c):
+        if not 10 <= gh <= 19: continue                                    # letters of the name line are 14-15 px high at 1080
+        F = np.pad(gt.fill_map(c, fill, hue, V), 40, constant_values=0.5)
+        band = F[40 + int(y0):40 + int(y0 + gh), 40:-40].max(0) > .5
+        ws, st, gap, last = [], None, 0, None
+        for x in range(int(x0), len(band)):
+            if band[x]:
+                if st is None: st = x
+                elif gap >= 4: ws.append((st, last)); st = x
+                last, gap = x, 0
+            else:
+                gap += 1
+                if st is not None and gap > 14: break
+        if st is not None: ws.append((st, last))
+        out.append((x0, y0, gh, F, ws))
+    return out
+
+
+def _score_at(fr, F, x, y0, text, scales):
+    """Mean and weakest letter score of `text` written from ink x (crop px) on the line at y0: the best over scales and 1 px."""
+    ink = fr.font.ink(text[0]); best = (0.0, 0.0)
+    for sc in scales:
+        for d0 in (-1, 0, 1):
+            pen = x + 40 - ink[0] * sc + d0; top = y0 + 40 - ink[1] * sc; v = []
+            for i, ch in enumerate(text):
+                if ch == " ": pen += fr.font.adv(" ") * sc; continue
+                r, dx, dy = fr.scores(F, [fr.ci[ch]], pen, top, sc, r=1); v.append(float(r[0])); pen += dx[0] + fr.font.adv(ch, i == 0) * sc; top += dy[0]
+            if v and np.mean(v) > best[0]: best = (float(np.mean(v)), float(min(v)))
+    return best
+
+
+def _writable(fr, text): return bool(text) and fr.font.has(text[0]) and fr.font.ink(text[0]) is not None and all(ch == " " or ch in fr.ci for ch in text)
+
+
+def title_says(a, text, prefixes=True):
+    """How well the name line reads as `text`, from the line's start or from the start of its second word (a prefix before it:
+    "Massive Copper Axe" for "Copper Axe"): -> (mean letter score, weakest letter, the text matched)."""
+    import gametext as gt
+    fr = gt.font_reader()
+    if fr is None or not _writable(fr, text): return 0.0, 0.0, None
+    best = (0.0, 0.0, None)
+    for x0, y0, gh, F, ws in _lines(a):
+        for k, (xw, _) in enumerate(ws[:2] if prefixes else ws[:1]):
+            m, mn = _score_at(fr, F, xw, y0, text, np.arange(.84, 1.21, .04))
+            if m > best[0]: best = (m, mn, text if k == 0 else "(a prefix) " + text)
+    return best
+
+
+_WORDS = {}
+
+
+def _word_w(fr, w):
+    """A word's ink width at scale 1 by the font's advances (from its first letter's ink)."""
+    if w not in _WORDS:
+        p = sum(fr.font.adv(ch, i == 0) for i, ch in enumerate(w)); l = fr.font.ink(w[0]); _WORDS[w] = p - (l[0] if l else 0)
+    return _WORDS[w]
+
+
+def _item_names(fr):
+    import gametext as gt
+    if "_names" not in _WORDS:
+        try: _WORDS["_names"] = sorted({v for v in json.load(open(gt.NAMES, encoding="utf-8")).values() if v and "{" not in v and _writable(fr, v)})
+        except Exception: _WORDS["_names"] = []
+    return _WORDS["_names"]
+
+
+WORD_TOL = 5.0                          # px: a word's measured ink width against the font's (the quiz's titles: 0-3 off)
+
+
+def title_read(a):
+    """The name line read against the game's own item names: those whose words have the widths the line's words have (a prefix word
+    allowed before them) are checked letter by letter at the drawn scale; the best when clearly best. -> (name, prefixed, mean) or None."""
+    import gametext as gt
+    fr = gt.font_reader()
+    if fr is None: return None
+    pref = [p for p in _prefixes() if _writable(fr, p)]; out = []
+    for x0, y0, gh, F, ws in _lines(a):
+        widths = [x1 - x0_ + 1 for x0_, x1 in ws]
+        for nm in _item_names(fr):
+            nw = nm.split(" ")
+            for k in (0, 1):
+                if len(nw) + k != len(widths): continue
+                if max(abs(_word_w(fr, w) - m) for w, m in zip(nw, widths[k:])) > WORD_TOL: continue
+                if k and not any(abs(_word_w(fr, q) - widths[0]) <= WORD_TOL for q in pref): continue
+                m, mn = _score_at(fr, F, ws[k][0], y0, nm, (.96, 1.0, 1.04))
+                out.append((m, mn, nm, k))
+    if not out: return None
+    out.sort(key=lambda z: -z[0]); m, mn, nm, k = out[0]
+    if m >= TITLE_OK and mn >= .3 and (len(out) == 1 or m - out[1][0] >= .08): return nm, bool(k), m
+    return None
+
+
+def _prefixes():
+    import gametext as gt
+    try: return {v for v in json.load(open(gt.PREFIXES, encoding="utf-8")).values() if v and "{" not in v}
+    except Exception: return set()
+
+
+def title_name(a, cands=(), deep=True):
+    """The selected item's name from the picture: -> (name or None, how). The font's open reading first; else the candidates (the
+    names told, the cache, the icon reader's guess) checked letter by letter; a prefixed name is given whole ("Massive Copper Axe")."""
+    import gametext as gt
+    try: r = gt.read_pickups(_title(a))
+    except Exception as e: r = []; err = f"{type(e).__name__}"
+    if r: return r[0][0], f"read by the game's font (mean {r[0][2]:.2f})"
+    t = title_read(a) if deep else None             # deep: the item names by word widths (about 1-6 s: never inside a loop's tick)
+    if t: return t[0], f"the game's item name whose words fit the line, checked letter by letter (mean {t[2]:.2f}" + (", after a prefix)" if t[1] else ")")
+    best = None
+    for c in dict.fromkeys(x for x in cands if x):
+        m, mn, t = title_says(a, c)
+        if best is None or m > best[0]: best = (m, mn, t, c)
+    if best and best[0] >= TITLE_OK and best[1] >= .3: return best[3], f"checked letter by letter as '{best[2]}' (mean {best[0]:.2f}, weakest {best[1]:.2f})"
+    return None, "not read (the font's reading found no name; " + (f"the best candidate '{best[3]}' scored {best[0]:.2f}" if best else "no candidate") + ")"
+
+
+def same_item(told, seen):
+    """A told name and the name on screen name the same item: equal, or the screen's is the told one with a prefix."""
+    t, s = str(told or "").strip().lower(), str(seen or "").strip().lower()
+    return bool(t) and (t == s or s.endswith(" " + t) or t.endswith(" " + s))
+
+
+def check_told_names(a, lit, told, say=None, cands=(), deep=False):
+    """A told bar against what the screen writes for the LIT slot. -> (bar to use, event dict or None). The told name is checked
+    letter by letter first (fast); when it is not what the screen says, the screen's name is read and the told bar CORRECTED for
+    that slot; when the screen's name cannot be read either, that slot is REFUSED (dropped from the bar: unknown, never a guess)."""
+    bar = {str(k): v for k, v in dict(told or {}).items()}
+    if not lit or a is None: return bar, dict(event="names unchecked", why=f"no lit slot or no picture (lit {lit})")
+    n = str(lit); want = bar.get(n)
+    if want:
+        m, mn, t = title_says(a, want)
+        if m >= TITLE_OK and mn >= .3: return bar, dict(event="names checked", seen=f"slot {n}: the screen writes '{t}' for the told '{want}' (mean {m:.2f})")
+        if m >= TITLE_NO and mn >= .15: return bar, dict(event="names unchecked", seen=f"slot {n}: told '{want}', the screen's line is unsure for it (mean {m:.2f})")
+    name, how = title_name(a, list(cands) + [v for v in bar.values()] + [x.get("name") for x in _seen().values()], deep=deep)
+    if name and not same_item(want, name):
+        bar[n] = name
+        return bar, dict(event="names corrected", unit=n, seen=f"slot {n} told '{want or '(nothing)'}', the screen writes '{name}' ({how}): corrected",
+                         why="a told bar that disagrees with the screen for the selected slot is corrected (quiz 22 Dec: another character's names)")
+    if name: return bar, dict(event="names checked", seen=f"slot {n}: '{name}' ({how})")
+    if want:
+        bar.pop(n, None)
+        return bar, dict(event="names refused", unit=n, seen=f"slot {n} told '{want}': the screen does not write it (mean {m:.2f}) and its name is {how}: slot {n} is unknown now",
+                         why="never a name the screen contradicts")
+    return bar, dict(event="names unchecked", seen=f"slot {n}: nothing told, {how}")
+
+
+def _seen(path=None):
+    try: return json.load(open(path or NAMES_SEEN, encoding="utf-8"))
+    except Exception: return {}
+
+
+def icon_sig(crop, lit):
+    """The lit slot's picture, small: 6 x 6 x 3 means of its icon (limbs/hotbar.cut). A changed slot = a sig far from the cached one."""
+    import hotbar
+    a, m = hotbar.cut(crop, lit)[lit - 1]; a = np.where(m[..., None], a, 0).astype(np.float32)
+    return [round(float(v), 1) for v in a.reshape(6, 3, 6, 3, 3).mean((1, 3)).ravel()]
+
+
+def sig_same(s1, s2, tol=18.0): return bool(s1) and bool(s2) and len(s1) == len(s2) and float(np.mean(np.abs(np.asarray(s1) - np.asarray(s2)))) <= tol
+
+
+def names_sweep(body, say=print, settle=.3, sleep=time.sleep, path=None):
+    """`live.py names`: through the slots 1-10 by the game's own Hotbar keys (free in the dark: they change the item in hand only),
+    reading the name above the bar for each; back to the slot I started on. A slot whose picture matches the cache (names_seen.json)
+    is not re-read. -> {slot: name} for `tell names` (unread slots are left out: unknown, never guessed)."""
+    cache = _seen(path); out = {}; body.look(); start = body.reading("lit").value
+    for n in range(1, 11):
+        k = body.keys.get(f"Hotbar{n}")
+        if k is None: say(f"names:    slot {n}: Hotbar{n} has no key in the selected profile; not read"); continue
+        body.hands.down(k, True); sleep(.1); body.hands.down(k, False); sleep(settle); body.look()
+        lit = body.reading("lit").value
+        if lit != n: say(f"names:    slot {n}: its key lit slot {lit}; not read"); continue
+        try: sig = icon_sig(body.crop, n)
+        except Exception: sig = None
+        c = cache.get(str(n)) or {}
+        if c.get("name") and sig_same(sig, c.get("sig")): out[str(n)] = c["name"]; say(f"names:    slot {n}: '{c['name']}' (same picture as when read: cached)"); continue
+        try: import hotbar; guess = [hotbar.item(nm) for _, nm in hotbar.read(body.crop, n)[0] if nm]
+        except Exception: guess = []
+        name, how = title_name(body.a, [c.get("name")] + guess)
+        if name: out[str(n)] = name; cache[str(n)] = dict(name=name, sig=sig, t=time.strftime("%Y-%m-%d %H:%M:%S"))
+        say(f"names:    slot {n}: " + (f"'{name}' ({how})" if name else how))
+    k = body.keys.get(f"Hotbar{start}") if start else None
+    if k is not None: body.hands.down(k, True); sleep(.1); body.hands.down(k, False)
+    try: json.dump(cache, open(path or NAMES_SEEN, "w", encoding="utf-8"), indent=1)
+    except Exception: pass
+    return out
+
+
+def dead_now(crop):
+    """Every heart shown is dark (readers.EMPTY): dead. crop(_h, box) as game.Game's. False when the hearts are not read."""
+    try:
+        import little_hands as hands, readers
+        q = hands.life(crop(None, hands.HEARTS)); return bool(q and q[1] > 0 and q[0] < readers.EMPTY)
+    except Exception: return False
 
 
 # ---------------------------------------------------------------- the narrow interface: one unit per call (core/spine.py, core/units.py)
@@ -759,14 +989,52 @@ def dispatch(L, c, orders=ORDERS):
     elif cmd == "until": L.orders["until"] = list(c.get("conds", ())); L.until_said = set(); L._emit("until set", seen=L.orders["until"])
     elif cmd == "tell":
         import readers
-        readers.tell(c["name"], c["value"], by="pilot")
-        if c["name"] == "names" and hasattr(L.body, "bar"): L.body.bar = dict(c["value"])
-        L._emit("told", unit=c["name"], seen=c["value"])
+        value, chk = c["value"], None
+        if c["name"] == "names": value, chk = names_against_screen(L.body, value)      # 23 Dec: checked against the screen first
+        readers.tell(c["name"], value, by="pilot")
+        if c["name"] == "names" and hasattr(L.body, "bar"): L.body.bar = dict(value)
+        L._emit("told", unit=c["name"], seen=value)
+        if chk: L._emit(chk.pop("event"), **chk)
     else: L._emit(REFUSED_CMD, why=f"unknown command {cmd}")
     return False
 
 
 REFUSED_CMD = "command refused"
+
+
+def names_against_screen(body, value):
+    """A told bar checked against the name the game writes above the bar for the lit slot (check_told_names). -> (bar, event or None).
+    Only for a body that sees a game picture (live or film); stand-ins and errors leave the told bar as it is, said."""
+    if not hasattr(body, "crop") or not hasattr(body, "reading"): return value, None
+    try:
+        if getattr(body, "a", None) is None: body.look()
+        lit = body.reading("lit"); lit = lit.value if lit.known else None
+        try: import hotbar; guess = [hotbar.item(nm) for k, nm in hotbar.read(body.crop, lit)[0] if nm and k == lit] if lit else []
+        except Exception: guess = []
+        bar, e = check_told_names(body.a, lit, value, cands=guess)
+        if lit:
+            try: body._names_checked = (lit, icon_sig(body.crop, lit))
+            except Exception: body._names_checked = (lit, None)
+        return bar, e
+    except Exception as x: return value, dict(event="names unchecked", why=f"{type(x).__name__}: {str(x)[:80]}")
+
+
+def names_watch(L, body):
+    """Each tick, cheap: when the lit slot changes (or its picture does) and the bar was told, the told name for it is checked against
+    the screen once (check_told_names); a correction or a refusal changes the bar and is an event."""
+    if not getattr(body, "bar", None) or not hasattr(body, "crop") or getattr(body, "a", None) is None: return
+    try:
+        r = body.reading("lit"); lit = r.value if r.known else None
+        if not lit: return
+        was = getattr(body, "_names_checked", None)
+        if was and was[0] == lit:
+            return
+        bar, e = names_against_screen(body, dict(body.bar))
+        if e and e["event"] in ("names corrected", "names refused"):
+            import readers; readers.tell("names", bar, by="screen"); body.bar = dict(bar)
+        if e and e["event"] != "names checked": L._emit(e.pop("event"), **e)
+    except Exception as x:
+        body._names_checked = (None, None); L._emit("names unchecked", why=f"{type(x).__name__}: {str(x)[:80]}")
 
 
 def tick_writer(path=None):
@@ -845,6 +1113,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     def one_tick():
         nonlocal mine, seen_ref
         t_in = time.perf_counter(); body.look(); merged = L.tick(); flush(time.perf_counter() - t_in)
+        if mode == "live": names_watch(L, body)                     # 23 Dec: a told name the screen contradicts is corrected or refused
         if keep: L.cmds.append((round(body.now(), 2), merged))
         for r in body.refusals[seen_ref:]: L._emit("body refused", unit=r["channel"], why=r["why"])
         seen_ref = len(body.refusals); mine = body.hands.cursor()
@@ -1224,7 +1493,7 @@ def one_path_selftest(check):
         gamepad._orig["kb"] = old[0]; gamepad._REAL["keybd_event"] = old[1]; sys.argv[0] = old[2]; gamepad._override.clear(); gamepad._override.update(old[3])
 
 
-CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events", "goal", "name"]
+CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events", "goal", "name", "names"]
 FILM = ("--film", "--start")                     # --start only with --film (checked below)
 LIVE = ("--front", "--park")                     # a film has no game to raise or park: refused with --film (checked below)
 # 20 Dec, death 77: `wait --park` took the flag and never parked; the world ran 44 s while I studied a still picture. Every flag a
@@ -1244,6 +1513,7 @@ HONOURS = {
     "events": ("--since",),
     "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (), "goal": (),
     "name": LIVE + ("--seconds",),                                # the pointer on a tile, no key: the game must be in front to draw the name
+    "names": LIVE + SAFE,                                         # 23 Dec: the slot keys 1-10 (free in the dark), each name read off the screen
 }
 
 
@@ -1360,6 +1630,21 @@ def main():
                               goal=None if o.film else goal_tracker(o.safety))
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
+    if o.cmd == "names":                          # 23 Dec: the bar's names from the screen, for the character in play (never another's file)
+        if o.film: a.error("names: live only (it presses the bar's own slot keys)")
+        if lock_fresh(): print("NOT READY: a loop is running and owns the keys\nsafe to stop (nothing was sent)"); sys.exit(1)
+        if not goal_gate("names", o.safety): sys.exit(1)
+        import bodies, gamepad
+        if o.front: gamepad.front()
+        if not gamepad.playing(): print("NOT READY: the game is not in front (give --front)\nsafe to stop (nothing was sent)"); sys.exit(1)
+        B = bodies.loop_body()
+        try: got = names_sweep(B, say=lambda m: print(m, flush=True))
+        finally:
+            try: B.let_go()
+            except Exception: pass
+            if o.park: gamepad.park(); print("parked: the desktop is in front, the game stands still")
+        print("names:    " + json.dumps(got) + f"  ({len(got)} of 10 read; unread slots are unknown)")
+        print("first:    " + json.dumps({"cmd": "tell", "name": "names", "value": got}) + "   (a line for --first)"); return
     if o.cmd == "tell":
         if len(o.args) != 2: a.error("tell NAME JSON")
         readers.tell(o.args[0], json.loads(o.args[1]), by="pilot"); trace_to()(dict(tell=o.args[0], value=json.loads(o.args[1])))

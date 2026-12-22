@@ -8,6 +8,9 @@ system, offline: no game, no key.
                            lock holds the identical call until found(why)
                         C  a hit lengthens go's own deadline; the step's wait follows it, so the step always reads an end event
                         D  the 'needs a look' refusal at night names the cure: light first (place a torch), then look
+                        I  (the ocean quiz, 22 Dec night) a hit whose side is not known to be ahead: the walk runs on with a hop
+                        J  a drop with its floor in the picture is walked; no floor = the stop; a gap with its far lip in view: jumped at a run
+                        K  cross= walks a pond whose far bank is in view; without it the stop before wet feet; the breath guard turns back
 Bodies: sheet_test.Walker (keys on paper, .4 tiles a tick) and rehearse.py's simulated world (world.py's guesses)."""
 import contextlib, io, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
@@ -294,8 +297,130 @@ def test_h():
     check("a unit goes last" not in a and "a unit goes last" in b, "H1 place, use, use in one step passes 'a unit goes last'; use then place does not")
 
 
+# ---- 22 Dec night, the ocean quiz (claude_67, 21:23-21:41): a long travel walk keeps its momentum.
+def keys_after(rows, i0, n):
+    """The legs' keys held in the n ticks from tick i0: list of sets of key codes."""
+    return rows[i0:i0 + n]
+
+
+def hit_walk(knock=None, enemy=None, n=60, hit_at=10):
+    """A Walker going east 40 with the guard; a hit at tick hit_at; body.knock (the side I was THROWN) and the enemy reading told."""
+    import readers
+    class Wh(Walker):
+        def knock(self, t, span=.4): return knock
+        def reading(self, name):
+            if name == "enemy" and enemy: return readers.Reading(name, [dict(side=enemy)], True, "stand-in", 0.0, None)
+            return super().reading(name)
+    B = Wh(); B.wet = False; L = make_loop(B, orders={"hit": {"stances": [["guard", {}]]}}); L.set_task("go", way="east", tiles=40); held = []
+    def each(i, B, L):
+        if i == hit_at: B.life = 86.0
+        held.append(set(k for k in B.held if isinstance(k, int)))
+    run(L, B, n, each)
+    return L, B, held
+
+
+def test_i():
+    # I1 (walk 4, 21:36:24-21:37:00: six hits, about 22 s of 36 standing; 4 of the 6 hits came while I stood or backed off): a hit
+    # whose side is not known to be ahead (no knock read, no enemy reading: the dark) does not stop the walk: the way key stays
+    # down, no back-off, a hop over what touched me.
+    from sheet_test import R, L_, J
+    L, B, held = hit_walk(knock=None, n=140)
+    after = held[11:31]
+    back = sum(L_ in h for h in after); on = sum(R in h for h in after); hop = any(J in h for h in after[:6])
+    check(back == 0 and on >= 18 and hop, f"I1 a hit from an unknown side while walking: no back-off ({back} ticks west), the way key held {on} of 20 ticks after it, a hop ({hop})")
+    end = [x for x in L.events if x["event"] in ("done", "no outcome") and x.get("unit") == "go"]
+    check(end and "ran on" in end[0]["seen"], f"I1 the outcome says the walk ran on after the hit ({end and end[0]['seen'][:120]})")
+    # I2 from behind (thrown forward, east): the same, as before
+    L, B, held = hit_walk(knock="east")
+    check(sum(L_ in h for h in held[11:31]) == 0 and sum(R in h for h in held[11:31]) >= 18, "I2 a hit from behind (thrown forward): ran on (before: no back-off, but the 15 s stand)")
+    # I3 the harm AHEAD (thrown back west = the blow came from the east, my way): unchanged, the old back-off and stand (fights: the sheet)
+    L, B, held = hit_walk(knock="west")
+    check(sum(L_ in h for h in held[11:20]) >= 3 and sum(R in h for h in held[20:40]) == 0, f"I3 the harm ahead (thrown back): backs off and stands as before ({sum(L_ in h for h in held[11:20])} ticks west)")
+    L, B, held = hit_walk(knock=None, enemy="east")
+    check(sum(L_ in h for h in held[11:20]) >= 3, "I3 the harm ahead by the enemy reading: backs off as before")
+
+
+def scene_walker(ground, tiles=30, n=120, per_tick=.4):
+    """A Walker going east with a remembered scene that shows `ground` (dx -> height) ahead of me wherever I stand."""
+    import readers
+    class Ws(Walker):
+        def step(self):                                                 # per_tick tiles a tick on the way key (Walker: .4 = 4 tiles/s)
+            if R in self.held: self.xx += (per_tick - .4) * holds.TILE
+            super().step()
+        def reading(self, name):
+            if name == "scene":
+                gr = ground(round(self.xx / holds.TILE)) if callable(ground) else dict(ground)       # callable: the ground where I stand now
+                return readers.Reading(name, {"ground": gr, "things": []}, True, "stand-in", 0.0, None)
+            return super().reading(name)
+    from sheet_test import J, R
+    B = Ws(); B.wet = False; L = make_loop(B); L.set_task("go", way="east", tiles=tiles); jumps = []
+    run(L, B, n, lambda i, B, L: jumps.append(J in B.held))
+    end = [x for x in L.events if x["event"] in ("done", "no outcome") and x.get("unit") == "go"]
+    return L, B, end, jumps
+
+
+def test_j():
+    # J1 (walk 2, 21:26:31: ended "a DROP ... the view shows '-6'" on a walkable slope): a drop whose floor is in the picture is
+    # harmless when it is shallower than the game's free fall (25 tiles, wiki Fall_damage): not a stop.
+    g = {d: (0 if d < 3 else -7) for d in range(-9, 10)}
+    L, B, end, _ = scene_walker(g)
+    check(end and end[0]["event"] == "done" and "PIT" not in end[0]["seen"] and B.xx / holds.TILE >= 30,
+          f"J1 a drop of 7 with its floor in the picture: walked on, done at 30 ({end and end[0]['seen'][:110]})")
+    # J2 no floor in the picture ('-9'), no far lip in view: the stop stays (the player's rule: no drop unless the floor is seen)
+    g = {d: (0 if d < 3 else -9) for d in range(-9, 10)}
+    L, B, end, _ = scene_walker(g)
+    check(end and "PIT" in end[0]["seen"] and B.xx / holds.TILE < 3, f"J2 no floor in the picture, no far lip: stops before it, as before ({end and end[0]['seen'][:110]})")
+    # J3 a gap of 3 with no floor and the far lip in view, at a run: jumped (the player: jump over it at a run), not a stop
+    g = lambda me: {d: (-9 if 12 <= me + d <= 14 else 0) for d in range(-9, 10)}     # a gap at +12..+14; 10 tiles/s: the jump reaches about 9
+    L, B, end, jumps = scene_walker(g, per_tick=1.0)
+    check(end and "PIT" not in end[0]["seen"] and any(jumps[8:]) and "gap" in end[0]["seen"],
+          f"J3 a 3-wide gap with its far lip in view, at a run: jumped, no stop ({end and end[0]['seen'][:120]})")
+
+
+def test_k():
+    # K (the pond at 21:27:17, about 20 wide and 6 deep, its far bank in view): cross= is the caller's choice, logged; the crossing
+    # walks the bottom with the breath meter as its guard and goes on on the far bank. The wet gate holds for every walk without it.
+    import rehearse
+    R, S = sim(lake=(20, 15, 4))
+    S, out = step(R, S, ['go way=east tiles=60 cross="a test pond, far bank in view" dark="a test walk"'], budget=60)
+    e = S["last_res"][-1][1]; W = S["W"]; txt = str(e.get("seen") or e.get("why"))
+    check(e.get("event") == "done" and W.mx - W.spawn_x >= 59 and "crossed" in txt and W.life > 0 and not W.waist_wet(),
+          f"K1 cross=: a 15-wide pond crossed, the walk went on to 60, dry ({W.mx - W.spawn_x:+.1f}; {e.get('event')}: {txt[:140]})")
+    # K2 without cross= the same pond stops the walk before the feet are wet, and the outcome names the far bank and the choice
+    R, S = sim(lake=(20, 15, 4))
+    S, out = step(R, S, ['go way=east tiles=60 dark="a test walk"'], budget=60)
+    e = S["last_res"][-1][1]; W = S["W"]; txt = str(e.get("seen") or e.get("why"))
+    check("WATER" in txt and W.mx - W.spawn_x < 20 and not W.waist_wet() and "far bank" in txt and "cross=" in txt,
+          f"K2 no cross=: stopped dry before it; the outcome says the far bank is in view and how to choose the crossing ({txt[:160]})")
+    # K3 cross= but wider than the breath allows (knowledge/travel.json cross_max_w): not entered, said why
+    R, S = sim(lake=(20, 50, 4))
+    S, out = step(R, S, ['go way=east tiles=100 cross="a test lake" dark="a test walk"'], budget=60)
+    e = S["last_res"][-1][1]; W = S["W"]; txt = str(e.get("seen") or e.get("why"))
+    check("WATER" in txt and W.mx - W.spawn_x < 20 and not W.waist_wet() and "not crossed" in txt,
+          f"K3 cross= over a 50-wide lake: not entered, says why ({txt[:160]})")
+    # K4 the breath guard: under water with the bubbles at half and not out: back by the bank I came from (stand-in)
+    import readers
+    from sheet_test import R as RK, L_
+    class Wu(Walker):
+        bub = 10
+        def __init__(self, **kw):
+            super().__init__(**kw)
+            self.view = lambda: dict(t=self.now(), x=self.xx, E=[0] * 9, W=[0] * 9, mm={"E": [("water" if 4 <= self.xx / holds.TILE + i + 1 <= 12 else 0) for i in range(40)], "W": [0] * 40})
+        def reading(self, name):
+            if name == "water": return readers.Reading(name, {"under": self.xx / holds.TILE > 3, "bubbles": self.bub}, True, "stand-in", 0.0, None)
+            return super().reading(name)
+    B = Wu(); B.wet = False; L = make_loop(B); L.set_task("go", way="east", tiles=40, cross="a stand-in pond"); held = []
+    def each(i, B, L):
+        B.wet = B.xx / holds.TILE > 3
+        if B.xx / holds.TILE > 3: B.bub = max(0, 10 - (i - 8) // 3)
+        held.append(set(k for k in B.held if isinstance(k, int)))
+    run(L, B, 60, each)
+    turned = next((i for i, h in enumerate(held) if L_ in h), None)
+    check(turned is not None and all(RK not in h for h in held[turned:turned + 5]), f"K4 the bubbles fell to half under water: turned back west (tick {turned})")
+
+
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h):
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

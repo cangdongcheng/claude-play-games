@@ -166,9 +166,13 @@ def stand():
     win32api.keybd_event(SEL, 0, win32con.KEYEVENTF_KEYUP, 0)
     assert [x[:2] for x in sent if x[0] == "kb"][0] == ("kb", SEL) and ("me", D, 0, 0, 0, 0) in sent, sent
     assert raises(lambda: win32api.mouse_event(D, 0, 0)), "a click with Smart Select let go (no torch lit) must raise"
-    # still refused: the right click, the bag key
+    # still refused: the right click (aimed). CHANGED 23 Dec (quiz 22 Dec 21:37, heal refused at life 11): a key whose actions are all
+    # declared to need no sight (knowledge/actions.json) passes: QuickHeal, the bag (its danger is time, not darkness)
     fresh(); assert raises(lambda: win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0)), "a right click in the dark must raise"
-    fresh(); assert raises(lambda: win32api.keybd_event(b.get("Inventory", 0x49), 0, 0, 0)), "the bag key in the dark must raise"
+    for act in ("QuickHeal", "Inventory"):
+        if isinstance(b.get(act), int):
+            fresh(); sent.clear(); win32api.keybd_event(b[act], 0, 0, 0); win32api.keybd_event(b[act], 0, win32con.KEYEVENTF_KEYUP, 0)
+            assert any(x[:2] == ("kb", b[act]) for x in sent), f"{act} needs no sight: it must pass in the dark"
     # a refused key lets go of held refused keys, but not of a held jump (swimming up while a walk is refused)
     fresh(); state["blind"] = False; win32api.keybd_event(0x41, 0, 0, 0); win32api.keybd_event(JUMP, 0, 0, 0); state["blind"] = True; sent.clear()
     assert raises(lambda: win32api.mouse_event(D, 0, 0)) and ("kb", 0x41, win32api.MapVirtualKey(0x41, 0), win32con.KEYEVENTF_KEYUP, 0) in sent, "held keys let go"
@@ -229,7 +233,7 @@ def stand():
     # the guard's own error fails open, loudly
     fresh(); gamepad.look_now = lambda: 1 / 0; win32api.keybd_event(0x44, 0, 0, 0)
     assert "DARK GUARD ERROR" in open(gamepad.GUARD_LOG, encoding="utf8").read().splitlines()[-1]
-    print(f"C  stand-in checks: all passed (bindings read: jump 0x{JUMP:02X}, Smart Select 0x{SEL:02X}; dark walk/swing/right click/bag raise "
+    print(f"C  stand-in checks: all passed (bindings read: jump 0x{JUMP:02X}, Smart Select 0x{SEL:02X}; dark walk/swing/right click raise, heal and the bag (no sight needed) pass, "
           "and let held keys go but keep a held jump; jump, Smart Select and a click with it held pass; slot, wheel, map, key-ups pass; "
           "torch lit places; under water nothing refused, one log line; torch tried and still blind -> opens after 3 refusals for 10 s; "
           "no torch tried -> never opens; lit passes all; day never blind; override logged, ends, capped at 5 s; guard reads water on "

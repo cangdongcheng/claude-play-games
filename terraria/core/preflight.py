@@ -104,8 +104,10 @@ AS_ON_21_DEC = {"on": False}   # test() replays the refusals of 21 Dec, when des
 UNIT_KEYS = {"explore": [0xA0, "L", 0x44, 0x41, 0x20], "ride": [0x44, 0x41],   # 22 Dec: the explore build's tasks
     "go": [0x44, 0x20], "walk": [0x44, 0x20], "descend": ["slot", 0xA2, "L"], "dig": ["slot", 0xA2, "L"], "tunnel": ["slot", 0xA2, "L", 0x44],
              "dig1": ["slot", "L"], "place": ["slot", "L?"], "torch": ["slot", "Ltorch"], "use": ["slot", "L"], "block": ["slot", "L"], "chop": ["slot", "L"],
-             "strike": ["slot", "L"], "guard": ["slot", "L", 0x44], "light_pulse": [0xA0], "select": ["slot"], "heal": [0x48], "key": ["slot"],
-             "shelter": ["slot", "L"], "menu": [0x49, "L"], "look": [], "loop": []}
+             "strike": ["slot", "L"], "guard": ["slot", "L", 0x44], "light_pulse": [0xA0], "select": ["slot"], "heal": ["QuickHeal"], "key": ["slot"],
+             "shelter": ["slot", "L"], "menu": ["Inventory", "L"], "look": [], "loop": []}
+# 23 Dec (quiz 22 Dec 21:37: `heal` predicted refused at life 11): a key named by its GAME ACTION is judged by what that action declares
+# in knowledge/actions.json (the guard reads the same file: gamepad.sightless), never by a key listed here by hand.
 DARK_CUT, DARK_SHARE, LIT_CUT, LIT_SHARE, NIGHT = 18, .5, 24, .10, 40.0
 
 
@@ -138,6 +140,12 @@ def guard_source():
     low = src.lower()
     g["water"] = bool(re.search(r"water", low) and re.search(r"breath|under water|underwater", low) and "def check" in src and "water" in src[src.find("def check"):src.find("def check") + 3000].lower())
     g["tried"] = "torch_tried" in src or "tried a torch" in low or "torch was tried" in low
+    g["actions"] = {}                           # 23 Dec: the guard frees keys whose actions declare they need no sight (gamepad.sightless)
+    if "def sightless" in src:
+        try:
+            d = json.load(open(os.path.join(UP, "knowledge", "actions.json"), encoding="utf-8"))
+            g["actions"] = {k: bool(v.get("sight", True)) for k, v in d.items() if not k.startswith("_") and isinstance(v, dict)}
+        except Exception: pass
     return g
 
 
@@ -176,6 +184,10 @@ def inputs_since(t0, now, runs=RUNS):
     for d in days:
         try:
             for l in open(os.path.join(runs, f"{d}.events.jsonl"), encoding="utf-8"):
+                if '"event": "dead"' in l or '"event": "respawned"' in l:       # 23 Dec: a death and respawn is a move (to my spawn)
+                    r = json.loads(l); t = float(r.get("t", 0) or 0)
+                    if t0 + 1.0 < t <= now: out.append((t, f"{r['event']} at {r.get('wall', '')} (a respawn puts me at my spawn)"))
+                    continue
                 if '"unit"' not in l: continue
                 r = json.loads(l); t = float(r.get("t", 0) or 0)
                 if t0 + 1.0 < t <= now and r.get("event") in ("task set", "done", "no outcome") and r.get("unit") in MOVING:
@@ -189,6 +201,21 @@ def inputs_since(t0, now, runs=RUNS):
                 if t0 + 1.0 < t <= now: out.append((t, f"do {r['unit']} at {r['t'][11:]}"))
         except Exception: pass
     return sorted(out)
+
+
+def pic_dead(path):
+    """True when the picture shows me dead (every heart dark: heart_reader, the loop's own death reading), False when it reads life,
+    None when the hearts are not read. 23 Dec (quiz 22 Dec 21:33:09): 'walks past the light' was judged from the picture of my death
+    at a trunk 100 tiles from where I would stand after the respawn."""
+    try:
+        import numpy as np
+        from PIL import Image
+        if UP not in sys.path: sys.path.append(UP)
+        import heart_reader
+        a = np.asarray(Image.open(path).convert("RGB")); k = a.shape[1] / 1456.0
+        q = heart_reader.read(a[int(8 * k):int(54 * k), int(1225 * k):int(1425 * k)])
+        return None if not q else bool(float(q["life"]) < 1.0)
+    except Exception: return None
 
 
 LOOK_COST = "about 1-2 s"        # `live.py look --park` (step.py cost 22 Dec 19:12-19:37: loop ended -> its picture, median 1.1 s, mean 1.9 s), the cheapest cure
@@ -267,6 +294,8 @@ def state(facts=None):
     S["moved"] = None
     if p:
         mv = inputs_since(pic_time(p), now)
+        if pic_dead(p) and now - (pic_time(p) or now) > 1.0:        # 23 Dec: the picture is of my death: after it I respawn elsewhere
+            mv = mv + [(now, f"the picture {os.path.basename(p)} shows me dead: a respawn moves me to my spawn")]
         if mv:
             S["moved"] = f"{len(mv)} input(s) that move me after the picture {os.path.basename(p)}, the last: {mv[-1][1]}"
             why = f"unknown: moved since the picture ({S['moved']})"
@@ -354,6 +383,7 @@ def check(unit, target=None, S=None):
             if k == "slot": continue
             if k in ("Ltorch",) or (k == "L?" and torch): continue           # a click with the torch lit passes (placing it)
             if k == "L?": k = "L"
+            if isinstance(k, str) and k in g.get("actions", {}) and not g["actions"][k]: continue     # an action that needs no sight
             if isinstance(k, int) and k in g["free"]: continue
             stuck.append(k)
         if S.get("water") and g.get("water"): stuck = []
@@ -401,6 +431,34 @@ def check(unit, target=None, S=None):
 
 
 def verdict(findings): return findings[0]["verdict"]
+
+
+# 23 Dec (quiz of 22 Dec 21:37:25): `step.py "place item=torch at=beside" "heal"` was NOT SENT because `heal` was judged from the picture
+# BEFORE the torch, though the refusal's own cure was the line before it; the step after it dug in the dark and I died 3 s in. The
+# tasks of a step are judged IN ORDER, each from the state the ones before it are predicted to leave (only when predicted to go).
+MOVES = ("go", "walk", "explore", "ride", "descend", "dig", "tunnel", "hold", "dig1", "key", "strike", "mount", "throw")
+OVERRIDE = ("dark", "lit", "wet", "wet_deep", "water", "told_blind", "told_blind_value", "moved")
+
+
+def after(unit, target, S, F=None):
+    """What `unit` is predicted to leave, as fact overrides for the tasks after it: -> (overrides {fact: value}, [what is assumed]).
+    Only a task predicted to go (or WARN) leaves anything. A torch placed (Place's own outcome: the bright share round me is up) lights
+    me; a tell of blind false (as a look's) makes sight known; a move leaves the light round me and water unknown (not 'as before')."""
+    v = (F or [{}])[0].get("verdict", "go")
+    if v not in ("go", "WARN"): return {}, []
+    target = dict(target or {}); out, said = {}, []
+    torch = unit == "torch" or (unit == "place" and str(target.get("item", "torch" if unit == "torch" else "")).lower().startswith("torch"))
+    if torch and not S.get("water"):
+        g = S.get("guard") or {}; lit = float(g.get("lit_share", LIT_SHARE)) + NEAR + .05
+        if S.get("lit") is None or S["lit"] < lit:
+            out["lit"] = lit
+            said.append(f"the torch of '{unit}' lights me: light on me {lit:.0%} (its own outcome: the bright share round me is up), so the dark guard lets what follows pass")
+    if unit == "tell" and target.get("name") == "blind" and str(target.get("value")).lower() == "false":
+        out.update(told_blind=0.0, told_blind_value=False); said.append("blind told false here: sight is known for 5 s")
+    if unit in MOVES:
+        out.update(dark=None, lit=None, wet=None, wet_deep=None, moved=f"'{unit}' earlier in this step")
+        said.append(f"after '{unit}' I stand elsewhere: the light round me and water there are unknown (a look tells them)")
+    return out, said
 
 
 def show(unit, target, S, say=print):

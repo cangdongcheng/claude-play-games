@@ -227,7 +227,9 @@ def main():
     kinds = " ".join(p["kind"] for p in S.values())
     check(len(S) >= 7 and all(k in kinds for k in ("lake", "shaft", "chasm", "pit", "work bench", "shelter")) and sp is not None,
           f"seed: {len(S)} places; {places.summary(sp, S, 'Claude Test 1')[:200]}")
-    check(all("told by me" in p["how"] for p in S.values()), "every seeded place says it is told by me from notes")
+    # the ledger grows by play (22 Dec night: the pit was felt, a shaft seen by the view, a death place written), so a place's
+    # `how` is no longer always the telling of the seed: what must hold is that every place says how it is known
+    check(all((p.get("how") or "").strip() for p in S.values()), "every remembered place says how it is known (told, seen, felt)")
 
     print(f"places_test: {'ALL OK' if not FAILS else str(len(FAILS)) + ' FAILED'}")
     return not FAILS

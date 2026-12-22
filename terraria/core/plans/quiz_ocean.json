@@ -1,0 +1,20 @@
+{
+  "_what": "The ocean quiz of 22 Dec 21:23 (find the ocean, about 2,900 tiles east, in 20 minutes), as a plan for `rehearse.py ocean plans/quiz_ocean.json SEED0 N [--start night]`: one long travel task per step; each stop the walk names is answered by the first line whose words are all in its outcome. A line with needs=cross is skipped where holds.Go has no cross= (the code before 22 Dec night).",
+  "minutes": 20,
+  "budget": 140,
+  "dark": "open surface: the walk watches ahead itself and stops short of what it sees",
+  "goal": "what=\"find the ocean east\" why=\"the 22 Dec quiz: one long walk per step\" limit=none:asked measure=\"by look: the ocean ahead\" predict=\"about 2,900 tiles east at 8 tiles a second while walking\"",
+  "sheet": {"hold": "back", "safe": "start", "lines": [
+    {"when": "wet", "do": "carry on", "why": "a crossing I chose walks in water; the walk's own breath guard decides"},
+    {"when": "hit", "do": "stance guard item=sword side=auto", "why": "something reaches me: the sword up, keep the walk"}]},
+  "step": ["go way=east tiles=400 cross=\"the route east crosses ponds: one whose far bank is in view is walked through, the breath meter guards\"{dark}"],
+  "step_before": "the same without cross= where holds.Go has none (the code before 22 Dec night): see needs",
+  "lines": [
+    {"name": "water: cross", "if": ["WATER", "far bank"], "needs": "cross", "then": ["go way=east tiles=400 cross=\"its far bank is in view: walk the bottom; the breath meter guards the way back\"{dark}"]},
+    {"name": "in water: on across", "if": ["in water"], "then": ["go way=east tiles=40 swim=out"]},
+    {"name": "wall: tunnel", "if": ["WALL"], "then": ["tunnel way=east tiles=10 item=pick"]},
+    {"name": "blocked: tunnel", "if": ["blocked"], "then": ["tunnel way=east tiles=10 item=pick"]},
+    {"name": "pit: leap", "if": ["PIT"], "then": ["go way=east tiles=400 leap=0.45 leap_after=0.35{dark}"]},
+    {"name": "drop: leap", "if": ["DROP"], "then": ["go way=east tiles=400 leap=0.45 leap_after=0.35{dark}"]}
+  ]
+}

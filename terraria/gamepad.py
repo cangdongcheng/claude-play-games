@@ -26,8 +26,12 @@ and click of every script passes it, whether it calls gamepad.key or win32api.ke
       Select brings the torch to hand;
       the SMART CURSOR toggle (same bindings): it changes how the pointer aims and moves nothing; refused at 23:04 on 21 Dec, which
       cost a dig its first click;
-      a left click while the lit slot holds a torch, or while Smart Select is held (placing the torch it brought out).
-    Still refused in the dark: walking keys, digging / attack clicks without light, the right click, the bag key, everything else.
+      a left click while the lit slot holds a torch, or while Smart Select is held (placing the torch it brought out);
+      SINCE 23 DEC every key bound only to game actions DECLARED to need no sight (terraria/knowledge/actions.json, each with its
+      reason: QuickHeal, QuickMana, QuickBuff, QuickMount, the map, the bag, the hotbar keys): the guard exists because moving,
+      aiming and placing need sight, so darkness refuses only those. Quiz of 22 Dec 21:37: H (heal) was refused at life 11.
+    Still refused in the dark: walking, climbing and dropping keys, digging / attack clicks without light, the right click, throw,
+    grapple, and every key whose action is not declared.
     Key-ups always pass.
     THE LOCK MAY NEVER REFUSE EVERYTHING (21 Dec quiz, death 85: in an underground lake no torch can burn, so the one act the guard
     allowed was impossible; it refused the jump key 13 times, the east key 3 times, clicks and the bag key, and I drowned):
@@ -196,7 +200,40 @@ def free_keys():
     return {k: v for k, v in _free.items() if k in ("jump", "select", "smart")}
 
 
-def _free_vks(): return set(free_keys().values())
+ACTIONS = os.path.join(HERE, "knowledge", "actions.json")     # the game's actions: which need sight (23 Dec: QuickHeal refused at life 11)
+
+
+def action_sight(path=None):
+    """{action: (needs sight, why)} as declared in knowledge/actions.json. An action not declared needs sight (unknown is not clear);
+    {} when the file is not read (then only FREE_VK and the Jump/SmartSelect/SmartCursor keys are free, as before)."""
+    try:
+        import json
+        d = json.load(open(path or ACTIONS, encoding="utf-8"))
+        return {k: (bool(v.get("sight", True)), str(v.get("why", ""))) for k, v in d.items() if not k.startswith("_") and isinstance(v, dict)}
+    except Exception as e:
+        _say(GUARD_LOG, f"DARK GUARD: {os.path.basename(path or ACTIONS)} not read ({type(e).__name__}: {e}): only the fixed free keys pass"); return {}
+
+
+def sightless(b=None, decl=None):
+    """{vk: [actions]} of the keys bound ONLY to actions that need no sight (the rule follows the reason: the guard exists because moving,
+    aiming and placing need sight; an action that does none of these, e.g. drinking a potion, is not refused by darkness). A key bound
+    to one action that needs sight (or to one not declared) is not in it. b: the bindings ({action: key}); decl: action_sight()."""
+    decl = action_sight() if decl is None else decl
+    if b is None:
+        try:
+            if os.path.join(HERE, "core") not in sys.path: sys.path.append(os.path.join(HERE, "core"))
+            import bodies; b = bodies.bindings()
+        except Exception: b = {}
+    by = {}
+    for act, k in (b or {}).items():
+        if act.startswith("_") or not isinstance(k, int): continue
+        by.setdefault(k, []).append(act)
+    return {k: sorted(acts) for k, acts in by.items() if decl and all(a in decl and not decl[a][0] for a in acts)}
+
+
+def _free_vks():
+    if "sightless" not in _free: _free["sightless"] = set(sightless())
+    return set(free_keys().values()) | _free["sightless"]
 
 
 def _water(a):
@@ -316,7 +353,7 @@ def _kb(vk, scan=0, flags=0, extra=0):
             try:
                 if look_now()["blind"]: torch_tried("the Smart Select key")       # the look: brings the torch out
             except Exception: pass
-        if vk not in FREE_VK and vk not in fv.values(): check(f"key 0x{vk:02X}")
+        if vk not in FREE_VK and vk not in _free_vks(): check(f"key 0x{vk:02X}")      # 23 Dec: free = keys whose actions need no sight (knowledge/actions.json)
         if vk not in FREE_VK: _downs.add(vk)
     return _orig["kb"](vk, scan, flags, extra)
 

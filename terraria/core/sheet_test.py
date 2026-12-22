@@ -131,7 +131,10 @@ def tests():
     check(L.frozen and ev(L, "holding") and "until t>=1.0" in ev(L, "frozen")[-1]["why"], "S3 a sheet with hold=freeze: a true until goes to the holding state, which is freeze")
     L2 = make_loop(Walker(), dict(hold="back", safe="start", lines=[]))
     L2.body.vitals = lambda: dict(life=0.0, slain=True); run(L2, L2.body, 3)
-    check(L2.frozen and ev(L2, "frozen")[0]["why"] == "dead" and not ev(L2, "holding"), "S3 under a sheet with hold=back, death still freezes at once")
+    # 23 Dec (quiz 22 Dec 21:32): dead no longer parks the game (Pause When Unfocused stopped the respawn timer): the task ends at once,
+    # no holding state while dead, nothing sent; the respawn wait (loop.py DEAD_MAX) ends in "respawned" (quiz_ocean_test.py 4)
+    check(not L2.frozen and ev(L2, "dead") and ev(L2, "respawn wait") and not ev(L2, "holding") and L2.task is None and not L2.body.held,
+          "S3 under a sheet with hold=back, death ends the task at once, no holding state, nothing held: the respawn wait in front")
     L3 = make_loop(Walker(), dict(hold="back", safe="start", lines=[])); run(L3, L3.body, 3); L3.stop()
     check(L3.frozen and ev(L3, "frozen")[-1]["why"] == "stop" and not ev(L3, "holding"), "S3 under a sheet, the stop (the pilot, the player's mouse) still freezes at once")
 
@@ -220,6 +223,7 @@ def tests():
           f"S7 F3 the walk over with a guard up, no line for idle: the holding state, not standing idle ({hd and hd[0]['why'][:60]}; held {bool(ev(L, 'held'))})")
     # F4: one `go` ran 118 s through 8 hits (each hit's stand lengthened its budget; progress unknown while standing): it must end
     B = Walker(); B.wet = False; B.bright = .3
+    B.knock = lambda t, span=.4: "west"          # thrown back: the harm ahead, so each hit is a stand (22 Dec night: an unknown side runs on)
     L = make_loop(B, dict(hold="freeze", lines=[dict(when="hit", do="stance guard", why="the sword up")]))
     L.set_task("go", way="east", tiles=200); run(L, B, 1300, lambda i, B, L: setattr(B, "life", B.life - 8) if i % 120 == 30 else None)
     st = ev(L, "stalled"); no = [e for e in ev(L, "no outcome") if e["unit"] == "go"]

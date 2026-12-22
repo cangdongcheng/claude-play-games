@@ -305,15 +305,18 @@ def stand():
         def x(self): return self.px
         def y(self): return self.py
         def reading(self, n): return type("R", (), {"known": False, "value": None})()
+        def knock(self, t, span=.4): return "west"           # thrown back west: the blow came from ahead (22 Dec night: only then the stand)
     Lx.body = Bx(); Lx.events = []; Lx.held = {}
     G.before(Lx, way="east", tiles=30)
     try: side = Gg.want(Lx, 0.0, item="sword")["pointer"]["toward"]
     except Exception as e: side = f"{type(e).__name__}: {e}"
     check(side == "east", f"guard with no side and no reading points the way the task goes ({side})")
+    Lx.events = [{"event": "hit", "t": 2.0}]
     G.want(Lx, 1.0, G.before(Lx, way="east", tiles=30)); G.on_hit(Lx, 2.0)
     b = G.want(Lx, 2.1, dict(x=0.0, best=0.0)); m = G.want(Lx, 2.8, dict(x=0.0, best=0.0)); m2 = G.want(Lx, 5.2, dict(x=0.0, best=0.0)); a = G.want(Lx, 2.0 + G.BACK + G.FIGHT + .2, dict(x=0.0, best=0.0))
     check(m2 == {}, f"go after a hit: still standing 3 s after it (the stand is {G.FIGHT:g} s since 22 Dec, was 2.5) ({m2})")
     check(b["legs"]["move"] == "west" and m == {} and a["legs"]["move"] == "east" and a["legs"]["jump"], f"go after a hit: backs off ({b['legs']}), stands to fight ({m}), then on with a hop ({a['legs']})")
+    Lx.events = []
     try: G.want(Lx, 6.0, G.before(Lx, way="east", tiles=2, jump="never", fight=0), way="east", tiles=2, jump="never", fight=0); G.seen(Lx, dict(x=0.0, best=0.0), way="east", tiles=2, jump="never", fight=0); okp = True
     except TypeError as e: okp = str(e)
     check(okp is True, f"go takes every one of its settings in before, want and seen ({okp})")      # 20 Dec: 'fight' crashed want live

@@ -175,7 +175,7 @@ def unplanned(G, now, world=None, state=None):
 #   hold_budget   seconds: the cap on the way back (default holds.Hold.CAP; the budget itself follows the distance at the measured
 #                 speed); safe   "start": the place the run starts at is a safe mark (the look that wrote the sheet calls it so).
 #                 Besides it the body marks safe places from its own reads as it goes (places.RunMarks), and `live.py send safe "WHY"`
-SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed")
+SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned")       # respawned: 23 Dec, the loop's respawn wait
 NOT_ON_SHEET = {"dead": "death always freezes at once", "stop": "the pilot's or the player's stop always freezes",
                 "senses lost": "a body that cannot feel may not act: freeze", "too slow": "a body that is not fast may not act: freeze"}
 

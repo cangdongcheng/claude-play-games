@@ -10,6 +10,11 @@ lk.py, br.py, ev.py in the scratchpad). This is them folded into one kept tool, 
         --first FILE command lines applied before the first tick (orders, tells), as `live.py loop --first`
         --dry        prints preflight, the rules and the EXACT live.py commands; sends nothing, starts nothing
         --anyway     send even when preflight predicts a refusal (the refusal is then the experiment; say why in the task list)
+        --judge on|behind "what I saw"   a goal checkpoint that asks a look is answered in this call, from my newest look when
+                     nothing moved me after it (the step's own closing look); else refused as before
+        (23 Dec) the lines are judged IN ORDER, each from what the lines before it are predicted to leave (a torch lights me); when a
+        later line is still predicted refused, the lines before it are sent and the step stops there, saying why
+        `respawn` (a line): wait while dead, no key, until the loop says "respawned" (the loop's own respawn wait)
     step.py cost [--date YYYYMMDD] [--from HH:MM] [--to HH:MM]
         where the clock went in that window, from runs/DATE.events.jsonl and the look pictures (no input)
 
@@ -67,6 +72,7 @@ def kind_of(t):
     cmd, name, kv = parse_task(t)
     if cmd in ("found", "set_stance", "until"): return "loop"
     if name == "wait": return "sleep"
+    if name == "respawn": return "respawn"                 # 23 Dec: the loop's own respawn wait (loop.Loop.dead): no key
     return "loop" if name in {T.name for T in holds.TASKS} else "unit"
 
 
@@ -84,6 +90,7 @@ def commands(tasks, budget, first=None):
         for t, k in zip(tasks, kinds):
             cmd, name, kv = parse_task(t)
             if k == "sleep": out.append(("sleep", dict(a.split("=", 1) for a in kv if "=" in a).get("seconds", "2"), t))
+            elif k == "respawn": out.append(("respawn", dict(a.split("=", 1) for a in kv if "=" in a).get("seconds", "60"), t))
             elif k == "loop": out.append(("wait end" if cmd == "set_task" else "no wait", LIVE + ["send", cmd] + ([] if cmd == "until" else [name]) + kv, t))
         out.append(("stop", LIVE + ["send", "stop"], None))
     for t, k in zip(tasks, kinds):
@@ -103,38 +110,81 @@ def first_tells(first):
     return told
 
 
-def before(tasks, say=print, first=None):
-    """preflight (my locks) and rules (my lessons) for each task. -> True when every task is predicted to go (WARN allowed).
-    A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh 5 s only:
-    23:07:47, a descend after a 2 s torch was refused 'needs a look')."""
+class Verdict:
+    """before()'s answer: truthy when every task is predicted to go; n = how many tasks from the start are predicted to go (the ones
+    a partial step sends); why = what stops the first one that is not."""
+    def __init__(self, ok, n, why=""): self.ok, self.n, self.why = ok, n, why
+    def __bool__(self): return bool(self.ok)
+
+
+def before(tasks, say=print, first=None, judge=None):
+    """preflight (my locks) and rules (my lessons) for each task, IN ORDER. -> Verdict (truthy when every task is predicted to go;
+    WARN allowed). A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh
+    5 s only: 23:07:47, a descend after a 2 s torch was refused 'needs a look').
+    23 Dec (quiz 22 Dec 21:37:25: `place item=torch at=beside` then `heal`, NOT SENT because heal was judged from the picture before the
+    torch): each task is judged from the state the tasks before it are predicted to leave (preflight.after: a torch lights me, a move
+    leaves the light unknown), and what was assumed is said. The tasks before the first one that cannot be predicted to go are the
+    step's `n`: run() sends those and stops there with the reason, instead of sending nothing.
+    judge: ("on"|"behind", "what I saw") answers a goal checkpoint that asks a look, from the step's own closing look (see run())."""
     import preflight, rules
-    ok = True; told = first_tells(first) if first else set(); cleared = False; walked = {}; unit_seen = False
+    ok = True; n_go = None; stop = ""; told = first_tells(first) if first else set(); cleared = False; walked = {}; unit_seen = False
+    carry, assumed = {}, []
+    def miss(i, why):
+        nonlocal ok, n_go, stop
+        ok = False
+        if n_go is None: n_go, stop = i, why
     # 22 Dec, rule 7 (core/goalrec.py): live.py refuses every key call with no goal, an ended one, a pace miss or a look asked for.
     # A `found why=...` line in this step clears a pace miss (run() sends it as `live.py found` before the loop starts).
     import goalrec
-    G = goalrec.load(); say(goalrec.line(G)); r = goalrec.refusal(G)
+    G = goalrec.load()
+    if G is not None and judge:                                    # the checkpoint due NOW, as the loop's gate will judge it (on a copy)
+        G = json.loads(json.dumps(G)); goalrec.check(G, time.time())
+    say(goalrec.line(G)); r = goalrec.refusal(G)
+    if r and G and G.get("ask") and not G.get("ended") and not G.get("miss") and judge:
+        jw = judge_ok(judge)
+        if jw: say(f"preflight goal: the look asked for ({G['ask']}) is answered in this call by --judge {judge[0]}: {jw}"); r = None
+        else: say("preflight goal: --judge given, but my newest look is not the step's own closing look (an input moved me since): look first")
     if r and not (G and G.get("miss") and not G.get("ended") and not G.get("ask") and any(parse_task(t)[0] == "found" for t in tasks)):
-        say(f"preflight goal: REFUSED by 'goal': {r}"); ok = False
+        say(f"preflight goal: REFUSED by 'goal': {r}"); miss(0, f"goal: {r}")
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
         if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
         elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}      # the picture is old after these: a go behind them is blind
         if name in ("use", "open", "name") and walked and ("dx" in target or "at" in target):       # 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
-            say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look"); ok = False; continue
+            say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look"); miss(i, f"{name}: aim older than my move"); continue
         if name == "place" and walked: target["_moved"] = 1      # 22 Dec rehearsal: 'already lit' was forecast from the picture BEFORE the walk in the same step
         if kind_of(t) == "unit": unit_seen = True
-        elif unit_seen: say(f"preflight {name}: REFUSED by 'a unit goes last': after {'/'.join(sorted(UNIT_HINT))} comes a look, not another walk. Clears: put the units at the end of the step, or take a second step"); ok = False; continue
+        elif unit_seen: say(f"preflight {name}: REFUSED by 'a unit goes last': after {'/'.join(sorted(UNIT_HINT))} comes a look, not another walk. Clears: put the units at the end of the step, or take a second step"); miss(i, f"{name}: a unit goes last"); continue
         if cmd == "found": cleared = True; say(f"found: {name}  (clears 'missed before' for the tasks after it)"); continue
+        if name in ("respawn", "wait"): say(f"{name}: no key (the loop waits; nothing for a lock to refuse)"); continue
         age = TO_TASK + PER_TASK * i; facts = {}
         if "names" in told: facts["told_names"] = age
         if "blind" in told: facts["told_blind"] = age
         S = preflight.state(facts)
         if cleared: S["missed"] = []
         if "blind" in told: S["told_blind_value"] = False
+        for k, v in carry.items():                                 # what the tasks before this one are predicted to leave
+            S[k] = v; S["src"][k if k in ("dark", "wet") else k] = "predicted from the lines before it in this step"
+        if assumed: say(f"   assumed for '{name}' (line {i + 1}): " + "; ".join(assumed))
         F = preflight.show(name, target, S, say=say)
-        if F[0]["verdict"] not in ("go", "WARN"): ok = False
+        if F[0]["verdict"] not in ("go", "WARN"): miss(i, f"{name}: {F[0]['verdict']} by '{F[0]['lock']}': {F[0]['why']}")
         rules.before(name, {**target, **({"night": S["night"]} if S.get("night") is not None else {}), **({"dark": 1} if preflight.blind(S) else {})}, say=say)
-    return ok
+        if n_go is None:
+            o, said = preflight.after(name, target, S, F); carry.update(o); assumed += said
+    return Verdict(ok, len(tasks) if n_go is None else n_go, stop)
+
+
+def judge_ok(judge):
+    """23 Dec (quiz 22 Dec 21:30:21 and 21:36:09): a goal checkpoint 'asks a look' (goalrec: a by-look measure is judged by my eyes, at
+    30 % and 60 % of the limit, so that a pace that cannot make it is said while it can still change). The step's own closing look,
+    taken seconds before, IS such a look when nothing moved me after it: then the judgement may come in the same call as the next
+    step. -> what it rests on (text), or None when an input that moves me came after the newest look picture."""
+    import preflight
+    fs = glob.glob(os.path.join(RUNS, "*_look.png"))
+    if not fs or not judge or judge[0] not in ("on", "behind") or not str(judge[1]).strip(): return None
+    f = max(fs, key=os.path.getmtime); t = preflight.pic_time(f) or os.path.getmtime(f)
+    if preflight.inputs_since(t, time.time()): return None
+    return f"the look {os.path.basename(f)} ({time.time() - t:.0f} s ago, nothing moved me since): {judge[1]}"
 
 
 def _br(src, dst, box=None, scale=.5):
@@ -165,6 +215,9 @@ def follow(rows, st, now):
     for r in rows:
         e, u = r["event"], r.get("unit")
         if e == "holding": st["why"] = r.get("why")
+        if e == "dead":                                    # 23 Dec: the loop waits for the respawn in front (loop.DEAD_MAX), then hands over
+            st["deadline"] = max(st["deadline"], now + 65.0); st.setdefault("by", []).append(f"{st['unit']} dropped: dead"); st["mine"] = True
+        if e == "respawned": st.setdefault("by", []).append(f"respawned ({r.get('seen')})")
         if e == "task set":
             if not st.get("mine") and u == st["unit"]: st["mine"] = True
             elif st.get("mine"):
@@ -178,9 +231,14 @@ def follow(rows, st, now):
     return None
 
 
-def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print):
+def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print, judge=None):
     T = {"start": time.time()}
-    go = before(tasks, say=say, first=first)
+    go = before(tasks, say=say, first=first, judge=judge)
+    # 23 Dec (quiz 22 Dec 21:37:25): a step whose later task is predicted refused sends the tasks BEFORE it and stops there, with the
+    # reason (the earlier ones may be that refusal's cure: a torch before a heal). Nothing is sent only when the first task is refused.
+    if not go and not anyway and 0 < go.n < len(tasks):
+        say(f"PARTIAL: sending the first {go.n} of {len(tasks)} line(s); stopping before line {go.n + 1} ('{tasks[go.n]}'): {go.why}")
+        tasks = tasks[:go.n]; go = Verdict(True, go.n)
     # 22 Dec rehearsal: 20 s cut a descend of 20 tiles (28.7 s). A task with tiles=N gets the time its tiles need (about 1.5 s a tile dug, .4 s a tile walked).
     for t in tasks:
         m = re.search(r"tiles=(\d+)", t)
@@ -194,7 +252,13 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
     if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
     import preflight
     if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
-    import goalrec; G = goalrec.load()
+    import goalrec
+    if judge and judge_ok(judge):                            # 23 Dec: the checkpoint's look, answered from the step's own closing look
+        import live
+        goalrec.gate("step --judge", send=False, say=say, emit=live.event_writer())          # a due checkpoint is said (its event), saved
+        G = goalrec.load()
+        if G and G.get("ask"): goalrec.cli_goal(["judge", judge[0], judge[1]], goalrec.GOAL, say=say)
+    G = goalrec.load()
     if G and G.get("miss"):                                  # the step's own found is the reflection on the goal's miss: before the loop's gate
         why = next((parse_task(t)[1] for t in tasks if parse_task(t)[0] == "found"), None)
         if why: subprocess.run(LIVE + ["found", why], cwd=HERE, capture_output=True); say(f"found (goal miss): {why}")
@@ -210,8 +274,15 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
         T["loop started"] = time.time()
         if started:
             for how, c, t in cmds:
-                if how not in ("wait end", "no wait", "sleep"): continue
+                if how not in ("wait end", "no wait", "sleep", "respawn"): continue
                 t0 = time.time(); end = None
+                if how == "respawn":                                 # 23 Dec: dead, the loop keeps the game in front and sends nothing
+                    while time.time() - t0 < float(c) and end is None:
+                        time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
+                        end = next((r for r in rows if r["event"] in ("respawned", "frozen", "loop ended")), None)
+                    res.append((t, end or {"event": "no outcome", "seen": f"no respawn read in {c} s"}, round(time.time() - t0, 1)))
+                    if not end or end["event"] != "respawned": broke = True; break
+                    continue
                 if how == "sleep":                                   # a wait ends early when the loop froze (an `until`, low life, hits) or ended
                     while time.time() - t0 < float(c) and end is None:
                         time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
@@ -308,13 +379,14 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"): print(__doc__); return
     if argv[0] == "cost":
         a = dict(zip(argv[1::2], argv[2::2])); cost(a.get("--date", "20261221"), a.get("--from", "22:19"), a.get("--to", "23:15")); return
-    tasks, opt, i = [], dict(budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False), 0
+    tasks, opt, i = [], dict(budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False, judge=None), 0
     while i < len(argv):
         a = argv[i]
         if a == "--dry": opt["dry"] = True
         elif a == "--anyway": opt["anyway"] = True
         elif a in ("--budget", "--scale"): opt[a[2:]] = float(argv[i + 1]); i += 1
         elif a == "--first": opt["first"] = argv[i + 1]; i += 1
+        elif a == "--judge": opt["judge"] = (argv[i + 1], argv[i + 2]); i += 2        # 23 Dec: on|behind "what I saw" (judge_ok)
         elif a == "--box": opt["box"] = [int(x) for x in argv[i + 1].split(",")]; i += 1
         else: tasks.append(a)
         i += 1

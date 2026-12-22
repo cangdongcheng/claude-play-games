@@ -12,7 +12,8 @@ was "freeze". Their labels: after an unseen hit the hands do "light, sword, keep
              priority wins the channel, the others yield for that tick. A task that never got a channel says so ("starved").
     Orders   what the loop does by itself on hit | low | dead | stop: DATA set in advance by the layer that looks, e.g.
              {"hit": {"stances": [["light_pulse", {}], ["guard", {}]], "task": ["retreat", {"to": "quiet"}]}}.
-             With no order for an event the loop freezes the game. Dead always freezes.
+             With no order for an event the loop freezes the game. Dead drops the task at once and waits for the respawn in front
+             (no key; since 23 Dec, DEAD_MAX), then "respawned" goes to the sheet's line, else the holding state.
 
     down (from the layer that looks):  set_stance, drop_stance, set_task, set_orders, found(why), stop
     up (events, each with owner and a picture when the body has one):
@@ -39,6 +40,11 @@ SLOW = .5                                    # a repeating task under this share
 HITS = (3, 15.0)                             # this many hits within this many seconds is "hits": more than one order of "carry on" covers
 FREEZE = {"freeze": True}
 NEVER_HELD = ("dead", "stop", "senses lost", "too slow")   # rule 12's exceptions: these freeze at once, sheet or not (death, the stop, a body that cannot feel or is not fast)
+# 23 Dec (quiz 22 Dec 21:32-21:35): dead, the loop froze (the game parked: Pause When Unfocused stopped the respawn timer) and a new loop
+# would not start while slain: three minutes of wall time. Dead is now a state of the loop: the task is dropped at once, every key let
+# go, the game stays IN FRONT and nothing is sent until the life reader reads me alive ("respawned"), then the sheet's line for
+# "respawned", else the holding state (else the orders, else freeze). Longer than DEAD_MAX with no life read: freeze.
+DEAD_MAX = 60.0   # s: the respawn wait with no life read; then freeze
 
 
 def re_ok(c):
@@ -137,6 +143,7 @@ class Loop:
     def set_stance(self, name, **p):
         st = self.S[name]; unknown = self.body.need(st.needs) if st.needs else []
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
+        if self.dead_since is not None: return self._emit(REFUSED, unit=name, why="dead: the respawn wait sends nothing until I read alive", owner=CALLER)
         if name in self.failed: return self._emit(REFUSED, unit=name, why=f"it broke twice the same way ({self.failed[name]}): found(why) first", owner=CALLER)
         g = self._gate(st, p.pop("override", None))
         if g: return g
@@ -153,6 +160,7 @@ class Loop:
         before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
+        if self.dead_since is not None: return self._emit(REFUSED, unit=name, why="dead: the respawn wait sends nothing until I read alive", owner=CALLER)
         # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
         # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
         if name == "go" and str(target.get("swim", "")).lower() == "out" and not _order:      # the way out of water is not a retry (preflight: way_out)
@@ -413,7 +421,10 @@ class Loop:
             self._row = dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen,
                              **({"doing": self.doing.row()} if self.doing is not None else {}))
             self.trace(self._row)
-        if v: self._watch(v, now)
+        if v and self.dead_since is not None:                     # dead: no key until I read alive (the respawn wait)
+            if self._dead_tick(v, now): return {}
+        elif v: self._watch(v, now)
+        if self.dead_since is not None: return {}
         if self.t_start is None: self.t_start = now
         try:                                                      # falling: the body's own y() over the tick (22 Dec: `go` said "standing"
             y = self.body.y()                                     # and I was parked in mid-fall in my shaft; nobody had read it)
@@ -599,9 +610,18 @@ class Loop:
 
     def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
 
+    dead_since = None
+
     def _watch(self, v, now):
         if v.get("slain"):                                        # what I feel always goes up; while frozen it starts nothing (_apply)
-            if self.alarm != "dead": self._emit("dead", owner=self._hit_owner(now)); self._apply("dead"); self.alarm = "dead"
+            if self.alarm != "dead":
+                self._emit("dead", owner=self._hit_owner(now)); self.alarm = "dead"
+                if self.frozen: return
+                was = self.task and self.task["name"]; self.task = None; self.holding = None; self.dead_since = now
+                try: self.body.let_go()
+                except Exception: pass
+                if was: self._emit("task dropped", unit=was, why="dead: a death ends any task at once")
+                self._emit("respawn wait", why=f"dead: the game stays in front (parked, the respawn timer stops), no key until my life reads again (at most {DEAD_MAX:g} s)")
             return
         life, last = v.get("life"), self.life
         if life is None: return
@@ -636,6 +656,21 @@ class Loop:
             if life <= at: self.low = True; self._emit("low at the start", seen=f"life {life:.0f} <= {at:g}: started knowing it, no freeze for that; hits are still counted", owner=ORDERS)
         if at is not None and life <= at and not self.low: self.low = True; self._emit("low", seen=f"life {life:.0f}"); self._apply("low")
         if at is not None and life > at + LOSS: self.low = False            # not on a reading that wobbles round the mark (20 Dec: 'low' 14 times)
+
+    def _dead_tick(self, v, now):
+        """The respawn wait, one tick. -> True while still dead (nothing is sent)."""
+        if v.get("slain") or not v.get("life"):
+            if now - self.dead_since > DEAD_MAX:
+                self.dead_since = None; self._freeze("dead", f"dead: no life read {DEAD_MAX:g} s after the death: freeze")
+            return True
+        self.dead_since, self.alarm, self.life, self.hit_times = None, None, float(v["life"]), []
+        # the run's marks and a look's safe place were in the sliding land of the life before: a respawn moves me (to my spawn)
+        if self.sheet:
+            import places; self.marks = places.RunMarks()
+        self.safe = None
+        self._emit("respawned", seen=f"life {v['life']:.0f}", why="my life reads again: the run's marks of before the death are dropped (a respawn moves me)")
+        self._apply("respawned")
+        return False
 
     def _hit_owner(self, now):
         g = [n for n in self.held if self.S[n].guards]

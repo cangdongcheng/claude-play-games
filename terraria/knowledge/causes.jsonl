@@ -68,3 +68,8 @@
 {"t": "2026-12-22 19:30", "units": ["tunnel"], "why": "the stair gained 2.6 tiles and then the jumps were blocked: the tunnel digs one step and stops at the next riser; it needs calling again from the new step", "by": "me"}
 {"t": "2026-12-22 19:33", "units": ["go", "tunnel"], "why": "still on the last step of my stair under its lip: the jumps hit the lip; one more stair call clears it", "by": "me"}
 {"t": "2026-12-22 19:35", "units": ["tunnel"], "why": "the stair came up under a tree: the block under a tree cannot be dug and the lip stops my jump; the way on is another way round, not this step", "by": "me"}
+{"t": "2026-12-22 21:25", "units": ["go"], "why": "the last go missed in another world (the Journey stair lip); here I stand at spawn in Claude Test 1 by daylight", "by": "me"}
+{"t": "2026-12-22 21:28", "units": ["go"], "why": "the walk stops 8 short of the pond by design; I walk in by a key hold and swim out east", "by": "me"}
+{"t": "2026-12-22 21:29", "units": ["go"], "why": "a living tree trunk is a wall across the way at the pond: the key hold walked into it; I dig through its base", "by": "me"}
+{"t": "2026-12-22 21:30", "units": ["tunnel"], "why": "the tunnel dug with the axe: I had guessed the pickaxe slot; the pickaxe is slot 2 by its name on screen", "by": "me"}
+{"t": "2026-12-22 21:32", "units": ["hold"], "why": "the unforeseen-hits hold walked me back west into the zombies; pinned at a trunk the hold is freeze, and I heal and guard", "by": "me"}

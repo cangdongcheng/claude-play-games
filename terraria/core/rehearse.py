@@ -22,6 +22,10 @@ gamepad.check with win32 calls replaced by nothing, scenario.ScenarioWorld's sli
     rehearse.py plan FILE                a whole plan without me in between; the self-consistency report; exit 1 on a refusal or idle
     rehearse.py swarm [N] [--seed0 K] [--verbose]   N seeded day walks east 200 with surprises; endings counted, failing seeds named
     rehearse.py calib [TILES]            one go on flat open ground (the flight: 45 tiles in 6.8 s)
+  22 Dec night (the ocean quiz, claude_67):
+    rehearse.py ocean FILE SEED0 N [--start day|night] [--verbose]   N seeds of the 20-minute ocean quiz played by a plan
+                                         (plans/quiz_ocean.json): 3,000 tiles of surface with ponds, trunks, dips, chasms; the scene
+                                         reading and Demon Eyes on; tiles gained, deaths, time by line
 State: runs/rehearse_state.pkl (env REHEARSE_DIR moves it). The look's picture: runs/rehearse_last.png. The end's map: runs/rehearse_map.png.
 
 TASK lines, as step.py takes them:
@@ -58,7 +62,7 @@ else "something"), my place, what I carry, and runs/rehearse_last.png (16 px til
 are for the score only. Not modelled: chests, rope climbing, background walls (a torch "beside" uses world.py's floor rule), Demon Eyes,
 other creatures, life regeneration, ore, the map and minimap, sound, the game's names other than the few here, my own pointer."""
 import time
-import heapq, io, json, math, os, pickle, random, shlex, sys, time, contextlib
+import heapq, io, json, math, os, pickle, random, re, shlex, sys, time, contextlib
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [os.path.dirname(HERE), os.path.join(os.path.dirname(HERE), "limbs")]; sys.path.insert(0, HERE)
 import numpy as np
 import world
@@ -114,6 +118,22 @@ NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "gel_per_kill": ((1, 2), "GUESS", "Gel a slime drops (my memory of the wiki's Green Slime: 1-2, NOT read 22 Dec); picked up at once (GUESS: the sword kills within its reach)"),
 }
 N = {k: v[0] for k, v in NUMBERS.items()}
+# 22 Dec night (the ocean quiz): the Demon Eye of the ocean worlds (RehearseWorld._eyes). px/tick x 60 / 16 = tiles/s.
+EYE = {
+    "dmg":     (18.0, "wiki", "terraria.wiki.gg/wiki/Demon_Eye (read 22 Dec): damage 18 pre-Hardmode Classic"),
+    "hits":    (12, "derived", "wiki life 60 / my Wooden Sword's 5 a hit (zombie_calib, n 9)"),
+    "vx":      (4 * 60 / 16.0, "GUESS", "15 t/s top speed sideways: my memory of the game's Demon Eye AI (4 px/tick), NOT read; the player: faster than I run"),
+    "vy":      (1.5 * 60 / 16.0, "GUESS", "5.6 t/s up/down: memory of the AI (1.5 px/tick), not read"),
+    "ax":      (.1 * 3600 / 16.0, "GUESS", "22.5 t/s^2: memory of the AI (.1 px/tick^2), not read"),
+    "ay":      (.04 * 3600 / 16.0, "GUESS", "9 t/s^2: memory of the AI (.04 px/tick^2), not read"),
+    "w":       (1.6, "GUESS", "box width in tiles"), "h": (1.4, "GUESS", "box height in tiles"),
+    "throw_v": (10.0, "GUESS", "t/s it is thrown back by my sword"),
+    "per_s":   (1 / 25.0, "GUESS", "arrivals a second at night near me (not counted)"),
+    "cap":     (2, "GUESS", "eyes alive near me at most"),
+}
+# The zombie of the ocean worlds walks at the measured median 3.73 t/s (zombie_calib.json, n 4, a lower bound in game seconds);
+# scenario.V keeps its 3.0 for every older test: OCEAN_ZOMBIE is set only while an ocean run plays (ocean_run).
+OCEAN_ZOMBIE = 3.73
 THINK_S, FOUND_S, RESPAWN_S = N["think_s"], N["found_s"], N["respawn_s"]
 TO_TASK = 2.4        # step.py (measured 21 Dec): loop started -> first task; the game runs meanwhile
 SKY = world.SKY_LIT
@@ -203,7 +223,81 @@ class RehearseWorld(scenario.ScenarioWorld):
     def reading(self, name):
         if name == "wet":
             w = bool(self.waist_wet()); return world.Reading(True, {"wet": w, "depth": ("head" if self.head_under() else "waist") if w else None})
+        if name == "scene" and getattr(self, "scene_on", False): return world.Reading(True, self.scene_truth())
         return super().reading(name)
+
+    # 22 Dec night (the ocean quiz, docs: holds.Go): live, the remembered scene (scene.read) reads ground heights round me; the sim had
+    # no "scene" reading, so no walk here ever met Go's wall / pit marks or a drop read from the picture. scene_on (the ocean worlds
+    # only; every older test keeps its world) gives it from the truth, as scene.read's codes: + a rise (9 = a wall above my jump), - a
+    # drop whose floor is LIT within scene.BOTTOM (9) rows, -9 = lit at my level, no lit floor under it (live: "a pit as deep as I can
+    # see"), None = my level not lit.
+    def scene_truth(self):
+        import scene
+        a, b = self.feet(self.mx); ft = int(round(self.floor(self.mx, self.my + .01))); g = {}      # from the ground under me (a jump's height is not a drop)
+        for dx in range(-scene.SPAN, scene.SPAN + 1):
+            c = (b if dx >= 0 else a) + dx
+            if not (world.X0 <= c < world.X1) or not self.seen_tile(c, ft + 1): g[dx] = None; continue
+            if self.s(c, ft):
+                k = 0
+                while self.s(c, ft + k) and k <= scene.JUMP + 1: k += 1
+                g[dx] = 9 if k > scene.JUMP else k; continue
+            h = -9
+            for k in range(1, scene.BOTTOM + 1):
+                if self.s(c, ft - k) or (self.wet[c - world.X0, ft - k - world.Y0] if world.Y0 <= ft - k < world.Y1 else False):
+                    h = -(k - 1) if self.seen_tile(c, ft - k + 1) or self.seen_tile(c, ft - k) else -9; break
+            g[dx] = 0 if dx == 0 and h is not None and abs(h) <= 1 else h
+        return dict(ground=g, things=[])
+
+    # Demon Eyes (wiki terraria.wiki.gg/wiki/Demon_Eye, read 22 Dec: life 60, damage 18 Classic, "follows the player, and bounces off
+    # blocks", surface at night). Its speed is NOT on the wiki: EYE (below) holds my memory of the game's code (not read) and the
+    # player's word (holds.py: "the eyes are faster than I am"). Simulated only where eyes_on is set (the ocean worlds).
+    def enemies(self): return super().enemies() + [e for e in getattr(self, "eyes", []) if e.alive]
+
+    def _foes(self, dt):
+        super()._foes(dt)
+        if getattr(self, "eyes_on", False): self._eyes(dt)
+
+    def _eyes(self, dt):
+        E = {k: v[0] for k, v in EYE.items()}; t = self.t; eyes = self.eyes = getattr(self, "eyes", [])
+        for e in eyes:
+            if e.alive and abs(e.x - self.mx) > 110: e.alive = False
+        if self.is_night() and self.near_surface() and self.life > 0 and sum(e.alive for e in eyes) < E["cap"] and self.srng.random() < E["per_s"] * world.DT:
+            x = self.mx + self.srng.choice((-1, 1)) * self.srng.uniform(32.0, 40.0); c = int(math.floor(x))
+            if world.X0 + 6 <= c < world.X1 - 6:
+                z = scenario.Zombie(x, self.surface_y(c) + self.srng.uniform(8, 14), self.next_uid, E["w"], E["h"], int(E["hits"]))
+                z.kind = "demon eye"; self.next_uid += 1; eyes.append(z)
+        cx, cy = self.mx, self.my + 1.5
+        for e in eyes:
+            if not e.alive: continue
+            if t >= e.stun_until:
+                ex, ey = e.x, e.y + e.h / 2
+                e.vx = max(-E["vx"], min(E["vx"], e.vx + math.copysign(E["ax"], cx - ex) * dt))
+                e.vy = max(-E["vy"], min(E["vy"], e.vy + math.copysign(E["ay"], cy - ey) * dt))
+            nx, ny = e.x + e.vx * dt, e.y + e.vy * dt
+            if not self.sfree(nx, e.y, e.w, e.h): e.vx = -e.vx * .5; nx = e.x                 # bounces off blocks
+            if not self.sfree(e.x, ny, e.w, e.h) or self.wet_at(e.x, ny): e.vy = -e.vy * .5; ny = e.y   # cannot enter water (wiki)
+            e.x, e.y = nx, ny
+        bl = self._blade()
+        if bl:
+            key, side, meets = bl
+            for e in eyes:
+                if e.alive and e.hit_by != key and meets(e.box()):
+                    e.hit_by = key; e.hits += 1; self.sword_hits.append((round(t, 2), "e%d" % e.uid, 5))
+                    if e.hits >= e.hpk: e.alive = False; self.kills.append((round(t, 2), "e%d" % e.uid)); continue
+                    e.vx = side * E["throw_v"]; e.stun_until = t + .3
+        if t >= self.imm_until and self.life > 0:
+            for e in eyes:
+                if e.alive and foes.overlap(self.mebox(), e.box()):
+                    self.life -= E["dmg"]; self.imm_until = t + self.N.immune
+                    self.kb_dir = 1 if self.mx > e.x else (-1 if self.mx < e.x else self.rng.choice((-1, 1)))
+                    self.kb_v = self.N.draw(self.N.kb, self.rng) / self.N.kb_s; self.kb_until = t + self.N.kb_s
+                    self.knocks.append((t, "east" if self.kb_dir > 0 else "west"))
+                    self.hit_log.append(dict(t=round(t, 2), uid=e.uid, kind="demon eye", d=E["dmg"], unseen=True))
+                    e.vx = -e.vx; break
+
+    def wet_at(self, x, y):
+        c, r = int(math.floor(x)), int(math.floor(y))
+        return world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1 and bool(self.wet[c - world.X0, r - world.Y0])
     # 22 Dec night (travel_test E): the view had no minimap witness ("mm", view.water_ahead), so no walk in the rehearsal ever saw
     # water ahead and every lake was met by walking in. Live, the minimap is the game's tile data, lit or not: here the world's
     # truth for the columns from where the view was read, "water" where water lies within 3 rows of my feet's row, else 0;
@@ -1463,6 +1557,118 @@ SWARM_FIRST = [{"cmd": "tell", "name": "names", "value": {"1": "Iron Shortsword"
 def _sink(*a, **k): pass
 
 
+# ======================================================================== the ocean quiz (22 Dec 21:23-21:41, live: claude_67)
+# "Find the ocean in 20 minutes": spawn mid-world, the ocean about 2,900 tiles east. Live I made 360 tiles in 4 minutes, then lost the
+# rest to a living tree's trunk across the way, a pond (about 20 wide and 6 deep, its far bank in view: runs/20261222_212719_look.png),
+# a harmless slope that the walk read as a drop, and the night's zombies and Demon Eyes. Each is drawn here, with a rate per 1000 tiles
+# that is a GUESS from that one run (360 tiles met one of each but the eyes).
+OCEAN_X = 2900
+OCEAN = {
+    "pond_per_k":  (2.5, "GUESS", "ponds per 1000 tiles (one in the quiz's first 360)"),
+    "pond_w":      ((8, 30), "GUESS", "pond width; the quiz's about 20 by the picture"),
+    "pond_d":      ((3, 7), "GUESS", "pond depth; the quiz's about 6 by the picture"),
+    "trunk_per_k": (1.5, "GUESS", "living-tree trunks across the way per 1000 tiles (one in the quiz)"),
+    "trunk_w":     ((3, 5), "GUESS", "trunk width at its base, tiles"),
+    "trunk_h":     (30, "GUESS", "trunk height: far above my jump (6.13, world_calib)"),
+    "dip_per_k":   (2.0, "GUESS", "a drop of 7-8 whose floor is in the picture by day, then a slope back up (the quiz's 'DROP' that was walkable)"),
+    "dip_d":       ((7, 8), "GUESS", "deeper than scene.step_ahead's pit (6), within the picture (scene.BOTTOM 9) and far under the wiki's 25 free"),
+    "gap_per_k":   (0.7, "GUESS", "a narrow chasm with no floor in the picture (a real stop, or a jump at a run)"),
+    "gap_w":       ((2, 4), "GUESS", "chasm width; the jump at full speed is 10.24 tiles long (world_calib)"),
+}
+O = {k: v[0] for k, v in OCEAN.items()}
+
+
+def add_dip(W, x, d):
+    """A cliff d tiles down at x, then the ground rises back one tile every 3 columns."""
+    X0, Y0 = world.X0, world.Y0
+    for c in range(x, x + 3 * d + 1):
+        dd = max(0, d - (c - x) // 3)
+        if dd: W.solid[c - X0, W.prof[c] - dd - Y0:W.prof[c] - Y0] = False; W.prof[c] -= dd; W.surface[c] = W.prof[c]
+    _clear_trees(W, x, x + 3 * d); W._top = None
+    return f"dip at +{x}, {d} down"
+
+
+def ocean_world(seed, start="day"):
+    """The surface 3,000 tiles east of spawn, the quiz's surprises seeded along it, the ocean from OCEAN_X. The grid is widened for
+    the whole process (world.X0/X1): call it only from the ocean commands. -> (W, [surprises])."""
+    world.X0, world.X1 = -60, OCEAN_X + 90
+    W = surface_world(seed, start); W.scene_on = W.eyes_on = True; W.eyes = []
+    r = random.Random(seed * 4241 + 7); out = []; x = 40
+    rates = [(k, O[k + "_per_k"] / 1000.0) for k in ("pond", "trunk", "dip", "gap")]; tot = sum(v for _, v in rates)
+    while True:
+        x += max(30, int(r.expovariate(tot)))
+        if x > OCEAN_X - 80: break
+        k = r.choices([k for k, _ in rates], [v for _, v in rates])[0]
+        if k == "pond": w = r.randint(*O["pond_w"]); out.append(add_lake(W, x, w, r.randint(*O["pond_d"]))); x += w
+        elif k == "trunk": w = r.randint(*O["trunk_w"]); out.append(add_wall(W, x, O["trunk_h"], w).replace("wall", "trunk")); x += w
+        elif k == "dip": d = r.randint(*O["dip_d"]); out.append(add_dip(W, x, d)); x += 3 * d
+        else: w = r.randint(*O["gap_w"]); out.append(add_pit(W, x, 30, w).replace("pit", "chasm")); x += w
+    add_lake(W, OCEAN_X, world.X1 - 6 - OCEAN_X, 25)
+    return W, out
+
+
+def _plan_tasks(P, txt, night, has_cross):
+    """The plan's next step from the last outcome text: the first line whose `if` words are all in it (a line that needs `cross=`
+    is skipped where holds.Go has no such parameter: the code before 22 Dec night), else the plan's `step`."""
+    dark = ' dark="' + P.get("dark", "open surface") + '"'          # as the quiz's walks: preflight refuses a walk past the lit floor without it, day or night
+    for ln in P.get("lines", []):
+        if ln.get("needs") == "cross" and not has_cross: continue
+        if all(w.lower() in txt.lower() for w in ln["if"]): return [t.replace("{dark}", dark) for t in ln["then"]], ln.get("name", ln["if"][0])
+    st = [t.replace("{dark}", dark) for t in P["step"]]
+    if not has_cross: st = [re.sub(r' cross="[^"]*"', "", t) for t in st]       # the code before 22 Dec night has no cross=
+    return st, "step"
+
+
+def ocean_run(seed, P, start="day", minutes=20.0, say=_sink):
+    """One 20-minute ocean quiz played by the plan P (plans/quiz_ocean.json) with the REAL loop and holds. -> dict(x, best, deaths, ...)."""
+    import inspect
+    has_cross = "cross" in inspect.signature(holds.Go.before).parameters
+    zs = scenario.V["zombie_speed"]; scenario.V["zombie_speed"] = OCEAN_ZOMBIE
+    try:
+        W, sur = ocean_world(seed, start)
+        sp = _p("ocean_sheet.json"); json.dump(P["sheet"], open(sp, "w", encoding="utf-8"))
+        S = new(seed, "find the ocean", minutes, start, say=_sink, W=W, goal=P["goal"], sheet=sp)
+        first = [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": False}] + P.get("first", [])
+        txt, best, kinds, rows = "", 0.0, {}, []
+        while wall(S) < minutes * 60 and S["steps"] < 150 and not S.get("ended"):
+            tasks, why = _plan_tasks(P, txt, W.is_night(), has_cross)
+            if S.get("missed_units") or S.get("missed"): tasks = ['found why="the plan: the next line"'] + tasks
+            g0, c0, x0 = W.t, wall(S), W.mx; buf = []
+            S = step(tasks, first=first, budget=float(P.get("budget", 140)), anyway=bool(P.get("anyway")), say=buf.append, S=S)
+            res = S.get("last_res") or []; e = res[-1][1] if res else {}
+            txt = f"{e.get('event')} {e.get('seen') or e.get('why') or ''}"
+            best = max([best] + [p[1] for p in W.path])
+            kinds[why] = kinds.get(why, 0.0) + (W.t - g0); kinds["think"] = kinds.get("think", 0.0) + (wall(S) - c0) - (W.t - g0)
+            rows.append(dict(step=S["steps"], line=why, tasks=tasks, clock=round(wall(S)), gain=round(W.mx - x0, 1), x=round(W.mx), out=txt[:160]))
+            say(f"  [{_mmss(wall(S))}] {why}: {' | '.join(tasks)[:90]} -> {W.mx - x0:+.0f} (x {W.mx:.0f}) {txt[:140]}")
+            if W.mx >= OCEAN_X - 12: break
+        return dict(seed=seed, start=start, x=round(W.mx), best=round(min(best, OCEAN_X)), deaths=len(S["deaths"]), steps=S["steps"],
+                    reached=best >= OCEAN_X - 12, clock=round(wall(S)), kinds={k: round(v) for k, v in kinds.items()}, surprises=sur, rows=rows,
+                    death_causes=[d["cause"] for d in S["deaths"]], cross=has_cross)
+    finally: scenario.V["zombie_speed"] = zs
+
+
+def ocean(path, seeds, start="day", say=print, verbose=False):
+    """rehearse.py ocean FILE SEED0 N [--start day|night] [--verbose]: N seeds of the 20-minute ocean quiz. -> rows (and a summary)."""
+    os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_ocean"); os.makedirs(_dir(), exist_ok=True)
+    P = json.load(open(path, encoding="utf-8")); rows = []
+    for sd in seeds:
+        t0 = time.time(); R = ocean_run(sd, P, start, float(P.get("minutes", 20)), say=say if verbose else _sink); R["real_s"] = round(time.time() - t0)
+        rows.append(R)
+        say(f"seed {sd} {start}: best +{R['best']} (end +{R['x']}){' OCEAN' if R['reached'] else ''}, deaths {R['deaths']} {R['death_causes']}, steps {R['steps']}, "
+            f"time {R['kinds']}, {R['real_s']} s real")
+    K = {}
+    for R in rows:
+        for k, v in R["kinds"].items(): K[k] = K.get(k, 0) + v
+    b = sorted(R["best"] for R in rows)
+    say(f"OCEAN {start} seeds {seeds[0]}..{seeds[-1]} (Go has cross=: {rows[0]['cross'] if rows else '?'}): tiles in {P.get('minutes', 20)} min median {b[len(b) // 2]}, "
+        f"mean {sum(b) / len(b):.0f}, min {b[0]}, max {b[-1]}; reached {sum(R['reached'] for R in rows)}/{len(rows)}; deaths {sum(R['deaths'] for R in rows)}; "
+        f"time by line (s, all seeds) {dict(sorted(K.items(), key=lambda x: -x[1]))}")
+    with open(_p(f"ocean_{start}_{seeds[0]}_{len(seeds)}{'_cross' if rows and rows[0]['cross'] else ''}.jsonl"), "w", encoding="utf-8") as f:
+        for R in rows: f.write(json.dumps(R, default=str) + "\n")
+    return rows
+
+
 CONTACT = .5         # tiles: an enemy box this near my box (2 x 3) counts as in contact (a hop or a step closes it at once)
 
 
@@ -1688,6 +1894,9 @@ def main(argv):
         g = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
         lakes(n, "--nosheet" not in a, g("--x0", 8), g("--x1", 14), g("--seed0", 0), verbose="--verbose" in a); return
     if cmd == "calib": calib_walk(int(argv[1]) if len(argv) > 1 else 45); return
+    if cmd == "ocean":
+        a = argv[1:]; s0, n = int(a[1]), int(a[2])
+        ocean(a[0], list(range(s0, s0 + n)), a[a.index("--start") + 1] if "--start" in a else "day", verbose="--verbose" in a); return
     if cmd == "step":
         tasks, first, budget, anyway, quiet, i = [], None, 20.0, False, False, 1
         while i < len(argv):
