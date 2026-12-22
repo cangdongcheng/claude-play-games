@@ -484,6 +484,32 @@ def enemy_look(body, n=3, gap=.1, say=print):
     return r
 
 
+def name_ask(body, dx, dy, settle=.15, say=print, sleep=time.sleep, log=None):
+    """Design 10.1, rule 10 (22 Dec): a world sense proposes, the game confirms. The pointer goes on the tile (dx, dy) from my feet
+    (as the body's pointer channel counts tiles), nothing is pressed, and the game prints the name of what is there, or nothing.
+    -> (hint: bool, crop path). The crop is the place right of and under the pointer, enlarged: the name line if the game drew one,
+    and "nothing" as evidence I can look at too. One line is kept in runs/names.jsonl. The pointer is NOT put back:
+    this call is for a moment when no loop runs (the loop owns the pointer; main() refuses while its lock is fresh)."""
+    import name_at, units
+    from PIL import Image
+    at = (units.ME[0] + (float(dx) + .5) * units.TILE, units.FEET - (float(dy) + .5) * units.TILE)
+    t0 = time.time(); body.gp.point(*at); sleep(settle); pic = body.grab((0, 0, 1456, 819)); took = time.time() - t0
+    text, hint = name_at.name_at(pic, at); named = hint is not None
+    # 22 Dec, checked on the player's goblin film before any live use: name_at's outlined-white test missed a plain "Goblin Sorcerer:
+    # 17/40" and took a snow cloud over a platform for a name. So its verdict is only a hint; the place right of and under the pointer
+    # is always kept, enlarged, and the verdict is what is READ there (my look now; the hover-line reader when it holds).
+    x, y = int(at[0]), int(at[1]); h, w = pic.shape[:2]
+    cut = pic[max(0, y - 50):min(h, y + 60), max(0, x - 90):min(w, x + 230), :3]
+    crop = Image.fromarray(cut).resize((cut.shape[1] * 3, cut.shape[0] * 3), Image.NEAREST)
+    path = os.path.join(RUNS, time.strftime("name_%H%M%S") + f"_{int(t0 * 1000) % 1000:03d}.png"); crop.save(path)
+    line = dict(t=round(t0, 2), at=[dx, dy], hint=named, text=text, crop=path, took=round(took, 3))
+    try:
+        with open(log or os.path.join(RUNS, "names.jsonl"), "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
+    except OSError: pass
+    say(f"name:     pointer on ({dx:g}, {dy:g}) tiles, {took * 1000:.0f} ms; READ {path}  (hint only: {'a name line' if named else 'no name line'})")
+    return named, path
+
+
 def parse_target(words):
     out = {}
     for w in words:
@@ -1145,7 +1171,7 @@ def one_path_selftest(check):
         gamepad._orig["kb"] = old[0]; gamepad._REAL["keybd_event"] = old[1]; sys.argv[0] = old[2]; gamepad._override.clear(); gamepad._override.update(old[3])
 
 
-CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events", "goal"]
+CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events", "goal", "name"]
 FILM = ("--film", "--start")                     # --start only with --film (checked below)
 LIVE = ("--front", "--park")                     # a film has no game to raise or park: refused with --film (checked below)
 # 20 Dec, death 77: `wait --park` took the flag and never parked; the world ran 44 s while I studied a still picture. Every flag a
@@ -1164,6 +1190,7 @@ HONOURS = {
     "loop": ("--first", "--hz", "--for-seconds", "--front") + FILM + SAFE,     # the loop freezes by its stop order on every exit; --park is not read
     "events": ("--since",),
     "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (), "goal": (),
+    "name": LIVE,                                # the pointer on a tile, no key: the game must be in front to draw the name
 }
 
 
@@ -1310,6 +1337,14 @@ def main():
             except Exception as e: print(f"places:   not read ({type(e).__name__}: {e})")
             goal_gate("look", send=False)                       # 22 Dec: the goal line; a checkpoint passed since is judged and said here
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
+        print(stop_line(body)); return
+    if o.cmd == "name":
+        if o.film or len(o.args) != 2: a.error("name DX DY  (tiles from my feet, east and up; live only)")
+        if lock_fresh():
+            print("NOT READY: a loop is running and owns the pointer: no pointer move\nsafe to stop (nothing was sent)"); sys.exit(1)
+        if o.front: import gamepad; gamepad.front()
+        name_ask(body, float(o.args[0]), float(o.args[1]))
+        if o.park: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "wait":
         if not o.args: a.error("wait SECONDS [--until day|alive]")
