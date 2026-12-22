@@ -510,6 +510,51 @@ def name_ask(body, dx, dy, settle=.15, say=print, sleep=time.sleep, log=None):
     return named, path
 
 
+def name_sweep(body, row, x0, x1, step=2.0, seconds=0.0, settle=.12, say=print, sleep=time.sleep, log=None, cursor=None, clock=time.time):
+    """Many asks in one call (22 Dec, for the validation flight: my look costs 20-40 s, a creature has moved by then). The pointer
+    steps along the tile row `row` (rows as name_ask counts them; several rows as a list) from x0 to x1 every `step` tiles, nothing
+    pressed; at each stop the place beside the pointer is kept. One sheet per sweep (runs/sweep_HHMMSS_mmm.jpg, each crop x2 with its
+    tile and name_at's hint) and one line per stop in runs/names.jsonl; with seconds > 0 the sweep repeats until then and only
+    sweeps with a hint, and the first and last, keep their sheet (the film keeps all of it). Ends at once, with the reason, when the
+    pointer is not where I put it: the player has taken the mouse. -> (sheets, stops, hints, why_ended)."""
+    import name_at, units
+    from PIL import Image, ImageDraw
+    rows = list(row) if isinstance(row, (list, tuple)) else [row]
+    xs = []; x = float(x0)
+    while (x <= x1 + 1e-6) if step > 0 else (x >= x1 - 1e-6): xs.append(x); x += step
+    cursor = cursor or (lambda: __import__("win32api").GetCursorPos())
+    sheets, stops, hints, why, last, t_end, n = [], 0, 0, "swept", None, clock() + seconds, 0
+    while True:
+        cells = []; got = 0; t0 = clock()
+        for dy in rows:
+            for dx in xs:
+                if last is not None:
+                    now = cursor()
+                    if abs(now[0] - last[0]) > 4 or abs(now[1] - last[1]) > 4: why = "the pointer is not where I put it (the player took the mouse): stopped"; break
+                at = (units.ME[0] + (dx + .5) * units.TILE, units.FEET - (dy + .5) * units.TILE)
+                last = body.gp.point(*at); sleep(settle); pic = body.grab((0, 0, 1456, 819))
+                text, hint = name_at.name_at(pic, at); px, py = int(at[0]), int(at[1]); h, w = pic.shape[:2]
+                cut = np.zeros((90, 320, 3), np.uint8); src = pic[max(0, py - 40):min(h, py + 50), max(0, px - 40):min(w, px + 280), :3]
+                cut[:src.shape[0], :src.shape[1]] = src; cells.append((dx, dy, hint is not None, cut)); stops += 1; got += hint is not None
+                try:
+                    with open(log or os.path.join(RUNS, "names.jsonl"), "a", encoding="utf-8") as f:
+                        f.write(json.dumps(dict(t=round(time.time(), 2), at=[dx, dy], hint=hint is not None, sweep=n)) + "\n")
+                except OSError: pass
+            if why != "swept": break
+        hints += got; n += 1; more = why == "swept" and clock() < t_end
+        if cells and (got or n == 1 or not more):
+            cols = 3; W = Image.new("RGB", (cols * 640, -(-len(cells) // cols) * 180)); d = ImageDraw.Draw(W)
+            for i, (dx, dy, hint, cut) in enumerate(cells):
+                ox, oy = (i % cols) * 640, (i // cols) * 180
+                W.paste(Image.fromarray(cut).resize((640, 180), Image.NEAREST), (ox, oy))
+                d.rectangle([ox, oy, ox + 639, oy + 179], outline=(255, 220, 0) if hint else (70, 70, 70)); d.text((ox + 4, oy + 2), f"({dx:g}, {dy:g}){' hint' if hint else ''}", fill=(255, 255, 0))
+            path = os.path.join(RUNS, time.strftime("sweep_%H%M%S") + f"_{int(time.time() * 1000) % 1000:03d}.jpg"); W.save(path, quality=85); sheets.append(path)
+            say(f"sweep {n}:  {len(cells)} stops in {clock() - t0:.1f} s, {got} hint(s); READ {path}")
+        if not more: break
+    say(f"name:     {n} sweep(s), {stops} stops, {hints} hint(s); ended: {why}")
+    return sheets, stops, hints, why
+
+
 def parse_target(words):
     out = {}
     for w in words:
@@ -1190,7 +1235,7 @@ HONOURS = {
     "loop": ("--first", "--hz", "--for-seconds", "--front") + FILM + SAFE,     # the loop freezes by its stop order on every exit; --park is not read
     "events": ("--since",),
     "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (), "goal": (),
-    "name": LIVE,                                # the pointer on a tile, no key: the game must be in front to draw the name
+    "name": LIVE + ("--seconds",),                                # the pointer on a tile, no key: the game must be in front to draw the name
 }
 
 
@@ -1339,11 +1384,14 @@ def main():
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "name":
-        if o.film or len(o.args) != 2: a.error("name DX DY  (tiles from my feet, east and up; live only)")
+        row = o.args and o.args[0] == "row"
+        if o.film or (len(o.args) not in (4, 5) if row else len(o.args) != 2):
+            a.error("name DX DY | name row DY[,DY...] X0 X1 [STEP] [--seconds N]   (tiles from my feet, east and up; live only)")
         if lock_fresh():
             print("NOT READY: a loop is running and owns the pointer: no pointer move\nsafe to stop (nothing was sent)"); sys.exit(1)
         if o.front: import gamepad; gamepad.front()
-        name_ask(body, float(o.args[0]), float(o.args[1]))
+        if row: name_sweep(body, [float(v) for v in o.args[1].split(",")], float(o.args[2]), float(o.args[3]), float(o.args[4]) if len(o.args) == 5 else 2.0, seconds=o.seconds or 0.0)
+        else: name_ask(body, float(o.args[0]), float(o.args[1]))
         if o.park: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "wait":
