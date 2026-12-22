@@ -77,3 +77,34 @@ stays on for the whole session; a death here would be a fault of the tools, and 
 
 Hit sheet first if I was hit. Film to mp4. Results into this file as a table, verification and validation apart. No push without
 the player's word.
+
+## Results (flown 19:12:20 to 19:36:34, 24:14 of 30:00; film `claude_66`, 590 MB; god mode on throughout, no death, no hit)
+
+Everything here is validation in the Journey world (difficulty at half, time frozen). Truth for the kill counts is still on the film.
+
+| # | Question | What the game said | Mark |
+|---|---|---|---|
+| 1 | Walk ends dry at a lake | The walk ended at once, dry, when it saw water 12 tiles ahead: it did not move at all, said "no outcome", and locked `go` until a cause was given. The wet gate was reached only by pushing myself in with a plain key hold. | dry: pass (1 walk); 12 tiles short and a lock: not what a travel task wants |
+| 1 | The wet reading in real water | wet read true on 3 of 3 starts in the lake, false on every dry look; depth called "head" while the breath meter said not under | pass; depth label wrong |
+| 1 | The way out of water | `go way=west tiles=6 swim=out`: out in 2.8 s (7.5 tiles) and in 3.2 s (10.1 tiles, from 5 tiles in) | pass, 2 of 2 |
+| 1 | Holding state from a start in water | FAILED: the sheet's `safe=start` marked the wet starting place as safe, "back" had nowhere to go, froze after 4 s. A second try was confounded by my own key hold. | fail (mistake: a wet place is never a safe mark) |
+| 2 | Holding state from dry ground | an `until` with no line turned true at 4.1 s: back at a body-made safe mark in 2 s, dry, standing, inside its budget, game not paused | pass |
+| 2 | (found on the way) | `step.py` waited the full 25 s after the hold had replaced the walk: 21 s idle | mistake |
+| 3 | Exactly 5 | Not reached. In the first loop the counter called me at "up to 4 slime kills" after 2 bars gone and one Gel line of 2 (true kills by the picture: 1 or 2). In the next loop the upper bound jumped from 4 to 7 on one unsure kill. Standing guard at spawn with slimes all round: 0 kills in 100 s. In the pit among them: 3 kill episodes in 75 s. | fail: upper bound loose within a loop and wrong across loops; waiting does not kill |
+| 4 | Sun clock | noon read as 449.3 s to dusk (truth 450) at 1920 wide; at the set dawn and dusk it gave no reading (sun or moon at the edge) and kept the carried time; time is frozen here, so carrying could not be tested | noon pass; edges no reading |
+| 4 | Dig-in time | in dirt: 12.1 tiles in 15.5 s; torch 2.5 s; two roof blocks 7.2 + 5.2 s; about 60 s of wall clock in three steps. In sand: the shaft's sides fell in, the task measured 3.9 tiles in 40 s where the picture shows about 16 | dirt: measured once; sand: do not dig in |
+| 4 | Out of the shaft | a stair up needed 5 calls, each ending "no outcome (blocked)", about 95 s, and ended under a tree's lip: not fully out. In the sand shaft the stair would not start (the view read my shaft wall as a drop). Save, exit and rejoin: 86 s, at spawn. | stair: fail as a single call; rejoin: works |
+| 5 | Names in the dark | 306 pointer stops at night, 89 with a name line, every named creature plainly visible: the surface at night is not dark enough to answer | not answered |
+| 6 | Put back | spawn x1, god mode read ON, noon, bag closed, parked | pass |
+
+First live use, worked: `powers.py spawn|time|god`, the menu path out of and into the world, `sunclock` in the loop, `kills` in the loop, the sheet lines `wet`, `count.X>=N -> call`, `until` -> hold.
+
+### What this changes for the quiz
+
+- **Water:** a walk that sees water stops at once and needs a cause before the next walk. At a lake I give the cause and take the other direction. If I am ever in water: `go way=<bank> swim=out`.
+- **The unforeseen:** the holding state is used (it held from dry ground). Before the quiz: a wet start is not a safe mark.
+- **Exact count:** not on the counter's upper bound. Gel in the bag bounds the kills (half of it to all of it); I walk to the slimes, and from half-way to the target I look after each fight. The counter runs as a second witness only.
+- **Dusk:** dig in on dirt, never sand, never under a tree; the lead is 90 s (60 s measured plus a third). The sun clock gives it when it has seen the sun; otherwise my first look does.
+- **After a dig-in:** leaving by stair costs about 2 minutes and may end under a tree; leaving by save and exit costs 1.5 minutes and lands at spawn.
+
+State left: The Region of Birthdays, Claude 5 at the foot of my stair beside the shaft about 20 tiles west of spawn, noon (frozen), god mode ON, spawn x1, difficulty as found, parked.
