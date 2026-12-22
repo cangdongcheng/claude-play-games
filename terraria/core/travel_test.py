@@ -1,0 +1,186 @@
+"""core/travel_test.py   Stand-in tests for the four faults the quiz rehearsal of 22 Dec (docs/rehearsal_2026-12-22.md) found in my own
+system, offline: no game, no key.
+
+    travel_test.py      A  in water exactly one way out exists, passes preflight and works: `go way=<the bank I came from> swim=out`
+                           (no TypeError; not refused by "walks past the light" while wet; every refusal while wet names it; the
+                           holding state `back` works when it starts wet)
+                        B  explore that gained nothing is not done: no outcome, "NO GAIN" with the reason; the 'missed before'
+                           lock holds the identical call until found(why)
+                        C  a hit lengthens go's own deadline; the step's wait follows it, so the step always reads an end event
+                        D  the 'needs a look' refusal at night names the cure: light first (place a torch), then look
+Bodies: sheet_test.Walker (keys on paper, .4 tiles a tick) and rehearse.py's simulated world (world.py's guesses)."""
+import contextlib, io, os, sys, tempfile
+HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
+os.environ["REHEARSE_DIR"] = os.path.join(tempfile.mkdtemp(), "travel_test")
+import holds, loop, preflight
+from sheet_test import Walker, make_loop, run, ev
+
+OK = [True]
+
+
+def check(good, what):
+    OK[0] = OK[0] and bool(good); print(("ok   " if good else "BAD  ") + what)
+
+
+def pre_state(**kw):
+    """A preflight state on paper: lit by day, nothing missed, names and blind told just now."""
+    S = preflight.state(dict(dark=.2, lit=.5, night=0, now=0, told_blind=1, told_names=1, missed="", lock=0, wet=0))
+    S["alarm"] = None; S["told_blind_value"] = False; S.update(kw)
+    if "wet" in kw and "wet_deep" not in kw: S["wet_deep"] = kw["wet"]
+    return S
+
+
+def sim(seed=1, lake=None, slimes=None, at=None, night=False):
+    """A rehearsal on a flat surface world: an optional lake (x, w, d), slimes at xs, me placed at x=at (in the lake if it is there)."""
+    import rehearse
+    W = rehearse.surface_world(seed, "night" if night else "day", flat=True)
+    if lake: rehearse.add_lake(W, *lake)
+    if slimes: rehearse.add_enemies(W, slimes, False)
+    if at is not None:
+        W.mx = float(at); W.my = W.floor(W.mx, 45.0) if not lake else float(W.prof[lake[0]] - lake[2] + .01); W.y0 = W.top_y = W.my
+    with contextlib.redirect_stdout(io.StringIO()):
+        S = rehearse.new(seed, "travel test", 30, W.start, say=lambda *_: None, W=W, goal_on=False)
+    return rehearse, S
+
+
+def first(S):
+    W = S["W"]; return [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": False}]
+
+
+def step(R, S, tasks, budget=20.0, extra=None):
+    out = []; S = R.step(tasks, first=first(S) + (extra or []), budget=budget, say=out.append, S=S, think=0.0)
+    return S, out
+
+
+def test_a():
+    # A1: the crash. Go.before took no swim= (want and seen did): TypeError before a key.
+    B = Walker(); B.wet = True; L = make_loop(B)
+    try: e = L.set_task("go", way="west", tiles=3, swim="out"); crashed = None
+    except TypeError as x: e, crashed = None, str(x)
+    check(crashed is None and e and e["event"] == "task set", f"A1 go way=west tiles=3 swim=out starts in water, no TypeError ({crashed or e['event']})")
+    held = []
+    run(L, B, 60, lambda i, B, L: (setattr(B, "wet", i < 12), held.append(sorted(k for k in B.held if isinstance(k, int)))))
+    d = [x for x in ev(L, "done") if x["unit"] == "go"]
+    swam = any(0x41 in h and 0x20 in h for h in held[:10])
+    check(swam and d and B.xx / holds.TILE <= -3.0 + .5, f"A1 it swims out on the existing code (west + jump held while wet) and ends done at the bank ({d and d[0]['seen'][:70]})")
+    # A2: preflight while wet. Water is not floor (0 lit): the swim to the bank is exempt from "walks past the light" only while wet.
+    S = pre_state(wet=True, lit_ahead=0.0, src=dict(wet="fact"))
+    F = preflight.check("go", dict(way="west", tiles=6, swim="out"), S)
+    check(F[0]["verdict"] in ("go", "WARN"), f"A2 wet: go way=west tiles=6 swim=out passes preflight ({F[0]['verdict']} {F[0]['lock'] or ''})")
+    S2 = pre_state(wet=True, lit_ahead=0.0, dark=.95, lit=0.0, src=dict(wet="fact"))
+    F = preflight.check("go", dict(way="west", tiles=6, swim="out"), S2)
+    check(F[0]["verdict"] in ("go", "WARN"), f"A2 wet and dark: the way out passes too (the dark guard's 5 s hatch opens for it) ({F[0]['verdict']} {F[0]['lock'] or ''})")
+    for unit, t in (("go", dict(way="west", tiles=6)), ("explore", dict(way="east", tiles=60)), ("go", dict(way="east", tiles=40, dark="lake")), ("ride", dict(way="east"))):
+        F = preflight.check(unit, t, S); r = [x for x in F if x["verdict"] != "go"]
+        check(F[0]["verdict"] == "REFUSED" and any(x["lock"] == "in water" for x in r) and all(holds.WAY_OUT in str(x["clears"]) for x in r),
+              f"A2 wet: {unit} {t}: REFUSED 'in water', and every finding names the way out ({r and r[0]['lock']}: {r and str(r[0]['clears'])[:80]})")
+    D = pre_state(wet=False, lit_ahead=0.0, src=dict(wet="fact"))
+    F = preflight.check("go", dict(way="west", tiles=6, swim="out"), D)
+    check(F[0]["lock"] == "walks past the light", f"A2 dry: swim=out is an ordinary walk, the light rule holds ({F[0]['lock']})")
+    # the loop's own refusal while wet names it too
+    B = Walker(); B.wet = True; L = make_loop(B); L.set_task("explore", way="east", tiles=60); run(L, B, 5)
+    no = [x for x in ev(L, "no outcome") if x["unit"] == "explore"]
+    check(no and holds.WAY_OUT in no[0]["seen"], f"A2 the loop: explore in water is not started and says the way out ({no and no[0]['seen'][:90]})")
+    # A3: the holding state back, started wet (the sheet's `wet -> hold`)
+    B = Walker(); B.wet = False
+    L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")]))
+    L.set_task("go", way="east", tiles=8); run(L, B, 25)                  # 8 tiles out, the walk just done (before idle sends me back)
+    xs = []; run(L, B, 80, lambda i, B, L: (setattr(B, "wet", i < 15), xs.append(B.xx / holds.TILE)))
+    h = ev(L, "held")
+    check(xs[0] - xs[14] >= 2.0, f"A3 while wet the hold already moves me toward the mark ({xs[0]:+.1f} -> {xs[14]:+.1f} tiles in the wet ticks)")
+    check(h and abs(B.xx / holds.TILE) <= holds.Hold.AT and not L.frozen, f"A3 hold back started wet: swam and walked to the start, held ({h and h[0]['seen'][:80]})")
+    # A4: the rehearsal's own world (seed 9 of T1 in miniature): in a lake, the bank 4 tiles west
+    R, S = sim(lake=(6, 12, 5), at=9.5)
+    W = S["W"]; wet0 = bool(W.waist_wet() or W.head_under())
+    g0 = S["W"].t; S, out = step(R, S, ["go way=west tiles=6"])
+    e = S["last_res"][-1][1]; txt = str(e.get("seen") or e.get("why")) + " ".join(out)
+    check(wet0 and e.get("event") == "NOT SENT" and holds.WAY_OUT in txt and S["W"].t == g0, f"A4 sim, in a lake: `go way=west tiles=6` NOT SENT (no game time in the water), the refusal names the way out")
+    S, out = step(R, S, ["go way=west tiles=6 swim=out"], budget=25)
+    e = S["last_res"][-1][1]; W = S["W"]
+    check(e.get("event") == "done" and not (W.waist_wet() or W.head_under()), f"A4 sim: `go way=west tiles=6 swim=out` sent, done, dry ({e.get('event')}: {str(e.get('seen') or e.get('why'))[:90]})")
+
+
+def test_a_shallow():
+    # A5: feet deep (the look says "in it (head out)", the minimap's depth "feet"): the way out passes preflight too
+    R, S = sim(lake=(6, 12, 1), at=9.5)
+    W = S["W"]; feet = bool(W.in_water()) and not W.waist_wet()
+    S, out = step(R, S, ["go way=west tiles=6 swim=out"], budget=25)
+    e = S["last_res"][-1][1]
+    Sp = pre_state(wet=True, wet_deep=False, lit_ahead=20.0, src=dict(wet="fact"))
+    check(preflight.check("go", dict(way="east", tiles=6), Sp)[0]["verdict"] == "go", "A5 feet deep: a plain walk is not refused 'in water' (the loop's gate lets it start too)")
+    check(feet and e.get("event") != "NOT SENT", f"A5 sim, feet deep: the way out is sent ({e.get('event')}: {str(e.get('seen') or e.get('why'))[:90]})")
+
+
+def test_b():
+    # B1 stand-in: an explore whose named stop came with no tile gained
+    B = Walker(); B.wet = False; L = make_loop(B)
+    L.set_task("explore", way="east", tiles=60); T = L.T["explore"]
+    T.end = (True, T._say_end(L, L.task["before"], "water ahead at 1 tiles")); T.budget = 0.0
+    run(L, B, 2)
+    no = [x for x in ev(L, "no outcome") if x["unit"] == "explore"]
+    check(no and "NO GAIN" in no[0]["seen"] and "water ahead at 1" in no[0]["seen"] and not [x for x in ev(L, "done") if x["unit"] == "explore"],
+          f"B1 a named stop at +0 tiles is no outcome, 'NO GAIN' with the reason ({no and no[0]['seen'][:100]})")
+    e = L.set_task("explore", way="east", tiles=60)
+    check(e["event"] == "refused" and "missed before" in e["why"], f"B1 the identical call is refused by 'missed before' ({e.get('why', '')[:70]})")
+    L.found("water ahead: another way"); e = L.set_task("explore", way="east", tiles=60)
+    check(e["event"] == "task set", "B1 found(why) clears it")
+    # B1b: a stop after a real gain is still done
+    B = Walker(); L = make_loop(B); L.set_task("explore", way="east", tiles=60); T = L.T["explore"]; B.xx = 5 * holds.TILE
+    T.end = (True, T._say_end(L, L.task["before"], "water ahead at 2 tiles")); T.budget = 0.0; run(L, B, 2)
+    check([x for x in ev(L, "done") if x["unit"] == "explore"], "B1 a named stop after +5 tiles stays done")
+    # B2 sim: water right ahead of spawn
+    R, S = sim(lake=(3, 30, 4))
+    S, out = step(R, S, ["explore way=east tiles=60"], budget=40)
+    e = S["last_res"][-1][1]
+    check(e.get("event") == "no outcome" and "NO GAIN" in str(e.get("seen")), f"B2 sim: lake 2 tiles ahead: explore ends no outcome, no gain ({str(e.get('seen'))[:110]})")
+    S, out = step(R, S, ["explore way=east tiles=60"], budget=40)
+    ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]
+    check(ns and "missed before" in ns[0][1]["why"], f"B2 sim: the identical call next step is held by 'missed before' ({ns and ns[0][1]['why'][:80]})")
+
+
+def test_c():
+    # C1 stand-in: a hit lengthens go's budget, and the loop says so (left = s from now)
+    B = Walker(); B.wet = False; L = make_loop(B, orders={"hit": {"stances": [["guard", {}]]}})
+    e = L.set_task("go", way="east", tiles=30)
+    run(L, B, 20, lambda i, B, L: setattr(B, "life", 85.0) if i == 5 else None)
+    tb = ev(L, "task budget")
+    check(e.get("budget") and tb and tb[0]["left"] > e["budget"] - .5 - .1 and tb[0]["budget"] >= e["budget"] + holds.Go.BACK + holds.Go.FIGHT - .01,
+          f"C1 'task set' says the budget ({e.get('budget')} s); a hit lengthens it and 'task budget' says by how much ({tb and tb[0]['budget']} s, {tb and tb[0]['left']} s left)")
+    # C2 sim: a step budget shorter than go's own after a hit still ends with the task's own end event
+    got = []
+    for seed in range(4):
+        R, S = sim(seed=seed, slimes=[4.0, 6.0])
+        sl = [{"cmd": "set_orders", "orders": {"hit": {"stances": [["guard", {}]]}}}]
+        S, out = step(R, S, ["go way=east tiles=30"], budget=8, extra=sl)
+        hits = [x for x in S["last_events"] if x.get("event") == "hit"]
+        e = S["last_res"][-1][1]
+        got.append((seed, len(hits), e.get("event")))
+    hit_runs = [g for g in got if g[1]]
+    check(hit_runs and all(g[2] not in ("no end event", None) for g in got), f"C2 sim: go 30 with slimes ahead, step budget 8 s: every step has an end event (seed, hits, end): {got}")
+    out = []
+    import step as stepmod
+    c = stepmod.commands(["go way=east tiles=30"], 20.0)
+    fs = float(c[0][1][c[0][1].index("--for-seconds") + 1])
+    check(fs >= 20 + 3 * (holds.Go.BACK + holds.Go.FIGHT), f"C3 step.py keeps the loop alive past three back-offs and stands per task (--for-seconds {fs:g})")
+
+
+def test_d():
+    S = pre_state(night=True, told_blind=None, told_blind_value=None)
+    F = preflight.check("tunnel", dict(way="east", tiles=10), S)
+    r = [x for x in F if x["lock"] == "needs a look"]
+    check(r and "place item=torch" in r[0]["clears"] and "look" in r[0]["clears"], f"D1 preflight: blind at night, the refusal names the cure ({r and r[0]['clears'][:90]})")
+    w = loop.needs_said(["sight"])
+    check("place item=torch" in w and w.startswith("needs a look: sight"), f"D2 the loop's refusal names it too ({w[:100]})")
+    R, S = sim(night=True)
+    out = []; S = R.step(["tunnel way=east tiles=10"], first=[{"cmd": "tell", "name": "names", "value": dict(S["W"].bar())}], budget=10, say=out.append, S=S, think=0.0)
+    ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]
+    txt = " ".join(out)
+    check(ns and "needs a look" in ns[0][1]["why"] and "place item=torch" in txt, f"D3 sim at night, blind not told: NOT SENT, and the printed refusal names the cure")
+
+
+if __name__ == "__main__":
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d):
+        try: t()
+        except Exception as x:
+            import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")
+    print("travel_test: " + ("ALL OK" if OK[0] else "SOMETHING IS WRONG")); sys.exit(0 if OK[0] else 1)

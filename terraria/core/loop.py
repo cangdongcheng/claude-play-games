@@ -67,6 +67,15 @@ def doing_now(body):
     except Exception: return None
 
 
+def needs_said(unknown):
+    """The 'needs a look' refusal with its cure in plain words (22 Dec evening, rehearsal fault 1: blind underground at night every
+    tunnel was refused and the refusal never said that light comes first). The lock itself is unchanged."""
+    names = [str(u[0] if isinstance(u, (tuple, list)) else u) for u in unknown]
+    cure = "look, then tell what it shows in the same call"
+    if "sight" in names: cure = "make light first (place item=torch at=beside), then look; tell blind false from that lit look in the same call"
+    return "needs a look: " + ", ".join(map(str, unknown)) + ". Clears: " + cure
+
+
 class Loop:
     """body: apply({channel: command}) (a channel not named is released), vitals() -> dict(life, slain), need(names) -> unknown
     readings, freeze(), and optionally picture() -> path."""
@@ -131,7 +140,7 @@ class Loop:
         if name in self.failed: return self._emit(REFUSED, unit=name, why=f"it broke twice the same way ({self.failed[name]}): found(why) first", owner=CALLER)
         g = self._gate(st, p.pop("override", None))
         if g: return g
-        if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
+        if unknown: return self._emit(REFUSED, unit=name, why=needs_said(unknown), owner=CALLER)
         now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
         return self._emit("stance set", unit=name, score=self.board.score(name, self.mode))
 
@@ -152,10 +161,11 @@ class Loop:
         g = self._gate(t, target.pop("override", None))
         if g: return g
         unknown = self.body.need(t.needs) if t.needs else []
-        if unknown: return self._emit(REFUSED, unit=name, why="needs a look: " + ", ".join(map(str, unknown)), owner=CALLER)
+        if unknown: return self._emit(REFUSED, unit=name, why=needs_said(unknown), owner=CALLER)
         if not _order: self.holding = None                       # the pilot's own task: the holding state is over
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
-        return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode))
+        self.task["b"] = float(t.budget)
+        return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode), budget=round(float(t.budget), 2))
 
     FALL = 8.0                       # tiles/s down that no walk or jump of mine makes for FALL_S s (a jump peaks near 5; terminal speed is 37)
     FALL_S = .25
@@ -433,6 +443,14 @@ class Loop:
             except Exception as e:
                 if "ask" not in self.until_said: self.until_said.add("ask"); self._emit("ask error", why=f"{type(e).__name__}: {str(e)[:80]}")
         self.body.apply(merged)
+        if k and self.task is k:
+            # 22 Dec evening (rehearsal fault 4): a hit lengthens go's budget (back-off + stand), and the step waited a fixed time shorter
+            # than that: the step ended with NO END EVENT. The task's own deadline is the one clock; when it grows it is said (left: s
+            # from now), so the step (step.py, rehearse.step) waits for the task's end, which this loop always gives (budget, stall).
+            b = float(self.T[k["name"]].budget)
+            if b > k.get("b", b) + 1e-6:
+                k["b"] = b; self._emit("task budget", unit=k["name"], budget=round(b, 2), left=round(k["t0"] + b - now, 2),
+                                       why=str(getattr(self.T[k["name"]], "budget_why", "") or "the task lengthened its own budget (a hit: back off and stand)"))
         if k:
             t = self.T[k["name"]]; ok, saw = t.seen(self, k["before"], **k["target"])
             if ok: self._end_task(DONE, saw, now)

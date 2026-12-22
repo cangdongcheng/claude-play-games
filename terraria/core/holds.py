@@ -100,6 +100,11 @@ def water_q(u, L, now):
     q = dict(under=under, bub=bub, wet=wet, depth=depth, agreed=u.wet_run >= WET_AGREE); u._wq = (now, q); return q
 
 
+# 22 Dec evening (rehearsal fault 2): in water every line of mine was refused or crashed, and each refusal named a different way.
+# While wet there is ONE way out, named the same by every refusal (here, preflight.py, the loop): a swim back to ground I know.
+WAY_OUT = "go way=<the bank I came from> swim=out"
+
+
 def wet_gate(u, q, what, swim=None):
     """A movement hold does not START while I stand in water (the minimap): True while its start is held (one read said wet: wait
     a tick, no key, for a second read) or refused (two running: it ends, budget 0, the reason in u.refused). swim= (the caller knows
@@ -109,7 +114,7 @@ def wet_gate(u, q, what, swim=None):
     if q["wet"] is True:
         if q["agreed"]:
             u.refused = (f"in water: {q['depth'] or 'waist'} deep by the minimap ({WET_AGREE} reads running) at the start: {what} not "
-                         "started, no key pressed. Not ground: to leave it on purpose, go way=<the bank> swim=out")
+                         f"started, no key pressed. Not ground: the way out is {WAY_OUT}")
             u.budget = 0.0
         return True
     u.gate_done = True; return False
@@ -287,8 +292,15 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
+        # 22 Dec evening (rehearsal fault 3): want and seen took swim=, before did not: `go ... swim=out`, the one way out of water that
+        # the wet gate's own refusal names, crashed with a TypeError before a key. swim= is read in want (wet_gate, the swim-out).
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
+        if str(swim or "").lower() == "out" and not dark and (wet_now(L)[0] is True or wet_now(L)[1] or water_now(L)[0]):
+            # the way out of water works in dark water too: the same logged 5 s hatch as dark= (under the breath meter the guard opens
+            # by itself; waist deep it did not). Only while a reading of mine says wet.
+            try: L.body.allow_dark(5.0, "the way out of water: " + WAY_OUT)
+            except Exception: pass
         if dark:                                      # 21 Dec quiz: the logged 5 s escape hatch (gamepad.allow_dark), for getting out of water in the dark
             try: L.body.allow_dark(5.0, "emergency named by the caller: " + str(dark))
             except Exception: pass
@@ -569,7 +581,7 @@ class Explore(Go):
     places a torch beside me (a trail back; never under water). It ends at once, standing, with the reason:
         done     tiles reached | water ahead at N | a pit deeper than 6 at N | a wall above my jump at N | the ground ahead stays
                  unlit with the torch in hand (unknown is not floor) | something stands out at (dx, dy) | blocked (3 jumps, no gain)
-        no outcome  a hit (the loop's orders take over) | fell into water (breath meter: swims back out first, as go) | the view
+        no outcome  any named stop above with under GAIN_MIN (1) tile gained ("NO GAIN, not done; stopped by: ...") | a hit (the loop's orders take over) | fell into water (breath meter: swims back out first, as go) | the view
                  unreadable | out of time
     The result is what I read instead of a picture: "explore east: +34 tiles, 3 torch taps, 21 s; ended: water ahead at 5 tiles".
     NOT VALIDATED LIVE: the stand-ins and world.py's light (guesses) are all it has met."""
@@ -591,6 +603,7 @@ class Explore(Go):
     VIEW_WAIT = 1.5                  # s with no view at all before "the view unreadable" ends it
     JUMP, DROP = 5, 6                # scene.JUMP; scene.step_ahead's pit
     rate = dict(expect=3.0, span=4.0, unit="tiles")
+    GAIN_MIN = 1.0                   # tiles: less gained than this by a named stop is no gain (one unit, as loop._stalled counts it)
 
     def before(self, L, way="east", tiles=60, trail=13, things=1, **_):
         b = Go.before(self, L, way=way, tiles=tiles)
@@ -770,7 +783,15 @@ class Explore(Go):
         if not self.way: return False, "explore needs way=east or west"
         if getattr(self, "refused", None): return False, self.refused
         if self.hit: return False, self._say_end(L, before, "a hit (the loop's orders take over)")
-        if self.end: return not_while_wet(L, *self.end)
+        if self.end:
+            ok, saw = self.end
+            # 22 Dec evening (rehearsal fault 5): explore said "done" at +0 tiles ("water ahead at 1", "a wall above my jump at 1") and
+            # the same call was made again and again: a done is never "missed", so the 'missed before' lock (loop._end_task) never
+            # fired. A task that gained nothing is not done: no outcome, "NO GAIN" with the reason it stopped; the lock then holds
+            # the identical call until found(why).
+            if ok and self._got(L, before) < self.GAIN_MIN:
+                ok, saw = False, saw.replace("; ended: ", "; NO GAIN, not done; stopped by: ", 1)
+            return not_while_wet(L, ok, saw)
         got = self._got(L, before)
         if self.stopped and got >= float(tiles): return not_while_wet(L, True, self._say_end(L, before, f"{tiles} tiles done"))
         return False, self._say_end(L, before, "out of time" if L.clock() >= self.t_start + self.budget - .05 else "still going")
@@ -795,8 +816,8 @@ class Ride(Task):
         if not self.way or self.why: return {}
         q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
         if wet_gate(self, q, "the ride"): return {}
-        if wet: self.why = f"under water ({bub} bubbles left): off the mount, get out (go swims up)"; self.budget = 0.0; return {}
-        if q["agreed"]: self.why = f"in water: {q['depth'] or 'waist'} deep by the minimap: off the mount, get out (go swim=out)"; self.budget = 0.0; return {}
+        if wet: self.why = f"under water ({bub} bubbles left): off the mount, get out: {WAY_OUT}"; self.budget = 0.0; return {}
+        if q["agreed"]: self.why = f"in water: {q['depth'] or 'waist'} deep by the minimap: off the mount, get out: {WAY_OUT}"; self.budget = 0.0; return {}
         x = L.body.x(); self.trail = [(t, v) for t, v in self.trail if now - t <= self.NOGAIN] + [(now, x)]
         side = 1 if self.way == "east" else -1
         if now - self.t0 >= self.START and now - self.trail[0][0] >= self.NOGAIN - .05 and (x - self.trail[0][1]) * side / TILE < .5:
@@ -1224,7 +1245,7 @@ class Place(Task):
         on, why = self.on_bar(L, item)
         if on is not True: self.refused = f"not done: '{item}' is not on the bar ({why or 'by its told names'}): no key pressed"
         if self.torch and water_now(L)[0]:                           # 21 Dec quiz: torches tried in the lake (22:55) and the pool (23:11)
-            self.refused = "under water: no torch burns here; get out first (no key pressed)"
+            self.refused = f"under water: no torch burns here; get out first: {WAY_OUT} (no key pressed)"
         if not self.tg: self.refused = f"not done: no tile named by at={at!r}: no key pressed"
         self.ways = sorted({w for t in self.tg for w in ((self.way_of(t),) if t != "beside" else ("east", "west")) if w})
         self._round(None)
@@ -1379,7 +1400,7 @@ class Hold(Task):
 
     def _walk(self, L, dx):
         self.way = "east" if dx > 0 else "west"; self.tiles = abs(dx); self.go = Go(); self.done_go = False; self.tries += 1; self.best = None
-        self.gb = self.go.before(L, way=self.way, tiles=self.tiles, fight=0)
+        self.gb = self.go.before(L, way=self.way, tiles=self.tiles, fight=0, swim="out")      # the same walk as want and seen (swim="out")
 
     STILL_X = 1.0                    # tiles/s sideways: more is still running or coasting, not standing (swarm seed 88: "held" at 11 tiles/s,
                                      # one tick before the run carried me off a step)

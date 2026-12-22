@@ -826,7 +826,7 @@ def predict(S, kind, name, kv, i, first, say):
     W = S["W"]; d, l = W.light()
     told = {c.get("name") for c in first if c.get("cmd") == "tell"}
     facts = dict(dark=d, lit=l, night=int(W.is_night()), missed=",".join(_missed_units(S)), lock=0, alarm=None, life=W.life,
-                 water=int(bool(W.head_under() or W.in_water())))
+                 water=int(bool(W.head_under() or W.in_water())), wet=int(bool(W.waist_wet() or W.head_under() or W.in_water())), wet_deep=int(bool(W.waist_wet())))      # the wet reading at any depth (the minimap's "feet" too) or the breath meter
     if S["orders"].get("low_at") is not None or any(c.get("cmd") == "set_orders" for c in first):
         o = next((c["orders"] for c in first if c.get("cmd") == "set_orders"), S["orders"]); facts["low_at"] = o.get("low_at") if o.get("low_at") is not None else None
         if facts["low_at"] is None: facts.pop("low_at")
@@ -887,7 +887,9 @@ def sim_unit(S, L, name, kv, held, say):
     if name in S["missed_units"] and name not in ("found", "wait", "name"):
         return "refused", f"'{name}' missed before and no found(why) since [lock: missed before]", 0.0
     un = W.need(needs.get(name, ()))
-    if un: return "refused", f"needs a look: {', '.join(un)} [lock: needs a look]", 0.0
+    if un:
+        import loop as _loop
+        return "refused", f"{_loop.needs_said(un)} [lock: needs a look]", 0.0
     if name == "walk":                                     # `live.py walk WAY --tiles N` (units.Walk): its needs above, then the loop's go walks it
         way = str(kv.get("way", "east")); n = float(kv.get("tiles", kv.get("n", 3)))
         e = L.set_task("go", way=way, tiles=n)
@@ -1032,6 +1034,9 @@ def open_loop(S, first, say=print):
     return L
 
 
+HARD_S = 600.0                  # s of game: no task's own deadline is waited past this in one step (never reached in the rehearsal)
+
+
 def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=None):
     S = S or load(); W = S["W"]
     if S.get("ended"): say("the rehearsal has ended: `rehearse.py new SEED`"); return S
@@ -1111,6 +1116,11 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
                     end = x; return True
             return False
         _tick_loop(W, L, budget, until=ended, acc=S["acc"])
+        # 22 Dec evening (rehearsal fault 4), as step.py: the wait follows the task's own deadline (a hit lengthens go's), which the
+        # loop always ends the task by (its budget or its stall check). The step's budget is the least wait. HARD: a guard only.
+        while end is None and W.life > 0 and not L.frozen and not W.frozen and L.task is not None and W.t - g0 < HARD_S:
+            k = L.task; left = k["t0"] + float(L.T[k["name"]].budget) - W.t
+            _tick_loop(W, L, max(.5, left + 1.0), until=ended, acc=S["acc"])
         if end is None and W.life <= 0: end = dict(event="dead")
         res.append((t, end, round(W.t - g0, 1)))
         S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0) + (W.t - g0)

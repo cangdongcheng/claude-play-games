@@ -46,6 +46,15 @@ def parse_task(s):
     return ("set_stance" if stance else "set_task"), p[0].split(":", 1)[-1], p[1:]
 
 
+def grow_s():
+    """22 Dec evening (rehearsal fault 4): how much a task's own deadline may grow past the step's budget before the loop's stall check
+    ends it: loop.Loop.STALL_PAUSES back-offs and stands after hits (holds.Go.BACK + FIGHT each). The loop's --for-seconds keeps
+    this much per task, so that the task's own end, not the loop's, is what the step reads."""
+    try:
+        import holds, loop; return loop.Loop.STALL_PAUSES * (holds.Go.BACK + holds.Go.FIGHT)
+    except Exception: return 50.0
+
+
 TO_TASK, PER_TASK = 2.4, 2.0        # s, measured 21 Dec 22:19-23:15 (step.py cost): loop started -> first task; a short task (place) takes about 2 s
 UNIT_HINT = ("use", "throw", "mount", "open")
 
@@ -71,7 +80,7 @@ def commands(tasks, budget, first=None):
             if d.get("cmd") == "tell": tells += ["--tell", str(d.get("name")), json.dumps(d.get("value"))]
     except Exception: pass
     if n_loop:
-        out.append(("background", LIVE + ["loop", "--front", "--for-seconds", f"{budget * max(1, n_loop) + 20:g}"] + (["--first", first] if first else []), None))
+        out.append(("background", LIVE + ["loop", "--front", "--for-seconds", f"{(budget + grow_s()) * max(1, n_loop) + 20:g}"] + (["--first", first] if first else []), None))
         for t, k in zip(tasks, kinds):
             cmd, name, kv = parse_task(t)
             if k == "sleep": out.append(("sleep", dict(a.split("=", 1) for a in kv if "=" in a).get("seconds", "2"), t))
@@ -187,8 +196,15 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
                     res.append((t, {"event": "done", "seen": f"waited {c} s (stances held)"}, round(time.time() - t0, 1))); continue
                 subprocess.run(c, cwd=HERE, capture_output=True); name = parse_task(t)[1]
                 if how == "no wait": res.append((t, {"event": "sent"}, 0.0)); continue
-                while time.time() - t0 < budget and end is None:
+                # 22 Dec evening (rehearsal fault 4): the wait follows the task's OWN deadline as the loop says it ("task set" and "task
+                # budget": left = s from then): a hit's back-off and stand lengthen it, and the loop always ends the task by it (or by
+                # its stall check, or "loop ended"). The step's budget is only the least wait. Before: a fixed wait, NO END EVENT.
+                deadline = t0 + budget
+                while time.time() < deadline and end is None:
                     time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
+                    for r in rows:
+                        if r.get("unit") == name and r["event"] in ("task set", "task budget"):
+                            deadline = max(deadline, time.time() + float(r.get("left", r.get("budget", 0)) or 0) + 2.0)
                     end = next((r for r in rows if (r["event"] in ENDS and r.get("unit") == name) or r["event"] in ("frozen", "loop ended")), None)
                 res.append((t, end, round(time.time() - t0, 1)))
                 if end and end["event"] in ("frozen", "loop ended", "no outcome", "refused"): broke = True; break

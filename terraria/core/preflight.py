@@ -18,6 +18,9 @@ Facts (any may be left out; then they come from the state files and the newest p
     told_names=AGE      seconds since `names` was told (default: readers_told.json)
     now=EPOCH           the moment of the call (default: now)
     water=1             I stand in water (a torch cannot be placed or burn there)
+    wet=1|0             the `wet` reading (the minimap: water at my body, any depth) or the breath meter says I am in water
+    wet_deep=1|0        the minimap's verdict: waist deep or more (holds.wet_gate refuses a movement start on it); default = wet (default: the
+                        newest picture read by water.in_water and water.under_water; unknown when it cannot be read)
     lit_ahead=N         tiles of lit floor the last picture shows the way I go (a walk or dig longer than this leaves the light)
     life=N low_at=N     life now, and the loop order low_at in force
     missed=UNIT,...     units missed and not yet found (default: live_state.json)
@@ -31,6 +34,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
 sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
 RUNS = os.path.join(HERE, "runs")
 GAMEPAD = os.path.join(UP, "gamepad.py")
+WAY_OUT = "go way=<the bank I came from> swim=out"        # holds.WAY_OUT: while wet, the one way out (the same words everywhere)
 
 # ---------------------------------------------------------------- the lock table (what, when, what clears it, why, how to count it)
 # count: (log, regex) counted in the window by `table`. log: events | guard | trace | overrides
@@ -55,6 +59,9 @@ LOCKS = [
          clears="`live.py found \"why\"` (or `send found` into a running loop)",
          why="21 Dec: a missed tunnel was called again with 5, then 8 tiles; no cause was ever written",
          count=("events", r'"event": "refused".*missed before')),
+    dict(id="in water", where="holds.wet_gate (go, explore, ride) and preflight", refuses="a movement task while I stand in water",
+         when="the `wet` reading (minimap) or the breath meter says I am in water", clears=WAY_OUT,
+         why="22 Dec evening rehearsal: in water no line of mine was allowed and the named way out crashed", count=("events", r'"event": "refused".*in water')),
     dict(id="needs a look", where="spine.Run.do and loop.set_task/set_stance (readers.need)", refuses="a unit whose needs are unknown",
          when="names older than 120 s; at night sight needs `blind` told false within 5 s; enemy and ground 2 s",
          clears="look, then tell (or --tell / send tell) in the SAME breath as the call", why="20 Dec, the user: unknown is not clear",
@@ -204,6 +211,21 @@ def state(facts=None):
         if p and not AS_ON_21_DEC["on"]:
             try: import sight; S["floor"] = dict(sight.sight(sight.read_png(p))["floor"])
             except Exception as e: src["floor"] = f"not read ({type(e).__name__})"
+    # 22 Dec evening (rehearsal fault 2): in water no line of mine passed preflight. The one way out (WAY_OUT) is exempt from
+    # "walks past the light" only while I am in water by a reading of mine: the `wet` reading (minimap) or the breath meter.
+    # wet_deep: the minimap's verdict alone (waist or more), the one holds.wet_gate refuses a start on: the 'in water' lock below.
+    if "wet" in f: S["wet"] = bool(int(f["wet"])); src["wet"] = "fact"; S["wet_deep"] = bool(int(f.get("wet_deep", f["wet"])))
+    else:
+        S["wet"] = S["wet_deep"] = None; src["wet"] = "no picture"
+        p = newest_picture(before=now if "now" in f else None)
+        if p:
+            try:
+                import water, numpy as np
+                from PIL import Image
+                a = np.asarray(Image.open(p).convert("RGB")); v, dep, _w = water.in_water(a); u = water.under_water(a)[0]
+                S["wet"] = True if (v is True or dep or u) else (False if v is False else None)     # any depth (feet too) is in water
+                S["wet_deep"] = v; src["wet"] = f"picture {os.path.basename(p)} (minimap, breath meter)"
+            except Exception as e: src["wet"] = f"not read ({type(e).__name__})"
     S["water"] = bool(int(f.get("water", 0))); S["lit_ahead"] = float(f["lit_ahead"]) if "lit_ahead" in f else None
     S["torch_tried"] = bool(int(f.get("torch_tried", 0)))
     S["src"] = src
@@ -251,6 +273,11 @@ def check(unit, target=None, S=None):
         return out or [dict(verdict="go", lock=None, why="no fresh loop.lock", clears=None)]
     if via == "do" and S.get("alarm"): add("REFUSED", "ALARM", f"ALARM: {S['alarm']}", 'look, then `live.py found "why"`')
     if unit in S["missed"]: add("REFUSED", "missed before", f"'{unit}' missed and no found(why) since (any target is the same unit)", 'find the cause, `live.py found "why"`')
+    # 22 Dec evening: in water a movement task does not start (holds.wet_gate refuses it in the loop and names the way out); only the
+    # way out does. Predicted here as the refusal it is, with that cure. (Tried as a WARN on tuning seeds 0-19: the refused go was
+    # sent, the loop ran 2.6 s of game in the water per step for nothing, and quiz_T1_surface drowned 6 times where it had not.)
+    if S.get("wet_deep", S.get("wet")) and unit in ("go", "walk", "explore", "ride", "tunnel") and not (unit == "go" and str(target.get("swim", "")).lower() == "out"):
+        add("REFUSED", "in water", f"I stand in water ({S['src'].get('wet', 'fact')}): '{unit}' does not start in water (holds.wet_gate)", WAY_OUT + " (the only way out)")
     needs, parts = _needs_and_parts(unit)
     if via == "loop" or via == "do":
         for p in parts:
@@ -264,7 +291,8 @@ def check(unit, target=None, S=None):
             if S.get("night") is None: add("REFUSED", "needs a look", "day or night unknown", "look")
             elif tb is None or tb > 5.0 or S.get("told_blind_value") is not False:
                 add("REFUSED", "needs a look", f"night: sight needs blind told false within 5 s (told {'never' if tb is None else f'{tb:.0f} s ago'})",
-                    "tell blind false IN the call (--tell / the loop's --first), from a look that shows the ground")
+                    "make light first (place item=torch at=beside), then look; tell blind false from that lit look IN the call "
+                    "(--tell / the loop's --first). Night and no light: nothing can be judged, so light comes before any move")
     if AS_ON_21_DEC["on"] and S.get("life") is not None and S.get("low_at") is not None and S["life"] <= float(S["low_at"]):   # since 22 Dec a loop STARTED under the mark does not freeze for it (loop.py)
         add("FREEZE", "low_at", f"life {S['life']:.0f} <= low_at {S['low_at']}: the loop freezes at its first tick", "heal, or found(why) and a lower low_at")
     g = S["guard"]; b = blind(S); keys = UNIT_KEYS.get(unit, ["L"])
@@ -282,13 +310,14 @@ def check(unit, target=None, S=None):
             add("WARN", "dark guard (self-opening)", "a torch was tried and I am still blind: the guard refuses 3 acts within 6 s, then opens for 10 s", "nothing: it opens; the first acts are lost")
             stuck = []
         if target.get("dark") and unit in ("go", "walk"): stuck = []
+        if unit == "go" and str(target.get("swim", "")).lower() == "out" and S.get("wet"): stuck = []   # holds.Go.before opens the same 5 s hatch for the way out of water
         if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:
             add("REFUSED", "dark guard", ("probably (light near the cut) " if b == "near" else "") + f"dark {S['dark']:.0%} round me, light on me {S['lit']:.0%}: the body refuses " + ", ".join(KEYNAME.get(k, hex(k) if isinstance(k, int) else k) for k in stuck)
                 + (" (the task then ends with no outcome, and `missed before` locks it)" if unit not in ("menu",) else ""),
-                ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: `go dark=WHY` (5 s)" if unit == "go" else "")))
+                ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: " + WAY_OUT if S.get("wet") or S.get("water") else "")))
     if unit in ("place", "torch") and str(target.get("item", "torch")).lower().startswith("torch"):
-        if S.get("water"): add("NO OUTCOME", "place: water", "under water a torch cannot be placed or burn", "get out of the water first (go dark=WHY / jump)")
+        if S.get("water"): add("NO OUTCOME", "place: water", "under water a torch cannot be placed or burn", "get out of the water first: " + WAY_OUT)
         elif S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30) and not target.get("_moved"): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
     la = S.get("lit_ahead")
     if la is None and S.get("floor") and target.get("way") in ("east", "west") and unit in ("go", "walk"): la = float(S["floor"]["E" if target["way"] == "east" else "W"])
@@ -298,12 +327,20 @@ def check(unit, target=None, S=None):
         # 22 Dec rehearsal, step 2: two `go tiles=50` chained on a look that showed 59 tiles of floor: 29 tiles in a row onto unlit
         # ground, into a cave mouth at dusk. The WARN was printed and I did not read it. A walk past the lit floor is REFUSED now
         # (it is my own rule); the long walk is `explore` (its own looks and light), and `go dark=WHY` stays for a way out I know.
-        if unit in ("go", "walk") and not AS_ON_21_DEC["on"] and not target.get("dark") and n + was > la + 3:
+        # 22 Dec evening (rehearsal fault 2): in water the lit FLOOR is 0 (water is not floor), so the swim back to the bank was refused
+        # here and no line of mine could leave the water. Exempt only while a reading of mine says I am in water (the `wet` reading
+        # or the breath meter): `go ... swim=out` is not a walk onto unlit floor; it is the swim-out (jump held, back to ground I
+        # stood on and saw lit before I went in), and the task ends at the bank. Any other go while wet is refused above ('in water').
+        swim_out = unit == "go" and str(target.get("swim", "")).lower() == "out" and bool(S.get("wet"))
+        if unit in ("go", "walk") and not AS_ON_21_DEC["on"] and not target.get("dark") and not swim_out and n + was > la + 3:
             add("REFUSED", "walks past the light", f"{n:g} tiles asked" + (f" after {was:g} already walked that way in this step" if was else "") + f", {la:g} of floor lit in the last picture: a walk is never longer than the lit floor",
                 f"explore way={target.get('way')} tiles={n:g} (its own looks and light), or go tiles={max(0, la - was):g}")
         elif n > la:
             add("WARN", "leaves the light", f"{n:g} tiles asked, {S['lit_ahead']:g} lit in the last picture: past it the dark guard can refuse (jump, keys) and my eyes judge nothing",
                 f"{unit} tiles={S['lit_ahead']:g}, then a torch and a look")
+    if S.get("wet"):                  # while wet, every refusal names the one way out
+        for x in out:
+            if x["verdict"] != "go" and WAY_OUT not in str(x["clears"]): x["clears"] = f"{x['clears']}; in water: {WAY_OUT}"
     if not out: out.append(dict(verdict="go", lock=None, why="no lock of mine applies", clears=None))
     order = {"REFUSED": 0, "FREEZE": 1, "NO OUTCOME": 2, "STALL": 3, "WARN": 4, "go": 5}
     return sorted(out, key=lambda x: order[x["verdict"]])
@@ -442,7 +479,7 @@ def selftest():
 
 
 def _kv(args):
-    FACTS = {"via", "dark", "lit", "night", "told_blind", "told_names", "now", "water", "lit_ahead", "life", "low_at", "missed", "alarm", "lock", "torch_tried"}
+    FACTS = {"via", "dark", "lit", "night", "told_blind", "told_names", "now", "water", "wet", "wet_deep", "lit_ahead", "life", "low_at", "missed", "alarm", "lock", "torch_tried"}
     t, f = {}, {}
     for a in args:
         if "=" not in a: continue
