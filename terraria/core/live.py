@@ -14,6 +14,9 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
     live.py send set_stance|drop_stance|set_task NAME k=v | set_orders JSON|@FILE|player | found "why" | tell NAME JSON | stop
                                                           one command down to the loop (a line in loop_inbox.jsonl; no key)
     live.py events [--since N]                            the loop's events after number N (runs/YYYYMMDD.events.jsonl), pictures named
+    live.py goal [show] | set what= why= limit= measure= predict= means= ends= [checks=] | add NAME [N] | judge on|behind "TEXT" | end "WHY"
+                                                          the goal record (core/goalrec.py): every key call is refused without one;
+                                                          --safety "WHY" on a key call passes the goal lock for that one call (logged)
 --film PATH --start S: the same on a film (mode film, keys on paper). --front / --park: raise the game before, park it after.
 Every call ends with "safe to stop" or NOT SAFE TO LEAVE, and writes a trace line (runs/YYYYMMDD.trace.jsonl) with the owner.
 gamepad.py refuses input from any other program (limbs/menu_click.py and freeze.py excepted). Escape is never pressed.
@@ -177,6 +180,7 @@ def preflight(g=None, film=False, rec=None, say=print, front=True):
 # ---------------------------------------------------------------- the narrow interface: one unit per call (core/spine.py, core/units.py)
 LAST_LIFE = os.path.join(HERE, "last_life.json")   # my life when the last live run ended (the game is frozen between runs)
 STATE = os.path.join(HERE, "live_state.json")    # what missed and is not yet reflected on, and the notes of found: kept across calls
+GOAL = os.path.join(HERE, "goal.json")            # the current goal record (core/goalrec.py): runtime state, one line of it in status.txt
 WAYS = {"east": "right", "west": "left"}
 
 
@@ -667,6 +671,12 @@ def dispatch(L, c, orders=ORDERS):
     """One command to the Loop. -> True when it is stop."""
     cmd = c.get("cmd")
     if cmd == "stop": return True
+    # 22 Dec, rule 7: a pilot's stance or task under a goal that ended, missed its pace or asks a look is refused (standing orders
+    # are not commands: they run, as they run under `missed before`). No goal attached (tests, film): as before.
+    g = getattr(L, "goal", None)
+    if g is not None and cmd in ("set_stance", "set_task"):
+        r = g.refusal()
+        if r: L._emit("refused", unit=c.get("name"), why=r, owner="the goal"); return False
     if cmd == "set_stance": L.set_stance(c["name"], **c.get("p", {}))
     elif cmd == "drop_stance": L.drop_stance(c["name"]); L._emit("stance dropped", unit=c["name"])
     elif cmd == "set_task": L.set_task(c["name"], **c.get("p", {}))
@@ -706,7 +716,7 @@ def places_attach():
 
 
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None):
+             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None, goal=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -726,6 +736,8 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.places = places                             # 22 Dec: core/places.py (the live command attaches the world's memory; None: as before)
+    L.goal = goal                                 # 22 Dec: core/goalrec.Tracker (the live command attaches the goal; None: as before)
+    if goal is not None: goal.seed(L)             # the goal's counters, not this run's: they carry across runs and pauses
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
     # 21 Dec: every new loop began with an empty missed set, so five misses in a row (15:01-15:04) each started clean. With `state`
     # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
@@ -760,6 +772,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     kb = getattr(body, "keys", {}); kb = {k: kb.get(k) for k in ("Left", "Right", "Jump", "MouseLeft", "SmartSelect", "_profile")}
     L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb,
                                       gap=None if front_at is None else round(time.time() - front_at, 2)))   # seconds the game ran before my first tick
+    if goal is not None:                          # a checkpoint that passed while I thought is judged BEFORE the first commands
+        try: goal.tick(L, body.now())
+        except Exception as e: L._emit("goal error", why=f"{type(e).__name__}: {str(e)[:80]}")
     for c in first: dispatch(L, c)                # the first commands are there at the first tick: no gap in which I stand with nothing held
     try:
         while True:
@@ -877,6 +892,7 @@ def selftest():
     missed_selftest(check)
     seq_selftest(check)
     causes_selftest(check)
+    goal_selftest(check)
     src = open(os.path.abspath(__file__), encoding="utf-8").read().lower(); src = src[:src.index("\ndef selftest")] + src[src.index("\ndef main"):]
     check("0x1b" not in src and "vk_escape" not in src, "no Escape key code (0x1B, VK_ESCAPE) in live.py outside this test")
     print("ALL OK" if ok else "SOMETHING IS WRONG"); return ok
@@ -957,7 +973,7 @@ def flags_selftest(check):
     """Every command x every flag: accepted exactly when the command honours it; refused otherwise, naming the commands that do."""
     a = parser(); flags = [next(s for s in x.option_strings if s.startswith("--")) for x in a._actions if x.option_strings and x.dest != "help"]
     VAL = {"--tell": ["n", "1"], "--for": ["torch"], "--tiles": ["3"], "--seconds": ["1"], "--wait": ["1"], "--until": ["day"], "--film": ["f.mkv"],
-           "--start": ["1"], "--hz": ["10"], "--since": ["1"], "--for-seconds": ["1"], "--first": ["f.jsonl"]}
+           "--start": ["1"], "--hz": ["10"], "--since": ["1"], "--for-seconds": ["1"], "--first": ["f.jsonl"], "--safety": ["dusk"]}
     check(set(HONOURS) == set(CMDS) and all(f in flags for c in HONOURS for f in HONOURS[c]), "the flag table has a row for every command and names only real flags")
     check(all(any(f in HONOURS[c] for c in CMDS) for f in flags), "every flag of the parser is honoured by at least one command")
     wrong = []
@@ -1040,6 +1056,31 @@ def seq_selftest(check):
     (done, stop), ev = run("key slot=4\nkey slot=5\n", s); check(done == 1 and "slain" in stop and ev[-1] == "park", f"the death text after line 1: stopped ({stop})")
 
 
+def goal_selftest(check):
+    """22 Dec, rule 7: no goal -> a key call is refused, a look is not; a pilot's task inside a loop under a goal miss is refused,
+    a standing order still runs; the goal's counters carry from loop to loop. Temporary files, a fake wall clock."""
+    import tempfile, loop_test, spine, goalrec
+    d = tempfile.mkdtemp(); gp, sp, inbox = os.path.join(d, "goal.json"), os.path.join(d, "status.txt"), os.path.join(d, "in.jsonl")
+    T = [5000.0]; clk = lambda: T[0]; out = []; ev = []; open(inbox, "w").write("")
+    check(not goal_gate("do", path=gp, clock=clk, say=out.append, emit=ev.append) and "live.py goal set" in out[-2] and ev[-1]["owner"] == "the goal",
+          "no goal: `do` refused, one line says how to set it, an event with owner the goal")
+    check(goal_gate("look", send=False, path=gp, clock=clk, say=out.append, emit=ev.append), "no goal: a look goes")
+    check(goal_gate("do", safety="shelter at dusk", path=gp, clock=clk, say=out.append, emit=ev.append) and ev[-1]["event"] == "goal safety call",
+          "no goal, --safety WHY: the one call goes, logged as an event")
+    goalrec.cli_goal(["set", "what=20 gel", "limit=600", "measure=count.Gel>=20", "predict=2/min"], gp, sp, clk, out.append, False)
+    def run(first, picks):
+        B = loop_test.Stand(); B.picture = lambda tag="": None; q = list(picks); B.text_events = lambda: q.pop(0) if q else []; e = []
+        L = run_loop(B, mode="practice", hz=10, seconds=.4, inbox=inbox, orders={}, emit=e.append, board=spine.Board(os.path.join(d, "b.json")),
+                     first=first, goal=goalrec.Tracker(gp, wall=clk, status=sp)); return L, e
+    L, e = run([], [[{"kind": "pickup", "item": "Gel", "count": 2}]])
+    T[0] += 100; L2, e2 = run([], [[{"kind": "pickup", "item": "Gel", "count": 1}]])
+    check(goalrec.load(gp)["count"] == {"Gel": 3.0}, f"run_loop: the goal's counters carry from loop to loop ({goalrec.load(gp)['count']})")
+    T[0] += 100; L3, e3 = run([dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))], [])
+    r = [x for x in e3 if x["event"] == "refused" and x.get("owner") == "the goal"]
+    check(any(x["event"] == "goal pace" and x["seen"]["verdict"] == "behind" for x in e3) and r, "at 30 %: behind said once by the loop; the pilot's next task refused by the goal")
+    check(not goal_gate("do", path=gp, clock=clk, say=out.append, emit=ev.append), "and a `do` after that loop is refused too, until found")
+
+
 def causes_selftest(check):
     import tempfile
     d = tempfile.mkdtemp(); c = os.path.join(d, "causes.jsonl"); st = os.path.join(d, "state.json")
@@ -1104,24 +1145,25 @@ def one_path_selftest(check):
         gamepad._orig["kb"] = old[0]; gamepad._REAL["keybd_event"] = old[1]; sys.argv[0] = old[2]; gamepad._override.clear(); gamepad._override.update(old[3])
 
 
-CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events"]
+CMDS = ["do", "seq", "look", "tell", "found", "board", "next", "wait", "preflight", "selftest", "light", "walk", "dig", "strike", "roof", "loop", "send", "events", "goal"]
 FILM = ("--film", "--start")                     # --start only with --film (checked below)
 LIVE = ("--front", "--park")                     # a film has no game to raise or park: refused with --film (checked below)
 # 20 Dec, death 77: `wait --park` took the flag and never parked; the world ran 44 s while I studied a still picture. Every flag a
 # command honours, read off its code path in main() (not guessed); any other flag on that command is an ERROR naming the commands
 # that do honour it. Nothing is silently taken. live.py selftest walks the whole command x flag table.
+SAFE = ("--safety",)                              # 22 Dec: passes the goal lock for one key call, with its reason (logged); nothing else
 HONOURS = {
-    "do": ("--tell",) + FILM + LIVE,
-    "seq": ("--tell", "--for-seconds") + FILM + LIVE,          # --tell once before the first line; --for-seconds: the total budget
-    "light": ("--tell",) + FILM + LIVE, "roof": ("--tell",) + FILM + LIVE,
-    "walk": ("--tell", "--tiles") + FILM + LIVE, "dig": ("--tell", "--tiles") + FILM + LIVE,
-    "strike": ("--tell", "--seconds", "--wait") + FILM + LIVE,
+    "do": ("--tell",) + FILM + LIVE + SAFE,
+    "seq": ("--tell", "--for-seconds") + FILM + LIVE + SAFE,          # --tell once before the first line; --for-seconds: the total budget
+    "light": ("--tell",) + FILM + LIVE + SAFE, "roof": ("--tell",) + FILM + LIVE + SAFE,
+    "walk": ("--tell", "--tiles") + FILM + LIVE + SAFE, "dig": ("--tell", "--tiles") + FILM + LIVE + SAFE,
+    "strike": ("--tell", "--seconds", "--wait") + FILM + LIVE + SAFE,
     "look": ("--for", "--park") + FILM,          # look never raises the game: --front is refused (a look at a parked game believed live)
     "wait": ("--until",) + FILM + LIVE,
     "preflight": FILM + LIVE,
-    "loop": ("--first", "--hz", "--for-seconds", "--front") + FILM,     # the loop freezes by its stop order on every exit; --park is not read
+    "loop": ("--first", "--hz", "--for-seconds", "--front") + FILM + SAFE,     # the loop freezes by its stop order on every exit; --park is not read
     "events": ("--since",),
-    "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (),
+    "send": (), "tell": (), "found": (), "board": (), "next": (), "selftest": (), "goal": (),
 }
 
 
@@ -1132,6 +1174,7 @@ def parser():
     a.add_argument("--for", dest="unit"); a.add_argument("--tiles", type=float); a.add_argument("--seconds", type=float); a.add_argument("--wait", type=float); a.add_argument("--until", choices=["day", "alive"])
     a.add_argument("--film"); a.add_argument("--start", type=float)
     a.add_argument("--hz", type=float); a.add_argument("--since", type=int); a.add_argument("--for-seconds", dest="for_seconds", type=float); a.add_argument("--first", help="loop: a file of command lines (as send writes them) applied before the first tick")
+    a.add_argument("--safety", help="a key call with no (or an ended / missed) goal, for safety only: the reason, logged")
     a.add_argument("--front", action="store_true", help="raise the game first"); a.add_argument("--park", action="store_true", help="the desktop in front after")
     return a
 
@@ -1166,6 +1209,19 @@ def second_sender(what):
               "sender. Use `live.py send ...`, or wait for 'loop ended'.\nsafe to stop (no key was sent)"); sys.exit(1)
 
 
+def goal_gate(what, safety=None, send=True, path=None, clock=time.time, say=print, emit=None):
+    """22 Dec, rule 7 (core/goalrec.py): before a key call, the goal's due checkpoints are said (one event each, in the day's events)
+    and the call is refused with no goal, an ended goal, a pace miss not reflected on, or a look asked for. --safety WHY passes it for
+    this one call (the pattern of the gate's override and `go dark=WHY`: one call, a reason, logged). -> True to go on."""
+    import goalrec
+    return goalrec.gate(what, safety, path or GOAL, clock=clock, say=say, send=send, emit=emit or event_writer())
+
+
+def goal_tracker(safety=None, path=None):
+    import goalrec
+    return goalrec.Tracker(path or GOAL, safety=safety)
+
+
 def main():
     a = parser()
     o = a.parse_args()
@@ -1187,12 +1243,16 @@ def main():
         line = send(o.args[0], o.args[1:]); print(f"sent: {json.dumps(line)[:200]}\nsafe to stop (send presses no key; the loop acts on it)"); return
     if o.cmd == "events":
         last = show_events(o.since); print(f"last: {last}  (next: live.py events --since {last})"); return
+    if o.cmd == "goal":
+        import goalrec
+        rc = goalrec.cli_goal(o.args, GOAL); print("safe to stop (this call sent no key)"); sys.exit(rc)
     if o.cmd == "loop":
         import bodies, game
         first = [json.loads(l) for l in open(o.first, encoding="utf-8") if l.strip()] if o.first else []     # lines as `live.py send` writes them
         # 20 Dec: the game ran 3.2 s before the first tick (raised, THEN preflight). Now everything slow happens while the game is
         # parked (frozen): preflight (its in-front line skipped), the body, the writers. Raising is the last step before the first tick.
         front_at = None
+        if not o.film and not goal_gate("loop", o.safety): sys.exit(1)
         if not o.film:
             took, note = lock_take()
             if not took:
@@ -1216,7 +1276,8 @@ def main():
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
         try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE, causes=None if o.film else CAUSES,
-                              beat=None if o.film else lock_beat, places=None if o.film else places_attach())
+                              beat=None if o.film else lock_beat, places=None if o.film else places_attach(),
+                              goal=None if o.film else goal_tracker(o.safety))
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
@@ -1225,7 +1286,10 @@ def main():
         print(f"told {o.args[0]} = {o.args[1]}\nsafe to stop (this call sent no key)"); return
     if o.cmd == "found":
         if not o.args: a.error('found "why"')
-        was = found(" ".join(o.args), causes=CAUSES); print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
+        was = found(" ".join(o.args), causes=CAUSES)
+        import goalrec; G = goalrec.load(GOAL)
+        if G is not None and goalrec.found(G, " ".join(o.args)): goalrec.save(G, GOAL); print("goal:     the goal miss is reflected on; the next call may go")
+        print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
     if o.cmd in ("board", "next"):
         b = spine.Board()
         if o.cmd == "board":
@@ -1244,6 +1308,7 @@ def main():
             import things; things.say_open()                 # what I met and never asked about stays in front of me at every look
             try: import places; print(places.line())          # 22 Dec: where I am and what I remember each way (a hint, never a rule)
             except Exception as e: print(f"places:   not read ({type(e).__name__}: {e})")
+            goal_gate("look", send=False)                       # 22 Dec: the goal line; a checkpoint passed since is judged and said here
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "wait":
@@ -1260,7 +1325,9 @@ def main():
         for n, v in (o.tell or []): readers.tell(n, json.loads(v), by="pilot")      # told once, before the first line
         import gamepad
         live = mode == "live"
-        if live: second_sender("seq"); print("film:     " + recorder())
+        if live: second_sender("seq")
+        if live and not goal_gate("seq", o.safety): sys.exit(1)
+        if live: print("film:     " + recorder())
         fr = (lambda: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))) if live and o.front else None
         pk = (lambda: (gamepad.park(), print("parked: the desktop is in front, the game stands still"))) if live and o.park else None
         try: done, stop = seq(lines, body, mode=mode, need=need, causes=CAUSES if live else None, front=fr, park=pk,
@@ -1280,6 +1347,7 @@ def main():
     if mode == "live":
         import gamepad
         second_sender(o.cmd)
+        if not goal_gate(o.cmd, o.safety): sys.exit(1)
         if o.front: print("front: " + ("the game is in front" if gamepad.front() else "could NOT raise the game"))
         print("film:     " + recorder())
     r = do(name, target, body=body, mode=mode, need=need, causes=CAUSES if mode == "live" else None)

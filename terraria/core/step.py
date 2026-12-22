@@ -100,6 +100,12 @@ def before(tasks, say=print, first=None):
     23:07:47, a descend after a 2 s torch was refused 'needs a look')."""
     import preflight, rules
     ok = True; told = first_tells(first) if first else set(); cleared = False; walked = {}; unit_seen = False
+    # 22 Dec, rule 7 (core/goalrec.py): live.py refuses every key call with no goal, an ended one, a pace miss or a look asked for.
+    # A `found why=...` line in this step clears a pace miss (run() sends it as `live.py found` before the loop starts).
+    import goalrec
+    G = goalrec.load(); say(goalrec.line(G)); r = goalrec.refusal(G)
+    if r and not (G and G.get("miss") and not G.get("ended") and not G.get("ask") and any(parse_task(t)[0] == "found" for t in tasks)):
+        say(f"preflight goal: REFUSED by 'goal': {r}"); ok = False
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
         if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
@@ -155,6 +161,10 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
     if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
     import preflight
     if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
+    import goalrec; G = goalrec.load()
+    if G and G.get("miss"):                                  # the step's own found is the reflection on the goal's miss: before the loop's gate
+        why = next((parse_task(t)[1] for t in tasks if parse_task(t)[0] == "found"), None)
+        if why: subprocess.run(LIVE + ["found", why], cwd=HERE, capture_output=True); say(f"found (goal miss): {why}")
     pos = os.path.getsize(ev_path()) if os.path.exists(ev_path()) else 0
     rows_all, res, broke = [], [], False
     loop_cmd = next((c for how, c, _t in cmds if how == "background"), None)

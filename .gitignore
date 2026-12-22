@@ -57,3 +57,5 @@ terraria/replays/log_*.txt
 terraria/limbs/bench/code/
 terraria/web_replay/runs.json
 terraria/core/loop.lock*
+terraria/core/goal.json
+terraria/core/goal.json.tmp

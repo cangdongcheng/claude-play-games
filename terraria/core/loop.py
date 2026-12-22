@@ -81,6 +81,10 @@ class Loop:
         # things are, when the runner attaches one (live.py loop). None: nothing here changes. It moves my pose each tick, writes what
         # the senses felt, and is the reading "known" (orders["until"]: "known.ahead"); never a rule of its own.
         self.places = None
+        # 22 Dec (rule 7 of the skeleton: the spine reaches the goal): core/goalrec.py, the goal record, when the runner attaches one
+        # (live.py loop). Its counters are the goal's (seeded here, written through by note()), its pace is judged on the wall clock.
+        # None: nothing here changes.
+        self.goal = None
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -132,7 +136,11 @@ class Loop:
 
     def note(self, kind, n=1):
         """Something counted (a sense that reads the game's own text calls this: note("Gel", 2)); orders["until"] may name it."""
-        self.count[kind] = self.count.get(kind, 0) + n; return self.count[kind]
+        self.count[kind] = self.count.get(kind, 0) + n
+        if self.goal:
+            try: self.goal.counted(kind, n); self.count = dict(self.goal.G.get("count", self.count)) if self.goal.G else self.count
+            except Exception as e: self._emit("goal not kept", why=f"{type(e).__name__}: {str(e)[:80]}")
+        return self.count[kind]
 
     def value_of(self, name, now):
         head, _, rest = name.partition(".")
@@ -175,6 +183,9 @@ class Loop:
     def found(self, why):
         self.unlocked = getattr(self, "unlocked", []) + [(sorted({k.split(" ", 1)[0] for k in self.missed}), why)]     # which units this cause was for
         self.notes.append(why); self.missed.clear(); self.failed.clear(); self.frozen, self.alarm = False, None
+        if self.goal:
+            try: self.goal.found(why)
+            except Exception as e: self._emit("goal not kept", why=f"{type(e).__name__}: {str(e)[:80]}")
         return self._emit("found", why=why)
 
     def stop(self): self._apply("stop")
@@ -204,6 +215,10 @@ class Loop:
                 elif e.get("kind") in ("damage_dealt", "damage_taken"): self.note(e["kind"], 1); self.note(e["kind"] + "_sum", int(e.get("value") or 0))
         except Exception as e:
             if "text" not in self.until_said: self.until_said.add("text"); self._emit("text sense failed", why=f"{type(e).__name__}: {str(e)[:80]}")
+        if self.goal:                                             # the goal's checkpoints, limit and measure, on the wall clock
+            try: self.goal.tick(self, now)
+            except Exception as e:
+                if "goal" not in self.until_said: self.until_said.add("goal"); self._emit("goal error", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.frozen: return {}
         if self.orders.get("until"):
             self._until(now)

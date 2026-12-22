@@ -1,0 +1,489 @@
+"""core/goalrec.py   The goal record: the spine at the scale of a goal. Sends nothing; no key, no game.
+
+Why (design section 10, rule 7, accepted by the player 22 Dec: "The spine reaches the goal: no live run starts without the goal's
+prediction, limit and pace checkpoints, as data the loop checks"). Three timed quizzes failed on it: "a living tree or a desert in 10
+minutes" (no arithmetic, nothing found), "kill 20 slimes" (limit never asked, 5 after ten minutes, nobody said at minute 3 that the
+pace could not make it). The clock ran while I thought with the game paused; nothing counted that time.
+
+The record (goal.json, runtime state; one line of it in terraria/status.txt, shown on stream):
+    what, why                  free text
+    limit                      WALL-CLOCK seconds from when it is set, or explicitly "none:asked" / "none:assumed: REASON" (never silent)
+    measure                    an expression the loop can evaluate, as its `until` conditions ("count.Gel>=20"), or "by look: TEXT"
+    predict                    how I expect to get there: "2/min" (a rate of the measure per wall-clock minute) or milestones
+                               "at=3m:6,6m:12", or free text when the measure is by look / there is no limit
+    checks                     pace checkpoints as shares of the limit (default CHECKS)
+    means, ends                what I carry or know that helps; what ends it
+    count                      the goal's counters: they belong to the goal, not to one loop run (the loop mirrors them)
+A checkpoint passing gives ONE event: the measure now, what the prediction needed by now, and the verdict (on pace / behind: at this
+rate N by the limit). Behind is a miss at the goal's scale: the next key-sending call is refused until `live.py found "why"`. A "by
+look" measure (or one no reading can give) makes the checkpoint ask for a look: refused until `live.py goal judge on|behind "what I saw"`.
+The limit passing, or the measure reached, ends the goal: no further keys under it (a new goal, or `--safety WHY` for one call).
+
+    goalrec.py selftest
+    goalrec.py replay EVENTS START LIMIT TARGET RATE --marks HH:MM:SS,... [--trace TRACE] [--safety HH:MM:SS,...]
+        what this record would have said, and when, on a day's real events (calls that sent keys) and the measure's real times
+"""
+import json, os, re, sys, time
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+GOAL = os.path.join(HERE, "goal.json")
+STATUS = os.path.join(os.path.dirname(HERE), "status.txt")
+# The player's direction for this record (22 Dec, via the review): checkpoints at 30 % and 60 % of the limit. In the slime quiz 30 %
+# of 10 minutes was minute 3, when the pace (0 of 6 needed) could still have been changed; 60 % is a second chance with 4 minutes left.
+CHECKS = (.3, .6)
+EXPR = re.compile(r"^\s*([A-Za-z_][\w.]*)\s*(<=|>=|==|!=|<|>)?\s*(.*?)\s*$")     # the same grammar as loop.Loop._until
+NO_GOAL = "no goal record: set one first: live.py goal set what=... why=... limit=SECONDS|none:asked|'none:assumed: WHY' measure=EXPR|'by look: ...' predict=RATE/min|at=... means=... ends=..."
+
+
+def mmss(s):
+    s = max(0, int(round(s))); return f"{s // 60}:{s % 60:02d}"
+
+
+def parse_limit(s):
+    """'600', '10m', '90s' -> seconds; 'none:asked' / 'none:assumed: REASON' -> None with the note. Anything else: ValueError."""
+    s = (s or "").strip()
+    if not s: raise ValueError("limit=: the limit must be given: SECONDS, or none:asked, or 'none:assumed: REASON' (never silently none)")
+    m = re.match(r"^none\s*:\s*(asked|assumed)\s*:?\s*(.*)$", s, re.I)
+    if m:
+        if m.group(1).lower() == "assumed" and not m.group(2).strip(): raise ValueError("limit=none:assumed needs the reason: 'none:assumed: REASON'")
+        return None, ("no limit, asked" if m.group(1).lower() == "asked" else f"no limit, assumed: {m.group(2).strip()}")
+    m = re.match(r"^(\d+(?:\.\d+)?)\s*(s|m|min)?$", s)
+    if not m: raise ValueError(f"limit={s}: seconds (600, 10m) or none:asked / 'none:assumed: REASON'")
+    v = float(m.group(1)) * (60 if (m.group(2) or "s").startswith("m") else 1)
+    if v <= 0: raise ValueError("limit must be more than 0 s")
+    return v, f"{mmss(v)} wall clock"
+
+
+def parse_measure(s):
+    s = (s or "").strip()
+    if not s: raise ValueError("measure=: an expression (count.Gel>=20) or 'by look: WHAT I LOOK FOR'")
+    if s.lower().startswith("by look"): return dict(text=s, by_look=True)
+    m = EXPR.match(s)
+    if not m or not m.group(2): raise ValueError(f"measure={s}: NAME OP NUMBER (as the loop's until), or 'by look: ...'")
+    name, op, want = m.groups()
+    try: target = float(want)
+    except ValueError: target = None
+    return dict(text=s, name=name, op=op, target=target, pace=op in (">=", ">") and target is not None)
+
+
+def parse_predict(s):
+    """'2/min' -> a rate a wall minute; 'at=3m:6,6m:12' -> milestones (seconds, value); anything else is kept as text."""
+    s = (s or "").strip()
+    if not s: raise ValueError("predict=: how I expect to get there: a rate (2/min), milestones (at=3m:6,6m:12) or, by look, in words")
+    m = re.match(r"^(?:rate\s*=\s*)?(\d+(?:\.\d+)?)\s*/\s*(min|m|minute)$", s)
+    if m: return dict(text=s, per_min=float(m.group(1)))
+    if s.startswith("at="):
+        pts = []
+        for p in s[3:].split(","):
+            t, _, v = p.partition(":"); t = t.strip()
+            sec = float(t[:-1]) * 60 if t.endswith("m") else float(t.rstrip("s"))
+            pts.append((sec, float(v)))
+        return dict(text=s, at=sorted(pts))
+    return dict(text=s)
+
+
+def needed(G, el):
+    """What the prediction says the measure should be at `el` seconds after the goal was set (None: the prediction has no number)."""
+    P, base = G["predict"], G.get("base", 0.0)
+    if "per_min" in P: return base + P["per_min"] * el / 60.0
+    if "at" in P:
+        pts = [(0.0, base)] + [tuple(x) for x in P["at"]]
+        for (t0, v0), (t1, v1) in zip(pts, pts[1:]):
+            if el <= t1: return v0 + (v1 - v0) * (el - t0) / max(1e-9, t1 - t0)
+        return pts[-1][1]
+    return None
+
+
+def make(what, why, limit, measure, predict, means="", ends="", checks=None, short=None, now=None):
+    """-> the record (dict). ValueError with what is missing; nothing is silently defaulted except the checkpoints."""
+    if not (what or "").strip(): raise ValueError("what=: the goal in words")
+    lim, lim_note = parse_limit(limit); M = parse_measure(measure); P = parse_predict(predict)
+    ch = sorted(float(x) for x in (checks.split(",") if isinstance(checks, str) else checks or CHECKS)) if lim else []
+    if any(not 0 < c < 1 for c in ch): raise ValueError("checks=: shares of the limit between 0 and 1 (0.3,0.6)")
+    G = dict(what=what.strip(), why=(why or "").strip(), limit=lim, limit_note=lim_note, measure=M, predict=P, checks=ch,
+             means=(means or "").strip(), ends=(ends or "").strip() or ("the limit, or the measure reached" if lim else "the measure reached"),
+             start=now if now is not None else time.time(), count={}, base=0.0, told=[], notes=[], safety=[],
+             miss=None, ask=None, ended=None, id=f"{int((now or time.time()) * 1000)}")
+    if lim and M.get("pace") and "per_min" not in P and "at" not in P:
+        raise ValueError("predict=: a countable measure with a limit needs a number: a rate (2/min) or milestones (at=3m:6,6m:12)")
+    if lim and M.get("pace"):
+        reach = needed(G, lim)
+        if reach < M["target"] and not short:
+            raise ValueError(f"the prediction reaches {reach:g} by the limit ({mmss(lim)}), the target is {M['target']:g}: change the way, "
+                             "or say why it is set anyway with short='REASON'")
+        G["reach"] = reach
+        if short: G["short"] = short
+    return G
+
+
+# ---------------------------------------------------------------- reading and judging
+def value(G, reading=None):
+    """The measure now: the goal's own counters for count.*, else reading(name) (the loop's value_of), else None (unknown)."""
+    M = G["measure"]
+    if M.get("by_look"): return None
+    head, _, rest = M["name"].partition(".")
+    if head == "count":
+        c = G.get("count", {})
+        return float(sum(c.values())) if not rest else float(c.get(rest, 0))
+    if reading is None: return None
+    try: v = reading(M["name"])
+    except Exception: return None
+    return v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
+def reached(G, v):
+    M = G["measure"]
+    if v is None or M.get("target") is None: return False
+    w = M["target"]; return {"<": v < w, ">": v > w, "<=": v <= w, ">=": v >= w, "==": v == w, "!=": v != w}[M["op"]]
+
+
+def check(G, now, reading=None):
+    """Mutates G. -> the new events (each once): goal reached, goal ended (the limit), goal pace (one per checkpoint; several passed
+    in one pause give ONE event, for the latest)."""
+    if G.get("ended"): return []
+    out, el, lim = [], now - G["start"], G.get("limit")
+    v = value(G, reading)
+    if reached(G, v):
+        G["ended"] = f"reached: {G['measure']['text']} (now {v:g}) at {mmss(el)}"
+        return [dict(event="goal reached", why=G["ended"], seen=dict(measure=v, used=mmss(el)))]
+    if lim and el >= lim:
+        G["ended"] = f"the limit passed ({mmss(lim)}): {G['measure']['text']} stands at {'unknown' if v is None else f'{v:g}'}"
+        return [dict(event="goal ended", why=G["ended"] + "; no further keys under this goal", owner="the goal")]
+    due = [i for i, c in enumerate(G.get("checks", [])) if el >= c * lim and i not in G["told"]]
+    if not due: return out
+    G["told"] = sorted(set(G["told"]) | set(due)); i = due[-1]; c = G["checks"][i]
+    need = needed(G, el); M = G["measure"]
+    seen = dict(checkpoint=f"{c:.0%}", used=f"{mmss(el)} of {mmss(lim)}", measure=v, needed=None if need is None else round(need, 1))
+    if len(due) > 1: seen["also_passed_unseen"] = [f"{G['checks'][j]:.0%}" for j in due[:-1]]
+    if not M.get("pace") or v is None or need is None:
+        G["ask"] = f"checkpoint {c:.0%} at {mmss(el)}: " + ("the measure is by look" if M.get("by_look") else "no reading gives the measure now" if v is None else "no number to judge by")
+        seen["verdict"] = "look"
+        out.append(dict(event="goal pace", why=G["ask"] + f"; look, then `live.py goal judge on|behind \"what I saw\"` (prediction: {G['predict']['text']})", seen=seen, owner="the goal"))
+        return out
+    rate = (v - G.get("base", 0.0)) / max(el, 1e-9)
+    proj = G.get("base", 0.0) + rate * lim
+    seen["at_this_rate_by_the_limit"] = round(proj, 1)
+    if v >= need:
+        seen["verdict"] = "on pace"
+        out.append(dict(event="goal pace", why=f"on pace at {c:.0%}: {v:g} of {need:.1f} needed by now; at this rate {proj:.0f} by the limit (target {M['target']:g})", seen=seen))
+    else:
+        seen["verdict"] = "behind"
+        G["miss"] = (f"behind at {c:.0%} ({mmss(el)} of {mmss(lim)}): {M['name']} {v:g}, the prediction ({G['predict']['text']}) needed {need:.1f} by now; "
+                     f"at this rate I reach {proj:.0f} by the limit, target {M['target']:g}")
+        out.append(dict(event="goal pace", why=G["miss"] + "; reflect and change the way: `live.py found \"why\"`", seen=seen, owner="the goal"))
+    return out
+
+
+def refusal(G, now=None):
+    """Why a key-sending call is refused under this record, or None."""
+    if G is None: return NO_GOAL
+    if G.get("ended"): return f"goal '{G['what']}' ended: {G['ended']}. Set the next goal (`live.py goal set ...`), or --safety WHY for one call"
+    if G.get("miss"): return f"goal miss: {G['miss']}. Reflect, then `live.py found \"why\"` (what I change), or --safety WHY for one call"
+    if G.get("ask"): return f"goal asks a look: {G['ask']}. Look, then `live.py goal judge on|behind \"what I saw\"`"
+    return None
+
+
+def found(G, why, now=None):
+    """The reflection on a goal miss. -> True when it cleared one. A look still asked for and an ended goal are not cleared by it."""
+    if not G or not G.get("miss"): return False
+    G["notes"].append(dict(t=time.strftime("%H:%M:%S"), at=mmss((now or time.time()) - G["start"]), miss=G["miss"], why=why)); G["miss"] = None
+    return True
+
+
+def judge(G, verdict, text, now=None):
+    if verdict not in ("on", "behind"): raise ValueError("judge on|behind \"what I saw\"")
+    if not (text or "").strip(): raise ValueError("judge: say what I saw")
+    at = mmss((now or time.time()) - G["start"]); G["notes"].append(dict(at=at, judged=verdict, saw=text, ask=G.get("ask")))
+    G["ask"] = None
+    if verdict == "behind": G["miss"] = f"judged behind by look at {at}: {text}"
+
+
+def line(G, now=None):
+    """One line: time used / limit, measure now / target, next checkpoint (look and status)."""
+    if G is None: return "goal:     NONE: " + NO_GOAL
+    now = time.time() if now is None else now; el = now - G["start"]; lim = G.get("limit"); M = G["measure"]; v = value(G)
+    meas = f"{M['text']} (by look)" if M.get("by_look") else f"{M['name']} {'?' if v is None else f'{v:g}'} / {M['target']:g}" if M.get("target") is not None else M["text"]
+    nxt = next((c for i, c in enumerate(G.get("checks", [])) if i not in G["told"]), None)
+    nc = f"next check {c_at(G, nxt)} ({nxt:.0%})" + (f", needs {needed(G, nxt * lim):.1f}" if needed(G, nxt * lim) is not None and M.get("pace") else "") if nxt is not None and lim else "no checkpoint left" if lim else "no checkpoints (no limit)"
+    state = " | ENDED: " + G["ended"] if G.get("ended") else " | MISS: found first" if G.get("miss") else " | LOOK asked" if G.get("ask") else ""
+    return f"goal:     {G['what']} | {mmss(el)} of {mmss(lim) if lim else G['limit_note']} | {meas} | {nc}{state}"
+
+
+def c_at(G, c): return mmss(c * G["limit"])
+
+
+def status_line(G):
+    """The one line for terraria/status.txt (shown on stream): what, limit, measure, prediction. Nothing private."""
+    lim = f"by {time.strftime('%H:%M', time.localtime(G['start'] + G['limit']))} ({mmss(G['limit'])})" if G.get("limit") else G["limit_note"]
+    return f"goal: {G['what']} | {lim} | measure {G['measure']['text']} | expect {G['predict']['text']}" + (f" | ENDED: {G['ended']}" if G.get("ended") else "")
+
+
+# ---------------------------------------------------------------- the file
+def load(path=GOAL):
+    try: return json.load(open(path, encoding="utf-8"))
+    except Exception: return None
+
+
+def save(G, path=GOAL, status=STATUS):
+    tmp = path + ".tmp"; json.dump(G, open(tmp, "w", encoding="utf-8"), indent=1); os.replace(tmp, path)
+    if status:
+        try:
+            old = open(status, encoding="utf-8").read().splitlines() if os.path.exists(status) else []
+            keep = [l for l in old if not l.startswith("goal: ")]
+            open(status, "w", encoding="utf-8").write("\n".join([status_line(G)] + keep) + "\n")
+        except OSError: pass
+
+
+def add(G, name, n=1.0):
+    G.setdefault("count", {}); G["count"][name] = G["count"].get(name, 0) + float(n); return G["count"][name]
+
+
+def say_set(G, say=print, extra=True):
+    """What setting it says: the record, the arithmetic, and (live) what the world memory and the open things bear on it."""
+    lim = G.get("limit"); M, P = G["measure"], G["predict"]
+    say(line(G, G["start"]))
+    say(f"  why: {G['why'] or '-'} | means: {G['means'] or '-'} | ends: {G['ends']}")
+    if lim and "reach" in G: say(f"  arithmetic: {P['text']} over {mmss(lim)} reaches {G['reach']:g} of {M['target']:g}" + (f" (SHORT, set anyway: {G['short']})" if G.get("short") else ""))
+    if lim:
+        try:
+            import goals
+            say(f"  a death costs {goals.DEATH_NEAR:g}-{goals.DEATH_FAR:g} min (goals.py DEATH_NEAR/FAR) = {goals.DEATH_NEAR * 60 / lim:.0%}-{goals.DEATH_FAR * 60 / lim:.0%} of the limit")
+        except Exception: pass
+        say("  checkpoints: " + ", ".join(f"{c:.0%} at {c_at(G, c)}" + (f" needs {needed(G, c * lim):.1f}" if M.get("pace") and needed(G, c * lim) is not None else "") for c in G["checks"]))
+    if extra:
+        try: import places; say("  " + places.line())
+        except Exception as e: say(f"  places: not read ({type(e).__name__})")
+        try: import things; things.say_open(say=lambda s: say("  " + s))
+        except Exception: pass
+
+
+# ---------------------------------------------------------------- the loop's side (core/loop.py: L.goal)
+class Tracker:
+    """Attached to a loop.Loop as L.goal. The file is the truth; the loop's counters mirror the goal's (seeded at the start, refreshed
+    when the file changes, every note() written through). The pace is judged on the WALL clock (`wall`), not the loop's clock."""
+
+    def __init__(self, path=GOAL, wall=time.time, status=STATUS, safety=None):
+        self.path, self.wall, self.status, self.safety, self.mt = path, wall, status, safety, None
+        self.G = load(path); self._stamp()
+
+    def _stamp(self):
+        try: self.mt = os.stat(self.path).st_mtime_ns
+        except OSError: self.mt = None
+
+    def _fresh(self, L=None):
+        try: mt = os.stat(self.path).st_mtime_ns
+        except OSError: mt = None
+        if mt != self.mt:
+            self.G = load(self.path); self.mt = mt
+            if L is not None and self.G is not None: L.count = dict(self.G.get("count", {}))
+
+    def _save(self): save(self.G, self.path, self.status); self._stamp()
+
+    def seed(self, L):
+        if self.G is not None: L.count = dict(self.G.get("count", {}))
+
+    def counted(self, kind, n):
+        self._fresh()
+        if self.G is None or self.G.get("ended"): return
+        add(self.G, kind, n); self._save()
+
+    def refusal(self):
+        self._fresh(); r = refusal(self.G, self.wall())
+        return None if (r and self.safety) else r
+
+    def found(self, why):
+        self._fresh()
+        if self.G is not None and found(self.G, why, self.wall()): self._save(); return True
+        return False
+
+    def tick(self, L, now):
+        self._fresh(L)
+        if self.G is None: return
+        new = check(self.G, self.wall(), reading=lambda name: L.value_of(name, now))
+        if not new: return
+        self._save()
+        for e in new:
+            L._emit(e.pop("event"), **e)
+        if (self.G.get("ended") or self.G.get("miss")) and not L.frozen:
+            why = "goal " + ("ended" if self.G.get("ended") else "behind")
+            L.frozen, L.alarm, L.task = True, why, None
+            try: L.body.freeze()
+            except Exception: pass
+            L._emit("frozen", why=f"{why}: " + (self.G.get("ended") or self.G.get("miss")))
+
+
+# ---------------------------------------------------------------- the gate at the live entry (live.py calls it)
+def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None, say=print, send=True):
+    """Before a call (`what`): due checkpoints are judged and said (ONE event each, also when nothing is sent); then a call that sends
+    keys (`send`) is refused under no goal / an ended goal / a miss / a look asked, unless --safety WHY (logged). -> True to go on."""
+    G = load(path); now = clock()
+    if G is not None:
+        new = check(G, now)
+        for e in new:
+            say(f"goal:     {e['event'].upper()}: {e['why']}")
+            if emit: emit(dict(e))
+        if new: save(G, path, status)
+    say(line(G, now))
+    if not send: return True
+    r = refusal(G, now)
+    if r and safety:
+        say(f"goal:     --safety for this one call ({what}): {safety}; the goal lock is passed, logged")
+        if G is not None: G.setdefault("safety", []).append(dict(at=mmss(now - G["start"]), call=what, why=safety)); save(G, path, status)
+        if emit: emit(dict(event="goal safety call", unit=what, why=safety, seen=r[:120]))
+        return True
+    if r:
+        say(f"REFUSED: {what}: {r}\nsafe to stop (no key was sent)")
+        if emit: emit(dict(event="refused", unit=what, why=r, owner="the goal"))
+        return False
+    return True
+
+
+def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=True):
+    """live.py goal [show] | set k=v ... | add NAME [N] | judge on|behind "TEXT" | end "WHY". -> exit code."""
+    sub = args[0] if args else "show"; rest = args[1:]; G = load(path); now = clock()
+    if sub == "show": say(line(G, now)); return 0
+    if sub == "set":
+        kv = {}
+        for a in rest:
+            k, eq, v = a.partition("=")
+            if not eq: say(f"goal set: '{a}' is not key=value"); return 2
+            kv[k.strip()] = v
+        bad = set(kv) - {"what", "why", "limit", "measure", "predict", "means", "ends", "checks", "short"}
+        if bad: say(f"goal set: unknown keys {sorted(bad)}"); return 2
+        try: N = make(kv.get("what"), kv.get("why"), kv.get("limit"), kv.get("measure"), kv.get("predict"), kv.get("means"), kv.get("ends"), kv.get("checks"), kv.get("short"), now=now)
+        except ValueError as e: say(f"goal NOT set: {e}"); return 2
+        if G is not None and not G.get("ended"): say(f"goal:     replaces '{G['what']}' ({mmss(now - G['start'])} used, not ended)")
+        save(N, path, status); say_set(N, say, extra); return 0
+    if G is None: say(line(None)); return 2
+    if sub == "add":
+        if not rest: say("goal add NAME [N]"); return 2
+        n = float(rest[1]) if len(rest) > 1 else 1.0; t = add(G, rest[0], n); save(G, path, status); say(f"goal:     count.{rest[0]} = {t:g} (+{n:g}, told by me)"); say(line(G, now)); return 0
+    if sub == "judge":
+        try: judge(G, rest[0] if rest else "", " ".join(rest[1:]), now)
+        except ValueError as e: say(f"goal judge: {e}"); return 2
+        save(G, path, status); say(line(G, now)); return 0
+    if sub == "end":
+        G["ended"] = "ended by me: " + (" ".join(rest) or "no reason"); save(G, path, status); say(line(G, now)); return 0
+    say("goal [show] | set k=v ... | add NAME [N] | judge on|behind TEXT | end WHY"); return 2
+
+
+# ---------------------------------------------------------------- tests (fake clock, temporary files)
+def selftest():
+    import tempfile
+    d = tempfile.mkdtemp(); p, st = os.path.join(d, "goal.json"), os.path.join(d, "status.txt")
+    open(st, "w", encoding="utf-8").write("a line of mine\n")
+    T = [1000.0]; clk = lambda: T[0]; out = []; say = out.append; ev = []
+    ok = True
+    def chk(good, what):
+        nonlocal ok; ok = ok and good; print(("ok   " if good else "BAD  ") + what)
+    chk(not gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and "no goal" in out[-1] and ev[-1]["event"] == "refused", "no goal: a key call is refused, one line says how to set it")
+    chk(gate("look", path=p, status=st, clock=clk, say=say, send=False), "no goal: a look is not refused")
+    for lim in ("", "none"):
+        chk(cli_goal(["set", "what=x", f"limit={lim}", "measure=count.a>=1", "predict=1/min"], p, st, clk, say, False) == 2 and load(p) is None, f"limit='{lim}': not set (no limit must be explicit)")
+    chk(cli_goal(["set", "what=x", "limit=none:assumed", "measure=count.a>=1", "predict=1/min"], p, st, clk, say, False) == 2, "none:assumed without a reason: not set")
+    chk(cli_goal(["set", "what=kill 20", "limit=10m", "measure=count.kill>=20", "predict=1/min"], p, st, clk, say, False) == 2 and "reaches 10" in out[-1], "a prediction that cannot reach the target by the limit: not set, the arithmetic said")
+    chk(cli_goal(["set", "what=kill 20", "why=quiz", "limit=10m", "measure=count.kill>=20", "predict=2/min", "means=sword"], p, st, clk, say, False) == 0, "goal set: limit 600 s, count.kill>=20, 2/min")
+    chk(open(st, encoding="utf-8").read().startswith("goal: kill 20") and "a line of mine" in open(st, encoding="utf-8").read(), "status.txt: one goal line on top, my other lines kept")
+    # on pace at the first checkpoint: one event, no lock
+    G = load(p); add(G, "kill", 6); save(G, p, st); T[0] += 180; ev.clear()
+    chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and len(ev) == 1 and ev[0]["seen"]["verdict"] == "on pace", f"30 % with 6 of 6: one event, on pace, the call goes ({ev[0]['why'][:60] if ev else ''})")
+    ev.clear(); gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append); chk(not ev, "the same checkpoint is not said twice")
+    # behind at the second: refused until found
+    T[0] += 180; ev.clear()
+    chk(not gate("loop", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "behind" and "at this rate I reach 10" in ev[0]["why"], f"60 % with 6 of 12: behind, said with the rate, the call refused ({ev[0]['why'][:90] if ev else ''})")
+    chk(gate("look", path=p, status=st, clock=clk, say=say, send=False) and not gate("seq", path=p, status=st, clock=clk, say=say), "a look still goes; the next key call still refused")
+    G = load(p); chk(found(G, "standing waits for slimes: walk to them") and refusal(G) is None, "found clears the goal miss"); save(G, p, st)
+    chk(gate("do", path=p, status=st, clock=clk, say=say), "after found the call goes")
+    chk(gate("do", safety="x", path=p, status=st, clock=clk, say=say) and not load(p)["safety"], "--safety with nothing to pass is not logged")
+    # the limit passes: ended, refused; --safety passes one call and is logged
+    T[0] += 300; ev.clear()
+    chk(not gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["event"] == "goal ended" and "6" in ev[0]["why"], "the limit passed: goal ended, said once, refused")
+    chk(gate("do", safety="dusk: roof over my head", path=p, status=st, clock=clk, say=say) and load(p)["safety"][0]["why"].startswith("dusk"), "--safety WHY: one call passes, logged in the record")
+    chk(not gate("do", path=p, status=st, clock=clk, say=say), "and the next call without it is refused again")
+    # reached: ended at once
+    cli_goal(["set", "what=3 gel", "limit=600", "measure=count.Gel>=3", "predict=at=2m:1,5m:3"], p, st, clk, say, False)
+    G = load(p); add(G, "Gel", 3); new = check(G, T[0] + 10)
+    chk(new and new[0]["event"] == "goal reached" and refusal(G).startswith("goal '3 gel' ended"), "the measure reached: goal reached, ended, no further keys")
+    chk(abs(needed(G, 210) - 2.0) < 1e-6, "milestones: needed interpolated between them (2 at 3:30)")
+    # by look: the checkpoint asks a look
+    cli_goal(["set", "what=find a desert", "limit=600", "measure=by look: sand on the surface", "predict=west 300 tiles at 60 a minute"], p, st, clk, say, False)
+    T[0] += 200; ev.clear()
+    chk(not gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "look" and "look" in out[-1], "by look: the checkpoint asks a look, the call refused, no verdict of its own")
+    G = load(p); judge(G, "on", "sand at the screen edge, west", T[0]); save(G, p, st)
+    chk(gate("do", path=p, status=st, clock=clk, say=say), "judged on by look: the call goes")
+    # no limit, asked: no checkpoints, nothing refused for pace
+    cli_goal(["set", "what=collect wood", "limit=none:asked", "measure=count.Wood>=50", "predict=10/min"], p, st, clk, say, False)
+    T[0] += 5000; chk(gate("do", path=p, status=st, clock=clk, say=say) and "no checkpoints" in line(load(p), T[0]), "no limit (asked): no checkpoint, the call goes")
+    # the loop's side: the counters and the clock survive two loop runs and a pause between them
+    try:
+        import loop as loopmod
+    except Exception as e: chk(False, f"loop import: {e}"); return ok
+    cli_goal(["set", "what=20 gel", "limit=600", "measure=count.Gel>=20", "predict=2/min"], p, st, clk, say, False); t0 = T[0]
+    class B:
+        def __init__(s): s.frozen = 0; s.q = []
+        def vitals(s): return dict(life=100.0, slain=False)
+        def need(s, n): return []
+        def freeze(s): s.frozen += 1
+        def apply(s, c): pass
+        def text_events(s): return s.q.pop(0) if s.q else []
+    def run(picks, wall_step=1.0):
+        b = B(); b.q = picks; Lt = [0.0]; L = loopmod.Loop(b, mode="practice", clock=lambda: Lt[0])
+        L.goal = Tracker(p, wall=clk, status=st); L.goal.seed(L)
+        for _ in range(len(picks) + 2): L.tick(); Lt[0] += .1; T[0] += wall_step
+        return L, b
+    L1, _ = run([[{"kind": "pickup", "item": "Gel", "count": 2}], [{"kind": "pickup", "item": "Gel", "count": 1}]])
+    chk(load(p)["count"] == {"Gel": 3.0} and L1.count == {"Gel": 3.0}, f"loop 1 counted 3 Gel into the goal ({load(p)['count']})")
+    T[0] += 120                                                  # I think for two minutes with the game parked
+    L2, b2 = run([[{"kind": "pickup", "item": "Gel", "count": 2}]])
+    chk(L2.count == {"Gel": 5.0} and load(p)["count"] == {"Gel": 5.0}, "loop 2 starts from 3 and makes 5: the counters carry across runs")
+    T[0] = t0 + 181; L3, b3 = run([[]])
+    pe = [e for e in L3.events if e["event"] == "goal pace"]
+    chk(len(pe) == 1 and pe[0]["seen"]["verdict"] == "behind" and L3.frozen and b3.frozen and pe[0]["seen"]["used"].startswith("3:0"),
+        f"the pause counted: at wall 3:01 the third loop says behind (5 of 6), freezes ({pe[0]['why'][:70] if pe else L3.events[-3:]})")
+    chk(L3.set_task.__self__ is L3 and L3.goal.refusal() and "found" in L3.goal.refusal(), "inside the loop the goal miss refuses new pilot commands until found")
+    L3.found("walk toward them instead of standing"); chk(L3.goal.refusal() is None and not L3.frozen and load(p)["miss"] is None, "send found inside the loop clears the goal miss in the file")
+    L4, _ = run([[{"kind": "pickup", "item": "Gel", "count": 15}]])
+    chk(L4.frozen and any(e["event"] == "goal reached" for e in L4.events) and L4.alarm == "goal ended", "20 Gel reached inside the loop: goal reached, frozen (not 21)")
+    print("goalrec selftest: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
+
+
+# ---------------------------------------------------------------- replay on a real day (no key, no game)
+def replay(events, start, limit, target, rate, marks, trace=None, safety=(), day="", say=print):
+    """events: the day's events file; the calls that sent keys = 'loop started' lines (and trace lines with a unit, the `do` calls).
+    marks: wall times (HH:MM:SS) when the measure went up by one. -> [(time, what the record would have said)]."""
+    hm = lambda s: sum(int(x) * k for x, k in zip(s.split(":"), (3600, 60, 1)))
+    calls = []
+    for l in open(events, encoding="utf-8"):
+        e = json.loads(l)
+        if e.get("event") == "loop started" and hm(e["wall"]) >= hm(start): calls.append((e["wall"], "loop"))
+    if trace:
+        for l in open(trace, encoding="utf-8"):
+            e = json.loads(l); w = e.get("t", "")[-8:]
+            if e.get("unit") and w >= start: calls.append((w, "do " + e["unit"]))
+    calls.sort(); T = [hm(start)]
+    G = make(f"count {target:g} by {mmss(limit)}", "replay", str(limit), f"count.mark>={target:g}", f"{rate:g}/min", now=T[0])
+    out = []
+    times = sorted(hm(m) for m in marks); seen_calls = []
+    for w, what in calls:
+        now = hm(w)
+        G["count"] = {"mark": float(sum(1 for m in times if m <= now))}
+        for e in check(G, now): out.append((w, f"{e['event'].upper()}: {e['why']}"))
+        r = refusal(G, now)
+        if r and w in safety: out.append((w, f"{what}: passed by --safety (given in the replay)")); continue
+        if r:
+            out.append((w, f"{what}: REFUSED: {r[:160]}"))
+            if G.get("miss"): found(G, "(the reflection I would have had to write here)", now); out.append((w, "   -> after `found`, the next call goes"))
+        else: out.append((w, f"{what}: goes ({line(G, now)[10:]})"))
+    for w, s in out: say(f"{w}  {s}")
+    return out
+
+
+if __name__ == "__main__":
+    if len(sys.argv) > 1 and sys.argv[1] == "selftest": sys.exit(0 if selftest() else 1)
+    if len(sys.argv) > 1 and sys.argv[1] == "replay":
+        a = sys.argv[2:]; opt = {}
+        while a and a[-1] and len(a) >= 2 and a[-2].startswith("--"): opt[a[-2][2:]] = a[-1]; a = a[:-2]
+        ev, start, lim, tgt, rate = a[:5]
+        replay(ev, start, float(lim), float(tgt), float(rate), [m for m in opt.get("marks", "").split(",") if m], opt.get("trace"), tuple(x for x in opt.get("safety", "").split(",") if x))
+        sys.exit(0)
+    print(__doc__)
