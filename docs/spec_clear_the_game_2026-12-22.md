@@ -158,3 +158,56 @@ its numbers.
 For the first gate only: (1) ground ahead and travel, to the level-1 course; (2) the bag and crafting in the live path; (3) the game's
 text and names in the loop; (4) a fight loop on the minimap icon with one dodge and a heal; (5) the readiness sheet; then the Eye.
 Each step ends in its fixed test, and nothing for stage 2 is built before stage 1 is passed.
+
+## 9. How to make it happen (22 Dec, evening)
+
+The skeleton stays: four parts, ten rules. Three things are added on top; the two marked * touch the skeleton lightly and are for the
+player to accept or reject before code.
+
+### 9.1 Sensing in three layers
+
+The player does not use full attention when farming. Neither should I: attention rises with what the situation demands.
+
+| Layer | Runs | Cost | What it is | State today |
+|---|---|---|---|---|
+| A. Always on | every tick | under 0.1 s, code | the game's instruments: life, breath, item in hand, minimap (water, icons), pickup lines; plus "something changed that I did not cause" (rule 9) | life, breath, slot hold; minimap finds the map on 295 of 310 looks; pickups 2 of 5; the change sense is not built on the new record yet |
+| B. On a change | when A reports a change or a planned checkpoint | 0.15 s to about 8 s | ask the game: pointer on the thing, read its name (rule 10); or one question about a small crop to a small model | pointer ask 0.15 s a stop live; reader 0 wrong names of 133; small model: see below |
+| C. Full look | a new thing, a real decision, or A and B disagree | 20 to 40 s | me, looking at the whole picture | works, slow |
+
+What each task needs: farming and waiting = A. Travel = A plus the ground within 8 tiles. A fight = A plus B. Anything unknown = C once,
+then back down.
+
+**Small model, first measurement** (6 crops of 640x360 round my character from the flight film, one question each, Haiku 5.5 through
+my agent launcher): 5.9 to 9.2 s a call, including start-up of the agent, so an upper bound. Enemy present: 3 of 3 seen. No enemy:
+1 of 3 right; twice it called my own character a hostile humanoid. Lit water: 3 of 3; dark water at night: missed. Six pictures is a
+smoke test, not a score. Two conclusions: it needs to be told which figure is me (rule 9 again), and it is a seconds-scale layer, not a
+reflex. Open: my loop cannot call a model by itself today (no command line or key on this machine); until that is decided, B is the
+pointer ask alone, and the small model is something only I can call between runs.
+
+### 9.2 Decisions made before the body moves *
+
+Each goal gets a short sheet written by me before the run: for this place and task, what can happen and what the body does then, each
+with its reason. Example for "walk east 200 tiles by day": water ahead = stop and call me; enemy named by the game within 8 tiles =
+guard stance; life under half = holding state; nothing for 60 s = carry on. The sheet is data for one run and is thrown away after. It
+is not a rule store: nothing in it outlives the goal.
+
+### 9.3 One holding state *
+
+For anything not on the sheet, the body has one reflex: reach a state that is safe without me within a few seconds (boxed in, up on a
+platform, or out of range), report, and wait. An unforeseen thing then costs one look, not a life. Which holding state is right depends
+on the place, so the sheet names it for each run.
+
+### 9.4 Order of work
+
+Each step ends in a fixed test from section 7, offline first, then one live flight for several steps together.
+
+| Step | What | Test that ends it |
+|---|---|---|
+| 1 | Layer A complete: wire in-water, the map edge and the "what I am doing" record into the loop; the change sense built on that record | on film: no change of my own reported as a finding in 20 minutes; water stop 9 of 10 |
+| 2 | Layer B in the loop: a change calls the pointer ask; the answer goes to the table of what I know | a named enemy within 2 s of appearing, 9 of 10, on film and then live |
+| 3 | The sheet and the holding state (after acceptance) | Journey course: 300 tiles, dry, under 90 s, no look; one planted surprise ends in the holding state |
+| 4 | Bag and crafting in the live path | a known recipe crafted in 30 s |
+| 5 | Fight loop on game instruments, one dodge, one heal; readiness arithmetic | "exactly 20 Gel in 10 min", then the Eye |
+
+Steps 1 and 2 are flesh on accepted rules. What stays weak after today's swarm (health bars in a crowd, real walls by day, approach at
+half) is no longer on the main path: layer A leans on the game's instruments, and those scene readers only propose to layer B.
