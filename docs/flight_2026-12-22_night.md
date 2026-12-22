@@ -172,3 +172,26 @@ Rehearsal of the ocean task, simulator, seeds no agent used (300-309), `plans/qu
 Corrections of my own statements: I was not killed in the bag (life reached 0 before the bag key); film distances made with 14.07 px a tile read 1.32x too low (the game draws 16 px tiles at 1920, filmed at 1280: 10.67 px).
 
 The next live session must check, in the Journey world first: the guard drill (does the swing turn without a release with the Wooden Sword; taps under 0.15 s; torch first at night; yields and retakes); heal in the dark; a loop started while dead; names read from the screen; a pond crossing and the way out; jump-before / blocked counts on a walk; a flat 5 s run three ways (nothing else running, recorder on, full loop with the swing held) with the update counter on screen.
+
+## Retro check, 23 Dec 01:15-01:24 (Claude 5, Journey world, god mode on; films claude_69 to claude_77)
+
+The player set Lighting to Retro for speed and asked for a quick 10-minute test. Plan `terraria/core/plans/check_2026-12-23_retro.json`. Two of five experiments ran.
+
+| what | prediction | seen | |
+|---|---|---|---|
+| game speed, standing, recorder on | 58+ ups | 61 | holds |
+| game speed, 5 s run, recorder only | 58+ ups | median 60, lowest 52 (13 readings) | holds |
+| game speed under my loop | 58+ ups | NOT MEASURED: the loop's trace logged no ups, and the reader does not read the counter off the 1280 film | open |
+| walk 50 east under the loop | arrives | 50.4 tiles in 13.7 s, 5 jumps: 4 before the rise, 1 after being blocked (first live use) | rough ground, not a flat speed |
+| walk west with the guard up | runs | refused: "0 of floor lit" | the picture was of a minimised window |
+| night read | night | night: known true; a torch took the dark share from 100 % to 62 % | holds |
+| creatures, guard drill, sky clock | - | not run | time |
+
+Findings that were not in the plan:
+- **The game window now minimises when another window is in front** (my park). Three things break on it: the recorder ends at every park (eight short films), the look taken after a step's freeze is a picture of a 199 x 34 window (sight 0, "0 of floor lit"), and a click sent before the window is restored goes nowhere. `windows.bring_to_front` now restores first. Whether a setting changed with the lighting (fullscreen) is not known: I did not read the settings.
+- `live.py names` read 0 of 10 slot names; the told names of 22 Dec were used.
+- At midnight the dark guard refused the powers menu click after the menu key had gone out: the bag stayed open, and the next step failed with "no slot lit". A menu sequence refused half-way must close what it opened.
+- An old 'place missed' lock from another world, a stale-names lock and the goal's checkpoint each cost a call: about 2 of the 10 minutes went to my own interlocks.
+- Night in Retro: the surface is nearly black beyond the torch and the sunflowers.
+
+State left, 01:24: game open in this world, parked (minimised). Noon, god mode ON (set and read 01:20), spawn x1 (never changed), bag closed, torch in hand, the fps counter ON (F10, `menu_click.py fixed:ToggleFPS`). Claude 5 stands on the surface about 50 tiles east of where it entered, a torch placed beside it.

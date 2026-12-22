@@ -1,0 +1,8 @@
+{
+ "what": "Keys the game fixes itself (not in the bindings file), by a name of mine. menu_click.py sends one as fixed:NAME. Escape is never listed here.",
+ "source": "https://terraria.wiki.gg/wiki/Game_controls, Desktop 'Others' table, read 23 Dec 2026",
+ "keys": {
+  "ToggleFPS": {"key": "F10", "vk": 121, "does": "Toggles FPS (frames per second) display: the fps/ups counter my speed clock reads (core/ups.py)"}
+ },
+ "never": {"Shift+F9": "cycles the lighting setting: the player's setting, not mine to change", "F11": "hides the HUD my readers need"}
+}

@@ -10,6 +10,9 @@ import terra_io as t
 
 def bring_to_front(hwnd):
     """Raise a window. Windows only allows this right after a key event, hence the Alt tap."""
+    # 23 Dec: the game was found minimised after a park (a click then went nowhere and the dark guard could not see): restore first
+    if win32gui.IsIconic(hwnd):
+        win32gui.ShowWindow(hwnd, win32con.SW_RESTORE); time.sleep(0.8)
     for _ in range(3):
         if win32gui.GetForegroundWindow() == hwnd:
             return True

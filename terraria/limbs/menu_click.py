@@ -18,6 +18,11 @@ for a in sys.argv[1:]:
         nm, _, hs = a[4:].partition(":")
         vk = 13 if nm == "Enter" else bodies.bindings()[nm]; assert isinstance(vk, int), f"{a}: not a keyboard key"
         tap(vk, hold=float(hs) if hs else .1); time.sleep(.6); continue
+    # 23 Dec: fixed:NAME = a key the game fixes itself (knowledge/menus/fixed_keys.json, from the wiki): the fps/ups counter
+    if a.startswith("fixed:"):
+        import json, os
+        K = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "knowledge", "menus", "fixed_keys.json"), encoding="utf-8"))["keys"]
+        tap(int(K[a[6:]]["vk"])); time.sleep(.6); continue
     if a.startswith("text:"):
         for ch in a[5:]: tap(0x20 if ch == " " else ord(ch.upper()), shift=ch.isupper()); 
         time.sleep(.4); continue

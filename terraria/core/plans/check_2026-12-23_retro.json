@@ -1,0 +1,29 @@
+{
+ "about": "The 10-minute Journey check of 23 Dec in Retro lighting (the player's change, for speed). Two questions: (A) does the game run at full speed and my body at the base run speed, with the recorder, with the loop, with the swing held; (B) do my light-dependent readings hold in Retro: dark, the side's light, the sky clock, a creature's bar and shape. World: Claude 5 in the Journey world, god mode on. The simulator cannot answer either question: it only checks that the goal, the sheet and the task lines are accepted.",
+ "seed": 0,
+ "start": "day",
+ "world": "surface",
+ "flat": true,
+ "surprises": [],
+ "first": "runs/check_retro_first.jsonl",
+ "steps": [
+  {
+   "think": 0,
+   "goal": "what=\"measure game speed and my readers in Retro lighting\" why=\"all my films and light thresholds are from Color lighting; the game ran 15 % slow during the last quiz\" limit=600 measure=\"by look: five experiments run, each judged against its prediction\" predict=\"at=4m:2,8m:4\" means=\"the walk, the guard, the looks, the Journey powers\" ends=\"the clock at 10 min, or the player\"",
+   "sheet": {
+    "lines": [
+     {"when": "wet", "do": "hold", "why": "water is not part of this check: back to dry ground"},
+     {"when": "hit", "do": "stance guard item=sword side=auto", "why": "god mode is on; a hit is the guard drill's own cue"},
+     {"when": "night", "do": "carry on", "why": "I set night myself with the world's powers for the readers' check; god mode is on"}
+    ],
+    "hold": "back",
+    "safe": "start"
+   }
+  },
+  {"think": 15, "tasks": ["go way=east tiles=50"]},
+  {"think": 15, "tasks": ["stance:guard item=sword side=east", "go way=west tiles=50"]},
+  {"think": 30, "tasks": ["place item=torch at=beside"]},
+  {"think": 30, "tasks": ["stance:guard item=sword side=auto", "wait seconds=40"]},
+  {"think": 20, "tasks": ["tunnel way=east tiles=3 item=pick"]}
+ ]
+}
