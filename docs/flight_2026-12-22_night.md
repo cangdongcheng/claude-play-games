@@ -138,3 +138,37 @@ Rehearsal of the obstacle plan (`quiz_T2_obstacles`, 20 seeds): reached 11 of 20
 The combined plan counts between steps, so kills inside a step overshoot; it does not yet use the stop in the loop. The simulator's slime field is a guess (this morning, live: 5 kills in 10 minutes, no death). No run crosses its lake.
 
 Later the same evening: a sheet's `call` line fires once per rise across the loops of a run (the 19:19 loop froze at once on a count already reached); the kill counter's crops are kept in a ring for replay; the two senses under the counter (text lines, health bars) were found to be where the kills were missed.
+
+## The ocean quiz, 21:23-21:41, and the night's upgrades after it
+
+Quiz: "find the ocean in 20 min". **Failed.** Claude 4 in Claude Test 1, entered at dusk. Best 360 tiles east of about 2,800; deaths 87 (zombie, at a living tree) and 88 (demon eye); left by save and exit at 17.6 min with 11 life. Film `claude_67`; hit sheets, timeline and speed study in `terraria/core/runs/ocean/`.
+
+Whose problem: mine, by level.
+
+| level | what the evidence shows | kind |
+|---|---|---|
+| mind | the sum was never done (2,800 tiles at my whole rate of 2.5 tiles/s = 19 of 20 min); a surface task started at dusk with no line for night | mistake |
+| mind | 11-18 of 20 rehearsed minutes went to my own rounds between steps, answering named stops the same way each time | upgrade |
+| senses | the sun clock read nothing at dusk; the attacker's side was read right in 3 of 19 hits (visible by eye in 14); no light: 10-40x darker on the enemy's side than the player's night fights | upgrade |
+| body | 14 of 19 hits while standing, swing facing the attacker in 5; no way past a trunk or a pond; a stall to 0 against a rise before each jump | upgrade |
+| interlocks | heal refused in the dark; a whole step refused when its first task was the cure; the holding state walked into the harm; dead, no loop could start | mistake |
+| conduct | a guessed pickaxe slot; un-parked at life 13 with a zombie on me; a heavy agent left running during live play (the game ran at about 51 updates a second) | mistake |
+
+Upgrades (all on stand-ins, films and the simulator; **none validated live**):
+
+| upgrade | where | checked by |
+|---|---|---|
+| goal intake: the sum against my measured rates; night inside the limit needs a sheet line | `goalrec.py`, `knowledge/rates.json` | goalrec selftest |
+| interlocks follow their reasons (actions declare if they need sight); steps sent in part; hold asks where the harm is; respawn wait; names from the screen | `gamepad.py`, `knowledge/actions.json`, `preflight.py`, `step.py`, `holds.py`, `loop.py`, `live.py` | quiz_ocean_test, dark_guard_test |
+| sheet lines that answer a task's named ending: one loop runs a journey | `goalrec.py`, `loop.py`, `step.py` | chain_test |
+| walk: runs on when the harm is not ahead; walks a shallow drop; crosses a pond when chosen; jumps before a rise | `holds.py` Go, `knowledge/travel.json` | travel_test |
+| guard: melee at the weapon's reach, light first, yields to a task | `holds.py` Guard, `knowledge/weapons.json` | melee_test (12 of 12; the old guard failed 5) |
+| sky as a clock at dusk, night, dawn | `sunclock.py` | sunclock_test; quiz film: "night within 2 min" 58 s before dusk |
+| text reader | `gametext.py` | held-out 39 -> 46 of 69 lines, false 3 -> 2 |
+| nearest harm reader | `harm.py` | **does not hold**: held-out false alarms 16 of 23; bar cue only, not wired in |
+
+Rehearsal of the ocean task, simulator, seeds no agent used (300-309), `plans/quiz_ocean_sheet.json`: by day reached 7 of 10 in 5.6-12.3 min, no deaths; by night 1 of 10, 54 deaths. Night is not solved.
+
+Corrections of my own statements: I was not killed in the bag (life reached 0 before the bag key); film distances made with 14.07 px a tile read 1.32x too low (the game draws 16 px tiles at 1920, filmed at 1280: 10.67 px).
+
+The next live session must check, in the Journey world first: the guard drill (does the swing turn without a release with the Wooden Sword; taps under 0.15 s; torch first at night; yields and retakes); heal in the dark; a loop started while dead; names read from the screen; a pond crossing and the way out; jump-before / blocked counts on a walk; a flat 5 s run three ways (nothing else running, recorder on, full loop with the swing held) with the update counter on screen.
