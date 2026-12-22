@@ -64,11 +64,17 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
         raise SystemExit("Terraria is not open.")
     folder = films.folder(); n = 1 + max([int(f[len(prefix) + 1:-6]) for f in os.listdir(folder) if f.startswith(prefix + "_") and f.endswith(".jsonl") and f[len(prefix) + 1:-6].isdigit()], default=0); base = os.path.join(folder, f"{prefix}_{n:02d}")
     mon = win32api.GetMonitorInfo(win32api.MonitorFromWindow(h))["Monitor"]; g = None; fps = fps or (LIGHT_FPS if light else FPS); sharing, share = share, None
-    for k in range(4):                                                         # the graphics card's copy of the game's screen, as in record.py
-        g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={fps}:draw_mouse={0 if light else 1}"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
-        for a, b in zip(chain, chain[1:]): a.link_to(b)
-        g.configure()
-        if abs(g.pull().height - (mon[3] - mon[1])) < 9: break
+    def copier():
+        """The graphics card's copy of the game's screen, as in record.py. Built again after it is lost (23 Dec)."""
+        for k in range(4):
+            g = av.filter.Graph(); chain = [g.add("ddagrab", f"output_idx={k}:framerate={fps}:draw_mouse={0 if light else 1}"), g.add("hwdownload"), g.add("format", "bgra"), g.add("buffersink")]
+            for a, b in zip(chain, chain[1:]): a.link_to(b)
+            g.configure()
+            if abs(g.pull().height - (mon[3] - mon[1])) < 9: return g
+        return None
+    for k in range(1):
+        g = copier()
+        if g is not None: break
     else:
         raise SystemExit("I do not find the screen with the game.")
     print(f"Waiting for Terraria in front. Then {minutes:g} minutes: picture and game keys only. F8 stops. Files: {base}.*", flush=True)
@@ -96,14 +102,25 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
                 out.write(json.dumps(line(time.time() - now["begin"], [k for k, c in KEYS.items() if down(c)], win32api.GetCursorPos(), io.client_rect(h))) + "\n"); now["keys"] += 1
 
     with open(base + ".jsonl", "w", encoding="utf8") as out:
-        hand = threading.Thread(target=hands, args=(out,), daemon=True); hand.start(); last = -1
+        hand = threading.Thread(target=hands, args=(out,), daemon=True); hand.start(); last = -1; lost = None
         while (now["begin"] is None or time.time() - now["begin"] < minutes * 60) and not down(STOP) and not (stop and os.path.exists(stop)):
             # 21 Dec 02:53: the player closed the game and the screen copy failed ("Generic error in an external library"): the
             # recorder died with a traceback and the film was left without its end written. Whatever stops the pictures, the film
             # and the key log are closed properly, and the last line says why.
-            try: f = g.pull()
+            try: f = g.pull(); lost = None
             except Exception as e:
-                now["why"] = ("the game was closed" if not win32gui.IsWindow(h) else f"the screen copy stopped ({type(e).__name__}: {str(e)[:60]})"); break
+                if not win32gui.IsWindow(h): now["why"] = "the game was closed"; break
+                # 23 Dec: a fullscreen game minimises when another window comes in front (every park of mine) and the screen
+                # copy is lost with it: eight films of seconds in one check. The copy is built again when the screen is back;
+                # the film goes on with a gap, as it does while another window is in front. Given up after 3 minutes without one.
+                lost = lost or time.time(); now["lost"] = now.get("lost", 0) + 1
+                if time.time() - lost > 180: now["why"] = f"the screen copy stopped ({type(e).__name__}: {str(e)[:60]})"; break
+                time.sleep(0.5)
+                try:
+                    g2 = copier()
+                    if g2 is not None: g = g2
+                except Exception: pass
+                continue
             if not win32gui.IsWindow(h): now["why"] = "the game was closed"; break
             if not front() or now["quiet"]:                                    # another window or the chat line: no picture, no key
                 continue

@@ -138,7 +138,7 @@ THINK_S, FOUND_S, RESPAWN_S = N["think_s"], N["found_s"], N["respawn_s"]
 TO_TASK = 2.4        # step.py (measured 21 Dec): loop started -> first task; the game runs meanwhile
 SKY = world.SKY_LIT
 VIEW_C, VIEW_R = 60, 34          # a 1920 x 1080 screen at 16 px: 120 x 67.5 tiles, me in the middle
-KIND = dict(go="travel", explore="travel", ride="travel", mount="travel", descend="digging", dig="digging", tunnel="digging",
+KIND = dict(go="travel", bridge="travel", explore="travel", ride="travel", mount="travel", descend="digging", dig="digging", tunnel="digging",
             place="light", throw="light", light_pulse="light", select="other", wait="waiting", use="other", heal="other",
             name="other", open="other", found="other", guard="other")
 
@@ -311,7 +311,17 @@ class RehearseWorld(scenario.ScenarioWorld):
         if v is None or "mm" in v: return v
         x = v["x"] / world.TILE; a, b = self.feet(x); ft = int(round(self.y0 - v["y"]))
         def code(c):
-            return "water" if any(world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1 and self.wet[c - world.X0, r - world.Y0] for r in range(ft - 3, ft + 2)) else 0
+            # from the top down, the first tile that is something (23 Dec, live: three blocks laid over the lake's edge read as ground on
+            # the minimap, its water began three columns further on: 45 -> 42 wide, runs/20261223_013403_loop, 013552_look)
+            for r in range(ft + 1, ft - 4, -1):
+                if not (world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1): continue
+                if self.s(c, r): return 0
+                if self.wet[c - world.X0, r - world.Y0]: return "water"
+            return 0
+        import opensky                              # am I under the open sky (23 Dec), from the world's tiles
+        v["sky"] = opensky.from_world(self.s, self.sky, a, b, ft, x0=world.X0, x1=world.X1)
+        import groundline                           # the far ground line, as the live view carries it (23 Dec)
+        v["far"] = groundline.from_world(self.s, lambda c, r: world.Y0 <= r < world.Y1 and bool(self.wet[c - world.X0, r - world.Y0]), a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1)
         v["mm"] = {"E": ["icon"] + [code(b + d) for d in range(2, self.MM_SPAN + 1)], "W": ["icon"] + [code(a - d) for d in range(2, self.MM_SPAN + 1)]}
         return v
     def _water(self, dt):
@@ -324,6 +334,26 @@ class RehearseWorld(scenario.ScenarioWorld):
     def lit_round_me(self): return self.light()[1] >= holds.LIT
     def blind(self):
         d, l = self.light(); return bool(gamepad.blind(d, l))
+
+    # 23 Dec (holds.Bridge): the reach for BLOCKS where a world sets it (block_reach = (tiles sideways, tiles up or down) from my centre);
+    # None keeps scenario.py's placeholder. terraria.wiki.gg/wiki/Journey_Mode: "from 10x7 tiles to 37x33 tiles" (the power, on by
+    # default there): (5, 3.5) and (18.5, 16.5). The rule that a block touches a block: terraria.wiki.gg/wiki/Placement; in liquid it can
+    # be placed (same page). fail_place(world, cell) -> True: a click the game did not take (tests).
+    block_reach = None; fail_place = None
+    def _place_cell(self, item, c, r):
+        if item != "dirt": return super()._place_cell(item, c, r)
+        if self.fail_place and self.fail_place(self, (c, r)): return "the click was not taken (a test)"
+        if not self.block_reach: return super()._place_cell(item, c, r)
+        cx, cy = self.centre()
+        if abs(c + .5 - cx) > self.block_reach[0] or abs(r + .5 - cy) > self.block_reach[1]: return f"out of reach {self.block_reach}"
+        keep = scenario.V["place_reach"]; scenario.V["place_reach"] = 1e9
+        try: return super()._place_cell(item, c, r)
+        finally: scenario.V["place_reach"] = keep
+    def tile_patch(self, dx, dy):
+        """The picture of the tile the pointer's "at" names (the same rule as _place): solid, water, air each their own brightness; unlit 0."""
+        c, r = int(math.floor(self.mx + dx + 1e-9)), int(math.floor(self.my + dy + 1e-6))
+        v = 0 if not (world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1) or not self.seen_cell(c, r) else 200 if self.s(c, r) else 60 if self.wet[c - world.X0, r - world.Y0] else 130
+        return np.full((2, 2, 3), v, "int16")
 
     # ---- placing: the place task's tap is ScenarioWorld._place (a cell); the held torch's tap is World._place_torch; both light lamps
     def _place(self, item, at):
@@ -912,7 +942,7 @@ def parse(t):
     return ("stance" if stance else "task"), p[0].split(":", 1)[-1], {k: _val(v) for k, v in (a.split("=", 1) for a in p[1:] if "=" in a)}
 
 
-LOOP_TASKS = ("go", "explore", "descend", "place", "select", "dig", "tunnel", "ride")
+LOOP_TASKS = ("go", "bridge", "explore", "descend", "place", "select", "dig", "tunnel", "ride")
 SIM_UNITS = ("use", "throw", "mount", "name", "heal", "wait", "found", "open", "walk")
 
 
@@ -1171,7 +1201,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
     go = True; cleared = False; walked = {}
     for i, (kind, name, kv) in enumerate(parsed):
         if name == "go" and kv.get("way"): kv["_before"] = walked.get(kv["way"], 0); walked[kv["way"]] = walked.get(kv["way"], 0) + float(kv.get("tiles", 0) or 0)
-        elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}
+        elif name in ("explore", "descend", "tunnel", "ride", "dig", "bridge"): walked = {"east": 999.0, "west": 999.0}
         if name in ("use", "open", "name") and walked and "dx" in kv:      # as step.py: 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
             say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look")
             go = False; S["refusals"]["NOT SENT: aim older than my move"] = S["refusals"].get("NOT SENT: aim older than my move", 0) + 1; continue
@@ -1583,6 +1613,12 @@ OCEAN = {
     # key held, and jumped only after it was blocked. A step of one tile the game walks up by itself; 2 or more needs a jump.
     "rise_per_k":  (12.0, "measured n=2", "rises of 2+ that blocked me: 2 in walk 2's 165 tiles (claude_67 160.3 s, 167.3 s)"),
     "rise_h":      ((2, 4), "GUESS", "a rise's height; under my jump (6.12, knowledge/travel.json)"),
+    # 23 Dec: the desert lake that stopped the long walk (42 wide by the picture, 45 by the minimap: runs/20261223_013403_loop.png), too
+    # wide to walk (cross_max_w 40). Only where a plan says "wide_lakes" (older plans keep their worlds), with blocks on the bar.
+    "wide_per_k":  (0.5, "GUESS", "lakes too wide to walk per 1000 tiles (one met on 23 Dec's walk)"),
+    "wide_w":      ((41, 90), "GUESS", "their width; 42-45 the one seen; my sight ahead is 40 here: most have no far bank in view"),
+    "wide_d":      ((8, 14), "GUESS", "their depth; the one seen about 10 by the picture"),
+    "blocks":      (329, "read on screen", "blocks I carry: Dirt Block 329 on Claude 5's bar (runs/20261223_013403_loop.png)"),
     "rise_w":      ((8, 30), "GUESS", "how long the raised ground lasts before it slopes back down, one tile every 3 columns"),
 }
 O = {k: v[0] for k, v in OCEAN.items()}
@@ -1608,7 +1644,7 @@ def add_ledge(W, x, h, w):
     return f"rise at +{x}, {h} up"
 
 
-def ocean_world(seed, start="day"):
+def ocean_world(seed, start="day", wide=False):
     """The surface 3,000 tiles east of spawn, the quiz's surprises seeded along it, the ocean from OCEAN_X. The grid is widened for
     the whole process (world.X0/X1): call it only from the ocean commands. -> (W, [surprises])."""
     world.X0, world.X1 = -60, OCEAN_X + 90
@@ -1629,6 +1665,13 @@ def ocean_world(seed, start="day"):
         elif k == "dip": d = r.randint(*O["dip_d"]); out.append(add_dip(W, x, d)); x += 3 * d
         else: w = r.randint(*O["gap_w"]); out.append(add_pit(W, x, 30, w).replace("pit", "chasm")); x += w
     used = [(int(t.split("+")[1].split(",")[0]), int(t.split("+")[1].split(",")[0]) + 40) for t in out]
+    if wide:                                                                      # their own stream; laid before the rises, which keep off them
+        rw = random.Random(seed * 3571 + 19); x3 = 40; W.carry["dirt"] = O["blocks"]; W.block_reach = (5, 3.5)
+        while True:
+            x3 += max(60, int(rw.expovariate(O["wide_per_k"] / 1000.0))); w = rw.randint(*O["wide_w"])
+            while any(x3 < b + 6 and x3 + w + 6 > a for a, b in used): x3 += 10
+            if x3 + w > OCEAN_X - 80: break
+            out.append(add_lake(W, x3, w, rw.randint(*O["wide_d"])).replace("lake", "WIDE lake")); used.append((x3, x3 + w)); x3 += w
     for x2, h, w in rises:                                                       # not on top of another feature (40 tiles after its start)
         if all(x2 + w + 3 * h + 6 < a or x2 > b + 6 for a, b in used): out.append(add_ledge(W, x2, h, w)); used.append((x2, x2 + w + 3 * h))
     add_lake(W, OCEAN_X, world.X1 - 6 - OCEAN_X, 25)
@@ -1653,7 +1696,7 @@ def ocean_run(seed, P, start="day", minutes=20.0, say=_sink):
     has_cross = "cross" in inspect.signature(holds.Go.before).parameters
     zs = scenario.V["zombie_speed"]; scenario.V["zombie_speed"] = OCEAN_ZOMBIE
     try:
-        W, sur = ocean_world(seed, start)
+        W, sur = ocean_world(seed, start, bool(P.get("wide_lakes")))
         sp = _p("ocean_sheet.json"); json.dump(P["sheet"], open(sp, "w", encoding="utf-8"))
         S = new(seed, "find the ocean", minutes, start, say=_sink, W=W, goal=P["goal"], sheet=sp)
         first = [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": False}] + P.get("first", [])
@@ -1676,13 +1719,16 @@ def ocean_run(seed, P, start="day", minutes=20.0, say=_sink):
     finally: scenario.V["zombie_speed"] = zs
 
 
-def ocean(path, seeds, start="day", say=print, verbose=False):
-    """rehearse.py ocean FILE SEED0 N [--start day|night] [--verbose]: N seeds of the 20-minute ocean quiz. -> rows (and a summary)."""
+def ocean(path, seeds, start="day", say=print, verbose=False, wide=False):
+    """rehearse.py ocean FILE SEED0 N [--start day|night] [--wide] [--verbose]: N seeds of the 20-minute ocean quiz. -> rows (and a summary)."""
     os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_ocean"); os.makedirs(_dir(), exist_ok=True)
     P = json.load(open(path, encoding="utf-8")); rows = []
+    if wide: P["wide_lakes"] = True              # --wide: lakes too wide to walk along the way, and blocks on the bar (OCEAN "wide_*", "blocks")
     for sd in seeds:
         t0 = time.time(); R = ocean_run(sd, P, start, float(P.get("minutes", 20)), say=say if verbose else _sink); R["real_s"] = round(time.time() - t0)
         rows.append(R)
+        wd = [t for t in R["surprises"] if "WIDE" in t]
+        if P.get("wide_lakes"): say(f"seed {sd}: " + ("; ".join(wd) or "no wide lake") + f"; last: {(R['rows'] or [{}])[-1].get('out', '')[:110]}")
         say(f"seed {sd} {start}: best +{R['best']} (end +{R['x']}){' OCEAN' if R['reached'] else ''}, deaths {R['deaths']} {R['death_causes']}, steps {R['steps']}, "
             f"time {R['kinds']}, {R['real_s']} s real")
     K = {}
@@ -1927,7 +1973,7 @@ def main(argv):
     if cmd == "calib": calib_walk(int(argv[1]) if len(argv) > 1 else 45); return
     if cmd == "ocean":
         a = argv[1:]; s0, n = int(a[1]), int(a[2])
-        ocean(a[0], list(range(s0, s0 + n)), a[a.index("--start") + 1] if "--start" in a else "day", verbose="--verbose" in a); return
+        ocean(a[0], list(range(s0, s0 + n)), a[a.index("--start") + 1] if "--start" in a else "day", verbose="--verbose" in a, wide="--wide" in a); return
     if cmd == "step":
         tasks, first, budget, anyway, quiet, i = [], None, 20.0, False, False, 1
         while i < len(argv):

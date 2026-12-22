@@ -1,0 +1,17 @@
+{
+ "_doc": "Am I under the open sky? Labelled BY EYE (23 Dec 2026, Opus 5.6) on brightened crops of the main view and the enlarged minimap, before the reader (core/opensky.py) was written. Keys: runs/<key>_look.png, or runs/groundline/claude78_<key>_*.png (1280x720). open = the surface: sky over me but for a tree's canopy, a trunk or an overhang of at most 3 tiles, or a notch my own height deep. under = in a cave, a hill or a chasm with rock over me. shaft = my own hole, 5 or more tiles deep, nothing over it (neither answer is scored as wrong: listed by itself). none = no game picture to judge (menu, black screen): only 'unknown' is right. Split fixed up front: tune = 20 Dec, 21 Dec until 22:57, 23 Dec from 01:40, film 0141-0142; held = 21 Dec from 23:01, 22 Dec, 23 Dec until 01:40. Weak: neighbours in time share a place; held 'under' is one cave system; 212823 and 213056 are the same living tree; 022807-022947 are the walk this was built for (tune).",
+ "tune": {
+  "20261220_184405": "open night", "20261220_191520": "open night", "20261220_192411": "open", "20261220_200314": "open", "20261220_203331": "shaft 30", "20261220_211136": "shaft 27",
+  "20261220_211607": "under", "20261220_231750": "open", "20261220_232324": "shaft 7", "20261220_232455": "shaft 13", "20261221_120406": "shaft 10 night", "20261221_143220": "open",
+  "20261221_191418": "open night", "20261221_224626": "shaft 23", "20261221_224737": "under", "20261221_224908": "under", "20261221_225011": "under", "20261221_225113": "under", "20261221_225516": "under",
+  "20261223_014027": "open", "20261223_014228": "under", "20261223_015101": "open night", "20261223_020725": "open", "20261223_022656": "open night", "20261223_022807": "under night", "20261223_022835": "under night",
+  "20261223_022947": "under night", "014157": "open", "014203": "open", "014205": "under"
+ },
+ "held": {
+  "20261221_230244": "open", "20261221_230423": "shaft 22", "20261221_230523": "shaft 40", "20261221_230647": "under", "20261221_230754": "shaft 60", "20261221_230932": "under", "20261221_231059": "under", "20261221_231239": "under",
+  "20261222_081728": "open", "20261222_082131": "open", "20261222_082337": "shaft 25", "20261222_085817": "open", "20261222_115457": "open", "20261222_115959": "open night", "20261222_120913": "open night",
+  "20261222_192903": "shaft 7", "20261222_193504": "open", "20261222_193016": "open", "20261222_212823": "open night (living tree over me)", "20261222_213056": "open night (in a living tree's trunk)", "20261222_213342": "open night (a menu over it)",
+  "20261222_213701": "open night", "20261222_213742": "open night", "20261222_213838": "open night", "20261222_214036": "none", "20261223_011858": "none", "20261223_012048": "open night", "20261223_012209": "none",
+  "20261223_012236": "open", "20261223_013243": "open", "20261223_013539": "open"
+ }
+}

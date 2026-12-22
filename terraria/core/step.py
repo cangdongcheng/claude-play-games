@@ -149,7 +149,7 @@ def before(tasks, say=print, first=None, judge=None):
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
         if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
-        elif name in ("explore", "descend", "tunnel", "ride", "dig"): walked = {"east": 999.0, "west": 999.0}      # the picture is old after these: a go behind them is blind
+        elif name in ("explore", "descend", "tunnel", "ride", "dig", "bridge"): walked = {"east": 999.0, "west": 999.0}      # the picture is old after these: a go behind them is blind
         if name in ("use", "open", "name") and walked and ("dx" in target or "at" in target):       # 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
             say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look"); miss(i, f"{name}: aim older than my move"); continue
         if name == "place" and walked: target["_moved"] = 1      # 22 Dec rehearsal: 'already lit' was forecast from the picture BEFORE the walk in the same step

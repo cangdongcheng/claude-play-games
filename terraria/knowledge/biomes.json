@@ -1,0 +1,61 @@
+{
+ "_what": "What a biome is to a new character: how to know it on sight, what it holds, what to do about it. For the mind's context. Every wiki line read 23 Dec 2026 through a page summary (not verbatim); 'mine' = seen on my own pictures.",
+ "Corruption": {
+  "know_it_by": [
+   {
+    "v": "the backdrop turns from green forest to dark purple hills with tall spikes and the day darkens, about 10 s of running (100 tiles) before I fell",
+    "source": "mine: core/runs/groundline/claude78_014157 to 014158 (it changed within one second, 58 tiles before the chasm)"
+   },
+   {
+    "v": "purple-blue grass and round blue-purple trees; dark purple stone columns (Ebonstone) at a chasm's lips",
+    "source": "mine: claude78_014159-014203; https://terraria.wiki.gg/wiki/The_Corruption (corrupt grass is purple)"
+   },
+   {
+    "v": "on the minimap the grass line turns from bright green to dim blue-grey, and a chasm is a dark notch under the sky that fades to black",
+    "source": "mine: the maps of claude78_014159-014203"
+   },
+   {
+    "v": "it counts as the biome from 300 corrupt tiles",
+    "source": "https://terraria.wiki.gg/wiki/The_Corruption"
+   }
+  ],
+  "ground": [
+   {
+    "v": "chasms: vertical straight shafts from the surface, some joined by a level passage, each ending at a Shadow Orb; Demon Altars along them",
+    "source": "https://terraria.wiki.gg/wiki/The_Corruption"
+   },
+   {
+    "v": "the one I fell into: mouth 5-6 tiles wide, a fall of 31 tiles; no floor visible from the surface",
+    "source": "mine: film claude_78, 23 Dec 01:42"
+   },
+   {
+    "v": "a fall over 25 tiles costs 10 life a tile past 25: 31 tiles = 60 of 100 life in a normal world",
+    "source": "https://terraria.wiki.gg/wiki/Fall_damage"
+   },
+   {
+    "v": "Ebonstone cannot be dug with an early pickaxe (Nightmare or Deathbringer Pickaxe or better; explosives break it): no digging myself out of the shaft's walls",
+    "source": "https://terraria.wiki.gg/wiki/The_Corruption"
+   },
+   {
+    "v": "thorny bushes on the grass hurt on contact",
+    "source": "https://terraria.wiki.gg/wiki/The_Corruption"
+   }
+  ],
+  "flies_there": [
+   {
+    "v": "Eater of Souls: flies, circles at a distance, then rushes in; life 40, damage 22, defense 8 (Little 34/18/6, Big 46/25/9), Classic; large groups come from chasms",
+    "source": "https://terraria.wiki.gg/wiki/Eater_of_Souls"
+   },
+   {
+    "v": "also Devourer; Corrupt Goldfish",
+    "source": "https://terraria.wiki.gg/wiki/The_Corruption"
+   }
+  ],
+  "so_for_me": [
+   {
+    "v": "with 100 life and no way up (no rope, no hook) it is no road for a run: stop at the purple, turn back or bridge each chasm on the surface",
+    "source": "my inference, not tested"
+   }
+  ]
+ }
+}

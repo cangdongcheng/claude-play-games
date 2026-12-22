@@ -13,6 +13,8 @@ allows torch temporarily").
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task explore        legs+hand: way=east|west tiles=N: walks only on lit floor, the torch in hand in the dark, a torch placed every
                         trail tiles; ends standing on water / pit / wall / unlit ground / a thing ahead, with the reason (21 Dec night)
+    task bridge         legs+hand+pointer: way=east|west [item=NAME] [tiles=N] [have=N]: a row of blocks at foot level over water, tile
+                        by tile to the reach found by outcome, onto it, again; ends "far bank reached" or a named stop (23 Dec)
     task ride           legs: way=east|west tiles=N while mounted (units.mount): ends on a hit, no gain for .8 s, the breath meter
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
                         Under water (the breath meter) jump is held with the way (swims up); the outcome says "out of water".
@@ -92,6 +94,7 @@ def wet_now(L):
 # 2 is chosen by construction, not by a seen flicker: one false read can never stop a walk, and the stop still comes on the 2nd tick.
 # A lasting false True (standing on a platform over water, water_cases claude_61@1846) is NOT helped by agreement: it stops a walk.
 WET_AGREE = 2
+UNDER_AGREE, UNDER_SURE = 2, 3      # the breath meter: reads running, or bubbles in one read, before "under water" is taken (23 Dec)
 
 
 def water_q(u, L, now):
@@ -101,6 +104,11 @@ def water_q(u, L, now):
     if q is not None and q[0] == now: return q[1]
     under, bub = water_now(L); wet, depth = wet_now(L)
     u.wet_run = (getattr(u, "wet_run", 0) + 1) if wet is True else (0 if wet is False else getattr(u, "wet_run", 0))
+    # 23 Dec (live, film claude_78 at 328.9 s): one tick read "under water, 1 bubble" while I jumped in front of the blue-green
+    # forest background, and the walk ended "walked into water" on dry grass, 9 times in 14 s. The breath meter is weighed like
+    # the minimap: UNDER_AGREE reads running, or a row of UNDER_SURE bubbles in one read (the meter comes up full and drains).
+    u.under_run = (getattr(u, "under_run", 0) + 1) if under is True else (0 if under is False else getattr(u, "under_run", 0))
+    under = under if (under is not True or u.under_run >= UNDER_AGREE or (bub or 0) >= UNDER_SURE) else False
     q = dict(under=under, bub=bub, wet=wet, depth=depth, agreed=u.wet_run >= WET_AGREE); u._wq = (now, q); return q
 
 
@@ -628,7 +636,7 @@ class Go(Task):
         # the breath meter at cross_turn_bubbles or less (or half the breath gone by the clock) and not out = back by the bank I came from.
         self.cross = str(cross) if cross else None; self.crossed, self.cross_no, self.crossing = 0, None, False
         if self.cross:
-            try: L._emit("gate override", unit=self.name, why=f"cross= {self.cross}: water ahead with its far bank in view may be walked through", owner="the caller")
+            try: L._emit("gate override", unit=self.name, why=f"cross= {self.cross}: water ahead with its far bank in view and no more than {float(travel('cross_max_w', 40)):g} wide may be walked through", owner="the caller")
             except Exception: pass
         self.ran_on, self.drops_ok, self.gaps = 0, 0, 0     # hits run through, drops with their floor seen walked, gaps jumped at a run
         if str(swim or "").lower() == "out" and not dark and (wet_now(L)[0] is True or wet_now(L)[1] or water_now(L)[0]):
@@ -654,6 +662,8 @@ class Go(Task):
         self.rise_pre, self.rise_blocked, self.rise_last = 0, 0, None     # jumps before a rise (seen) / after being blocked (the fallback)
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
         self.wet_run, self._wq, self.refused, self.gate_done, self.wet_by, self.wet_depth = 0, None, None, False, None, None
+        self.roof = self.left = None # core/opensky.py: has this walk left the surface?
+        self.ground = self.far_pit = None; self.slowed = 0; self.slow_why = ""      # core/groundline.py: this walk's own far line and count
         self.obst = None             # (kind, cap: tiles from the start I may walk, at: tiles from the start where it begins, detail)
         x = L.body.x(); return dict(x=x, best=x)
 
@@ -694,6 +704,7 @@ class Go(Task):
     # speed), wait until I stand, then close what is left with presses from the step table (press length -> tiles, measured by
     # stills, the same both ways: .05 s .1, .1 s .2, .15 s .4, .2 s .45, .3 s 1.4, .4 s 2.6), and say done only standing.
     precise = True                   # Tunnel: False (it creeps; its own check is what it dug)
+    FAR_SLOW = 14.0                  # tiles before a hole the far ground line named: from here at a crawl (the stop from a full run is 5.4)
     STOP = .45                       # s: tiles still covered after the reading that decides, per tile/s of speed (5.4 at 12, 3.7 at 8)
     OVER = .3                        # tiles past N that I aim for: "N tiles gained" stays true standing (a mark at N is crossed)
     REACH = 3.2                      # tiles: at most this far is closed by one press, further by running again
@@ -834,7 +845,10 @@ class Go(Task):
                 return
             self.cross_no = "not crossed: " + bank + (f", wider than {W:g} (a third of my breath at the water speed: knowledge/travel.json)" if fb and fb[2] else "")
         elif fb and fb[2] and fb[1] <= W:
-            bank += f": a crossing is possible, the caller's choice: go ... cross=\"why\" (at most {W:g} wide)"
+            bank += f": walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most {W:g} wide)"
+        # 23 Dec (events 114-127): "water far bank" on the sheet fitted a lake 45 wide that this walk refuses at 40: its answer, the same
+        # walk again, was refused 3 times. The two waters end by different words now: walkable | bridge-it (too wide, or no far bank in view)
+        if fb and not (fb[2] and fb[1] <= W): bank += ": bridge-it (task bridge): not to be walked under"
         self._mark(L, before, "water", d, f"{detail}; {bank}")
 
     def _run_said(self):
@@ -843,6 +857,7 @@ class Go(Task):
         if getattr(self, "crossed", 0): out.append(f"crossed {self.crossed} water(s) by the bottom (cross= {self.cross})")
         if getattr(self, "cross_no", None) and not getattr(self, "obst", None): out.append(self.cross_no)
         if getattr(self, "ran_on", 0): out.append(f"ran on after {self.ran_on} hit(s) whose side was not ahead (no stand)")
+        if getattr(self, "slowed", 0): out.append(f"slowed {self.slowed} tick(s) before a hole seen far ahead ({str(getattr(self, 'slow_why', ''))[:90]})")
         if getattr(self, "drops_ok", 0): out.append(f"walked on over {self.drops_ok} drop(s) with the floor in the picture (under {travel('fall_free', 25)} tiles: no harm, wiki Fall_damage)")
         if getattr(self, "gaps", 0): out.append(f"jumped {self.gaps} gap(s) with no floor at a run, the far lip in view")
         if getattr(self, "rise_pre", 0) or getattr(self, "rise_blocked", 0):
@@ -984,6 +999,22 @@ class Go(Task):
         pv = getattr(self, "_pv", None)                                            # my speed now (tiles/s), for a jump at a run
         if pv and now > pv[0]: self.vnow = .5 * getattr(self, "vnow", 0.0) + .5 * abs(x - pv[1]) / TILE / (now - pv[0])
         self._pv = (now, x)
+        fg = None                                   # 23 Dec (fell 31 tiles into a chasm in view 25 tiles ahead at 8.9 tiles/s): the far ground
+                                                    # line marks a hole two readings agree on, and gives the speed my reading allows
+        if to and not self.leap and v and "far" in v:
+            import groundline
+            if getattr(self, "ground", None) is None: self.ground = groundline.Walk()
+            fg = self.ground.read(v, self.way, x / TILE, now, gap=int(travel("gap_jump_max", 4)))      # what _pit jumps at a run is left to it
+            # The far line CUES, the near eyes DECIDE (layered sensing; 23 Dec rehearsal: ending the walk at every hole it named, 0 of
+            # 6 seeds reached: it cannot tell a chasm from a drop whose floor is unlit). Its hole is where I slow to a crawl (below), so
+            # that the near view's 9 columns are enough to stop in.
+            if fg["pit"]: self.far_pit = (x * side / TILE + fg["pit"][0], fg["pit"][1])
+        self._fg = fg
+        if to and v and "sky" in v and until is None:      # a surface walk under a roof has left its route (core/opensky.py)
+            import opensky
+            if getattr(self, "roof", None) is None: self.roof = opensky.Walk()
+            self.left = self.roof.read(v, self.way, x / TILE)
+            if self.left: self.budget = 0.0; return {}
         if to and not self.leap:                    # the remembered scene's wall or pit (below) is marked before the stop is judged
             s0 = scene_now(L)
             if s0 is not None:
@@ -1017,6 +1048,20 @@ class Go(Task):
         if r and now > self.jump_till + .3 and r[0] <= self._lead(r[1]) and (self.rise_last is None or abs(face - self.rise_last) > 2):
             self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
             self.rise_pre = getattr(self, "rise_pre", 0) + 1; self.rise_last = face
+        # faster than the READ ground lets me stop: no key this tick. Only where the far line read something (by day, on the surface):
+        # in the dark it says nothing, and there the walk is as it was (rehearsal 23 Dec, seeds 302-303: a crawl in the night's dark
+        # ended in two falls of 36 tiles that the walk without this rule did not take; not understood yet, so not changed there).
+        # travel.json far_speed_rule (0 now): with it on, the simulator's easy seed 200 took 24 stops for 1 (chain_test); the hole mark
+        # above is what the live fall needed, and it stays on.
+        if fg and fg.get("read") and travel("far_speed_rule", 0) and getattr(self, "vnow", 0.0) > fg["limit"] and now > self.jump_till:
+            self.slowed = getattr(self, "slowed", 0) + 1; self.last = None; return {}
+        fp = getattr(self, "far_pit", None)
+        if fp is not None:
+            import groundline
+            left = fp[0] - x * side / TILE
+            if left < -2: self.far_pit = None
+            elif left <= self.FAR_SLOW and getattr(self, "vnow", 0.0) > groundline.CRAWL and now > self.jump_till:
+                self.slowed = getattr(self, "slowed", 0) + 1; self.slow_why = fp[1]; self.last = None; return {}
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
             # not while I am still getting up to speed (20 Dec, films claude_16/17: every start began with a needless jump, and 3 of my
@@ -1045,6 +1090,11 @@ class Go(Task):
 
     def _seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
+        lf = getattr(self, "left", None)
+        if lf:
+            got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+            return got - lf["back"] >= self.GAIN_MIN, (f"{got:+.1f} tiles {self.way} of {float(tiles):g} asked; ended: LEFT THE SURFACE: under a roof ({lf['say']}), "
+                    f"open sky {lf['back']} tiles back {OPP[self.way]}. Not my route: back to the open sky, then over it")
         ob = getattr(self, "obst", None)
         if ob is not None and getattr(self, "wet_t", None) is None and (until is not None or ob[1] < float(tiles)):
             got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
@@ -1929,6 +1979,275 @@ class Place(Task):
         return False, f"{self.phase} (thing {self.i + 1} of {len(self.tg)}, try {self.tries}): '{item}' " + ("never came to hand" if self.phase == "select" else "placed, not yet judged")
 
 
+def bar_names(L):
+    """{slot: name} of the bar as told to the loop or read (the body's own bar first), {} when unknown."""
+    b = getattr(L.body, "bar", None)
+    try: b = b() if callable(b) else b
+    except Exception: b = None
+    if not b:
+        try: r = L.body.reading("names"); b = r.value if r.known and isinstance(r.value, dict) else {}
+        except Exception: b = {}
+    return {str(k): str(v) for k, v in b.items() if v}
+
+
+def placeable(name):
+    """-> ("place" | "keep" | None, why) for a name on the bar, by knowledge/placeables.json and falling_blocks.json."""
+    import re
+    S, n = _store("placeables.json"), str(name or "").strip()
+    hit = lambda k: next((e for e in S.get(k, []) if re.search(e["match"], n, re.I)), None)
+    if any(n.lower() == b["name"].lower() for b in _store("falling_blocks.json").get("blocks", [])): return None, "it falls when nothing holds it (knowledge/falling_blocks.json)"
+    e = hit("not")
+    if e: return None, e["why"]
+    e = hit("keep")
+    if e: return "keep", e["why"]
+    return ("place", "") if hit("place") else (None, "not known as placeable floor (knowledge/placeables.json)")
+
+
+def tile_patch(L, at):
+    """The picture of the middle of one tile (dx, dy from my feet's centre, as the pointer's "at")."""
+    f = getattr(L.body, "tile_patch", None)
+    if f: return f(*at)
+    import units
+    return units.patch(L.body, units.ME[0] + (float(at[0]) + .5) * units.TILE, units.FEET - (float(at[1]) + .5) * units.TILE, 3)
+
+
+class Bridge(Go):
+    """A floor over water, laid as I go (23 Dec: the walk east stopped at a lake 42 tiles wide, too wide to walk under; death 86; the
+    player: "why not platforms? in case you want to fish later?"). Standing at the floor's end I lay the row of tiles at my feet's level
+    outward, one click a tile, each touching the last; look which tiles changed; walk to about 2 tiles before the row's end; again.
+
+        way    east | west     item  a word or name on the bar (default: the most plentiful placeable thing that is not on the keep
+        tiles  at most this many tiles of row (default 200)          list of knowledge/placeables.json; counts by the reading "counts")
+        have   how many I carry, when I read it from the slot (no reader of mine reads a slot's count)
+
+    The reach is found by outcome: the farthest tile that took. Ends, each by its words: "far bank reached" (done); "NOT ENOUGH BLOCKS"
+    (before any key: the far bank in view and the told count too small; with tiles= I go anyway); "OUT OF BLOCKS"; "FELL IN"; "NOT PLACED"
+    (a tile did not appear twice in a row); "BUDGET"; "ROW LONG ENOUGH" (tiles= laid)."""
+    name, channels, priority, needs, parts = "bridge", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)      # 0, as tunnel: a guard yields the hand while no harm is near, and has it back when one is
+    expect = "each clicked tile of the row changes in the picture; the row meets the far bank (the minimap shows no water before its end) and I stand on the bank, dry"
+    weak = ("a tile is judged by its picture's change (CHANGED): a creature or a cloud passing there changes it too, and an unlit row shows nothing; where the water is comes from the "
+            "minimap alone (none = refused); an empty stack and a click not taken look the same unless the count was told; block swap may replace a ground tile at the row's start")
+    rate = dict(expect=.6, span=10.0, unit="tiles")
+    budget_why = "the water's width by the first look, waits for the hand, or a hit"
+    pause = 0.0
+    CLICK, UP = .15, .1              # s: use held on a tile (live 23 Dec: .15 took 3 of 3 on empty tiles), then up: over .25 together (use time 15 ticks: the wiki)
+    PARK_S = .3                      # s: the pointer away from the row before the picture of it is judged (its icon hangs over the tiles)
+    PARK = (0, 7)                    # the tile over my head where the pointer waits
+    BATCH = 6                        # tiles laid between two judgements while the reach is still unknown
+    BACK_OFF = 1.5                   # tiles from the last laid tile's aimed point to my centre when I stop: its end is 1.5-2.5 ahead
+    NEAR = 14.0                      # tiles: water farther than this is walked to first (go), not bridged from here
+    FELL = 1.5                       # tiles lower than the row = off it
+    DEFAULT = 200
+
+    def before(self, L, way="east", item=None, tiles=None, have=None):
+        self.way = way if way in OPP else None; self.sd = 1 if way == "east" else -1
+        self.cap = float(tiles or self.DEFAULT); self.partial = tiles is not None
+        self.refused = self.end = self.say_expect = None; self.placed = self.misses = self.bad = self.stands = 0; self.why_miss = ""
+        self.front = self.floor_end = self.reach = self.far = None; self.creeps = 0; self.lost_t = 0.0; self.t_last = None
+        self.st, self.t_st, self.pics, self.aims, self.i = "select", None, {}, [], 0
+        self.t0 = L.clock(); self.gate_done = False; self.wet_run = 0; self._wq = None; self.t_first = self.t_end = None
+        self.item, self.n = None, None; self.budget = 0.0; self.y0 = L.body.y(); x = L.body.x(); b = dict(x=x, best=x); self.x0 = x * self.sd / TILE
+        if not self.way: self.refused = "way= east or west"; return b
+        bar = bar_names(L); cnt = {}
+        try:
+            r = L.body.reading("counts")
+            if r.known and isinstance(r.value, dict): cnt = {str(k): v for k, v in r.value.items()}
+        except Exception: pass
+        amount = lambda s, n: cnt.get(s, cnt.get(n))
+        if item:
+            s = next((s for s, n in sorted(bar.items(), key=lambda e: int(e[0])) if str(item).lower() in n.lower()), None)
+            if s is None: self.refused = f"NO BLOCKS: '{item}' is not on the bar by its names {bar or '(unknown)'}"; return b
+            ok, why = placeable(bar[s])
+            if not ok: self.refused = f"NO BLOCKS: '{bar[s]}' is no floor: {why}"; return b
+        else:
+            good = [(s, n) for s, n in bar.items() if placeable(n)[0] == "place"]
+            if not good: self.refused = f"NO BLOCKS: nothing placeable that is not kept on the bar {bar or '(unknown)'} (knowledge/placeables.json)"; return b
+            s, _ = min(good, key=lambda e: (-(amount(*e) or 0), int(e[0])))
+        self.item, self.n = bar[s], have if have is not None else amount(s, bar[s])
+        self.budget = self.LOOK_S + 1.0; return b
+
+    LOOK_S = 1.5                     # s: the view (read every .3 s) may not be there on the first tick
+
+    def _expect(self, L, now):
+        """Before the first key: the water that way, what it needs, what I have -> "wait" | "end" | "go"."""
+        fb = self._water_at(L)
+        if fb is None:
+            if now - self.t0 < self.LOOK_S: return "wait"
+            self.refused = "NO WATER seen that way on the minimap: nothing to bridge"; return "end"
+        if fb[0] > self.NEAR: self.refused = f"the water is {fb[0]:.0f} tiles away: walk to it first (go way={self.way})"; return "end"
+        need = fb[1] + 2
+        self.say_expect = (f"water from {fb[0]:.0f} tiles {self.way}, " + (f"{fb[1]} wide, the far bank in view: about {need} blocks" if fb[2] else f"at least {fb[1]} wide, no far bank in view: blocks needed unknown")
+                           + f"; I lay '{self.item}', " + (f"{int(self.n)} of them" if self.n is not None else "count not told (have=N)"))
+        if fb[2] and self.n is not None and self.n < need and not self.partial:
+            self.refused = f"NOT ENOUGH BLOCKS: {self.say_expect}. No key pressed; tiles=N lays a part anyway"; return "end"
+        per = self.CLICK + self.UP + .1 + 1.0                       # s a tile: the click, and a share of the looks and short walks (usual reach: about 3 tiles a stand)
+        self.budget = 15.0 + per * min(self.cap, need if fb[2] else self.cap, self.n if self.n is not None else 1e9)
+        try: L._emit("bridge expects", unit=self.name, seen=self.say_expect + f"; at most {self.budget:.0f} s")
+        except Exception: pass
+        return "go"
+
+    # places along my way in tiles, from where the body's x was 0: X(L) mine, front the aimed point of the last tile laid
+    def X(self, L): return L.body.x() * self.sd / TILE
+    def at(self, k): return (k if self.sd > 0 else -(k + 1), -1)
+
+    def _water_at(self, L, fb=None):
+        if fb is None:
+            v = view_now(L); fb = far_bank(v, self.way, self.X(L) - (v or {}).get("x", L.body.x()) * self.sd / TILE) if v else None
+        if fb and fb[2]: self.far = self.X(L) + fb[0] - .5 + fb[1]         # where the far bank begins
+        return fb
+
+    def progress(self, L, before, **_): return self.placed + max(0.0, self.X(L) - self.x0)
+
+    def on_hit(self, L, now):                   # thrown perhaps: look again from where I stand; the guard has the hand while harm is near
+        self.budget += 5.0; self._go("park", now)
+
+    def _go(self, st, now): self.st, self.t_st = st, now
+
+    def _done(self, ok, words): self.end = (ok, words); self.budget = 0.0; return {}
+
+    def _start_walk(self, L, now, to):
+        self.to = to; self.phase, self.stopped, self.presses, self.calm, self.vlast = "start", False, 0, 0, None
+        self.t0, self.last, self.still = now, None, 0.0; self.walk0 = L.body.x(); self.x_gain, self.t_gain, self.jump_t = self.X(L), now, -9.0; self._go("walk", now)
+
+    def _fell(self, L, now):
+        """Wet, by the breath meter; or by the minimap while I am lower than the row (on the row the water beside me is no fall: my own height tells)."""
+        q = water_q(self, L, now); low = L.body.y() - self.y0
+        return bool(q["under"]) or (q["agreed"] and (low > self.FELL or self.front is None))
+
+    def want(self, L, now, before, way="east", item=None, tiles=None, have=None):
+        if self.refused or self.end: self.budget = 0.0; return {}
+        q = water_q(self, L, now)
+        if wet_gate(self, q, "the bridge"): return {}
+        if self._fell(L, now): return self._done(False, "FELL IN: in water")
+        if self.say_expect is None:
+            r = self._expect(L, now)
+            if r != "go": self.budget = 0.0 if r == "end" else self.budget; return {}
+        if self.t_st is None: self.t_st = now
+        dt = 0.0 if self.t_last is None else now - self.t_last; self.t_last = now
+        hand = {"item": self.item.lower(), "use": False}; park = {"at": list(self.PARK), "toward": "up", "far": False}
+        idle = {"hand": hand, "pointer": park}
+        if self.st in ("walk", "over"): w = self._walk(L, now); return dict(idle, **w) if self.end is None else {}
+        if L.body.lit_is(self.item.lower()) is not True:                # the item not in hand (not yet, or the guard has it): nothing is laid, nothing judged
+            self.budget += dt; self.lost_t += dt
+            if self.st != "select": self._go("park", now)
+            if self.lost_t > 20: return self._done(False, f"'{self.item}' never came to hand (20 s)")
+            return idle
+        if self.st == "select": self._go("park", now)
+        if self.st == "park":
+            if now - self.t_st < self.PARK_S: return idle
+            if self.front is None: self.y0 = L.body.y()
+            return self._plan(L, now, idle)
+        if self.st == "lay":
+            el = now - self.t_st
+            if el >= self.CLICK + self.UP - .01:
+                self.i += 1; self.t_st = now; el = 0.0
+                if self.i >= len(self.aims): self._go("judge", now); return idle
+            return {"hand": dict(hand, use=el < self.CLICK - .01), "pointer": {"at": list(self.at(self.aims[self.i])), "toward": self.way, "far": False}}
+        if self.st == "judge":
+            if now - self.t_st < self.PARK_S: return idle
+            self._judge(L, now)
+            return idle if self.end is None else {}
+        return idle
+
+    def _plan(self, L, now, idle):
+        """Standing, the item in hand, the pointer off the row: end, walk, or lay the next tiles."""
+        x = self.X(L); fb = self._water_at(L)
+        if self.front is not None:
+            if (self.far is not None and self.front >= self.far - .5) or (self.far is None and fb is None):
+                self._start_walk(L, now, max(self.front, self.far or self.front) + 2.0); self.st = "over"; return idle
+            if self.placed >= self.cap: return self._done(False, "ROW LONG ENOUGH")
+        if self.n is not None and self.placed >= self.n: return self._done(False, "OUT OF BLOCKS")
+        k0 = self._floor_ends(L, fb) if self.front is None else max(0, math.ceil(self.front - x) - 1)
+        if self.front is not None:
+            to = self.front - self.BACK_OFF
+            room = (self.reach + 1 - (self.front - x)) if self.reach is not None else 9
+            if room < 2.5 and to - x > .4: self._start_walk(L, now, to); return idle
+        last = k0 + self.BATCH - 1 if self.reach is None else max(k0 + 1, self.reach + 1)       # one past the known reach: it may have been a miss then
+        if self.front is not None:
+            left = min(self.cap, self.n if self.n is not None else 1e9) - self.placed; last = min(last, k0 + max(1, int(left)))
+        if self.far is not None: last = min(last, max(k0, math.ceil(self.far - x)))
+        self.aims = list(range(k0, last + 1)); self.i = 0; self.stands += 1
+        self.pics = {k: tile_patch(L, self.at(k)) for k in self.aims}; self._go("lay", None)       # the first click starts on the next tick, whole
+        if self.t_first is None: self.t_first = now
+        return idle
+
+    def _floor_ends(self, L, fb):
+        """The first tile to try before any is laid: one before the floor ends ahead (the view's column codes: a drop, water, not lit), at the latest the minimap's water."""
+        k = int(fb[0]) if fb else 6
+        v = view_now(L)
+        if v:
+            import view
+            A = view.ahead(v, self.way, self.X(L) - v.get("x", L.body.x()) * self.sd / TILE) or []
+            d = next((i + view.FIRST for i, c in enumerate(A) if c in ("water", "drop", "deep", "dark") or (isinstance(c, int) and c < 0)), None)
+            if d is not None: k = min(k, d)
+        return max(0, k - 2)
+
+    def _judge(self, L, now):
+        import units
+        x = self.X(L); ch = {k: units.change(self.pics[k], tile_patch(L, self.at(k))) for k in self.aims}
+        took = []
+        for k in self.aims:
+            if ch[k] > CHANGED: took.append(k)
+            elif took: break                                            # a row: the first that did not take ends it (the next had nothing to touch)
+        lead = took[0] - self.aims[0] if took else 0
+        if took and self.front is not None and lead > 2: took = []      # a change past a gap is no tile of the row
+        short = bool(took) and took[-1] < self.aims[-1]
+        if took:
+            if self.front is None: self.floor_end = x + took[0]
+            self.front = x + took[-1] + .5; self.placed += len(took); self.bad = 0
+            if short:
+                if self.reach is not None and took[-1] < self.reach - 1: self._miss(f"tile {took[-1] + 1} ahead did not appear", bad=False)
+                self.reach = max(self.reach or 0, took[-1])
+            elif self.reach is not None: self.reach = max(self.reach, took[-1])
+            return self._go("park", now - self.PARK_S)
+        fb = self._water_at(L)
+        if self.front is not None and self.far is None and fb is None: return self._go("park", now - self.PARK_S)
+        if self.front is not None and self.far is not None and x + self.aims[-1] + .5 >= self.far - 1.5 and self.front >= self.far - 2.5:
+            self.front = self.far; return self._go("park", now - self.PARK_S)         # nothing changed because the far bank's ground is there
+        if self.front is None and self.aims[0] > 1 and self.creeps < 6:  # nothing took: out of my reach from here: nearer to the floor's end
+            self.creeps += 1; self._start_walk(L, now, x + min(2.0, self.aims[0] - 1.0)); return
+        if self.front is not None and self.front - x > 2.5:             # the row's end is beyond my reach from here
+            self._start_walk(L, now, self.front - self.BACK_OFF); return
+        self._miss(f"tiles {self.aims[0]}..{self.aims[-1]} ahead: changes " + ", ".join(f"{ch[k]:.0f}" for k in self.aims[:6]) + f" (a laid tile is over {CHANGED:g})")
+        if self.bad >= 2: self._done(False, "NOT PLACED twice in a row"); return
+        self._go("park", now - self.PARK_S)
+
+    def _miss(self, why, bad=True): self.misses += 1; self.bad += bad; self.why_miss = why
+
+    def _walk(self, L, now):
+        """Short presses (Go's precise stop) to `to`; back at once if I come within a tile of the row's end; on the far bank a jump when stopped."""
+        x = self.X(L); over = self.st == "over"
+        if x > self.x_gain + .3: self.x_gain, self.t_gain = x, now
+        if not over and self.front is not None and x > self.front - .4: return {"legs": {"move": OPP[self.way], "jump": False}}
+        if not over and self.front is not None and L.body.y() - self.y0 > self.FELL: return self._done(False, f"OFF THE ROW: {L.body.y() - self.y0:.1f} tiles lower, not in water")
+        lim = 3.0 + (self.to - x) / 3.0
+        if self.phase != "done" and not self.stopped and now - self.t_gain < 2.5:
+            c = self._stop(now, dict(x=self.walk0), L.body.x(), self.sd, self.to - self.walk0 * self.sd / TILE - (0 if over else self.OVER))
+            if c is None: c = {"legs": {"move": self.way, "jump": False}}
+            if over and c.get("legs") and now - self.t_gain > .5: self.jump_t = now + .4 if now > self.jump_t + .5 else self.jump_t; c = {"legs": {"move": self.way, "jump": now < self.jump_t}}
+            if not self.stopped: return c
+        if over:
+            if x >= self.to - 1.0 and wet_now(L)[0] is not True: self.t_end = now; return self._done(True, "far bank reached")
+            return self._done(False, "STOPPED at the row's end: could not step onto the far side")
+        if self.to - x > 1.0:
+            self.bad += 1; self.why_miss = f"walked {x - self.walk0 * self.sd / TILE:+.1f} of {self.to - self.walk0 * self.sd / TILE:.1f} tiles: something stands in my way"
+            if self.bad >= 2: return self._done(False, "BLOCKED on the row")
+        self._go("park", now - self.PARK_S); return {}
+
+    def _tally(self, L):
+        x = self.X(L); got = x - self.x0; s = max(.1, (self.t_end or L.clock()) - (self.t_first or L.clock()))
+        t = f"{self.placed} blocks laid, {got:+.1f} tiles {self.way}, {self.misses} miss(es), {self.stands} stand(s), reach " + (f"{self.reach + .5:g} tiles from my centre" if self.reach is not None else "not found")
+        if self.t_first is not None: t += f", {self.placed / s:.2f} blocks a second over {s:.0f} s"
+        if self.far is not None and self.front is not None and self.front < self.far - .5: t += f"; {self.far - self.front:.0f} tiles still open to the far side"
+        elif self.far is None: t += "; the far side never in view"
+        return t + (f"; last miss: {self.why_miss}" if self.why_miss else "")
+
+    def seen(self, L, before, way="east", item=None, tiles=None, have=None):
+        if self.refused: return False, self.refused
+        if self.end: return self.end[0], f"{self.end[1]}: {self._tally(L)} ({self.say_expect})"
+        return False, f"BUDGET: still at it ({self.st}): {self._tally(L)}"
+
+
 def safe_dx(L, harm=None):
     """(tiles east to the nearest safe mark, how it is known, its body x or None), or None. 22 Dec afternoon: the run's marks first
     (L.marks, places.RunMarks: the body's own marks as it went, the run's start and a look's `safe`), the nearest BEHIND me (the way
@@ -2160,7 +2479,7 @@ class Hold(Task):
         return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe mark" + (", IN WATER" if wet else "") + (", not standing (falling or y moving)" if falling else ""))
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride, Hold)
+STANCES, TASKS = (Guard, LightPulse), (Go, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride, Hold)
 
 
 def make(): return [S() for S in STANCES], [T() for T in TASKS]

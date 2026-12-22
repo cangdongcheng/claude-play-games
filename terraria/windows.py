@@ -31,8 +31,19 @@ def park():
     window, the game is frozen already: leave that window alone."""
     now = win32gui.GetForegroundWindow()
     if now and "Terraria" not in win32gui.GetWindowText(now):
-        return True
-    return bring_to_front(win32gui.FindWindow("Progman", None))
+        _keep_shown(); return True
+    ok = bring_to_front(win32gui.FindWindow("Progman", None)); time.sleep(0.3); _keep_shown()
+    return ok
+
+
+def _keep_shown():
+    """23 Dec: a fullscreen game minimises itself when parked; put its picture back without focus (terra_io.show_unfocused)."""
+    try:
+        h = t.find_terraria() if hasattr(t, "find_terraria") else None
+        if h is None:
+            import gamepad; h = gamepad.hwnd()
+        t.show_unfocused(h)
+    except Exception: pass
 
 
 class PauseWindow(threading.Thread):

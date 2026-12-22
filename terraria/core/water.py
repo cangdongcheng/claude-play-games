@@ -24,6 +24,7 @@ PITCH, SLOT = 26.0, 18.0                    # px at 1920 wide
 TOP, BOTTOM, LEFT = 87.0, 70.0, 123.0       # the row: px above my centre (top, bottom), first slot's left edge px left of my centre
 B, BR, GR = 150, 60, 25                     # ring colour: 105,172,255 exact on screenshots; on the 1280x720 films softened (median 133,172,251, 10th pct 42,78,170)
 MIN_RING = .12                              # share of a slot's pixels in ring colour for a full bubble (screenshots .30, film .17-.20, used slot 0-.05)
+RING, RIM, EXACT_TOL, EXACT_MIN = (105, 172, 255), (197, 220, 255), 14, .10   # live pictures: the meter's own two colours, and the share of a slot they fill
 SLACK = 40.0                                # px the row may sit off the expected place (camera at a world edge, my body's bob)
 
 
@@ -54,6 +55,15 @@ def under_water(a, cx=None, cy=None, tile=None):
             if hits == k: hits += 1                           # full bubbles are the leftmost, without a gap
         elif hits == k: break
     if hits == 0 or inside < .85 * n: return False, 0         # ring colour outside the slots: not the meter (sky, a lit blue thing)
+    # 23 Dec (live, the walk west of spawn): "1 bubble" was read tick after tick while I jumped in front of the blue-green forest
+    # background, on the live 1920 picture only (the 1280 film of the same seconds reads False on all 91 frames: its blur removes
+    # the sharp light pixels). The meter is UI: on a live picture its ring is the exact (105, 172, 255) with the (197, 220, 255)
+    # rim. A slot counts there only when a share of it is those two colours themselves, not merely blue enough.
+    if s >= .95:
+        sx = left; box = band[top:int(top + w + 1), int(sx):int(sx + w + 1)]
+        if box.size:
+            near = lambda c: (np.abs(box - np.array(c, np.int16)).max(-1) <= EXACT_TOL)
+            if (near(RING) | near(RIM)).mean() < EXACT_MIN: return False, 0
     row_mid_x = x0 + left + 5 * p - (p - w) / 2               # the row's middle should be over me
     if abs(row_mid_x - cx) > SLACK * s: return False, 0
     return True, hits

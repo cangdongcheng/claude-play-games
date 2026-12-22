@@ -207,7 +207,21 @@ def _title(a):
     if abs(k - 1) > .01:
         from PIL import Image
         c = np.asarray(Image.fromarray(c).resize((TITLE[2], TITLE[3])))
+    c = _no_backdrop(c)
     pad = np.full((20, c.shape[1], 3), 12, np.uint8); return np.concatenate([pad, c, pad], 0).copy()
+
+
+BACKDROP_TOL = 30                       # a pixel within this of its row's median colour is backdrop (sky): the letters and their black rim are not
+
+
+def _no_backdrop(c):
+    """The name line with its backdrop taken out (23 Dec: by day the sky is as bright in its strongest channel as white letters,
+    and the font reader found no line: 0 of 10 names read, every told name refused). Each row's median colour is the backdrop
+    there (the sky changes slowly down the picture; the letters cover a small part of a row); what is within BACKDROP_TOL of it
+    becomes the dark of the padding. At night the backdrop is already dark and nothing changes."""
+    med = np.median(c, axis=1, keepdims=True)
+    near = np.abs(c.astype(np.int16) - med.astype(np.int16)).max(axis=2) < BACKDROP_TOL
+    out = c.copy(); out[near] = 12; return out
 
 
 def _lines(a):
@@ -321,10 +335,13 @@ def title_name(a, cands=(), deep=True):
     if r: return r[0][0], f"read by the game's font (mean {r[0][2]:.2f})"
     t = title_read(a) if deep else None             # deep: the item names by word widths (about 1-6 s: never inside a loop's tick)
     if t: return t[0], f"the game's item name whose words fit the line, checked letter by letter (mean {t[2]:.2f}" + (", after a prefix)" if t[1] else ")")
-    best = None
+    best, ok = None, []
     for c in dict.fromkeys(x for x in cands if x):
         m, mn, t = title_says(a, c)
         if best is None or m > best[0]: best = (m, mn, t, c)
+        if m >= TITLE_OK and mn >= .3: ok.append((m, mn, t, c))
+    ok = [z for z in ok if z[0] >= best[0] - .10]             # a name that is the start of a longer one scores as well on its own letters
+    if ok: best = max(ok, key=lambda z: (len(z[3]), z[0]))    # ("Wood" on "Wooden Sword", 23 Dec): of those that pass, the longest
     if best and best[0] >= TITLE_OK and best[1] >= .3: return best[3], f"checked letter by letter as '{best[2]}' (mean {best[0]:.2f}, weakest {best[1]:.2f})"
     return None, "not read (the font's reading found no name; " + (f"the best candidate '{best[3]}' scored {best[0]:.2f}" if best else "no candidate") + ")"
 

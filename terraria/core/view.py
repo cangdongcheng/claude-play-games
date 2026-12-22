@@ -63,6 +63,10 @@ def from_picture(a, t, x):
         import minimap; m = minimap.read(a)
         out["mm"] = {"W": list(m["W"]), "E": list(m["E"])} if m else None
     except Exception as e: out["mm"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"minimap: {type(e).__name__}: {str(e)[:60]}"
+    try: import groundline; out["far"] = groundline.read(a)      # the ground's line to the screen's edge (23 Dec: a run outran 9 columns)
+    except Exception as e: out["far"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"groundline: {type(e).__name__}: {str(e)[:60]}"
+    try: import opensky; out["sky"] = opensky.read(a)             # am I under the open sky (23 Dec: a surface walk went 13 tiles into a hill)
+    except Exception as e: out["sky"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"opensky: {type(e).__name__}"
     out["things"] = [dict(dx=e["dx"], dy=e["dy"], what=f"stands out {e.get('w', 1)}x{e.get('h', 1)} tiles") for e in (sc or {}).get("things", [])]
     return out
 

@@ -313,8 +313,12 @@ class Loop:
         """The sheet's line for a task's ending (goalrec.OUTCOME): the first whose unit fits (or names none) and whose words are all in
         the ending's text. None: no such line."""
         if not self.sheet: return None
-        low = text.lower()
-        return next((l for l in self.sheet["lines"] if l["kind"] == "outcome" and l.get("unit") in (None, unit) and all(w in low for w in l["words"])), None)
+        # 23 Dec (live): "ended go: in water" answered a walk stopped before a PIT: "in" is inside "ending", and "water" stood in the
+        # notes the walk appends about remembered places. Whole words only, and only the ending's own statement.
+        import re
+        low = text.lower().split("; remembered:")[0]
+        has = lambda w: re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", low) is not None
+        return next((l for l in self.sheet["lines"] if l["kind"] == "outcome" and l.get("unit") in (None, unit) and all(has(w) for w in l["words"])), None)
 
     def _fire(self, l, seen):
         e = self._emit("sheet line", unit=l["when"], seen=seen, why=l["why"], do=l["do"])

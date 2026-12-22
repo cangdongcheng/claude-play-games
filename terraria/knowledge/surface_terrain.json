@@ -1,0 +1,24 @@
+{
+ "_what": "What a surface traveller meets that is not flat ground, and what to do. For the mind's context. Wiki lines read 23 Dec 2026 through a page summary (not verbatim); 'mine' = my own pictures, code or rehearsal. Biomes themselves: biomes.json; numbers of a walk: travel.json.",
+ "hill with a cave mouth": [
+  {"v": "a mouth at foot level looks like level ground to a walk: it led me about 13 tiles into a jungle hill while the surface went on over it as a slope of small steps", "source": "mine: runs/20261223_022807, 022835, 022947_look"},
+  {"v": "the minimap tells it: blue sky over my icon = surface, black or brown over it = inside; it is drawn so by day and by night", "source": "mine: core/opensky.py, knowledge/opensky_truth.json"},
+  {"v": "do: back to the open sky, then over the hill. A slope of one-tile steps is walked by go itself. Over a mouth's lip a jump clears about 5 tiles; a higher lip has no proven answer yet", "source": "mine: core/opensky_test.py (simulator only), holds.Go._rise"}
+ ],
+ "Jungle": [
+  {"v": "mud under jungle grass, vines, mahogany trees, many water pools often with bamboo, a dark green background", "source": "https://terraria.wiki.gg/wiki/Jungle"},
+  {"v": "on the side of the map opposite the Dungeon and the Snow biome; the Underground Jungle lies below it", "source": "https://terraria.wiki.gg/wiki/Jungle"},
+  {"v": "hills and cave mouths are not described on the page; the one I met had both", "source": "mine: runs/20261223_022947_look"}
+ ],
+ "Corruption chasm": [
+  {"v": "a straight vertical shaft of Ebonstone ending at a Shadow Orb, some joined by a level passage; falls are dangerous", "source": "https://terraria.wiki.gg/wiki/The_Corruption"},
+  {"v": "cover it with platforms to cross; out of it by rope, hook or climbing gear", "source": "https://terraria.wiki.gg/wiki/The_Corruption (covering is its advice against falling in)"}
+ ],
+ "living tree": [
+  {"v": "solid Living Wood and Leaf Blocks: not walked through like a common tree; a tunnel inside runs down, sometimes to a treasure room", "source": "https://terraria.wiki.gg/wiki/Living_Tree"},
+  {"v": "under its crown I am still on the surface: the sky comes down to my height beside the trunk", "source": "mine: runs/20261222_212823_look"}
+ ],
+ "floating island and lake": [
+  {"v": "125-300 tiles up in a small world, 225-400 medium, 325-600 large: far over a walker, no obstacle and no roof in the picture (33 tiles up)", "source": "https://terraria.wiki.gg/wiki/Floating_Island; the picture's height: core/groundline.py OFF"}
+ ]
+}

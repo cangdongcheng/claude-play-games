@@ -1,0 +1,28 @@
+{
+ "_what": "Which carried things can be laid as a row to walk on, by the name the bar shows (23 Dec, for holds.Bridge). `place`: a name that matches one of these (regex, any case) is placeable as floor; `not`: never (it is something else, or it falls); `keep`: placeable, but never taken by itself (the player: keep rare things): only when item= names it. Falling blocks come from falling_blocks.json. A name that matches nothing is unknown: not used.",
+ "_source": "terraria.wiki.gg, read 23 Dec: Placement ('Blocks can go in any empty space touching an existing block'; 'blocks can be placed in liquids (except lava)'); Blocks (what is a block; ores are listed as their own kind of block); Platforms (stood on; liquids flow through them); Dirt_Block (placeable 1 x 1, use time 15, auto-use).",
+ "place": [
+  {"match": "\\bblock$", "source": "wiki Blocks"},
+  {"match": "\\bbrick$", "source": "wiki Blocks: 'Bricks are a type of block with repeating rectangular patterns'"},
+  {"match": "platform$", "source": "wiki Platforms: can be stood on; made from most blocks; not yet placed by me"},
+  {"match": "(^|\\s)wood$", "source": "wiki Blocks lists wood among the blocks; not yet placed by me"},
+  {"match": "^(dirt|stone|mud|clay|wood)$", "source": "the short words I tell for the blocks above"}
+ ],
+ "not": [
+  {"match": "\\b(wall|fence|wallpaper)$", "why": "a background wall: not stood on"},
+  {"match": "\\b(sword|pickaxe|axe|hammer|bow|staff|bar|torch|rope|chest|door|table|chair|seed|seeds)\\b", "why": "a tool, furniture or a light: not floor"}
+ ],
+ "keep": [
+  {"match": "\\bore$", "why": "ores: the player's rule 'keep rare things'; they are strength (Eye run 2)"},
+  {"match": "\\b(copper|tin|iron|lead|silver|tungsten|gold|platinum|demonite|crimtane|meteorite|hellstone|obsidian)\\b", "why": "ore or bars went into it"},
+  {"match": "\\b(amethyst|topaz|sapphire|emerald|ruby|diamond|amber|gem|gemstone|crystal|glass)\\b", "why": "gems and made things"},
+  {"match": "\\b(living|dynasty|pearl|ebon|crim|shade|spooky|martian|lihzahrd|asphalt|cloud|rainbow)", "why": "from one place only, or costly to make"}
+ ],
+ "reach": {
+  "_what": "how far a tile can be placed. Never assumed by the task (it finds it by outcome); only to say beforehand what to expect",
+  "usual": {"value": "10 x 7 tiles (about 5 to a side)", "source": "terraria.wiki.gg/wiki/Journey_Mode"},
+  "journey_power": {"value": "37 x 33 tiles (about 18 to a side), on by default in Journey", "source": "terraria.wiki.gg/wiki/Journey_Mode, 'Increased Placement Range'", "seen": "23 Dec live: a block taken 7.9 tiles from my centre, beyond the usual reach"}
+ },
+ "use_time": {"value": 15, "unit": "ticks of 1/60 s = .25 s a block", "source": "terraria.wiki.gg/wiki/Dirt_Block, wiki/Platforms (15, 'very fast')"},
+ "block_swap": {"value": "a block used on a different block replaces it when my pick can break that", "source": "terraria.wiki.gg/wiki/Block_Swap (a toggle; whether it is on by default the page does not say; sand mostly not without 110 % pickaxe power)", "so": "the row starts at the floor's end, not under my feet"}
+}

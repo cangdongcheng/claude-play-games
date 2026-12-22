@@ -3,6 +3,7 @@
 Coordinates are fractions of the game's client area, so they do not depend on
 which monitor the game is on.
 """
+import time
 import os
 import ctypes
 
@@ -56,11 +57,21 @@ def client_rect(hwnd):
 SHARED = {"use": os.environ.get("CPG_NO_SHARED_FRAME") != "1", "given": 0, "own": 0}
 
 
+def show_unfocused(hwnd, wait=0.7):
+    """23 Dec: with the game's Fullscreen setting on, it MINIMISES whenever another window comes in front (my park): a picture of
+    it is then a 199 x 34 strip (sight 0, 'no floor lit'), and the recorder's screen copy ends. Shown again WITHOUT focus it stays
+    on its screen, frozen as parked (measured: 0 pixels changed in 1.5 s, still not in front after 3 s). -> True when it had to."""
+    if not hwnd or not win32gui.IsIconic(hwnd): return False
+    win32gui.ShowWindow(hwnd, win32con.SW_SHOWNOACTIVATE); time.sleep(wait)
+    return True
+
+
 def grab(hwnd, box, own=False):
     """Grab a box given in reference coordinates; returns an HxWx3 RGB array. own=True: always my own copy of the screen
     (a clock that counts pictures, core/speed_probe.py, must not get the recorder's 15 a second).
     While my recorder films (watch_player light=True) the picture is ITS newest one (shared_frame: fresh within 0.15 s, the same
     pixels, checked), so the screen is copied once for the film and the loop; otherwise, or when that one is old, my own copy."""
+    show_unfocused(hwnd)                                                       # a minimised game has no picture: put it back, unfocused
     cx, cy, cw, ch = client_rect(hwnd)
     x0, y0 = int(box[0] / REF_W * cw), int(box[1] / REF_H * ch)
     x1, y1 = int(box[2] / REF_W * cw), int(box[3] / REF_H * ch)

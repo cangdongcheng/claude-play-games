@@ -19,6 +19,26 @@
     "why": "something reaches me: the sword up, keep the walk"
    },
    {
+    "when": "ended go: water bridge-it",
+    "do": "task bridge way=east tiles=100",
+    "why": "water too wide to walk under, or no far bank in view: a floor over it; 100 tiles with no far side may be the ocean: mine to look"
+   },
+   {
+    "when": "ended bridge: far bank reached",
+    "do": "task go way=east tiles=3000 cross=\"its far bank is in view: walk the bottom; the breath meter guards the way back\" dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
+    "why": "over the water: the walk goes on"
+   },
+   {
+    "when": "ended bridge: fell in",
+    "do": "task go way=west tiles=60 swim=out dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
+    "why": "off the row: back to the bank I know"
+   },
+   {
+    "when": "ended bridge: no outcome",
+    "do": "hold",
+    "why": "out of blocks, not enough, or tiles that do not appear: mine to decide"
+   },
+   {
     "when": "ended go: water far bank",
     "do": "task go way=east tiles=3000 cross=\"its far bank is in view: walk the bottom; the breath meter guards the way back\" dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
     "why": "a pond whose far bank is in view is on the route: cross it"

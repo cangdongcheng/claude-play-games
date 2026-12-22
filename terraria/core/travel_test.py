@@ -11,6 +11,7 @@ system, offline: no game, no key.
                         I  (the ocean quiz, 22 Dec night) a hit whose side is not known to be ahead: the walk runs on with a hop
                         J  a drop with its floor in the picture is walked; no floor = the stop; a gap with its far lip in view: jumped at a run
                         K  cross= walks a pond whose far bank is in view; without it the stop before wet feet; the breath guard turns back
+                        M  bridge: a row of blocks over water too wide to walk; every ending; the store; the sheet's two water lines
 Bodies: sheet_test.Walker (keys on paper, .4 tiles a tick) and rehearse.py's simulated world (world.py's guesses)."""
 import contextlib, io, os, sys, tempfile
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE, os.path.join(os.path.dirname(HERE), "limbs"), os.path.dirname(HERE)) if p not in sys.path]
@@ -470,8 +471,56 @@ def test_l():
           f"L4 a lit rise of 3 is seen 2.5 tiles ahead; none past the dark or a drop, none for a stair or above my jump ({got})")
 
 
+def _never(W, cell): return cell[0] >= 32                       # nothing takes from column 32 on (picklable, as _Spy)
+def _some(W, cell):                                             # every 9th click is not taken
+    W.n_try = getattr(W, "n_try", 0) + 1; return W.n_try % 9 == 0
+
+
+def bridge_run(cmd="bridge way=east", lake=(20, 45, 10), at=13, blocks=300, reach=(5, 3.5), fail=None, orders=None):
+    """`cmd` from x=at beside a lake (x, w, d) wider than the view, `blocks` carried: -> (event, text, the world)."""
+    R, S = sim(lake=lake); W = S["W"]; W.mx = float(at); W.my = W.floor(W.mx, 45.0); W.y0 = W.top_y = W.my
+    W.carry["dirt"], W.block_reach, W.fail_place = blocks, reach, fail
+    S, out = step(R, S, [cmd], budget=250)
+    e = S["last_res"][-1][1]; return e.get("event"), str(e.get("seen") or e.get("why")), S["W"]
+
+
+def test_m():
+    # M (23 Dec, the desert lake 42 wide that stopped the long walk): a floor over water, laid by outcome (holds.Bridge)
+    ev_, txt, W = bridge_run()
+    check(ev_ == "done" and "far bank reached" in txt and W.mx > 65 and not W.waist_wet() and W.breath_min >= 23 and 300 - W.carry["dirt"] <= 47,
+          f"M1 a lake 45 wide, reach 5: over it dry, the row one tile high ({300 - W.carry['dirt']} blocks; {txt[:170]})")
+    ev_, txt, W = bridge_run(reach=(18.5, 16.5))
+    check(ev_ == "done" and "reach 18.5" in txt and " 5 stand(s)" in txt, f"M2 the Journey reach is found by outcome: fewer stands ({txt[:170]})")
+    ev_, txt, W = bridge_run("bridge way=west", lake=(-60, 45, 10), at=-9)
+    check(ev_ == "done" and W.mx < -60 and not W.waist_wet(), f"M3 the same to the west ({txt[:120]})")
+    ev_, txt, W = bridge_run(fail=_some)
+    check(ev_ == "done" and " 0 miss" not in txt, f"M4 clicks not taken now and then: laid again, counted, over ({txt[:150]})")
+    ev_, txt, W = bridge_run(fail=_never)
+    check(ev_ == "no outcome" and txt.startswith("NOT PLACED") and "changes 0" in txt and not W.waist_wet() and W.mx < 32,
+          f"M5 nothing takes any more: NOT PLACED after two, with what the picture showed, standing dry on the row ({txt[:200]})")
+    ev_, txt, W = bridge_run("bridge way=east have=20", blocks=20)
+    check(ev_ == "no outcome" and txt.startswith("OUT OF BLOCKS") and W.carry["dirt"] == 0 and "still open" in txt and not W.waist_wet(), f"M6 OUT OF BLOCKS, how much is still open ({txt[:230]})")
+    ev_, txt, W = bridge_run("bridge way=east have=20", lake=(20, 30, 10), blocks=20)
+    check(ev_ == "no outcome" and txt.startswith("NOT ENOUGH BLOCKS") and W.carry["dirt"] == 20 and abs(W.mx - 13) < .1, f"M7 far bank in view, too few told: refused before a key ({txt[:160]})")
+    ev_, txt, W = bridge_run(blocks=0)
+    check(ev_ == "no outcome" and txt.startswith("NO BLOCKS") and abs(W.mx - 13) < .1, f"M8 nothing placeable on the bar: no key ({txt[:110]})")
+    # M9 the store decides what is laid: no name in the code
+    got = {n: holds.placeable(n)[0] for n in ("Dirt Block", "Wood Platform", "Sand Block", "Iron Ore", "Torch", "Palm Wood Sword", "Dirt Wall", "Thing")}
+    check(got == {"Dirt Block": "place", "Wood Platform": "place", "Sand Block": None, "Iron Ore": "keep", "Torch": None, "Palm Wood Sword": None, "Dirt Wall": None, "Thing": None},
+          f"M9 knowledge/placeables.json: blocks and platforms are laid, sand falls, ores are kept, a tool is no floor ({got})")
+    # M10 a go's two waters end by different words, and the ocean sheet answers each with its own line (events 114-127: 4 refusals in .4 s)
+    import json, goalrec
+    sh = goalrec.parse_sheet(json.load(open(os.path.join(HERE, "plans", "quiz_ocean_sheet.json"), encoding="utf-8"))["sheet"]); L = loop.Loop.__new__(loop.Loop); L.sheet = sh
+    said = {}
+    for w in (15, 38, 50):
+        R, S = sim(lake=(14, w, 4))
+        S, out = step(R, S, ['go way=east tiles=100 dark="a test walk"' + (' cross="a test"' if w > 15 else "")], budget=60)
+        e = S["last_res"][-1][1]; t = str(e.get("seen")); l = L._line_ended("go", f"{e.get('event')} {t}"); said[w] = l and l["when"]
+    check(said[15] == "ended go: water far bank" and said[50] == "ended go: water bridge-it", f"M10 walkable water -> the crossing line, too wide or no far bank -> the bridge line ({said})")
+
+
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l):
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")
