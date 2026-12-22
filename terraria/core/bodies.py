@@ -637,6 +637,12 @@ class LoopBody:
             if at != self.pointer:
                 try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
                 except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
+        elif ptr and isinstance(ptr.get("px"), (list, tuple)) and len(ptr["px"]) == 2:
+            # 22 Dec night (core/ask.py): the pointer given back where the hand had it after an ask (reference points, as self.pointer)
+            at = (float(ptr["px"][0]), float(ptr["px"][1]))
+            if at != self.pointer:
+                try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
+                except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
         elif ptr and ptr.get("toward") in WAYXY:
             import gamepad
             at = gamepad.far_point(*WAYXY[ptr["toward"]], frac=gamepad.FAR if ptr.get("far") else NEAR)
@@ -674,6 +680,16 @@ class LoopBody:
         threading.Thread(target=save_png, args=(a, tag, path), daemon=False).start(); return path
 
     def keys_down(self): return sorted(self.held, key=str)
+
+    def name_line(self, at):
+        """22 Dec night (core/ask.py, layer B): the game's line beside the pointer on the tile `at` (dx, dy from my feet, as the pointer
+        channel's "at"), read in THIS tick's picture by core/nameline.read (0 wrong names of 133 held out; 87 % of known names read).
+        -> None (no line) or nameline's dict. Reads only; the pointer was put there by the loop a tick before."""
+        import nameline, units
+        if self.a is None: raise RuntimeError("no picture this tick")
+        X, Y = units.ME[0] + (float(at[0]) + .5) * units.TILE, units.FEET - (float(at[1]) + .5) * units.TILE
+        k = self.a.shape[1] / 1456.0
+        return nameline.read(self.a[..., :3], (X * k, Y * k))
 
     def doing(self):
         """What I am doing now (core/doing.py, design rule 9): the keys this body holds, the pointer it set, the lit slot and the

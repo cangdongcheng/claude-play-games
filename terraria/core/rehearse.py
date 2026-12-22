@@ -244,7 +244,7 @@ class RehearseWorld(scenario.ScenarioWorld):
     # ---- one tick
     def apply(self, c):
         self.night = self.is_night()
-        self._ptr_at = (c.get("pointer") or {}).get("at") is not None
+        self._ptr_at = (c.get("pointer") or {}).get("at") is not None and not (c.get("pointer") or {}).get("ask")   # an ask's pointer (core/ask.py) places nothing
         life0, nf, nh = self.life, len(self.falls), len(self.hit_log)
         super().apply(c)
         if len(self.broken) != self._nbroken: self._nbroken = len(self.broken); self._top = None
@@ -1441,9 +1441,10 @@ def safe_truth(W):
     return bad
 
 
-def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM_FIRST, cap_s=120.0, cap_wall=20.0, say=_sink):
+def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM_FIRST, cap_s=120.0, cap_wall=20.0, say=_sink, setup=None, each=None):
     """One run: the goal and the sheet set as `live.py goal set ... sheet=FILE`, the loop opened as a step opens it, `go way=east
-    tiles=N` set as a pilot's task, ticks until an ending. -> dict(end, why, x, t, wall, events)."""
+    tiles=N` set as a pilot's task, ticks until an ending. -> dict(end, why, x, t, wall, events).
+    setup(L, W) after the loop opens, each(L, W) after every tick (22 Dec night, core/ask_sim.py; None: as before)."""
     S = dict(seed=seed, task="walk east", minutes=60.0, W=W, steps=1, over=0.0, missed=[], orders={}, deaths=[], refusals={}, kinds={},
              notsent=0, log=[], last=None, used=None, ended=False, goal_on=bool(goal), missed_units=[], acc={})
     if os.path.exists(goal_path()): os.remove(goal_path())
@@ -1454,6 +1455,7 @@ def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM
         if rc: raise SystemExit(f"goal not set ({rc})")
     t_real = time.time(); x0 = W.mx; t0 = W.t
     L = open_loop(S, first, say)
+    if setup: setup(L, W)
     if goalrec.pilot_refused(L, dict(cmd="set_task", name="go")): return dict(end="refused", why=L.events[-1]["why"], x=0.0, t=0.0, wall=0.0, events=L.events)
     e = L.set_task("go", way="east", tiles=tiles)
     if e["event"] == "refused": return dict(end="refused", why=e.get("why"), x=0.0, t=0.0, wall=0.0, events=L.events)
@@ -1461,6 +1463,7 @@ def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM
     while end is None:
         n = W.napply; L.tick()
         if W.napply == n and not L.frozen and not W.frozen: W.apply(W.last_cmd or {})
+        if each: each(L, W)
         for x in L.events[k:]:
             if x["event"] == "held": end, why = "held safe", f"hold '{x.get('unit')}' after {(L.holding or {}).get('event', '?')}: {x.get('seen', '')}"
             elif x["event"] == "done" and x.get("unit") == "go" and W.mx - x0 >= tiles - 2: end, why = "reached", x.get("seen", "")

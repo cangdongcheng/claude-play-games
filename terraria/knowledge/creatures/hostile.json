@@ -1,0 +1,33 @@
+{
+"what": "Is a creature the game names hostile? KNOWLEDGE, not code (design 10.1 rule 10; core/ask.py reads it). hostile: yes | no | unknown, with its source. A name not listed here is unknown.",
+"seeded": "22 Dec night (Opus 5.5 subagent), only from what my films and labels prove: the name must appear as a game-printed hover line in knowledge/samples/hover_names_c65_day.json, hover_names_c65_night.json or knowledge/named/hover_labels.json; 'yes' only where terraria/deaths.md also records that kind hurting or killing me. Every other creature name in those files is 'unknown' (no record proves it friendly or hostile: town residents included).",
+"names": {
+"Zombie":                 {"hostile": "yes", "source": "hover line in hover_names_c65_night.json (48 stops) and hover_labels.json (10); deaths.md: zombie named in about 39 death lines"},
+"Demon Eye":              {"hostile": "yes", "source": "hover line in hover_names_c65_night.json (77 stops) and hover_labels.json (6); deaths.md: 'Demon Eye' in 5 death lines"},
+"Slime":                  {"hostile": "yes", "source": "hover line in hover_names_c65_day.json (3) and hover_labels.json (7); deaths.md: 'a slime' / 'the slime' in about 20 death lines (the game prints plain 'Slime' for these on my films)"},
+"Green Slime":            {"hostile": "yes", "source": "hover line in hover_names_c65_day.json (1); deaths.md: 'Green Slime' in 8 death lines"},
+"Blue Slime":             {"hostile": "yes", "source": "hover line in hover_labels.json (4); deaths.md: 'blue slime' in 1 death line"},
+"Skeleton":               {"hostile": "yes", "source": "hover line in hover_labels.json (1); deaths.md deaths 18 and 27 (a skeleton bit / killed me)"},
+"Giant Antlion Charger":  {"hostile": "yes", "source": "hover line in hover_labels.json (2); deaths.md death 16 ('Two Giant Antlion Chargers', 680 in 7 s)"},
+"Yellow Slime":           {"hostile": "unknown", "source": "hover line in hover_labels.json (2); no record of it hurting me"},
+"Black Slime":            {"hostile": "unknown", "source": "hover line in hover_labels.json (1); no record of it hurting me"},
+"Mother Slime":           {"hostile": "unknown", "source": "hover line in hover_labels.json (2); no record of it hurting me"},
+"Harpy":                  {"hostile": "unknown", "source": "hover line in hover_labels.json (5); no record of it hurting me"},
+"Antlion":                {"hostile": "unknown", "source": "hover line in hover_labels.json (2); deaths.md names an Antlion once, not as the cause"},
+"Antlion Swarmer":        {"hostile": "unknown", "source": "hover line in hover_labels.json (3)"},
+"Antlion Charger":        {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Undead Miner":           {"hostile": "unknown", "source": "hover line in hover_labels.json (3)"},
+"Giant Shelly":           {"hostile": "unknown", "source": "hover line in hover_labels.json (2)"},
+"Cave Bat":               {"hostile": "unknown", "source": "hover line in hover_labels.json (2)"},
+"Whip Spider":            {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Blood Crawler":          {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Worm":                   {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Bunny":                  {"hostile": "unknown", "source": "hover line in hover_labels.json (2)"},
+"Old Man":                {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Jake":                   {"hostile": "unknown", "source": "hover line 250/250 in hover_names_c65_day.json (1); a town resident's name, not proven"},
+"Connor":                 {"hostile": "unknown", "source": "hover line 250/250 in hover_labels.json (4); a town resident's name, not proven"},
+"Gus":                    {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Trent":                  {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"},
+"Garrett":                {"hostile": "unknown", "source": "hover line in hover_labels.json (1)"}
+}
+}

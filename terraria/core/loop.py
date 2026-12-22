@@ -106,6 +106,10 @@ class Loop:
         # 22 Dec afternoon (the swarm: `back` refused when the run's start was the only safe place, 86-190 tiles behind): the body marks
         # safe places from its own readings while a task moves it (places.RunMarks); data of the run, new with each sheet.
         import places; self.marks = places.RunMarks(); self.last_hit_t = None; self.last_way = None
+        # 22 Dec night (spec 9.4 step 2, design 10.1 rule 10): layer B, the pointer ask inside the loop (core/ask.Asker). A proposal (a place
+        # near me, who proposed it, why) borrows the pointer for a tick or two when the hand does not need it; the game's line answers;
+        # the readings "named" and "enemy" carry the answer. None: nothing here changes.
+        self.ask = None
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -171,6 +175,10 @@ class Loop:
         elif head == "falling": v = self.fall_s >= self.FALL_S
         elif head == "life": v = self.life
         elif head == "known": v = self.places.reading(self, now) if self.places else None
+        elif head in ("named", "enemy") and self.ask is not None:
+            v = self.ask.reading(head, self, now)
+            if not rest and isinstance(v, dict): v = v.get(head)
+            if v is None: return None
         else:
             r = self.body.reading(head)
             if not getattr(r, "known", False): return None
@@ -323,6 +331,9 @@ class Loop:
         except Exception as e: v, verr = None, f"{type(e).__name__}: {e}"
         dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
         self.doing = doing_now(self.body)                         # 22 Dec, rule 9: what I am doing (core/doing.py), for every sense and the trace
+        if self.ask is not None and self.doing is not None:       # the pointer ask is mine too: its pointer and its line (rule 9)
+            try: self.doing.ask = self.ask.doing_field(now)
+            except Exception: pass
         self._row = None
         if self.trace:
             self._row = dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen,
@@ -411,6 +422,10 @@ class Loop:
             for ch, cmd in want.items():
                 if ch not in merged: merged[ch], holder[ch] = cmd, name
                 if k and name == k["name"]: (k["got"].add(ch) if holder[ch] == name else k["lost"].__setitem__(ch, holder[ch]))
+        if self.ask is not None:                                  # layer B: an ask may borrow the pointer (never from a hand that needs it)
+            try: merged = self.ask.step(self, now, merged)
+            except Exception as e:
+                if "ask" not in self.until_said: self.until_said.add("ask"); self._emit("ask error", why=f"{type(e).__name__}: {str(e)[:80]}")
         self.body.apply(merged)
         if k:
             t = self.T[k["name"]]; ok, saw = t.seen(self, k["before"], **k["target"])

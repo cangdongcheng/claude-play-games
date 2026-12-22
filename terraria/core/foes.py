@@ -306,9 +306,12 @@ class FoeWorld(world.World):
     def apply(self, c):
         live = not (self.frozen or self.life <= 0) and self.t >= self.lag - 1e-9
         hand, ptr = (c.get("hand") or {}) if live else {}, (c.get("pointer") or {}) if live else {}
-        use = bool(hand.get("use")) and ptr.get("toward") in ("east", "west")
+        # 22 Dec night (core/ask.py): the loop's pointer ask lends the pointer during a swing already held; the swing keeps its side
+        # (memory sword-facing-locked, live 21 Dec). Without an ask ({"ask": True} on the pointer) nothing here changes.
+        lent = bool(ptr.get("ask")) and bool(hand.get("use")) and self._use
+        use = bool(hand.get("use")) and (ptr.get("toward") in ("east", "west") or lent)
         if use and not self._use: self.use_t0 = self.t
-        self._use, self._side = use, ptr.get("toward")
+        self._use, self._side = use, (self._side if lent else ptr.get("toward"))
         if self.frozen or self.life <= 0:
             return super().apply(c)
         super().apply(c)

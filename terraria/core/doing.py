@@ -30,6 +30,8 @@ THE RECORD (Doing). Every field may be None = unknown, and unknown is never "not
                 when the reader gives no place: then the popup column over my head), kept TEXT_S; None = nobody read the picture
     light       tiles of light I carry (torch in hand: TORCH_R), 0 when the item in hand is known and gives none, None unknown
     src         'live' | 'film' | 'stand-in'
+    ask         the loop's pointer ask (core/ask.py, layer B), set by the loop: {t, at (tile from my feet), phase 'pointing' | 'read',
+                key | answer}, or None. The pointer it moved and the name line the game prints beside it are mine (rule 9)
 
 REGIONS: "explainable by me", NOT "ignore". A sense uses a region to ask: is what I see here what this cause produces? My swing
 makes an arc of blade beside me; the pointer, an arrow and a tile box; text, bright outlined glyphs that rise; my light, a glow
@@ -113,7 +115,7 @@ def kind_of(item):
 
 class Doing:
     """One moment of what I am doing (fields: module docstring). None = unknown."""
-    __slots__ = ("t", "pointer", "trail", "tilebox", "keys", "slot", "item", "kind", "swing", "changed", "text", "light", "src")
+    __slots__ = ("t", "pointer", "trail", "tilebox", "keys", "slot", "item", "kind", "swing", "changed", "text", "light", "src", "ask")
 
     def __init__(self, **kw):
         for k in self.__slots__: setattr(self, k, kw.get(k))
@@ -133,7 +135,7 @@ class Doing:
                 "sw": [sw.get("active"), sw.get("side"), r(sw.get("reach"), 2)] if self.swing else None,
                 "ch": [[r(t, 2), r(dx, 1), r(dy, 1), w] for t, dx, dy, w in self.changed or ()],
                 "tx": None if self.text is None else [[r(t, 2), k, b and [r(v) for v in b]] for t, k, b in self.text],
-                "li": self.light, "src": self.src}
+                "li": self.light, "src": self.src, **({"as": self.ask} if self.ask else {})}
 
     @classmethod
     def from_row(cls, row):
@@ -146,7 +148,7 @@ class Doing:
                    slot=row.get("sl"), item=row.get("it"), kind=row.get("kd"),
                    swing=dict(active=sw[0], side=sw[1], reach=sw[2]) if sw else None,
                    changed=[tuple(c) for c in row.get("ch") or ()], text=None if row.get("tx") is None else [tuple(x) for x in row["tx"]],
-                   light=row.get("li"), src=row.get("src"))
+                   light=row.get("li"), src=row.get("src"), ask=row.get("as"))
 
     def __repr__(self):
         return "Doing(" + json.dumps(self.row(), default=str) + ")"
@@ -370,6 +372,9 @@ def regions(d, shape, now=None):
             if b is None: out.append((col, "my " + k)); continue
             (x0, y0), (x1, y1) = _px(b[:2], shape), _px(b[2:], shape); pad = .5 * tp
             out.append((("box", x0 - pad, y0 - pad - RISE * tp, x1 + pad, y1 + pad), "my " + k))
+    if d.ask and now - d.ask.get("t", now) <= TEXT_S and d.pointer is not None:   # my ask: the game's name line right of and under the pointer
+        x, y = _px(d.pointer, shape)                                  # (nameline.read's window: 8 px left .. 470 right, 0 .. 80 down at 1920)
+        out.append((("box", x - 8 * sc, y, x + 470 * sc, y + 80 * sc), "my ask's name line"))
     if d.light is None: out.append((("disc", mx, my, LIGHT_R * tp), "my light (unknown)"))
     elif d.light: out.append((("disc", mx, my, d.light * tp), "my light"))
     return out
