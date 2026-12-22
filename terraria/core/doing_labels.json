@@ -1,0 +1,1028 @@
+{
+ "how": "Labelled by eye on 22 Dec BEFORE any record was computed: 60 moments, 20 from each of claude_44, claude_56, claude_65 (10 with use held in the key log, 10 without, seed 22). Pictures 1280 x 720 (cached as runs/doing/frames/mNN.png). swing: an item in use visible at my body (a sword or pickaxe out, a block held out), None = cannot tell (dark, crowded); text: pickup or damage text near my body; pointer: the arrow's tip; swing_at / text_at: px of the swing's item and of each text by eye.",
+ "moments": [
+  {
+   "i": 0,
+   "film": "claude_65",
+   "t": 912.28,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    358
+   ],
+   "swing_at": [
+    667,
+    336
+   ],
+   "text_at": [
+    [
+     652,
+     276
+    ]
+   ]
+  },
+  {
+   "i": 1,
+   "film": "claude_44",
+   "t": 28.28,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     597,
+     371
+    ]
+   ]
+  },
+  {
+   "i": 2,
+   "film": "claude_44",
+   "t": 48.32,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    866,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 3,
+   "film": "claude_56",
+   "t": 757.57,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    338
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 4,
+   "film": "claude_44",
+   "t": 68.75,
+   "swing": null,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 5,
+   "film": "claude_56",
+   "t": 1332.03,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    337
+   ],
+   "swing_at": [
+    652,
+    341
+   ],
+   "text_at": []
+  },
+  {
+   "i": 6,
+   "film": "claude_56",
+   "t": 1201.3,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    338
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 7,
+   "film": "claude_56",
+   "t": 1992.61,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": [
+    665,
+    353
+   ],
+   "text_at": [
+    [
+     635,
+     341
+    ]
+   ]
+  },
+  {
+   "i": 8,
+   "film": "claude_56",
+   "t": 1666.24,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    643,
+    541
+   ],
+   "swing_at": [
+    615,
+    338
+   ],
+   "text_at": [
+    [
+     643,
+     324
+    ]
+   ]
+  },
+  {
+   "i": 9,
+   "film": "claude_65",
+   "t": 686.77,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    235
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 10,
+   "film": "claude_56",
+   "t": 442.7,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    235
+   ],
+   "swing_at": [
+    662,
+    361
+   ],
+   "text_at": [
+    [
+     632,
+     333
+    ]
+   ]
+  },
+  {
+   "i": 11,
+   "film": "claude_65",
+   "t": 618.99,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    235
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 12,
+   "film": "claude_65",
+   "t": 1337.75,
+   "swing": null,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    434,
+    341
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 13,
+   "film": "claude_65",
+   "t": 77.75,
+   "swing": null,
+   "text": null,
+   "menu": true,
+   "pointer": [
+    406,
+    413
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 14,
+   "film": "claude_65",
+   "t": 369.6,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    962,
+    360
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 15,
+   "film": "claude_56",
+   "t": 1175.21,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    339
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 16,
+   "film": "claude_44",
+   "t": 11.9,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     330
+    ]
+   ]
+  },
+  {
+   "i": 17,
+   "film": "claude_65",
+   "t": 1078.28,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     623,
+     320
+    ]
+   ]
+  },
+  {
+   "i": 18,
+   "film": "claude_44",
+   "t": 28.79,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     595,
+     372
+    ]
+   ]
+  },
+  {
+   "i": 19,
+   "film": "claude_44",
+   "t": 17.09,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     334
+    ]
+   ]
+  },
+  {
+   "i": 20,
+   "film": "claude_65",
+   "t": 1512.33,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    354,
+    618
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 21,
+   "film": "claude_56",
+   "t": 425.44,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    960,
+    358
+   ],
+   "swing_at": [
+    627,
+    341
+   ],
+   "text_at": [
+    [
+     627,
+     333
+    ]
+   ]
+  },
+  {
+   "i": 22,
+   "film": "claude_44",
+   "t": 66.45,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 23,
+   "film": "claude_56",
+   "t": 828.9,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    339
+   ],
+   "swing_at": [
+    652,
+    346
+   ],
+   "text_at": []
+  },
+  {
+   "i": 24,
+   "film": "claude_44",
+   "t": 30.33,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     642,
+     336
+    ]
+   ]
+  },
+  {
+   "i": 25,
+   "film": "claude_65",
+   "t": 903.29,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    358
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     334
+    ],
+    [
+     602,
+     284
+    ]
+   ]
+  },
+  {
+   "i": 26,
+   "film": "claude_65",
+   "t": 1647.04,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": [
+    662,
+    333
+   ],
+   "text_at": []
+  },
+  {
+   "i": 27,
+   "film": "claude_56",
+   "t": 1022.58,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    339
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 28,
+   "film": "claude_56",
+   "t": 604.65,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 29,
+   "film": "claude_44",
+   "t": 45.37,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 30,
+   "film": "claude_65",
+   "t": 917.53,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     632,
+     334
+    ]
+   ]
+  },
+  {
+   "i": 31,
+   "film": "claude_65",
+   "t": 1670.55,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": [
+    660,
+    363
+   ],
+   "text_at": []
+  },
+  {
+   "i": 32,
+   "film": "claude_56",
+   "t": 1842.97,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 33,
+   "film": "claude_44",
+   "t": 20.89,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     637,
+     333
+    ]
+   ]
+  },
+  {
+   "i": 34,
+   "film": "claude_56",
+   "t": 413.02,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    642,
+    539
+   ],
+   "swing_at": [
+    645,
+    346
+   ],
+   "text_at": [
+    [
+     640,
+     333
+    ]
+   ]
+  },
+  {
+   "i": 35,
+   "film": "claude_56",
+   "t": 1895.5,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": [
+    662,
+    361
+   ],
+   "text_at": [
+    [
+     638,
+     348
+    ]
+   ]
+  },
+  {
+   "i": 36,
+   "film": "claude_56",
+   "t": 46.38,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    67,
+    427
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 37,
+   "film": "claude_65",
+   "t": 678.49,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 38,
+   "film": "claude_56",
+   "t": 1860.2,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 39,
+   "film": "claude_44",
+   "t": 66.37,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 40,
+   "film": "claude_44",
+   "t": 18.26,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     605,
+     360
+    ]
+   ]
+  },
+  {
+   "i": 41,
+   "film": "claude_56",
+   "t": 203.14,
+   "swing": null,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 42,
+   "film": "claude_56",
+   "t": 519.91,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     627,
+     324
+    ]
+   ]
+  },
+  {
+   "i": 43,
+   "film": "claude_44",
+   "t": 21.19,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     339
+    ]
+   ]
+  },
+  {
+   "i": 44,
+   "film": "claude_65",
+   "t": 1605.22,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": [
+    620,
+    338
+   ],
+   "text_at": []
+  },
+  {
+   "i": 45,
+   "film": "claude_65",
+   "t": 1619.15,
+   "swing": true,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": [
+    657,
+    336
+   ],
+   "text_at": []
+  },
+  {
+   "i": 46,
+   "film": "claude_44",
+   "t": 20.84,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     338
+    ]
+   ]
+  },
+  {
+   "i": 47,
+   "film": "claude_44",
+   "t": 50.32,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    869,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 48,
+   "film": "claude_65",
+   "t": 68.35,
+   "swing": null,
+   "text": null,
+   "menu": true,
+   "pointer": [
+    642,
+    200
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 49,
+   "film": "claude_44",
+   "t": 28.38,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     597,
+     371
+    ]
+   ]
+  },
+  {
+   "i": 50,
+   "film": "claude_44",
+   "t": 23.63,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     633,
+     336
+    ]
+   ]
+  },
+  {
+   "i": 51,
+   "film": "claude_65",
+   "t": 1486.16,
+   "swing": null,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    354,
+    619
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 52,
+   "film": "claude_44",
+   "t": 62.33,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    232
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 53,
+   "film": "claude_44",
+   "t": 11.39,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    869,
+    232
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     628,
+     342
+    ]
+   ]
+  },
+  {
+   "i": 54,
+   "film": "claude_44",
+   "t": 64.84,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    867,
+    234
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 55,
+   "film": "claude_65",
+   "t": 871.35,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": [
+    660,
+    366
+   ],
+   "text_at": [
+    [
+     670,
+     297
+    ]
+   ]
+  },
+  {
+   "i": 56,
+   "film": "claude_56",
+   "t": 624.63,
+   "swing": true,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    642,
+    541
+   ],
+   "swing_at": [
+    665,
+    361
+   ],
+   "text_at": [
+    [
+     641,
+     334
+    ]
+   ]
+  },
+  {
+   "i": 57,
+   "film": "claude_65",
+   "t": 877.11,
+   "swing": null,
+   "text": true,
+   "menu": false,
+   "pointer": [
+    757,
+    360
+   ],
+   "swing_at": null,
+   "text_at": [
+    [
+     640,
+     333
+    ],
+    [
+     677,
+     288
+    ]
+   ]
+  },
+  {
+   "i": 58,
+   "film": "claude_56",
+   "t": 1044.65,
+   "swing": false,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    640,
+    339
+   ],
+   "swing_at": null,
+   "text_at": []
+  },
+  {
+   "i": 59,
+   "film": "claude_65",
+   "t": 1310.53,
+   "swing": null,
+   "text": false,
+   "menu": false,
+   "pointer": [
+    776,
+    360
+   ],
+   "swing_at": null,
+   "text_at": []
+  }
+ ]
+}

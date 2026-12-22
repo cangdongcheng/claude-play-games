@@ -55,6 +55,13 @@ class Task:
     def seen(self, L, before, **target): return False, ""
 
 
+def doing_now(body):
+    """The body's record of what I am doing (bodies.LoopBody.doing -> core/doing.Doing), or None: a body without one, or it failed."""
+    f = getattr(body, "doing", None)
+    try: return f() if callable(f) else None
+    except Exception: return None
+
+
 class Loop:
     """body: apply({channel: command}) (a channel not named is released), vitals() -> dict(life, slain), need(names) -> unknown
     readings, freeze(), and optionally picture() -> path."""
@@ -196,7 +203,9 @@ class Loop:
         try: v, verr = self.body.vitals(), ""
         except Exception as e: v, verr = None, f"{type(e).__name__}: {e}"
         dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
-        if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen))
+        self.doing = doing_now(self.body)                         # 22 Dec, rule 9: what I am doing (core/doing.py), for every sense and the trace
+        if self.trace: self.trace(dict(t=round(now, 2), dt=dt and round(dt, 2), vitals=v, err=verr, held=sorted(self.held), task=self.task and self.task["name"], frozen=self.frozen,
+                                       **({"doing": self.doing.row()} if self.doing is not None else {})))
         if v: self._watch(v, now)
         if self.t_start is None: self.t_start = now
         try:                                                      # falling: the body's own y() over the tick (22 Dec: `go` said "standing"

@@ -381,7 +381,7 @@ class LoopBody:
             if self.a is not None and now - getattr(self, "t_text", -9.0) >= self.TEXT_EVERY:
                 H, W = self.a.shape[:2]; k = W / 1920.0; cx, cy = W // 2, int(534 * k)
                 if self.text.give(self.a[max(0, cy - int(128 * k)):cy + int(64 * k), cx - int(256 * k):cx + int(256 * k)].copy(), now): self.t_text = now
-            return self.text.poll()
+            ev = self.text.poll(); self._text_new = getattr(self, "_text_new", []) + ev; return ev      # kept for doing() too
         except Exception as e:
             if getattr(self, "text_err", None): return []
             self.text_err = f"{type(e).__name__}: {str(e)[:80]}"; return [{"kind": "failed", "why": self.text_err}]
@@ -670,6 +670,19 @@ class LoopBody:
         threading.Thread(target=save_png, args=(a, tag, path), daemon=False).start(); return path
 
     def keys_down(self): return sorted(self.held, key=str)
+
+    def doing(self):
+        """What I am doing now (core/doing.py, design rule 9): the keys this body holds, the pointer it set, the lit slot and the
+        bar's told name, the text the game wrote for me. Fed once per call (the loop calls it once a tick) -> doing.Doing."""
+        import doing
+        if getattr(self, "_doing", None) is None: self._doing = doing.Tracker(self.keys, src="film" if self.eyes.film else "live")
+        H, W = (self.a.shape[:2] if self.a is not None else (819, 1456))
+        p = None if self.pointer is None else (self.pointer[0] / 1456.0, self.pointer[1] / 819.0)
+        try: lit = self.reading("lit"); slot = lit.value if lit.known else None
+        except Exception: slot = None
+        text = doing.text_of_events(self.__dict__.pop("_text_new", None), self.now(), (H, W), (W / 2 - 256 * W / 1920, 534 * W / 1920 - 128 * W / 1920))
+        return self._doing.feed(self.now(), set(self.held), pointer=p, slot=slot, item=self.bar.get(str(slot)) if slot else None,
+                                text=text if getattr(self, "text", None) is not None else None)
 
 
 def loop_body(film=None, start=0.0, keys=None, names=None):
