@@ -1,0 +1,18 @@
+{
+"source": "E:/Claude Play Games/videos/player_12.mkv",
+"crop": false,
+"where": "surface at night, crimson grass, mounted, Starfury; run 2 film 3, 283-423 s",
+"by": "eye, 22 Dec, gridded full-size zooms runs/dig/gt12a.jpg, gt12b.jpg (11 moments; 346 has no text); x,y = the line's middle in film px, +-8 px",
+"format": "[text, x, y, kind]",
+"frames": {
+"283.0": [["1 Silver 14 Copper", 875, 337, "coin"]],
+"297.0": [["76 Copper", 820, 327, "coin"]],
+"304.0": [["1 Silver 42 Copper", 522, 382, "coin"]],
+"311.0": [["38", 607, 212, "damage dealt (orange)"], ["59 Copper", 582, 408, "coin"]],
+"325.0": [["Fallen Star", 740, 333, "pickup (rarity blue)"]],
+"339.0": [["43", 592, 275, "damage dealt"], ["31", 632, 275, "damage dealt"]],
+"367.0": [["76 Copper", 660, 266, "coin"]],
+"388.0": [["37", 797, 270, "damage dealt"]],
+"395.0": [["Present", 605, 367, "pickup (rarity blue)"]],
+"346.0": [],
+"423.0": [["1 Silver ...", 1255, 342, "coin, cut by the edge"]]}}

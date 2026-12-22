@@ -1,0 +1,19 @@
+{
+"source": "E:/Claude Play Games/videos/player_08.mkv",
+"crop": false,
+"where": "underground cave, run 1, minutes 7-10.5 (the poisoned stretch)",
+"by": "eye, 22 Dec, gridded full-size zooms runs/dig/gt08a.jpg, gt08b.jpg (12 moments, every line read); x,y = the line's middle in film px (1280 x 720), +-8 px",
+"format": "[text, x, y, kind]",
+"frames": {
+"418.0": [["74 Copper", 605, 337, "coin"]],
+"424.0": [["Dart Trap (2)", 625, 337, "pickup"]],
+"448.0": [["1 Silver 78 Copper", 665, 336, "coin"]],
+"472.0": [["Stone Block", 635, 317, "pickup"], ["Sand Block", 635, 331, "pickup"], ["Torch", 635, 340, "pickup, faded"]],
+"478.0": [["Hardened Sand Block (?)", 690, 291, "pickup, faded, count unread"], ["Sand Block (5)", 700, 308, "pickup, faded"]],
+"490.0": [["Cobweb (7)", 630, 322, "pickup"]],
+"514.0": [["Wood Platform (176)", 640, 337, "pickup"]],
+"526.0": [["12", 660, 328, "damage taken (red)"]],
+"532.0": [["1 Silver 1 Copper", 640, 337, "coin"]],
+"538.0": [["Torch", 640, 322, "pickup"], ["Gold Ore (2)", 640, 337, "pickup"]],
+"562.0": [["Lesser Healing Potion", 545, 315, "pickup"], ["Rope (40)", 578, 330, "pickup"]],
+"632.5": [["1 Silver 36 Copper", 660, 345, "coin, under the pointer"]]}}
