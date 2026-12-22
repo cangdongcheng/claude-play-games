@@ -223,3 +223,16 @@ Labels: M = my mistake, U = upgrade, K = new knowledge. "Live" = seen working in
 | powers menu | M | "dawn" is 4:30 and still night; my first ocean run started in the dark with a by-day reason |
 
 Open for a whole task: a way over a lip higher than my jump and over a chasm (the bridge agent is on both); night travel; the exact kill count; a refused menu sequence must close what it opened; the far line and open sky are not validated at night or in Color lighting live.
+
+### Last part of the window, 03:02-03:09 (film claude_79)
+
+The bridge task was extended by an agent to "a floor where there is none": a row over a gap with no water, and a stair (`rise=1`, two blocks a step) up a lip higher than my jump. All suites and the ocean rehearsal rerun by me before the game (3 of 6 seeds reach, 0 deaths).
+
+| what | label | result |
+|---|---|---|
+| walk east again | K | 730 tiles in 74 s, ended "LEFT THE SURFACE" at the hillside as designed |
+| stair at the hill's foot | U | first live use: 20 blocks in 40 s, "top reached"; I stood on the slope above the cave mouth under the open sky. The walk then climbed 30 tiles up the slope by itself |
+| second lip, 30 tiles up | M | a lip of 4-5 tiles under a mud overhang: three jumps gained nothing. The second stair laid no block: the open-sky sense read the overhang as a roof and the stair walks back to the open sky first, 30 tiles west to the top of my first stair. Not changed tonight |
+| bridge over a chasm | open | simulator only (chasms 9 and 30 wide crossed); no live try, the chasm is 330 tiles west |
+
+State left, 03:09: the game is at its main menu, parked. The world was saved in daylight (noon set 03:05), god mode ON (read 02:33, not toggled after), spawn x1. In the world now: my dirt bridge over the desert lake, a dirt stair at the jungle hill's foot about 860 tiles east of spawn, torches in the hill's pocket. No death in the whole window.

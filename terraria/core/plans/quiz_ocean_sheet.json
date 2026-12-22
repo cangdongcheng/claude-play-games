@@ -59,6 +59,26 @@
     "why": "blocked: through it"
    },
    {
+    "when": "ended go: pit bridge-it",
+    "do": "task bridge way=east tiles=100",
+    "why": "a hole wider than my jump: a floor over it"
+   },
+   {
+    "when": "ended bridge: far side reached",
+    "do": "task go way=east tiles=3000 cross=\"its far bank is in view: walk the bottom; the breath meter guards the way back\" dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
+    "why": "over the hole: the walk goes on"
+   },
+   {
+    "when": "ended go: left the surface",
+    "do": "task bridge way=east rise=1 tiles=20 dark=\"out from under the roof, the way I came\"",
+    "why": "a cave mouth under a lip: back to the open sky (the task does it), then a stair over the lip"
+   },
+   {
+    "when": "ended bridge: top reached",
+    "do": "task go way=east tiles=3000 cross=\"its far bank is in view: walk the bottom; the breath meter guards the way back\" dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
+    "why": "up the lip: the walk goes on"
+   },
+   {
     "when": "ended go: pit",
     "do": "task go way=east tiles=3000 leap=0.45 leap_after=0.35 dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
     "why": "a pit: leap it at a run"

@@ -83,3 +83,5 @@
 {"t": "2026-12-23 02:29", "units": ["go"], "why": "the walk east followed a cave mouth at the foot of a hillside 13 tiles into the hill and was blocked in the dark; I had passed 'open surface by day' at dawn; an agent builds the sense for having left the surface", "by": "me"}
 {"t": "2026-12-23 02:30", "units": ["go"], "why": "7.1 of 8 tiles west on a slope: close enough, the precise stop on steps", "by": "me"}
 {"t": "2026-12-23 02:31", "units": ["go"], "why": "the hillside's foot is a wall about 6 tiles high over a tunnel mouth; the walk follows the tunnel 13 tiles in and is blocked: a stair up through it is the next means", "by": "me"}
+{"t": "2026-12-23 03:08", "units": ["go", "tunnel"], "why": "on a ledge of the mud cliff: the next lip is 4-5 tiles with an overhang, three jumps gained nothing; a second stair", "by": "me"}
+{"t": "2026-12-23 03:09", "units": ["bridge"], "why": "the second stair walked 30 tiles back west: on the ledge the open-sky sense read a mud overhang as a roof and the stair goes back to open sky first; not changed tonight", "by": "me"}

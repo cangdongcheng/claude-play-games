@@ -519,8 +519,45 @@ def test_m():
     check(said[15] == "ended go: water far bank" and said[50] == "ended go: water bridge-it", f"M10 walkable water -> the crossing line, too wide or no far bank -> the bridge line ({said})")
 
 
+def land_run(build, at, tasks, budget=200):
+    """tasks (one or more lines) from x=at on flat ground changed by build(rehearse, W), 300 blocks, the usual reach: -> (event, text, world)."""
+    import rehearse
+    R, S = sim(); W = S["W"]; build(rehearse, W); W.mx = float(at); W.my = W.floor(W.mx, 45.0); W.y0 = W.top_y = W.my
+    W.scene_on = True; W.carry["dirt"], W.block_reach = 300, (5, 3.5)
+    S, out = step(R, S, tasks if isinstance(tasks, list) else [tasks], budget=budget)
+    e = S["last_res"][-1][1]; return e.get("event"), str(e.get("seen") or e.get("why")), S["W"]
+
+
+def _cave_under_lip(R, W):                                      # a lip 9 high from +30, a cave mouth 4 high under it
+    import world
+    R.add_wall(W, 30, 9, 60)
+    for c in range(30, 60): W.solid[c - world.X0, -world.Y0:4 - world.Y0] = False
+    W._top = None
+
+
+def test_n():
+    # N (23 Dec, two live blockers): a floor over a hole with no floor in view, a stair up a lip higher than my jump
+    for w in (9, 30):
+        ev_, txt, W = land_run(lambda R, W, w=w: R.add_pit(W, 20, 31, w), 13, "bridge way=east")
+        check(ev_ == "done" and "far side reached" in txt and W.mx > 20 + w and W.my == 0 and W.life == 100, f"N1 a chasm {w} wide, 31 deep: bridged, no fall ({txt[:130]})")
+    ev_, txt, W = land_run(lambda R, W: R.add_pit(W, 20, 31, 9), 5, 'go way=east tiles=60 dark="a test"')
+    check("PIT" in txt and "bridge-it" in txt and W.my == 0, f"N2 a walk stops at it and says bridge-it ({txt[60:260]})")
+    for at in (18, 20, 20.3, 22.7, 25, 27.5, 29):
+        ev_, txt, W = land_run(lambda R, W: R.add_wall(W, 30, 9, 60), at, "bridge way=east rise=1")
+        check(ev_ == "done" and "top reached" in txt and W.my == 9 and W.mx > 30 and W.life == 100, f"N3 a lip 9 high, {30 - at} tiles ahead: a stair, on top ({txt[:170]})")
+    ev_, txt, W = land_run(_cave_under_lip, 10, ['go way=east tiles=60 dark="a test"', 'bridge way=east rise=1 dark="back out"'])
+    check(ev_ == "done" and "top reached" in txt and W.my == 9, f"N4 a walk that went in under the lip: back to the open sky, the stair, on top ({txt[:170]})")
+    ev_, txt, W = land_run(lambda R, W: None, 0, "bridge way=east rise=1")
+    check(ev_ == "no outcome" and "NO LIP" in txt and W.carry["dirt"] == 300, f"N5 no lip: says so, nothing laid ({txt[:80]})")
+    import json, goalrec
+    sh = goalrec.parse_sheet(json.load(open(os.path.join(HERE, "plans", "quiz_ocean_sheet.json"), encoding="utf-8"))["sheet"]); L = loop.Loop.__new__(loop.Loop); L.sheet = sh
+    T = {"done; ended: a PIT deeper than 6 about 0 tiles ahead (9 or more wide: bridge-it (task bridge))": "ended go: pit bridge-it", "done; ended: a PIT about 0 tiles ahead (3 wide)": "ended go: pit",
+         "done; ended: LEFT THE SURFACE: under a roof, open sky 10 tiles back west": "ended go: left the surface"}
+    got = {k: (L._line_ended("go", k) or {}).get("when") for k in T}; check(got == T, f"N6 each ending meets its own line ({list(got.values())})")
+
+
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m):
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

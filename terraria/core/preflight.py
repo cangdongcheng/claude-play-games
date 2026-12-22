@@ -390,7 +390,7 @@ def check(unit, target=None, S=None):
         if stuck and S.get("torch_tried") and g.get("tried"):
             add("WARN", "dark guard (self-opening)", "a torch was tried and I am still blind: the guard refuses 3 acts within 6 s, then opens for 10 s", "nothing: it opens; the first acts are lost")
             stuck = []
-        if target.get("dark") and unit in ("go", "walk"): stuck = []
+        if target.get("dark") and unit in ("go", "walk", "bridge"): stuck = []
         if unit == "go" and str(target.get("swim", "")).lower() == "out" and S.get("wet"): stuck = []   # holds.Go.before opens the same 5 s hatch for the way out of water
         if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:
