@@ -59,3 +59,8 @@ terraria/web_replay/runs.json
 terraria/core/loop.lock*
 terraria/core/goal.json
 terraria/core/goal.json.tmp
+
+# the name harvest: crops and text cut from films (54 MB), rebuilt by terraria/core/harvest.py scan
+terraria/knowledge/named/crops/
+terraria/knowledge/named/text/
+terraria/knowledge/named/hover_ocr.json
