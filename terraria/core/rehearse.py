@@ -1426,6 +1426,21 @@ SWARM_FIRST = [{"cmd": "tell", "name": "names", "value": {"1": "Iron Shortsword"
 def _sink(*a, **k): pass
 
 
+CONTACT = .5         # tiles: an enemy box this near my box (2 x 3) counts as in contact (a hop or a step closes it at once)
+
+
+def safe_truth(W):
+    """22 Dec night: is the body REALLY safe now, by the simulator's truth (never shown to the loop)? -> list of what is wrong (empty =
+    safe): in water (waist, head or feet), not on ground (in the air, or the floor not under my feet), an enemy in contact."""
+    bad = []
+    if W.waist_wet() or W.head_under() or W.in_water(): bad.append("in water")
+    if W.air or abs(W.floor(W.mx, W.my + .01) - W.my) > .05: bad.append("not on ground")
+    m = W.mebox(); g = (m[0] - CONTACT, m[1] + CONTACT, m[2] - CONTACT, m[3] + CONTACT)
+    near = [e for e in W.enemies() if foes.overlap(g, e.box(None))]
+    if near: bad.append(f"{len(near)} enemy(ies) in contact ({', '.join(getattr(e, 'kind', 'slime') for e in near)})")
+    return bad
+
+
 def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM_FIRST, cap_s=120.0, cap_wall=20.0, say=_sink):
     """One run: the goal and the sheet set as `live.py goal set ... sheet=FILE`, the loop opened as a step opens it, `go way=east
     tiles=N` set as a pilot's task, ticks until an ending. -> dict(end, why, x, t, wall, events)."""
@@ -1450,6 +1465,9 @@ def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM
             if x["event"] == "held": end, why = "held safe", f"hold '{x.get('unit')}' after {(L.holding or {}).get('event', '?')}: {x.get('seen', '')}"
             elif x["event"] == "done" and x.get("unit") == "go" and W.mx - x0 >= tiles - 2: end, why = "reached", x.get("seen", "")
         k = len(L.events)
+        if end == "held safe":
+            bad = safe_truth(W)
+            if bad: end, why = "held UNSAFE", f"by the world's truth: {'; '.join(bad)} | the loop said: {why}"
         if end: break
         if W.life <= 0: end, why = ("drowned" if W.cause == "drowning" else "dead"), str(W.cause)
         elif L.frozen or W.frozen:
@@ -1472,9 +1490,9 @@ def swarm(n, seed0=0, verbose=False, say=print, tiles=200):
             for x in r["events"]: say(f"   t {x['t']:6.1f} {x['event']} {x.get('unit') or ''} {str(x.get('seen') or x.get('why') or '')[:140]}")
     cnt = {}
     for r in rows:
-        k = r["end"] + (f" ({r.get('hold')} after {r.get('trigger')})" if r["end"] == "held safe" else
+        k = r["end"] + (f" ({r.get('hold')} after {r.get('trigger')})" if r["end"] in ("held safe", "held UNSAFE") else
                         f" ({r['why'].split(':')[0][:40]}{', after ' + str(r.get('trigger')) if r.get('trigger') else ''}"
-                        f"{', start out of reach' if 'more than the' in r['why'] else ', the same line again' if 'while holding' in r['why'] else ''})" if r["end"] == "frozen" else "")
+                        f"{', nearest mark out of reach' if 'more than the' in r['why'] else ', hurt again while holding' if 'hit again while holding' in r['why'] else ', a new event while holding' if 'while holding' in r['why'] else ''})" if r["end"] == "frozen" else "")
         cnt[k] = cnt.get(k, 0) + 1
     say(f"SWARM {n} runs (seeds {seed0}..{seed0 + n - 1}), walk east {tiles}, sheet [wet -> hold, hit -> stance guard], hold=back, safe=start; "
         f"{time.time() - T:.0f} s wall, slowest run {max(r['wall'] for r in rows):.1f} s")

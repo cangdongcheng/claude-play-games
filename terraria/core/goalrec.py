@@ -89,8 +89,9 @@ def parse_predict(s):
 #   do     "stance NAME k=v ...", "task NAME k=v ...", "carry on", "hold" (the run's holding state), "call" (freeze and report)
 #   why    never empty: a line without it is refused
 #   hold   the holding state by name: "back" | "freeze" (holds.Hold.MEANS); "box" and "up" are refused, not built (holds.Hold.NOT_BUILT)
-#   hold_budget   seconds (default holds.Hold.BUDGET); safe   "start": the place the run starts at is the safe place (the look that
-#                 wrote the sheet calls it so); without it only `live.py send safe "WHY"` (a look) marks one
+#   hold_budget   seconds: the cap on the way back (default holds.Hold.CAP; the budget itself follows the distance at the measured
+#                 speed); safe   "start": the place the run starts at is a safe mark (the look that wrote the sheet calls it so).
+#                 Besides it the body marks safe places from its own reads as it goes (places.RunMarks), and `live.py send safe "WHY"`
 SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed")
 NOT_ON_SHEET = {"dead": "death always freezes at once", "stop": "the pilot's or the player's stop always freezes",
                 "senses lost": "a body that cannot feel may not act: freeze", "too slow": "a body that is not fast may not act: freeze"}
@@ -175,7 +176,7 @@ def active_sheet(G):
 
 def sheet_text(S):
     if not S: return "sheet:    none (every event without an order freezes, as before)"
-    return (f"sheet:    hold={S['hold']}" + (f" ({S['hold_budget']:g} s)" if S.get("hold_budget") else "") + (", safe=start" if S.get("safe") else (" (NO safe place named: the unforeseen freezes until `live.py send safe WHY`)" if S["hold"] == "back" else ""))
+    return (f"sheet:    hold={S['hold']}" + (f" ({S['hold_budget']:g} s)" if S.get("hold_budget") else "") + (", safe=start" if S.get("safe") else (" (no safe place named: back goes only to the body's own marks of the run, or `live.py send safe WHY`)" if S["hold"] == "back" else ""))
             + "".join(f"\n  when {l['when']} -> {l['do']}   (why: {l['why']})" for l in S["lines"]))
 
 

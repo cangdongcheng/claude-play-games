@@ -312,6 +312,9 @@ class Go(Task):
     # 4 is what the budget above already assumes; under half of it over 3 s the loop says "slow" once. Not while I back off or stand
     # to fight after a hit (that is not walking), and not for "away" before its side is known.
     rate = dict(expect=4.0, span=3.0, unit="tiles")
+    @property
+    def pause(self):                 # s the loop allows with no gain on top of its stall spans (loop._stalled): one back-off and stand after a hit
+        return self.BACK + float(getattr(self, "fight", self.FIGHT))
 
     def progress(self, L, before, way="east", **_):
         if not self.way or L.clock() < self.fight_till or (self.precise and getattr(self, "phase", "run") != "run"): return None
@@ -1285,15 +1288,22 @@ class Place(Task):
 
 
 def safe_dx(L):
-    """(tiles east to the last place a look called safe, how it is known), or None. This run's mark (L.safe, the body's own x) first;
-    else the world's memory (core/places.py: Tracker.safe, in the pose's tiles, with the pose's drift)."""
+    """(tiles east to the nearest safe mark, how it is known, its body x or None), or None. 22 Dec night: the run's marks first
+    (L.marks, places.RunMarks: the body's own marks as it went, the run's start and a look's `safe`), the nearest BEHIND me (the way
+    the last task went); else this run's look mark (L.safe); else the world's memory (core/places.py: Tracker.safe, in the pose's
+    tiles, with the pose's drift)."""
+    try: x = float(L.body.x())
+    except Exception: x = None
+    M = getattr(L, "marks", None)
+    if M is not None and x is not None:
+        n = M.nearest(x, getattr(L, "last_way", None))
+        if n: return n[1], f"{n[0]['by']} mark: {n[0]['why']}", n[0]["bx"]
     s = getattr(L, "safe", None)
-    if s and s.get("bx") is not None:
-        try: return (float(s["bx"]) - float(L.body.x())) / TILE, s.get("why", "")
-        except Exception: pass
+    if s and s.get("bx") is not None and x is not None:
+        return (float(s["bx"]) - x) / TILE, s.get("why", ""), float(s["bx"])
     P = getattr(L, "places", None)
     if P is not None and getattr(P, "safe", None):
-        return float(P.safe["x"]) - float(P.pose.x), f"{P.safe.get('why', '')} (memory, my pose ±{P.pose.ux:.0f})"
+        return float(P.safe["x"]) - float(P.pose.x), f"{P.safe.get('why', '')} (memory, my pose ±{P.pose.ux:.0f})", None
     return None
 
 
@@ -1301,56 +1311,157 @@ class Hold(Task):
     """Design 10.2, rule 12 (22 Dec, accepted by the player): what the run's sheet did not foresee ends in a holding state, not in a
     decision. The loop sets this task (means=the sheet's hold) on an event or an `until` that has no sheet line and no order.
 
-        means=back   go back the way I came to the last place a look called safe (safe_dx): Go's own walk does it (swim="out": in
-                     water the way to the safe place is the order, Go's swim-out holds jump), so there is ONE walker. Checked outcome:
-                     within AT tiles of it, not wet (the minimap or the breath meter), not falling, READS reads running.
-        no safe place, or one further than the budget can walk at Go's rate, or the walk blocked / stopped before water: no outcome
-        at once, with why; the loop then falls through to freeze (the last resort).
+        means=back   go back to the NEAREST safe mark behind me (safe_dx: the body's own marks of this run, the start, a look's):
+                     Go's own walk does it (swim="out": in water the way to the mark is the order, Go's swim-out holds jump), so
+                     there is ONE walker. Checked outcome: within AT tiles of it, not wet (the minimap or the breath meter), not
+                     falling, READS reads running.
+        Budget (22 Dec night, no longer a fixed 5 s): START_S + STOP_S + MARGIN x the distance at the body's run speed measured in
+        this run (places.RunMarks.speed; before one is measured places.SPEED, 12 tiles/s by the 21 Dec stills). More than the cap
+        (the sheet's hold_budget, else CAP): no outcome at once, with why; no mark, or the walk blocked / stopped before water: the
+        same. The loop then falls through to freeze (the last resort).
+        On the way (22 Dec night, the swarm): an overshoot or a knock off the mark is walked again (TRIES); a hit is answered as Go
+        answers one and lengthens the budget by that, unless the hold is for harm and life is down to BLOWS of the run's biggest
+        blow (then it ends: freeze); a walk that stopped (blocked, no gain for STUCK_S) holds HERE when my own reads say what a
+        mark's would for HERE_S (dry, on ground, not hit, lit, life steady, still).
     `freeze` is not a task: the loop freezes. `box` and `up` are not built (NOT_BUILT says why); a sheet naming them is refused."""
     name, channels, priority, needs = "hold", ("legs",), 4, ()      # above guard (1, it holds the legs too) and explore (3)
     MEANS = ("back", "freeze")
     NOT_BUILT = {"box": "Place puts blocks only at the smart cursor's spot ('beside') or by a tile pointer the live body does not have, "
                         "and no sense reads a placed block (holds.Place.weak), so 'boxed: 4 sides read solid' cannot be checked",
                  "up": "no task climbs to a platform above reach; not built"}
-    expect = "back: within AT tiles of the last place a look called safe, dry, not falling, READS reads running, within the budget"
-    weak = ("my place is the land's slide (Go.weak) or the world's memory with its drift; 'safe' is only what a look said, not re-read; "
-            "the reach test uses Go's expected rate (4 tiles/s), not a measured one")
-    BUDGET = 5.0                     # s: "a few seconds" (design 10.2); a sheet may set hold_budget. A GUESS, not measured on film
+    expect = "back: within AT tiles of the nearest safe mark behind me, dry, not falling, READS reads running, within the budget"
+    weak = ("my place is the land's slide (Go.weak) or the world's memory with its drift; a mark is what my reads said there, not "
+            "re-read; the speed is this run's median run speed, the way back may be slower (water, a step)")
+    BUDGET = 5.0                     # s: kept for callers that read it; the budget now follows the distance (see above)
+    CAP = 10.0                       # s: "within a few seconds" (design 10.2): no hold further than this; a sheet's hold_budget replaces it
+    START_S, STOP_S = .8, 1.5        # s: Go.START (getting up to speed) and Go's own allowance for the stop (coast + presses)
+    MARGIN = 1.5                     # the walk back may take half as long again as the measured speed says (a step, a turn)
+    WET_S = 3.0                      # s more when the hold starts in water: the swim-out to ground took 2.4-2.5 s (swarm seeds 0 and 96,
+                                     # from wet to feet on ground), before any tile toward the mark counts
+    NEAR_S = 1.0                     # s: the budget when I already stand at the mark (READS reads, a tick each)
     AT = 1.5                         # tiles: my body is 2 wide (places.FELT_U); within this I am at the place
     READS = 2                        # reads running at the place, dry: one read is not an outcome (as WET_AGREE)
 
     def before(self, L, means="back", why="", budget=None):
-        self.budget = float(budget or self.BUDGET); self.refused = self.ended = None; self.reads = 0; self.go = self.gb = None
-        self.means, self.done_go = means, False
+        self.refused = self.ended = None; self.reads = 0; self.go = self.gb = None; self.tbx = None; self.how = ""; self.tries = 0; self.plan = ""
+        self.means, self.done_go, self.t_start, self.here_t, self.here_life = means, False, L.clock(), None, None; self.budget = self.NEAR_S
+        self._px = self._still = None; self.why = why
         if means != "back": self.refused = f"hold '{means}' is not a walking hold (freeze is the loop's; {', '.join(self.NOT_BUILT)} not built)"
         s = safe_dx(L) if not self.refused else None
-        if not self.refused and s is None: self.refused = "back: no safe place known (no look called a place safe in this run, none in memory)"
+        if not self.refused and s is None: self.refused = "back: no safe place known (no mark of this run, no look called a place safe, none in memory)"
         if s is not None:
-            dx, self.how = s; reach = Go.rate["expect"] * max(0.0, self.budget - 1.0)
-            if abs(dx) > reach: self.refused = f"back: the safe place is {abs(dx):.1f} tiles {'east' if dx > 0 else 'west'}, more than the {reach:.0f} a {self.budget:g} s budget walks"
-            elif abs(dx) > self.AT:
-                self.way = "east" if dx > 0 else "west"; self.tiles = abs(dx); self.go = Go()
-                self.gb = self.go.before(L, way=self.way, tiles=self.tiles, fight=0)
+            dx, self.how, self.tbx = s
+            import places
+            M = getattr(L, "marks", None); v = M.speed() if M is not None else None
+            self.vs = f"{v:.1f} tiles/s measured this run" if v else f"{places.SPEED:g} tiles/s (places.SPEED: none measured yet)"; self.v = v or places.SPEED
+            cap = float(budget) if budget else self.CAP
+            wet0 = wet_now(L)[0] is True or water_now(L)[0] is True
+            need = self._need(dx) + (self.WET_S if wet0 else 0.0)
+            self.plan = f"{abs(dx):.1f} tiles at {self.vs}: {need:.1f} s with margin x{self.MARGIN:g}" + (f" and {self.WET_S:g} s to swim out" if wet0 else "")
+            if need > cap: self.refused = f"back: the nearest safe mark is {abs(dx):.1f} tiles {'east' if dx > 0 else 'west'} ({self.how}); {self.plan}, more than the {cap:g} s cap"
+            else:
+                self.budget = need
+                if abs(dx) > self.AT: self._walk(L, dx)
         if self.refused: self.budget = 0.0
         return dict(dx0=None if s is None else s[0])
 
+    def _need(self, dx): return self.START_S + self.STOP_S + self.MARGIN * abs(dx) / self.v if abs(dx) > self.AT else self.NEAR_S
+
+    def _dx(self, L):
+        if self.tbx is not None:
+            try: return (self.tbx - float(L.body.x())) / TILE
+            except Exception: return None
+        s = safe_dx(L); return None if s is None else s[0]
+
+    TRIES = 3                        # walks toward the mark: the first, and up to two more to close what a coast, a swim-out or a knock overshot
+
+    STUCK_S = 2.0                    # s with no tile gained toward the mark (not falling): the walk has stopped (Go's own "blocked" takes 3 jumps)
+
+    def _walk(self, L, dx):
+        self.way = "east" if dx > 0 else "west"; self.tiles = abs(dx); self.go = Go(); self.done_go = False; self.tries += 1; self.best = None
+        self.gb = self.go.before(L, way=self.way, tiles=self.tiles, fight=0)
+
+    STILL_X = 1.0                    # tiles/s sideways: more is still running or coasting, not standing (swarm seed 88: "held" at 11 tiles/s,
+                                     # one tick before the run carried me off a step)
+
+    def _standing(self, L):
+        import places
+        if abs(getattr(L, "vy", 0.0)) > places.RunMarks.GROUND_V or getattr(L, "fall_s", 0.0) >= getattr(L, "FALL_S", 9): return False
+        try: now, x = L.clock(), float(L.body.x())
+        except Exception: return False
+        c = getattr(self, "_still", None)
+        if c and c[0] == now: return c[1]                                     # once per tick (want, seen and _here all ask)
+        p = getattr(self, "_px", None); self._px = (now, x)
+        ok = p is not None and now > p[0] and abs(x - p[1]) / TILE / (now - p[0]) <= self.STILL_X
+        self._still = (now, ok); return ok
+
+    def on_hit(self, L, now):
+        """22 Dec night (swarm, 16 of 26 holds that did not hold came after hits): the walk back ran into what was behind me and was
+        thrown off the way for its whole budget, fight=0. A hit on the way back is answered as Go answers one (back off, then stand
+        while a guard is held: Go.FIGHT), and the budget grows by exactly that, as Go's does."""
+        if self.refused or self.ended: return
+        if str(getattr(self, "why", "")).split(":")[0] in self.HARM and L.life is not None:
+            # swarm seed 121: after "hits" at life 26 the walk back met two more blows and died (fighting on, as below). Held for harm
+            # and hurt again with no more life than another burst of hits takes (HITS[0] of the biggest blow this run): this hold is
+            # not holding; it ends now (the loop freezes: the game paused is safe). Tuning seeds 0-199: fighting on always = 1 death
+            # (seed 121); ending at every such hit = 18 of these freezes; at 3 blows 14; at 2 blows 12, no death (BLOWS).
+            import loop as _l
+            worst = self.BLOWS * float(getattr(L, "hit_max", 0.0) or 0.0)
+            if L.life <= worst:
+                self.ended = (f"back: hit again while holding after '{self.why}', life {L.life:.0f}, at most what {self.BLOWS} blows of "
+                              f"{L.hit_max:.0f} take: the harm goes on"); self.budget = 0.0; return
+        f = Go.FIGHT if any(getattr(L.S.get(n), "guards", False) for n in L.held) else 0.0
+        self.budget += Go.BACK + f
+        if self.go is not None and not self.done_go: self.go.fight = f; self.go.on_hit(L, now)
+
     def want(self, L, now, before, means="back", why="", budget=None):
-        if self.refused or self.ended or self.go is None or self.done_go: return {}
+        if self.refused or self.ended: return {}
+        if self.go is None or self.done_go:
+            # 22 Dec night (swarm seeds 0, 53): Go's walk said done in the air after a swim-out (its water branch counts tiles, not a
+            # stand) and coasted 2.3 tiles past the mark; a hit's knock threw me 5 tiles off a mark I stood at. The hold then waited
+            # out its budget. Standing, dry, off the mark: walk to it again, with the budget that walk needs from here.
+            dx = self._dx(L)
+            if dx is None or abs(dx) <= self.AT or not self._standing(L) or wet_now(L)[0] is True or self.tries >= self.TRIES: return {}
+            self._walk(L, dx); self.budget = max(self.budget, now - self.t_start + self._need(dx))
         g = self.go
         ok, saw = g.seen(L, self.gb, way=self.way, tiles=self.tiles, swim="out")
         if ok: self.done_go = True; return {}
-        if g.budget == 0.0: self.ended = f"back: the walk stopped: {saw}"; self.budget = 0.0; return {}      # Go ended itself: blocked, water ahead, ...
+        d = self._dx(L)                                       # swarm seed 94: in a pit 6 deep, jumping at the wall until the budget ran out
+        if d is not None and (self.best is None or abs(d) <= self.best[0] - 1.0): self.best = (abs(d), now)
+        if self.best is not None and now - self.best[1] >= self.STUCK_S and getattr(L, "fall_s", 0.0) == 0.0:
+            g.budget = 0.0; saw = f"no tile gained toward the mark for {now - self.best[1]:.1f} s ({saw})"
+        if g.budget == 0.0:                                   # Go ended itself: blocked, water ahead, ...; or no gain (above)
+            self.ended = f"back: the walk stopped: {saw}"
+            self.budget = now - self.t_start + self.HERE_S + .5; return {}
         return g.want(L, now, self.gb, way=self.way, tiles=self.tiles, swim="out")
+
+    HARM = ("hit", "hits", "low")    # holds caused by harm: a hit during them may end them (on_hit)
+    BLOWS = 2                        # ... when life is at most this many of the run's biggest blows (on_hit: the swarm's numbers there)
+    HERE_S = 1.0                     # s: places.RunMarks.STRETCH; where I stand reads safe this long = a mark here (the walk to one stopped)
+
+    def _here(self, L, now):
+        """22 Dec night (swarm seeds 75, 94, 151, 157: fallen into a pit 6 deep or blocked by a wall, the mark above out of reach): a
+        pose that reads as a mark would (places.RunMarks.good: dry, on ground, not hit, lit; life steady; y still) for HERE_S is a
+        safe mark where I stand. Only once the walk to the nearest mark has stopped. -> True when held here."""
+        M = getattr(L, "marks", None)
+        ok = M is not None and M.good(L, now)[0] and self._standing(L) and (self.here_life is None or (L.life or 0) >= self.here_life)
+        if not ok: self.here_t = self.here_life = None; return False
+        if self.here_t is None: self.here_t, self.here_life = now, L.life
+        return now - self.here_t >= self.HERE_S - 1e-6
 
     def seen(self, L, before, means="back", why="", budget=None):
         if self.refused: return False, self.refused
-        s = safe_dx(L); dx = None if s is None else s[0]
-        wet = wet_now(L)[0] is True or water_now(L)[0] is True; falling = getattr(L, "fall_s", 0.0) >= getattr(L, "FALL_S", 9)
+        dx = self._dx(L)
+        wet = wet_now(L)[0] is True or water_now(L)[0] is True
+        falling = not self._standing(L)
         at = dx is not None and abs(dx) <= self.AT and not wet and not falling
         self.reads = self.reads + 1 if at else 0
-        if self.reads >= self.READS: return True, f"back: at the safe place ({dx:+.1f} tiles from it), dry, standing, {self.reads} reads ({self.how})"
-        if self.ended: return False, self.ended
-        return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe place" + (", IN WATER" if wet else "") + (", falling" if falling else ""))
+        if self.reads >= self.READS: return True, f"back: at the safe mark ({dx:+.1f} tiles from it), dry, standing, {self.reads} reads ({self.how}; {self.plan})"
+        if self.ended:
+            if self._here(L, L.clock()): return True, (f"back: {self.ended[6:]}; HERE instead: {self.HERE_S:g} s of my reads as a mark (dry, on ground, "
+                                                     f"not hit, lit, life steady), {'unknown' if dx is None else f'{abs(dx):.1f}'} tiles from the mark")
+            return False, self.ended
+        return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe mark" + (", IN WATER" if wet else "") + (", not standing (falling or y moving)" if falling else ""))
 
 
 STANCES, TASKS = (Guard, LightPulse), (Go, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride, Hold)

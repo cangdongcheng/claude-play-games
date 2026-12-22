@@ -103,6 +103,9 @@ class Loop:
         # A condition line fires once per rising edge (sheet_on: its last known truth; unknown keeps it); an event line on each event.
         # What has no line and no order goes to the holding state (sheet["hold"]); `holding` is that state while it runs or holds.
         self.sheet, self.sheet_id, self.sheet_on, self.holding, self.safe, self._row = None, None, {}, None, None, None
+        # 22 Dec night (the swarm: `back` refused when the run's start was the only safe place, 86-190 tiles behind): the body marks
+        # safe places from its own readings while a task moves it (places.RunMarks); data of the run, new with each sheet.
+        import places; self.marks = places.RunMarks(); self.last_hit_t = None; self.last_way = None
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -226,6 +229,8 @@ class Loop:
         sid = self.sheet and self.sheet.get("id")
         if sid != self.sheet_id:
             self.sheet_id, self.sheet_on = sid, {}
+            import places; self.marks = places.RunMarks()                 # the marks are the run's (the sheet's, the goal's): gone with it
+            if self.safe: self.marks.add(self.safe.get("bx"), self.safe.get("why", ""), by="look")     # a look's mark made before the sheet was read
             self._emit("sheet", seen=(f"hold={self.sheet['hold']}, {len(self.sheet['lines'])} line(s): " + "; ".join(f"{l['when']} -> {l['do']}" for l in self.sheet["lines"])) if self.sheet else "none: events without an order freeze, as before")
             if self.sheet and self.sheet.get("safe") == "start" and self.safe is None: self.mark_safe("the run's start: the look that wrote the sheet called it safe")
 
@@ -238,6 +243,10 @@ class Loop:
                 if key not in self.until_said: self.until_said.add(key); self._emit("sheet unknown", seen=f"'{l['when']}': no known reading by that name now (the line waits until it is known)")
                 continue
             was = self.sheet_on.get(key); self.sheet_on[key] = ok
+            # 22 Dec night (swarm fault 2, `lakes 1 --seed0 10`): wet flickered off and on while its own hold swam me out, and the
+            # second rising edge was taken for a second surprise: frozen. While a hold runs, its own cause is not news.
+            if ok and not was and self.holding is not None and self.holding.get("event") == f"sheet: {l['when']}":
+                self._emit("not news", unit=l["when"], seen=f"when {l['when']} again while its own hold '{self.holding['means']}' runs: the same cause, not a new event"); continue
             if ok and not was:
                 self._fire(l, f"when {l['when']} (now {v if not isinstance(v, float) else round(v, 1)})")
                 if self.frozen: return
@@ -267,7 +276,7 @@ class Loop:
         """A look called the place I stand safe: kept for this run (the body's x) and in the world's memory when attached."""
         try: bx = float(self.body.x())
         except Exception: bx = None
-        self.safe = dict(bx=bx, why=why, t=self.clock())
+        self.safe = dict(bx=bx, why=why, t=self.clock()); self.marks.add(bx, why, by="look")
         if self.places is not None:
             try: self.places.mark_safe(self, why)
             except Exception as e: self._emit("places error", why=f"{type(e).__name__}: {str(e)[:80]}")
@@ -285,6 +294,10 @@ class Loop:
         name = self.sheet["hold"]
         if self.holding is not None:
             if event == "idle" and self.holding.get("state") == "held": return None          # waiting at the safe place is the state
+            # swarm fault 2: a CONDITION that caused the hold (a sheet line's `when`, an until) turning true again is not news. Harm is:
+            # a hit, hits, low are new events each time (tried 22 Dec night: hits taken as "not news" -> 6 deaths at dusk in 200 runs).
+            if event == self.holding.get("event") and event.startswith(("sheet: ", "until ")):
+                return self._emit("not news", unit=event, seen=f"{event} again while its own hold '{name}' runs ({self.holding.get('state')}): the same cause, not a new event")
             return self._freeze(f"holding '{name}' did not hold", f"{event} while holding '{name}' ({self.holding.get('event')}): the holding state did not hold; freeze, the last resort")
         self._emit("holding", unit=name, why=f"{event}: no line on the sheet, no order")
         if name == "freeze" or "hold" not in self.T: return self._freeze(event, f"{event}: no line on the sheet; the holding state is freeze" if name == "freeze" else f"{event}: this loop has no hold task: freeze")
@@ -322,6 +335,13 @@ class Loop:
             if self._y is not None and dt: self.vy = (y - self._y) / dt; self.fall_s = self.fall_s + dt if self.vy > self.FALL else 0.0
             self._y = y
         except Exception: pass
+        if self.task is not None and self.task["name"] != "hold":
+            w = getattr(self.T[self.task["name"]], "way", None)
+            if w in ("east", "west"): self.last_way = w
+        if self.sheet and not self.frozen:                        # the body's own safe marks (places.RunMarks), while a task moves me
+            try: self.marks.tick(self, now, self.task is not None and self.task["name"] != "hold")
+            except Exception as e:
+                if "marks" not in self.until_said: self.until_said.add("marks"); self._emit("marks error", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.places:
             try: self.places.tick(self, now)
             except Exception as e: self._emit("places error", why=f"{type(e).__name__}: {str(e)[:80]}")
@@ -352,6 +372,10 @@ class Loop:
             elif not self.idle_said and now - self.idle_at >= IDLE:
                 self.idle_said = True; self._emit("idle", seen=f"no task for {IDLE:.0f} s; held: {sorted(self.held) or 'nothing'}", owner=ORDERS)
                 if self._has("idle"): self._apply("idle")
+                # 22 Dec night (swarm fault 3, seeds 31, 34, 63, ...): a guard up made an ended task "only told", and under a sheet the
+                # loop stood idle to the cap with the goal not reached. Under a sheet an idle body after a task is rule 12's case:
+                # its line, else the holding state (a guard held does not make standing a decision).
+                elif self.task_ended and self.sheet: self._apply("idle")
                 # 20 Dec, the handoff count: 304 s bare after a task had ended, 19 hits in them. A body whose task is over, with
                 # no guard up and no order for "idle", is the mind's turn: freeze (the default of every event without an order),
                 # do not stand there. (A run that never had a task, stances only, was set up to stand: it is only told.)
@@ -392,6 +416,7 @@ class Loop:
             t = self.T[k["name"]]; ok, saw = t.seen(self, k["before"], **k["target"])
             if ok: self._end_task(DONE, saw, now)
             elif self._slow(k, t, now): return merged
+            elif self._stalled(k, t, now): self._end_task(NO_OUTCOME, saw, now, why=k["stalled"])
             elif now >= k["t0"] + t.budget:
                 never = {ch: who for ch, who in k["lost"].items() if ch not in k["got"]}
                 self._end_task(NO_OUTCOME, saw, now, why="; ".join(f"never got the {ch} (held by {who})" for ch, who in never.items()), starved=bool(never))
@@ -419,6 +444,30 @@ class Loop:
         self._emit("slow", unit=k["name"], expected=f"about {r['expect']:g} {r['unit']} a second", seen=f"{got:.2f} a second over the last {now - tr[0][0]:.1f} s", owner=k["name"])
         if self._has("slow"): self._apply("slow")
         return self.frozen
+
+    STALL_SPANS = 4                  # a repeating task whose progress has not passed its best by one unit for this many of its own spans
+    STALL_PAUSES = 3                 # plus this many of the pauses it declares (`pause`: Go's back-off and stand after a hit) has STOPPED.
+    # Chosen 22 Dec night on the swarm's tuning seeds 0-199 with this check off: the longest stretch with no tile gained in a run that
+    # still REACHED was 51.8 s (seed 3; the rest <= 33.4 = two stands), the stuck run (seed 134) 83.6 s. 4 x 3 + 3 x 15.6 = 58.8 s:
+    # three back-offs and stands that gained nothing. A margin of 7 s over the worst seen: the held-out seeds may cut a slow winner.
+
+    def _stalled(self, k, t, now):
+        """22 Dec night (swarm fault 4, seed 134): one `go` ran 118 s through 8 slime hits: each hit's stand (progress unknown, so `slow`
+        never measured) also lengthened its budget, and it never ended. Progress is judged over the whole task, pauses included: no gain
+        of one unit past the best for STALL_SPANS spans + the task's declared pause -> the task ends with no outcome and says why.
+        -> the reason (also k["stalled"]) or None."""
+        f, r = getattr(t, "progress", None), getattr(t, "rate", None)
+        if not f or not r: return None
+        try: p = f(self, k["before"], **k["target"])
+        except Exception: p = None
+        if "best_t" not in k: k["best"], k["best_t"] = (p if p is not None else 0.0), k["t0"]
+        if p is not None and p >= k["best"] + 1.0: k["best"], k["best_t"] = p, now
+        pz = float(getattr(t, "pause", 0.0) or 0.0); lim = self.STALL_SPANS * r["span"] + self.STALL_PAUSES * pz
+        if now - k["best_t"] < lim: return None
+        k["stalled"] = (f"progress stopped: no gain of 1 {r['unit'].rstrip('s') or r['unit']} past its best ({k['best']:+.1f}) for {now - k['best_t']:.1f} s "
+                        f"(the limit {lim:.1f} s: {self.STALL_SPANS} spans of {r['span']:g} s + {self.STALL_PAUSES} pauses of {pz:g} s)")
+        self._emit("stalled", unit=k["name"], seen=k["stalled"], owner=k["name"])
+        return k["stalled"]
 
     def _end_task(self, got, saw, now, why="", starved=False):
         k, self.task = self.task, None; t = self.T[k["name"]]; self.task_ended = True
@@ -451,6 +500,7 @@ class Loop:
             if allow:
                 try: allow(5.0, "a hit: something is on me; the standing order acts now")
                 except Exception: pass
+            self.last_hit_t = now; self.hit_max = max(getattr(self, "hit_max", 0.0), last - life)     # the biggest blow of this run
             self._emit("hit", seen=f"life {last:.0f} -> {life:.0f}", owner=self._hit_owner(now))
             f = self.task and getattr(self.T[self.task["name"]], "on_hit", None)       # the running task reflects too (its own correction)
             if f:

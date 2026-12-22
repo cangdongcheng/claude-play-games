@@ -88,9 +88,10 @@ def tests():
           "S1 an event line (hit): fires on the hit, wins over orders.json, says so in an event")
 
     # ---- S2: unforeseen event, hold=back: the body reaches the safe place within the budget; blocked: freeze, and why
-    def s2(wall=None, safe="start", go_tiles=10, hit_at=18):
+    def s2(wall=None, safe="start", go_tiles=10, hit_at=18, cap=None):
         B = Walker(); B.wall = wall
-        L = make_loop(B, dict({"hold": "back", "lines": [dict(when="wet", do="hold", why="water is not ground")]}, **({"safe": safe} if safe else {})))
+        L = make_loop(B, dict({"hold": "back", "lines": [dict(when="wet", do="hold", why="water is not ground")]}, **({"safe": safe} if safe else {}),
+                              **({"hold_budget": cap} if cap else {})))
         L.set_task("go", way="east", tiles=go_tiles)
         run(L, B, 90, lambda i, B, L: setattr(B, "life", B.life - 15) if i == hit_at else None)
         return B, L
@@ -114,9 +115,9 @@ def tests():
     B, L = s2(safe=None)
     fz = ev(L, "frozen")
     check(L.frozen and fz and "no safe place known" in fz[-1]["why"], f"S2 no place was called safe: freeze at once, says so ({fz and fz[-1]['why'][:90]})")
-    B, L = s2(go_tiles=40, hit_at=70)
+    B, L = s2(go_tiles=40, hit_at=70, cap=3)        # wet unknown on this walk: no body mark, only the start, 28 tiles back
     fz = ev(L, "frozen")
-    check(L.frozen and fz and "more than" in fz[-1]["why"], f"S2 the safe place further than the budget walks: freeze at once, says so ({fz and fz[-1]['why'][:110]})")
+    check(L.frozen and fz and "more than the 3 s cap" in fz[-1]["why"], f"S2 the nearest mark needs more than the cap at the speed: freeze at once, says so ({fz and fz[-1]['why'][:150]})")
 
     # ---- S3: no sheet: an unforeseen event freezes as today
     B = Walker(); L = make_loop(B); L.set_task("go", way="east", tiles=10)
@@ -178,6 +179,53 @@ def tests():
     check(len(ev(L, "sheet line")) == 1, "S5 true, unknown, true again: one firing (unknown is no evidence, the last truth is kept)")
     B = Walker(); B.wet = False; L = make_loop(B, orders={"until": ["wet"]}); run(L, B, 10)
     check(not L.frozen, "value_of: a dict reading that carries its own name ('wet': {'wet': False}) is False, not a true dict (until wet stays off dry)")
+    # ---- S7: the four faults of the swarm of 200 day walks (22 Dec night), each on the stand-in
+    # F1: `back` went only to the run's start, refused beyond 16 tiles. Now the body marks safe places as it goes (places.RunMarks) and
+    #     back goes to the nearest one behind me; the budget follows the distance at the speed measured this run.
+    B = Walker(); B.wet = False; B.bright = .3
+    L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")]))
+    L.set_task("go", way="east", tiles=40); run(L, B, 110)
+    bm = [m for m in L.marks.marks if m["by"] == "body"]; x_hit = B.xx / holds.TILE
+    gaps = [abs(b["bx"] - a["bx"]) / holds.TILE for a, b in zip(bm, bm[1:])]
+    check(len(bm) >= 5 and min(gaps) >= places.RunMarks.SPACING - 1e-6 and L.marks.speed() and 3.5 <= L.marks.speed() <= 4.5,
+          f"S7 F1 the body marked {len(bm)} safe places on a dry, lit walk of {x_hit:.0f} tiles, {places.RunMarks.SPACING:g}+ apart; its speed measured {L.marks.speed()} tiles/s (the stand-in runs 4)")
+    run(L, B, 60, lambda i, B, L: setattr(B, "life", B.life - 15) if i == 0 else None)
+    d = [e for e in ev(L, "done") if e["unit"] == "hold"]; h = ev(L, "holding")
+    check(h and d and not L.frozen and "body mark" in d[0]["seen"] and "measured this run" in d[0]["seen"] and abs(B.xx / holds.TILE - x_hit) < 12
+          and d[0]["seconds"] < 6.0, f"S7 F1 a hit {x_hit:.0f} tiles from the start: back to the nearest body mark ({B.xx / holds.TILE - x_hit:+.1f} tiles) in {d and d[0]['seconds']} s, not the start ({d and d[0]['seen'][:150]})")
+    L.sheet = goalrec.parse_sheet(dict(hold="back", lines=[]), gid="another goal"); run(L, B, 2)
+    check(not [m for m in L.marks.marks if m["by"] == "body"], "S7 F1 the marks are the run's: a new sheet (a new goal) drops them")
+    B = Walker(); B.wet = False; B.bright = .3                         # wet from the 4th tick on: no body mark; only the start
+    L = make_loop(B, dict(hold="back", safe="start", lines=[])); L.set_task("go", way="east", tiles=10)
+    run(L, B, 30, lambda i, B, L: setattr(B, "wet", i >= 3))
+    check(not [m for m in L.marks.marks if m["by"] == "body"], "S7 F1 no mark where the reads are not all good (wet from the 4th tick on)")
+    # F2: the same `wet` line firing again while its own hold runs was taken for a second surprise: frozen (rehearse.py lakes 1 --seed0 10)
+    B = Walker(); B.wet = False; B.bright = .3
+    L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")]))
+    L.set_task("go", way="east", tiles=30)
+    run(L, B, 120, lambda i, B, L: setattr(B, "wet", i in (40, 41, 44, 45)))   # wet, dry, wet again: the flicker of a swim-out
+    nn = ev(L, "not news")
+    check(not L.frozen and len([e for e in ev(L, "sheet line") if e["unit"] == "wet"]) == 1 and nn and ev(L, "held"),
+          f"S7 F2 wet again while its own hold runs: 'not news', not a second surprise; held ({nn and nn[0]['seen'][:80]})")
+    B = Walker(); B.wet = False; B.bright = .3; L = make_loop(B, dict(hold="back", safe="start", lines=[]))
+    L.set_task("go", way="east", tiles=30); run(L, B, 60)
+    run(L, B, 30, lambda i, B, L: setattr(B, "life", B.life - 15) if i in (0, 4) else None)
+    check(L.frozen and "did not hold" in ev(L, "frozen")[-1]["why"], "S7 F2 a hit again while a hold for a hit runs is still new (harm is never 'not news'): freeze")
+    # F3: a guard up made an ended walk "only told": idle to the cap with the goal not reached. Under a sheet idle goes to the hold.
+    B = Walker(); B.wet = False; B.bright = .3
+    L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="hit", do="stance guard", why="the sword up")]))
+    L.set_stance("guard"); L.set_task("go", way="east", tiles=6); run(L, B, 80)
+    hd = ev(L, "holding")
+    check("guard" in L.held and hd and hd[0]["why"].startswith("idle") and (ev(L, "held") or L.frozen),
+          f"S7 F3 the walk over with a guard up, no line for idle: the holding state, not standing idle ({hd and hd[0]['why'][:60]}; held {bool(ev(L, 'held'))})")
+    # F4: one `go` ran 118 s through 8 hits (each hit's stand lengthened its budget; progress unknown while standing): it must end
+    B = Walker(); B.wet = False; B.bright = .3
+    L = make_loop(B, dict(hold="freeze", lines=[dict(when="hit", do="stance guard", why="the sword up")]))
+    L.set_task("go", way="east", tiles=200); run(L, B, 1300, lambda i, B, L: setattr(B, "life", B.life - 8) if i % 120 == 30 else None)
+    st = ev(L, "stalled"); no = [e for e in ev(L, "no outcome") if e["unit"] == "go"]
+    lim = loop.Loop.STALL_SPANS * holds.Go.rate["span"] + loop.Loop.STALL_PAUSES * holds.Go().pause
+    check(st and no and "progress stopped" in no[0]["why"] and no[0]["seconds"] <= 3.0 + lim + 1.0,
+          f"S7 F4 a go that stopped gaining (a hit every 12 s, a stand each): ends with no outcome after {no and no[0]['seconds']} s, says why ({no and no[0]['why'][:120]})")
     print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

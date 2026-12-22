@@ -398,6 +398,88 @@ class Tracker:
         save_pose(self.world, self.pose, self.root)
 
 
+class RunMarks:
+    """22 Dec night (design 10.2, rule 12; the swarm of 200 day walks: `back` refused in 118 of 200 because "the run's start" was the
+    only safe place, 86-190 tiles behind). While a movement task runs, the BODY marks safe places from its own readings as it goes:
+    a pose where, for STRETCH seconds running, every tick read on ground (not falling), dry (wet False by the minimap, not under by the
+    breath meter), not hit, life not falling, and lit enough for the dark guard. The mark is the pose in the MIDDLE of that stretch
+    (good readings on both sides of it), and a new one only SPACING tiles from the last. Data of ONE run: held by the loop, dropped
+    when the sheet changes (the sheet is the goal's: gone with the goal); never written to the ledger (Tracker.mark_safe is the look's).
+    Also measures the body's run speed (tiles/s over 1 s windows of good ticks while moving), for the holding state's budget."""
+    # Chosen 22 Dec night on the swarm's tuning seeds 0-199 (rehearse.py swarm, all else fixed), endings of 200 and the hold's walk:
+    #   STRETCH .5 / SPACING 4: 1 held UNSAFE (by the simulator's truth), 8 frozen, walk median 6.6 tiles
+    #   STRETCH 1  / SPACING 4: 0 unsafe, 8 frozen, median 7.4, p90 13.3      <- kept
+    #   STRETCH 2  / SPACING 4: 0 unsafe, 15 frozen, median 10.1 (fewer marks: the nearest is further, more holds fail)
+    #   STRETCH 1  / SPACING 2: as 1/4 (median 6.6);  SPACING 8: as 1/4 but p90 16.5 tiles
+    # So 1 s (12 tiles of run at the measured speed) is the shortest stretch with no unsafe hold; spacing does not change an ending
+    # between 2 and 8, and 4 (two body widths) keeps the walk back short with half the marks of 2. Simulator only: not seen live.
+    STRETCH = 1.0      # s of good reads running
+    SPACING = 4.0      # tiles between two body marks
+    DARK, LIT = .5, .10    # the dark guard's cut (gamepad.DARK_SHARE, LIT_SHARE): blind when dark >= .5 and light on me < .10
+    WIN = 1.0          # s: the window over which a run speed is measured
+    MOVING = 2.0       # tiles/s: a window slower than this is standing, not a run speed
+    GROUND_V = .5      # tiles/s up or down (the loop's vy from the body's y()): more is a jump, a step or a fall, not standing on ground.
+                       # The swarm's first try took "not falling" (fall_s 0: under 8 tiles/s down) as ground: 24 of 200 holds ended in
+                       # the air over a lake bank or a step (the simulator's truth). Asking it of EVERY tick of the stretch left almost no
+                       # marks on the hills (a one-tile step each few tiles): so the stretch only must not fall, and the MARKED pose and
+                       # the ticks either side of it must have y still
+
+    def __init__(self):
+        self.marks, self.buf, self.speeds, self.trail = [], [], [], []
+
+    def good(self, L, now):
+        """-> (good, why not) for this tick from the loop's own readings. Unknown is not good."""
+        import holds
+        if getattr(L, "fall_s", 0.0) > 0.0: return False, "falling"
+        w = holds.wet_now(L)[0]
+        if w is not False: return False, "wet" if w else "wet unknown"
+        if holds.water_now(L)[0] is True: return False, "under water"
+        if getattr(L, "last_hit_t", None) is not None and now - L.last_hit_t <= self.STRETCH: return False, "hit"
+        try: d, l = L.body.light()
+        except Exception: return False, "light unknown"
+        if d >= self.DARK and l < self.LIT: return False, "dark"
+        if L.life is None: return False, "life unknown"
+        return True, ""
+
+    def tick(self, L, now, moving_task):
+        try: x = float(L.body.x())
+        except Exception: self.buf = []; return
+        ok = moving_task and self.good(L, now)[0]
+        if ok and self.buf and L.life < self.buf[-1][2]: ok = False                      # life fell this tick
+        if not ok: self.buf, self.trail = [], []; return
+        self.buf.append((now, x, L.life, abs(getattr(L, "vy", 0.0)) <= self.GROUND_V)); self.trail.append((now, x))
+        while len(self.trail) > 1 and now - self.trail[1][0] >= self.WIN: self.trail.pop(0)
+        if now - self.trail[0][0] >= self.WIN - 1e-6:
+            v = abs(x - self.trail[0][1]) / TILE / (now - self.trail[0][0])
+            if v >= self.MOVING: self.speeds = (self.speeds + [v])[-300:]
+        while len(self.buf) > 1 and now - self.buf[1][0] >= self.STRETCH: self.buf.pop(0)
+        if now - self.buf[0][0] < self.STRETCH - 1e-6: return
+        mid = now - self.STRETCH / 2
+        still = [i for i in range(1, len(self.buf) - 1) if all(self.buf[j][3] for j in (i - 1, i, i + 1))
+                 and abs(self.buf[i][0] - mid) <= self.STRETCH / 6]                  # y still there and either side, in the middle third
+        if not still: return
+        t, bx = self.buf[min(still, key=lambda i: abs(self.buf[i][0] - mid))][:2]
+        last = next((m for m in reversed(self.marks) if m["by"] == "body"), None)
+        if last is None or abs(bx - last["bx"]) / TILE >= self.SPACING:
+            self.marks.append(dict(bx=bx, t=t, by="body", why=f"the body's own reads: {self.STRETCH:g} s on dry, lit ground, no hit, life steady"))
+
+    def add(self, bx, why, by="look"):
+        if bx is not None: self.marks.append(dict(bx=float(bx), t=None, by=by, why=why))
+
+    def speed(self):
+        """The body's run speed measured in this run (median of the running windows), or None before one was measured."""
+        if len(self.speeds) < 3: return None
+        s = sorted(self.speeds); return s[len(s) // 2]
+
+    def nearest(self, x, way=None):
+        """The nearest mark behind me (opposite `way`, the way I was going), else the nearest of any. -> (mark, tiles east to it) or None."""
+        if not self.marks: return None
+        side = 1 if way == "east" else -1 if way == "west" else 0
+        c = [(m, (m["bx"] - x) / TILE) for m in self.marks]
+        behind = [p for p in c if side and p[1] * side <= 0]
+        m = min(behind or c, key=lambda p: abs(p[1])); return m
+
+
 def attach(world=None, root=None):
     """The tracker for the world I am in, or None (no world set, or no pose: then nothing changes anywhere)."""
     w = world or current(root)

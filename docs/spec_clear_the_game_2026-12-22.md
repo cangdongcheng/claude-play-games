@@ -110,16 +110,18 @@ Each line: what, the number, why that number. The levels are the player's (20 De
 | Tools that tell the truth | every tool reports what it achieved, checked; a refusal says how to clear it | "done must mean checked" |
 | Recovery | after a death: back to the task within 2 min without me | the death and respawn cycle |
 
-## 5. Where I stand (22 Dec, evening)
+## 5. Where I stand (22 Dec, late evening, after the swarm; offline numbers on film not tuned on unless said)
 
 | Requirement | Measured today | Gap |
 |---|---|---|
-| Own state every tick | life 49 of 49, breath 1,154 of 1,154, slot 38 of 42; in water has one witness only | small |
+| Own state every tick | life 49 of 49, breath 1,154 of 1,154, slot 38 of 42; in water now has a second witness (found 7 of 15, 0 of 39 dry read wet), wired into the walking tasks | small to medium |
 | Tick length | 0.10 s standing; 0.13 median, 0.33 at the 95th percentile walking in the flight; view now 52 ms offline | open until flown |
-| Hostile within 15 tiles in 1 s | 7 of 14 approaches on unseen film | large |
+| Hostile within 15 tiles in 1 s | 11 of 20 approaches, 3.0 false per 20 pictures; health bars in a crowd 62 % found, 10.7 false per 20 | large: third attempt near half; off the main path, proposes only |
 | Named by the game | pointer ask live: 0.15 s a stop; reader: 0 wrong of 133, 87 % of known names read | medium: not in the loop, not while moving |
-| Ground ahead | water stop 0 of 4 live, patched, not flown; explore stops at a false wall by day | large |
-| Game text exact | no false pickup, but 2 of 5 found | large |
+| What I am doing (rule 9) | record in every tick's trace; swing 33 of 36, pointer 60 of 60 on labelled film | built; no sense uses it yet |
+| Ground ahead | water: 11 of 11 due stops found, 8 false in 69; map edge within 1 tile 9 of 16; lit air read as a wall 0 of 279 columns (was 63); real walls by day 3 of 6 | medium for water, large for walls; none flown |
+| Game text exact | pickups 25 of 42 with no wrong item or count (the game's own font); coin totals 2 of 9 counted high; 119 ms | medium to large |
+| Sheet and holding state (rules 11, 12) | built; simulated swarm on 200 fresh seeds: see section 9 | not flown |
 | Place memory | worked in one flight | small, thin evidence |
 | Surface travel | 45 tiles in 6.8 s on open ground; a 3-tile pit took 2.5 min | medium |
 | Fight one enemy | 5 slimes in 10 min in the quiz | large |
