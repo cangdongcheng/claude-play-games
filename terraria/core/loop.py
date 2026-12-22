@@ -364,6 +364,12 @@ class Loop:
                 elif e.get("kind") in ("damage_dealt", "damage_taken"): self.note(e["kind"], 1); self.note(e["kind"] + "_sum", int(e.get("value") or 0))
         except Exception as e:
             if "text" not in self.until_said: self.until_said.add("text"); self._emit("text sense failed", why=f"{type(e).__name__}: {str(e)[:80]}")
+        if hasattr(self.body, "text_events"):                     # kills I caused (core/kills.py): bars + drops + my swing; count.kill = its LOW
+            try:
+                if getattr(self, "killc", None) is None: import kills; self.killc = kills.LoopKills()
+                self.killc.tick(self, now)                        # sets self.kills = {sure, low, high, last, slime, kind}
+            except Exception as e:
+                if "kills" not in self.until_said: self.until_said.add("kills"); self._emit("kills error", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.goal:                                             # the goal's checkpoints, limit and measure, on the wall clock
             try: self.goal.tick(self, now)
             except Exception as e:

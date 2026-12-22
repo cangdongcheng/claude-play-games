@@ -1,0 +1,24 @@
+{"by": "eye, 22 Dec evening, from contact sheets of the films (1 fps overviews, 3-4 fps close crops, night brightened 2.2x); no kills.py output existed or was read before these labels. Kill t = film seconds (+-0.5 s at 3 fps, +-1 s at 1 fps). 'sure': false = a kill that may have happened (not counted for or against). by_me: all labelled kills were in my/the player's sword or weapon reach while it swung; kills by others are listed under 'not_mine'.",
+ "how": {
+  "claude_64": "ledger docs/quiz_2026-12-22_slimes.md (kill camera w02/w03), moved to film time by each kill-camera frame's file time - film begin (w02 frame 248 -> 298.95 s); checked on the film's own 1 fps sheets 175-552 s: no other kill. The film has gaps (recorded only while the game was in front).",
+  "claude_65": "coin / Lens pickup lines born over me with a death burst before them (1 fps sheets, brightened). NOT independent of the drop witness: the eye used the same lines. 1036-1105 and 1188-1263: a swarm of dozens of kills (coin line grows 98 Copper -> 13 Silver 75 in 45 s); per-kill labels impossible at 720p: dense, no truth, behaviour only.",
+  "player_08": "close 4 fps sheets: slime body + its bar going red, burst, body gone, then the Gel / coin line. Coins alone are NOT a kill here: pots broken while mining gave '74 Copper' at 418 s and '1 Silver 11 Copper' at 479 s."},
+ "segments": [
+  {"id": "c64_a", "film": "claude_64", "t0": 175.0, "t1": 221.1, "split": "tune", "kills": []},
+  {"id": "c64_b", "film": "claude_64", "t0": 273.8, "t1": 304.0, "split": "tune", "kills": [[298.95, "Slime", true]], "not_mine": [[279.4, "Bunny", "landed on by the slime"]]},
+  {"id": "c64_c", "film": "claude_64", "t0": 304.0, "t1": 320.0, "split": "tune", "kills": [[309.5, "Slime", true]]},
+  {"id": "c64_d", "film": "claude_64", "t0": 320.0, "t1": 364.9, "split": "tune", "kills": [[330.0, "Slime", true]]},
+  {"id": "c64_e", "film": "claude_64", "t0": 468.9, "t1": 500.0, "split": "tune", "kills": []},
+  {"id": "c64_f", "film": "claude_64", "t0": 500.0, "t1": 552.3, "split": "tune", "kills": [[504.1, "Green Slime", true], [505.7, "Slime", true]]},
+  {"id": "c65_a", "film": "claude_65", "t0": 850.1, "t1": 870.0, "split": "tune", "kills": [[862.5, "unknown", true]]},
+  {"id": "c65_b", "film": "claude_65", "t0": 870.0, "t1": 890.0, "split": "tune", "kills": [[874.0, "unknown", true], [874.0, "unknown", false], [877.5, "unknown", true], [882.5, "unknown", true]]},
+  {"id": "c65_c", "film": "claude_65", "t0": 890.0, "t1": 910.0, "split": "held", "kills": [[899.5, "Demon Eye", true], [902.5, "unknown", true], [902.5, "unknown", false]]},
+  {"id": "c65_d", "film": "claude_65", "t0": 910.0, "t1": 930.3, "split": "held", "kills": [[912.5, "unknown", true], [912.5, "unknown", false], [915.5, "unknown", false], [921.5, "unknown", true], [926.5, "unknown", true]]},
+  {"id": "p08_a", "film": "player_08", "t0": 220.0, "t1": 270.0, "split": "held", "kills": []},
+  {"id": "p08_b", "film": "player_08", "t0": 270.0, "t1": 300.0, "split": "held", "kills": []},
+  {"id": "p08_c", "film": "player_08", "t0": 300.0, "t1": 322.0, "split": "held", "kills": [[303.5, "Slime", true], [306.1, "Slime", true]]},
+  {"id": "p08_d", "film": "player_08", "t0": 400.0, "t1": 425.0, "split": "held", "kills": []},
+  {"id": "p08_e", "film": "player_08", "t0": 425.0, "t1": 450.0, "split": "held", "kills": [[443.3, "Blue Slime", true], [444.0, "Blue Slime", true], [444.0, "Blue Slime", false]]},
+  {"id": "p08_f", "film": "player_08", "t0": 450.0, "t1": 505.0, "split": "held", "kills": []}
+ ],
+ "dense": [{"film": "claude_65", "t0": 1035.1, "t1": 1105.3}, {"film": "claude_65", "t0": 1188.0, "t1": 1263.3}]}
