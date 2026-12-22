@@ -1,0 +1,38 @@
+{
+"what": "The game's Lighting setting and what each mode does to the picture, as read on the wiki; and every light-dependent threshold of the readers keyed by mode, so a recalibration is data, not code. The loop passes the mode (default 'unknown'; 'unknown' uses the Color values and says so).",
+"read": "23 Dec 2026 (Opus 5.5 web subagent): https://terraria.wiki.gg/wiki/Settings and https://terraria.wiki.gg/wiki/Lighting_mode",
+"facts": [
+  {"fact": "Desktop modes: Color, White, Retro, Trippy; default Color", "source": "https://terraria.wiki.gg/wiki/Settings"},
+  {"fact": "Color: light levels from pixel clusters smaller than tiles; performance impact High", "source": "https://terraria.wiki.gg/wiki/Lighting_mode"},
+  {"fact": "Trippy: light level set per tile ('blocky'/'pixelated' look); impact Medium", "source": "https://terraria.wiki.gg/wiki/Lighting_mode"},
+  {"fact": "Retro: same as Trippy but all light is white, whatever the source's colour; impact Low; the look of before 1.1", "source": "https://terraria.wiki.gg/wiki/Lighting_mode"},
+  {"fact": "Retro and Trippy deactivate liquid-flow smoothing, the Blood Moon's reddish light and vignette, the sandstorm background dust", "source": "https://terraria.wiki.gg/wiki/Lighting_mode"},
+  {"fact": "Retro and Trippy spread light so that light sources are 'technically more effective'", "source": "https://terraria.wiki.gg/wiki/Lighting_mode"},
+  {"fact": "Waves Quality has no effect under Retro or Trippy", "source": "https://terraria.wiki.gg/wiki/Settings"},
+  {"fact": "NOT on the pages: how sprites (creatures, the player) are lit, walls, sky, the number of light levels", "source": "both pages"}
+],
+"thresholds": {
+  "Color": {
+    "shapes.LIGHT_MIN": {"value": 4.0, "unit": "mean luminance 0-255 of a side (1..15 tiles, 8 below..15 above me)", "status": "measured on Color films (shapes_test.py)"},
+    "harm_light.nothing_found_below": {"value": 1.3, "unit": "mean luminance on the creature, 3 x 3 tiles", "status": "measured on Color films (knowledge/creatures/harm_light.json)"},
+    "harm.LIGHT_MIN": {"value": 4.0, "unit": "mean luminance +-12 tiles round me", "status": "measured on Color films"},
+    "shapes.SURE_MIN": {"value": 0.55, "unit": "masked correlation", "status": "tuned on Color films"}
+  },
+  "Retro": {
+    "_status": "UNVERIFIED: no live Retro picture exists yet. Copies of the Color values until the first Retro look (see core/shapes.py RETRO_LOOK) remeasures them.",
+    "shapes.LIGHT_MIN": {"value": 4.0, "status": "UNVERIFIED (Color value)"},
+    "harm_light.nothing_found_below": {"value": 1.3, "status": "UNVERIFIED (Color value)"},
+    "harm.LIGHT_MIN": {"value": 4.0, "status": "UNVERIFIED (Color value)"},
+    "shapes.SURE_MIN": {"value": 0.55, "status": "UNVERIFIED (Color value)"}
+  }
+},
+"cues_under_retro": {
+  "_status": "reasoning from the wiki facts above, UNVERIFIED until a live Retro picture",
+  "sprite shape and internal contrast (shapes.py luminance match)": "should survive: a sprite lit by one tile's light is the picture times one gain; the masked correlation ignores a gain. UNVERIFIED",
+  "colour pattern check (shapes.colour_score)": "should survive better than in Color: white light keeps the sprite's own colour ratios (torch-yellow light no longer shifts them). UNVERIFIED",
+  "slime tint naming by hue": "should survive (white light). UNVERIFIED",
+  "light floors (LIGHT_MIN, 1.3 on the creature)": "may not hold: per-tile light gives steps, not a smooth gradient, and the wiki says light spreads more effectively; the floor must be remeasured. UNVERIFIED",
+  "harm.py motion against the land": "may change: the land's light changes in tile steps as I move, not smoothly. UNVERIFIED",
+  "life bars (marks.bars)": "UI, drawn unlit: should not change. UNVERIFIED"
+}
+}

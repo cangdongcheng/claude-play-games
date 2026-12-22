@@ -5685,6 +5685,5057 @@
 "dark": false,
 "note": "NONE: town day, resident",
 "hit": null
+},
+{
+"film": "player_12",
+"t": 1295.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 90.2,
+"dark": false,
+"note": "QUIET: riding Cute Fishron, Zephyr Fish pet",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": 3.5,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 1445.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 46.2,
+"dark": false,
+"note": "QUIET: riding Cute Fishron, Zephyr Fish pet",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 4.5,
+"dy": 3.2,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 1505.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 33.9,
+"dark": false,
+"note": "QUIET: mount running, campfire, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Campfire",
+"dx": 7.3,
+"dy": 0.4,
+"mine": false
+},
+{
+"name": "Guide",
+"dx": -0.5,
+"dy": -7.8,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 1925.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 77.3,
+"dark": false,
+"note": "QUIET: day rain, Zephyr Fish pet",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 7,
+"dy": 3,
+"mine": true
+}
+]
+},
+{
+"film": "player_11",
+"t": 2165.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 7.0,
+"dark": false,
+"note": "QUIET: night rain town, pet, campfire, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -3.5,
+"dy": 3,
+"mine": true
+},
+{
+"name": "Campfire",
+"dx": 12,
+"dy": 0.5,
+"mine": false
+},
+{
+"name": "Guide",
+"dx": 3.8,
+"dy": -7,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 2255.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 4.9,
+"dark": false,
+"note": "QUIET: night, pet, Fallen Star lying below",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -3,
+"dy": 4.5,
+"mine": true
+},
+{
+"name": "Fallen Star",
+"dx": -0.5,
+"dy": 10,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 2525.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 4.6,
+"dark": false,
+"note": "QUIET: night platform, pet",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -10.5,
+"dy": 1,
+"mine": true
+}
+]
+},
+{
+"film": "player_11",
+"t": 2585.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 9.2,
+"dark": false,
+"note": "QUIET: night town, pet, resident in pit (Guide?)",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -3.5,
+"dy": 3.3,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": 12,
+"dy": -6,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 2765.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 34.9,
+"dark": false,
+"note": "QUIET: dusk, pet, campfire above",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -9.2,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Campfire",
+"dx": 1,
+"dy": -12.8,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 2855.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 75.7,
+"dark": false,
+"note": "QUIET: day house, pet, white star (Fallen Star?)",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -6.2,
+"dy": 3.5,
+"mine": true
+},
+{
+"name": "Fallen Star",
+"dx": -3.6,
+"dy": 5.5,
+"mine": false
+}
+]
+},
+{
+"film": "player_11",
+"t": 3035.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 152.2,
+"dark": false,
+"note": "QUIET: day desert, Cute Fishron running",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+}
+]
+},
+{
+"film": "player_11",
+"t": 3125.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 79.3,
+"dark": false,
+"note": "QUIET: day, Cute Fishron + pet",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": -7,
+"dy": 3.8,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 2435.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 40.3,
+"dark": false,
+"note": "QUIET: dusk in house, lantern light pet",
+"hit": null,
+"harmless": [
+{
+"name": "Magic Lantern",
+"dx": 2.5,
+"dy": 1.8,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 3065.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 16.8,
+"dark": false,
+"note": "QUIET: rain, lantern light pet",
+"hit": null,
+"harmless": [
+{
+"name": "Magic Lantern",
+"dx": -2.5,
+"dy": 2,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 3575.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 72.7,
+"dark": false,
+"note": "QUIET: day town, two pets",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -3.5,
+"dy": 2.7,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": 2.5,
+"dy": 2,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 3935.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 183.1,
+"dark": false,
+"note": "QUIET: snow day, two pets",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": -1.5,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": 4,
+"dy": -3.5,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 4175.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 43.4,
+"dark": false,
+"note": "QUIET: dusk town, two pets, bird critter",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": 2.5,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": -2.5,
+"dy": 2,
+"mine": true
+},
+{
+"name": "Bird",
+"dx": -7.5,
+"dy": 7.2,
+"mine": false
+}
+]
+},
+{
+"film": "player_08",
+"t": 4925.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 18.0,
+"dark": false,
+"note": "QUIET: night town, two pets, Merchant beside me",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": 2,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": -2.5,
+"dy": 2,
+"mine": true
+},
+{
+"name": "Merchant",
+"dx": 2.2,
+"dy": -0.2,
+"mine": false
+}
+]
+},
+{
+"film": "player_08",
+"t": 5165.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 55.7,
+"dark": false,
+"note": "QUIET: day town, two pets",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": 3,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": -2.5,
+"dy": 2,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 5945.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 31.8,
+"dark": false,
+"note": "QUIET: dusk, two pets",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -3.5,
+"dy": 2.5,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": 2.5,
+"dy": 2,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 6665.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 19.0,
+"dark": false,
+"note": "QUIET: rain night town, two pets",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": 5,
+"dy": 3,
+"mine": true
+},
+{
+"name": "Magic Lantern",
+"dx": -2.5,
+"dy": 2,
+"mine": true
+}
+]
+},
+{
+"film": "player_10",
+"t": 125.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 58.4,
+"dark": false,
+"note": "QUIET: day forest, Guide walking, butterflies",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": -10,
+"dy": 0,
+"mine": false
+},
+{
+"name": "Butterfly",
+"dx": 13,
+"dy": 7,
+"mine": false
+},
+{
+"name": "Butterfly",
+"dx": 7.4,
+"dy": 0.6,
+"mine": false
+}
+]
+},
+{
+"film": "player_10",
+"t": 2015.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 27.8,
+"dark": false,
+"note": "QUIET: day, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": 5.5,
+"dy": -7.5,
+"mine": false
+}
+]
+},
+{
+"film": "player_10",
+"t": 3215.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 5.2,
+"dark": false,
+"note": "QUIET: night, Guide in pit (dark)",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": 4.5,
+"dy": -7.5,
+"mine": false
+}
+]
+},
+{
+"film": "claude_62",
+"t": 35.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 57.4,
+"dark": false,
+"note": "QUIET: day, my gravestones, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Gravestone",
+"dx": -3.5,
+"dy": 1,
+"mine": true
+},
+{
+"name": "Cross Grave Marker",
+"dx": 3.5,
+"dy": 1.2,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": 4.5,
+"dy": -9.5,
+"mine": false
+}
+]
+},
+{
+"film": "claude_63",
+"t": 125.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 56.9,
+"dark": false,
+"note": "QUIET: day, my gravestones, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Gravestone",
+"dx": -3.5,
+"dy": 1,
+"mine": true
+},
+{
+"name": "Cross Grave Marker",
+"dx": 3.5,
+"dy": 1.2,
+"mine": true
+},
+{
+"name": "Cross Grave Marker",
+"dx": 4,
+"dy": -10.5,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": 5,
+"dy": -10.3,
+"mine": false
+}
+]
+},
+{
+"film": "claude_64",
+"t": 155.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 59.6,
+"dark": false,
+"note": "QUIET: day, my gravestone beside me",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -3,
+"dy": 0.3,
+"mine": true
+}
+]
+},
+{
+"film": "claude_64",
+"t": 335.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 44.9,
+"dark": false,
+"note": "QUIET: dusk, my gravestones, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Grave Marker",
+"dx": -10.5,
+"dy": 0.6,
+"mine": true
+},
+{
+"name": "Gravestone",
+"dx": 13.5,
+"dy": 0.3,
+"mine": true
+},
+{
+"name": "Gravestone",
+"dx": -9,
+"dy": -11.5,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": -10.5,
+"dy": -11.5,
+"mine": false
+}
+]
+},
+{
+"film": "claude_65",
+"t": 155.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 66.2,
+"dark": false,
+"note": "QUIET: day, Guide on ledge",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": -7,
+"dy": 1,
+"mine": false
+}
+]
+},
+{
+"film": "claude_65",
+"t": 245.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 69.7,
+"dark": false,
+"note": "QUIET: day, Guide talking",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": -7,
+"dy": 0.8,
+"mine": false
+}
+]
+},
+{
+"film": "claude_66",
+"t": 875.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [],
+"nearest": null,
+"side": "none",
+"light_side": null,
+"light_view": 66.7,
+"dark": false,
+"note": "QUIET: day, Guide next to me",
+"hit": null,
+"harmless": [
+{
+"name": "Guide",
+"dx": 3.5,
+"dy": 0.2,
+"mine": false
+}
+]
+},
+{
+"film": "claude_59",
+"t": 1000.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -6,
+"dy": 3.7,
+"dist": 7.05,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 13.5
+}
+],
+"nearest": {
+"dx": -6,
+"dy": 3.7,
+"dist": 7.05,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 13.5
+},
+"side": "west",
+"light_side": 25.8,
+"light_view": 14.7,
+"dark": false,
+"note": "APPROACH: unhurt Zombie jumping in from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1020.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -6,
+"dy": 2.8,
+"dist": 6.62,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 14.0
+}
+],
+"nearest": {
+"dx": -6,
+"dy": 2.8,
+"dist": 6.62,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 14.0
+},
+"side": "west",
+"light_side": 25.9,
+"light_view": 14.7,
+"dark": false,
+"note": "APPROACH: unhurt Zombie jumping in from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1035.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -4,
+"dy": 1.8,
+"dist": 4.39,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"light_at": 11.6
+},
+{
+"dx": 12.5,
+"dy": -0.3,
+"dist": 12.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie Elf",
+"hurts": true,
+"bar": false,
+"light_at": 38.7
+}
+],
+"nearest": {
+"dx": -4,
+"dy": 1.8,
+"dist": 4.39,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"light_at": 11.6
+},
+"side": "west",
+"light_side": 26.2,
+"light_view": 14.6,
+"dark": false,
+"note": "APPROACH: unhurt Zombie from west, Zombie Elf entering east, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1180.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -4.5,
+"dy": 4,
+"dist": 6.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 10.5
+},
+{
+"dx": -8,
+"dy": 6.5,
+"dist": 10.31,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 8.3
+}
+],
+"nearest": {
+"dx": -4.5,
+"dy": 4,
+"dist": 6.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 10.5
+},
+"side": "west",
+"light_side": 25.8,
+"light_view": 14.6,
+"dark": false,
+"note": "APPROACH: unhurt bald Zombie + Demon Eye from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1290.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -9.5,
+"dy": 2.5,
+"dist": 9.82,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.5
+}
+],
+"nearest": {
+"dx": -9.5,
+"dy": 2.5,
+"dist": 9.82,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.5
+},
+"side": "west",
+"light_side": 25.9,
+"light_view": 14.6,
+"dark": false,
+"note": "APPROACH: unhurt Demon Eye from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1295.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -0.5,
+"dy": 5.5,
+"dist": 5.52,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 16.2
+},
+{
+"dx": -5,
+"dy": 1.7,
+"dist": 5.28,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.2
+}
+],
+"nearest": {
+"dx": -5,
+"dy": 1.7,
+"dist": 5.28,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.2
+},
+"side": "west",
+"light_side": 27.5,
+"light_view": 14.6,
+"dark": false,
+"note": "APPROACH: unhurt Zombie dropping onto my arch, Demon Eye west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1315.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -3.5,
+"dy": 6.8,
+"dist": 7.65,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 10.8
+},
+{
+"dx": -4.5,
+"dy": 1.5,
+"dist": 4.74,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.1
+}
+],
+"nearest": {
+"dx": -4.5,
+"dy": 1.5,
+"dist": 4.74,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.1
+},
+"side": "west",
+"light_side": 25.8,
+"light_view": 14.4,
+"dark": false,
+"note": "APPROACH: unhurt Zombie jumping + Demon Eye from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1335.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -4.5,
+"dy": 1.5,
+"dist": 4.74,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.0
+}
+],
+"nearest": {
+"dx": -4.5,
+"dy": 1.5,
+"dist": 4.74,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 14.0
+},
+"side": "west",
+"light_side": 25.7,
+"light_view": 13.9,
+"dark": false,
+"note": "APPROACH: unhurt Demon Eye closing from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_60",
+"t": 40.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -10.5,
+"dy": 1,
+"dist": 10.55,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 37.7
+}
+],
+"nearest": {
+"dx": -10.5,
+"dy": 1,
+"dist": 10.55,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 37.7
+},
+"side": "west",
+"light_side": 20.6,
+"light_view": 14.0,
+"dark": false,
+"note": "APPROACH: unhurt Santa-hat Zombie walking in from west, night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_60",
+"t": 45.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 4.3,
+"dist": 4.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 19.9
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 4.3,
+"dist": 4.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 19.9
+},
+"side": "contact",
+"light_side": 19.4,
+"light_view": 14.4,
+"dark": false,
+"note": "APPROACH: same Zombie now on my arch roof above me, unhurt",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_65",
+"t": 726.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -3.5,
+"dy": 4.2,
+"dist": 5.47,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 4.1
+},
+{
+"dx": 3,
+"dy": 1.5,
+"dist": 3.35,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 2.5
+}
+],
+"nearest": {
+"dx": 3,
+"dy": 1.5,
+"dist": 3.35,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 2.5
+},
+"side": "east",
+"light_side": 6.8,
+"light_view": 7.1,
+"dark": false,
+"note": "APPROACH: two unhurt Demon Eyes closing in the dark",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 742.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -8.8,
+"dy": 4.3,
+"dist": 9.79,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 38.7
+},
+{
+"dx": -8.5,
+"dy": 3.3,
+"dist": 9.12,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 41.7
+},
+{
+"dx": -8,
+"dy": 6.8,
+"dist": 10.5,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 18.5
+},
+{
+"dx": -6.8,
+"dy": 1,
+"dist": 6.87,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 30.5
+}
+],
+"nearest": {
+"dx": -6.8,
+"dy": 1,
+"dist": 6.87,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 30.5
+},
+"side": "west",
+"light_side": 4.2,
+"light_view": 7.2,
+"dark": false,
+"note": "APPROACH: Zombie + three Demon Eyes from west, none hurt, night",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 750.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -7,
+"dy": 0.8,
+"dist": 7.05,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "female",
+"light_at": 29.4
+},
+{
+"dx": 1.5,
+"dy": 8,
+"dist": 8.14,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 1.7
+},
+{
+"dx": 8,
+"dy": 2,
+"dist": 8.25,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 0.5
+},
+{
+"dx": 9,
+"dy": -2,
+"dist": 9.22,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 1.8
+}
+],
+"nearest": {
+"dx": -7,
+"dy": 0.8,
+"dist": 7.05,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "female",
+"light_at": 29.4
+},
+"side": "west",
+"light_side": 4.7,
+"light_view": 6.8,
+"dark": false,
+"note": "APPROACH: unhurt Female Zombie walking in from west, faint eyes east",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 766.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -3,
+"dy": 3.5,
+"dist": 4.61,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 3.8
+},
+{
+"dx": -6,
+"dy": 1.3,
+"dist": 6.14,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 15.1
+},
+{
+"dx": 8,
+"dy": 2.8,
+"dist": 8.48,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.3
+}
+],
+"nearest": {
+"dx": -3,
+"dy": 3.5,
+"dist": 4.61,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 3.8
+},
+"side": "west",
+"light_side": 4.9,
+"light_view": 7.1,
+"dark": false,
+"note": "APPROACH: unhurt Demon Eyes closing from west, night",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 818.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3,
+"dist": 3.01,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 7.9
+},
+{
+"dx": 3.5,
+"dy": 3,
+"dist": 4.61,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 1.2
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3,
+"dist": 3.01,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 7.9
+},
+"side": "contact",
+"light_side": 4.6,
+"light_view": 7.1,
+"dark": false,
+"note": "APPROACH: two unhurt Demon Eyes arriving over me, night",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 1074.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -6.5,
+"dy": 2,
+"dist": 6.8,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 100.1
+},
+{
+"dx": 5.5,
+"dy": 0.4,
+"dist": 5.51,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 97.8
+}
+],
+"nearest": {
+"dx": 5.5,
+"dy": 0.4,
+"dist": 5.51,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 97.8
+},
+"side": "east",
+"light_side": 85.1,
+"light_view": 65.2,
+"dark": false,
+"note": "APPROACH: day: unhurt white-ribbon Slime hopping in from west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1134.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 1,
+"dy": 3.5,
+"dist": 3.64,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 110.2
+},
+{
+"dx": 5.5,
+"dy": 0.4,
+"dist": 5.51,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 96.2
+},
+{
+"dx": 11,
+"dy": -1.5,
+"dist": 11.1,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 96.3
+}
+],
+"nearest": {
+"dx": 1,
+"dy": 3.5,
+"dist": 3.64,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 110.2
+},
+"side": "east",
+"light_side": 85.9,
+"light_view": 65.0,
+"dark": false,
+"note": "APPROACH: day: unhurt gold-ribbon Slime jumping onto the ledge over me",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1146.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 4,
+"dy": 1,
+"dist": 4.12,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 97.5
+},
+{
+"dx": 6,
+"dy": 1.4,
+"dist": 6.16,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 96.0
+},
+{
+"dx": 9,
+"dy": 1.2,
+"dist": 9.08,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 112.6
+},
+{
+"dx": 11,
+"dy": -6.5,
+"dist": 12.78,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 44.7
+}
+],
+"nearest": {
+"dx": 4,
+"dy": 1,
+"dist": 4.12,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 97.5
+},
+"side": "east",
+"light_side": 90.2,
+"light_view": 65.9,
+"dark": false,
+"note": "APPROACH: day: three unhurt slimes coming from east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1158.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 1.5,
+"dy": 7.5,
+"dist": 7.65,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 108.5
+},
+{
+"dx": 12,
+"dy": 1.5,
+"dist": 12.09,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 119.1
+},
+{
+"dx": 11,
+"dy": -4.5,
+"dist": 11.88,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 55.5
+},
+{
+"dx": 11,
+"dy": -7.5,
+"dist": 13.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 56.2
+}
+],
+"nearest": {
+"dx": 1.5,
+"dy": 7.5,
+"dist": 7.65,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 108.5
+},
+"side": "east",
+"light_side": 85.1,
+"light_view": 65.7,
+"dark": false,
+"note": "APPROACH: day: unhurt Green Slime jumping at me from east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "player_12",
+"t": 1625.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 5.8,
+"dy": 5.1,
+"dist": 7.72,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 29.1
+}
+],
+"nearest": {
+"dx": 5.8,
+"dy": 5.1,
+"dist": 7.72,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 29.1
+},
+"side": "east",
+"light_side": 20.9,
+"light_view": 15.3,
+"dark": false,
+"note": "APPROACH: unhurt Demon Eye hovering near (approach not certain)",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 4.8,
+"dy": 2.8,
+"mine": true
+},
+{
+"name": "Gravestone",
+"dx": -10.8,
+"dy": 0.8,
+"mine": true
+}
+]
+},
+{
+"film": "player_08",
+"t": 6046.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 9.5,
+"dy": 8.6,
+"dist": 12.81,
+"kind": "flying",
+"vis": "seen",
+"name": "Meteor Head",
+"hurts": true,
+"bar": false,
+"look": "guess",
+"light_at": 40.0
+}
+],
+"nearest": {
+"dx": 9.5,
+"dy": 8.6,
+"dist": 12.81,
+"kind": "flying",
+"vis": "seen",
+"name": "Meteor Head",
+"hurts": true,
+"bar": false,
+"look": "guess",
+"light_at": 40.0
+},
+"side": "east",
+"light_side": 32.1,
+"light_view": 13.1,
+"dark": false,
+"note": "APPROACH: unhurt flaming skull flyer diving in from north-east (Meteor Head? guess), night",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1060.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 4,
+"dist": 4.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 22.8
+},
+{
+"dx": 6,
+"dy": 0.5,
+"dist": 6.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie Elf",
+"hurts": true,
+"bar": true,
+"light_at": 41.9
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 4,
+"dist": 4.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 22.8
+},
+"side": "contact",
+"light_side": 19.4,
+"light_view": 14.8,
+"dark": false,
+"note": "fight at my arch: Zombie on roof hit, Zombie Elf hit",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1100.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 22.7
+},
+{
+"dx": -7,
+"dy": 2,
+"dist": 7.28,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.2
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 22.7
+},
+"side": "contact",
+"light_side": 19.8,
+"light_view": 14.7,
+"dark": false,
+"note": "Zombie on arch roof, Demon Eye west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1145.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -10,
+"dy": 6,
+"dist": 11.66,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 9.3
+},
+{
+"dx": -14,
+"dy": 1,
+"dist": 14.04,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 59.8
+}
+],
+"nearest": {
+"dx": -10,
+"dy": 6,
+"dist": 11.66,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 9.3
+},
+"side": "west",
+"light_side": 25.9,
+"light_view": 14.7,
+"dark": false,
+"note": "Demon Eye west, Zombie at west edge",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1185.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 18.8
+},
+{
+"dx": -6,
+"dy": 1.7,
+"dist": 6.24,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 10.6
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 18.8
+},
+"side": "contact",
+"light_side": 19.9,
+"light_view": 13.9,
+"dark": false,
+"note": "bald Zombie on arch roof, Demon Eye west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1230.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -8,
+"dy": 7.5,
+"dist": 10.97,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 8.8
+},
+{
+"dx": -5,
+"dy": 2,
+"dist": 5.39,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.7
+}
+],
+"nearest": {
+"dx": -5,
+"dy": 2,
+"dist": 5.39,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.7
+},
+"side": "west",
+"light_side": 26.4,
+"light_view": 14.2,
+"dark": false,
+"note": "bald Zombie jumping, Demon Eye west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1300.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 18.4
+},
+{
+"dx": 10,
+"dy": 6,
+"dist": 11.66,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 13.2
+},
+{
+"dx": -9.5,
+"dy": 1,
+"dist": 9.55,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 24.2
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 18.4
+},
+"side": "contact",
+"light_side": 26.7,
+"light_view": 14.7,
+"dark": false,
+"note": "Zombie on roof, Demon Eye east, Zombie west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1340.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 23.6
+},
+{
+"dx": -6.5,
+"dy": 4,
+"dist": 7.63,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 8.9
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3.8,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 23.6
+},
+"side": "contact",
+"light_side": 19.1,
+"light_view": 14.3,
+"dark": false,
+"note": "Zombie on roof, Demon Eye west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1350.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 4,
+"dist": 4.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 21.6
+},
+{
+"dx": 0.6,
+"dy": 4.5,
+"dist": 4.54,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 21.1
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 4,
+"dist": 4.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "bald",
+"light_at": 21.6
+},
+"side": "contact",
+"light_side": 21.1,
+"light_view": 14.7,
+"dark": false,
+"note": "Zombie + Demon Eye together on my roof",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1355.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -5.5,
+"dy": 1.6,
+"dist": 5.73,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.0
+}
+],
+"nearest": {
+"dx": -5.5,
+"dy": 1.6,
+"dist": 5.73,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 12.0
+},
+"side": "west",
+"light_side": 27.0,
+"light_view": 14.6,
+"dark": false,
+"note": "Demon Eye west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_59",
+"t": 1485.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -6,
+"dy": 4.5,
+"dist": 7.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 13.5
+},
+{
+"dx": -10,
+"dy": 0.5,
+"dist": 10.01,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": true,
+"light_at": 42.6
+}
+],
+"nearest": {
+"dx": -6,
+"dy": 4.5,
+"dist": 7.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 13.5
+},
+"side": "west",
+"light_side": 24.4,
+"light_view": 14.9,
+"dark": false,
+"note": "Santa-hat Zombie jumping, hurt Demon Eye west (bar)",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_60",
+"t": 185.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 6.5,
+"dy": 0,
+"dist": 6.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie Elf",
+"hurts": true,
+"bar": true,
+"light_at": 15.7
+},
+{
+"dx": -13.5,
+"dy": 6,
+"dist": 14.77,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 8.3
+}
+],
+"nearest": {
+"dx": 6.5,
+"dy": 0,
+"dist": 6.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie Elf",
+"hurts": true,
+"bar": true,
+"light_at": 15.7
+},
+"side": "east",
+"light_side": 29.5,
+"light_view": 13.7,
+"dark": false,
+"note": "Zombie Elf being hit east (numbers, bar), Demon Eye far west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_65",
+"t": 714.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 6.5,
+"dy": 7.5,
+"dist": 9.92,
+"kind": "flying",
+"vis": "dark",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.2
+}
+],
+"nearest": {
+"dx": 6.5,
+"dy": 7.5,
+"dist": 9.92,
+"kind": "flying",
+"vis": "dark",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.2
+},
+"side": "east",
+"light_side": 5.9,
+"light_view": 6.6,
+"dark": true,
+"note": "DARK: Demon Eye barely visible north-east in the night",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 722.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 6.5,
+"dy": 7.5,
+"dist": 9.92,
+"kind": "flying",
+"vis": "dark",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.2
+}
+],
+"nearest": {
+"dx": 6.5,
+"dy": 7.5,
+"dist": 9.92,
+"kind": "flying",
+"vis": "dark",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.2
+},
+"side": "east",
+"light_side": 5.9,
+"light_view": 6.6,
+"dark": true,
+"note": "DARK: Demon Eye barely visible north-east in the night",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 730.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 9.6,
+"dy": 0.2,
+"dist": 9.6,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 10.1
+}
+],
+"nearest": {
+"dx": 9.6,
+"dy": 0.2,
+"dist": 9.6,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 10.1
+},
+"side": "east",
+"light_side": 5.9,
+"light_view": 6.6,
+"dark": false,
+"note": "faint Demon Eye east in the dark (pointer name shows Demon Eye)",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 762.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -2,
+"dy": 0.5,
+"dist": 2.06,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "blue dome head (Slimed Zombie look?)",
+"light_at": 13.4
+},
+{
+"dx": 0.3,
+"dy": 0.5,
+"dist": 0.58,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 15.5
+},
+{
+"dx": 1,
+"dy": 1.5,
+"dist": 1.8,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 10.9
+},
+{
+"dx": -2.5,
+"dy": 4.3,
+"dist": 4.97,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 4.3
+},
+{
+"dx": 10.5,
+"dy": 1.5,
+"dist": 10.61,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 4.1
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 0.5,
+"dist": 0.58,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "Santa hat",
+"light_at": 15.5
+},
+"side": "contact",
+"light_side": 5.6,
+"light_view": 7.0,
+"dark": false,
+"note": "two Zombies on me, Demon Eyes round me",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 774.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -9,
+"dy": 0.5,
+"dist": 9.01,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 38.1
+},
+{
+"dx": -3.5,
+"dy": 0.6,
+"dist": 3.55,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 9.3
+},
+{
+"dx": 2.5,
+"dy": 2.5,
+"dist": 3.54,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 6.8
+}
+],
+"nearest": {
+"dx": 2.5,
+"dy": 2.5,
+"dist": 3.54,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 6.8
+},
+"side": "east",
+"light_side": 4.8,
+"light_view": 7.2,
+"dark": false,
+"note": "three Demon Eyes circling",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 786.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -10.5,
+"dy": 8.7,
+"dist": 13.64,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 5.0
+},
+{
+"dx": 3.5,
+"dy": 3.5,
+"dist": 4.95,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 1.5
+},
+{
+"dx": 8.5,
+"dy": 4.3,
+"dist": 9.53,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 0.3
+}
+],
+"nearest": {
+"dx": 3.5,
+"dy": 3.5,
+"dist": 4.95,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 1.5
+},
+"side": "east",
+"light_side": 4.9,
+"light_view": 6.7,
+"dark": false,
+"note": "three Demon Eyes, one faint",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 810.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -4,
+"dy": 0.5,
+"dist": 4.03,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 11.9
+},
+{
+"dx": 6.5,
+"dy": 3.3,
+"dist": 7.29,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.4
+},
+{
+"dx": 9.5,
+"dy": 0.8,
+"dist": 9.53,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 5.7
+}
+],
+"nearest": {
+"dx": -4,
+"dy": 0.5,
+"dist": 4.03,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 11.9
+},
+"side": "west",
+"light_side": 6.5,
+"light_view": 6.9,
+"dark": false,
+"note": "Demon Eye west, two faint east",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 826.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -9.5,
+"dy": 1.2,
+"dist": 9.58,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 26.9
+},
+{
+"dx": 8,
+"dy": 0.3,
+"dist": 8.01,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.8
+},
+{
+"dx": 10,
+"dy": 3.5,
+"dist": 10.59,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 0.2
+}
+],
+"nearest": {
+"dx": 8,
+"dy": 0.3,
+"dist": 8.01,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 0.8
+},
+"side": "east",
+"light_side": 4.3,
+"light_view": 6.9,
+"dark": false,
+"note": "Demon Eyes both sides, east ones faint",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 834.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -6,
+"dy": 6,
+"dist": 8.49,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 12.0
+},
+{
+"dx": -2,
+"dy": 0.5,
+"dist": 2.06,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 11.2
+},
+{
+"dx": 5.5,
+"dy": 2,
+"dist": 5.85,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 0.8
+}
+],
+"nearest": {
+"dx": -2,
+"dy": 0.5,
+"dist": 2.06,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 11.2
+},
+"side": "west",
+"light_side": 12.0,
+"light_view": 7.0,
+"dark": false,
+"note": "Demon Eye near me west, others round",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_65",
+"t": 842.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -13.5,
+"dy": 8.6,
+"dist": 16.01,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 2.6
+},
+{
+"dx": -8,
+"dy": 0.2,
+"dist": 8.0,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 42.1
+},
+{
+"dx": 9,
+"dy": 4.3,
+"dist": 9.97,
+"kind": "flying",
+"vis": "faint",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 0.2
+}
+],
+"nearest": {
+"dx": -8,
+"dy": 0.2,
+"dist": 8.0,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "green eye",
+"light_at": 42.1
+},
+"side": "west",
+"light_side": 4.3,
+"light_view": 7.0,
+"dark": false,
+"note": "Demon Eyes west, faint one east",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -13.5,
+"dy": 0.2,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 345.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 5,
+"dy": 0.3,
+"dist": 5.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 175.1
+},
+{
+"dx": 8,
+"dy": -1.7,
+"dist": 8.18,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 186.5
+},
+{
+"dx": -12,
+"dy": 4.5,
+"dist": 12.82,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 177.2
+}
+],
+"nearest": {
+"dx": 5,
+"dy": 0.3,
+"dist": 5.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 175.1
+},
+"side": "east",
+"light_side": 174.8,
+"light_view": 122.2,
+"dark": false,
+"note": "day beach: two hurt slimes east (bars), Green Slime far west",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 375.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 3,
+"dy": 0.3,
+"dist": 3.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 177.1
+},
+{
+"dx": 6.5,
+"dy": 0.1,
+"dist": 6.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 195.9
+},
+{
+"dx": 8,
+"dy": 0.6,
+"dist": 8.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 191.3
+},
+{
+"dx": -12,
+"dy": 4,
+"dist": 12.65,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "red ribbon",
+"light_at": 159.0
+}
+],
+"nearest": {
+"dx": 3,
+"dy": 0.3,
+"dist": 3.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 177.1
+},
+"side": "east",
+"light_side": 174.1,
+"light_view": 123.5,
+"dark": false,
+"note": "day beach: three hurt slimes east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 505.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 1,
+"dy": 3.3,
+"dist": 3.45,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 14.6
+},
+{
+"dx": 4,
+"dy": 5.5,
+"dist": 6.8,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 23.2
+},
+{
+"dx": 2.5,
+"dy": 0.4,
+"dist": 2.53,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 20.3
+},
+{
+"dx": 7.5,
+"dy": 0.5,
+"dist": 7.52,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 18.5
+}
+],
+"nearest": {
+"dx": 2.5,
+"dy": 0.4,
+"dist": 2.53,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 20.3
+},
+"side": "east",
+"light_side": 25.0,
+"light_view": 17.0,
+"dark": false,
+"note": "dusk beach: slimes round me, some hurt",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -9,
+"dy": 0.3,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 525.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 1.5,
+"dy": 3.4,
+"dist": 3.72,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 13.0
+},
+{
+"dx": 5,
+"dy": 0.4,
+"dist": 5.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 34.6
+},
+{
+"dx": 7,
+"dy": 0.4,
+"dist": 7.01,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 42.2
+}
+],
+"nearest": {
+"dx": 1.5,
+"dy": 3.4,
+"dist": 3.72,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 13.0
+},
+"side": "east",
+"light_side": 13.7,
+"light_view": 17.8,
+"dark": false,
+"note": "dusk beach: hurt slimes",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -9,
+"dy": 0.3,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 545.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 2,
+"dy": 3.3,
+"dist": 3.86,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 15.0
+},
+{
+"dx": 4,
+"dy": 0.5,
+"dist": 4.03,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 47.6
+},
+{
+"dx": 8,
+"dy": 0.5,
+"dist": 8.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 22.5
+}
+],
+"nearest": {
+"dx": 2,
+"dy": 3.3,
+"dist": 3.86,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 15.0
+},
+"side": "east",
+"light_side": 26.5,
+"light_view": 18.2,
+"dark": false,
+"note": "night beach: hurt slimes",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -9,
+"dy": 0.3,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 555.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -11,
+"dy": 3.5,
+"dist": 11.54,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 14.6
+},
+{
+"dx": -13.5,
+"dy": 1.5,
+"dist": 13.58,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 10.1
+},
+{
+"dx": -4.5,
+"dy": 2.5,
+"dist": 5.15,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"look": "purple",
+"light_at": 30.3
+},
+{
+"dx": -5,
+"dy": 1.5,
+"dist": 5.22,
+"kind": "flying",
+"vis": "seen",
+"name": "Demon Eye",
+"hurts": true,
+"bar": false,
+"light_at": 36.3
+},
+{
+"dx": -4,
+"dy": 0.5,
+"dist": 4.03,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 49.3
+},
+{
+"dx": 7.5,
+"dy": 0.6,
+"dist": 7.52,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 19.6
+}
+],
+"nearest": {
+"dx": -4,
+"dy": 0.5,
+"dist": 4.03,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 49.3
+},
+"side": "west",
+"light_side": 46.0,
+"light_view": 18.3,
+"dark": false,
+"note": "night: Demon Eyes arriving west, hurt slimes",
+"hit": null,
+"harmless": [
+{
+"name": "Cross Grave Marker",
+"dx": -9,
+"dy": 0.3,
+"mine": true
+}
+]
+},
+{
+"film": "claude_66",
+"t": 635.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -2,
+"dy": 0.5,
+"dist": 2.06,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "female",
+"light_at": 131.5
+},
+{
+"dx": 0.3,
+"dy": 3.5,
+"dist": 3.51,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 171.4
+},
+{
+"dx": 3.5,
+"dy": 5.5,
+"dist": 6.52,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "red ribbon",
+"light_at": 174.6
+},
+{
+"dx": 7.5,
+"dy": 0.5,
+"dist": 7.52,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": true,
+"light_at": 195.8
+},
+{
+"dx": -10.5,
+"dy": 0.3,
+"dist": 10.5,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 141.7
+}
+],
+"nearest": {
+"dx": -2,
+"dy": 0.5,
+"dist": 2.06,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": false,
+"look": "female",
+"light_at": 131.5
+},
+"side": "west",
+"light_side": 111.9,
+"light_view": 115.0,
+"dark": false,
+"note": "day after the swarm: Female Zombie beside me, hurt slimes",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1104.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 11.5,
+"dy": -7.5,
+"dist": 13.73,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 48.6
+}
+],
+"nearest": {
+"dx": 11.5,
+"dy": -7.5,
+"dist": 13.73,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 48.6
+},
+"side": "east",
+"light_side": 85.1,
+"light_view": 65.5,
+"dark": false,
+"note": "day: unhurt Green Slime in the pit east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1122.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 11,
+"dy": -6.5,
+"dist": 12.78,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 45.6
+}
+],
+"nearest": {
+"dx": 11,
+"dy": -6.5,
+"dist": 12.78,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 45.6
+},
+"side": "east",
+"light_side": 85.1,
+"light_view": 65.3,
+"dark": false,
+"note": "day: unhurt Green Slime in the pit east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1128.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -12.5,
+"dy": 2.2,
+"dist": 12.69,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 110.4
+},
+{
+"dx": -10.5,
+"dy": 1.5,
+"dist": 10.61,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 103.9
+},
+{
+"dx": 11,
+"dy": -7.5,
+"dist": 13.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 49.3
+}
+],
+"nearest": {
+"dx": -10.5,
+"dy": 1.5,
+"dist": 10.61,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 103.9
+},
+"side": "west",
+"light_side": 70.2,
+"light_view": 65.2,
+"dark": false,
+"note": "day: slimes resting west, one in pit east",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1176.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 8,
+"dy": 1.5,
+"dist": 8.14,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 112.1
+},
+{
+"dx": 12,
+"dy": 1.5,
+"dist": 12.09,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "green ribbon",
+"light_at": 101.5
+},
+{
+"dx": 4,
+"dy": -6,
+"dist": 7.21,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 38.4
+},
+{
+"dx": 11,
+"dy": -4.5,
+"dist": 11.88,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 54.3
+},
+{
+"dx": 11,
+"dy": -7.5,
+"dist": 13.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 48.8
+}
+],
+"nearest": {
+"dx": 4,
+"dy": -6,
+"dist": 7.21,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "gold ribbon",
+"light_at": 38.4
+},
+"side": "east",
+"light_side": 85.1,
+"light_view": 65.8,
+"dark": false,
+"note": "day: hurt white Slime east, others in pit",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1188.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 1,
+"dy": 3.3,
+"dist": 3.45,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 107.6
+},
+{
+"dx": 2.5,
+"dy": 5,
+"dist": 5.59,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "red ribbon",
+"light_at": 99.3
+},
+{
+"dx": 2,
+"dy": -2.5,
+"dist": 3.2,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "gold ribbon",
+"light_at": 71.0
+},
+{
+"dx": 11,
+"dy": -7.5,
+"dist": 13.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 52.2
+}
+],
+"nearest": {
+"dx": 2,
+"dy": -2.5,
+"dist": 3.2,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "gold ribbon",
+"light_at": 71.0
+},
+"side": "east",
+"light_side": 84.7,
+"light_view": 65.7,
+"dark": false,
+"note": "day: hurt slimes over and under me",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1296.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 0.3,
+"dy": 3.3,
+"dist": 3.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 112.8
+},
+{
+"dx": -8.5,
+"dy": 1.3,
+"dist": 8.6,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 101.6
+},
+{
+"dx": 4,
+"dy": -4.5,
+"dist": 6.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "red ribbon",
+"light_at": 49.9
+},
+{
+"dx": 7,
+"dy": -7.5,
+"dist": 10.26,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "red ribbon",
+"light_at": 28.1
+},
+{
+"dx": 11,
+"dy": -4,
+"dist": 11.7,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "green ribbon",
+"light_at": 56.1
+},
+{
+"dx": 11,
+"dy": -7.5,
+"dist": 13.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 49.3
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": 3.3,
+"dist": 3.31,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "white ribbon",
+"light_at": 112.8
+},
+"side": "contact",
+"light_side": 85.1,
+"light_view": 65.7,
+"dark": false,
+"note": "day: white Slime on ledge over me, hurt one west, slimes in pit",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1404.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": 5,
+"dy": 3.5,
+"dist": 6.1,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 93.6
+},
+{
+"dx": 10,
+"dy": -5,
+"dist": 11.18,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 53.6
+},
+{
+"dx": 10.5,
+"dy": -7.5,
+"dist": 12.9,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "green ribbon",
+"light_at": 55.0
+}
+],
+"nearest": {
+"dx": 5,
+"dy": 3.5,
+"dist": 6.1,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 93.6
+},
+"side": "east",
+"light_side": 93.3,
+"light_view": 67.1,
+"dark": false,
+"note": "day: hurt white Slime east, slimes in pit",
+"hit": null,
+"harmless": []
+},
+{
+"film": "claude_66",
+"t": 1410.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -1.5,
+"dy": 3.5,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 119.8
+},
+{
+"dx": 10,
+"dy": -3,
+"dist": 10.44,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 72.1
+},
+{
+"dx": 10,
+"dy": -5,
+"dist": 11.18,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": false,
+"look": "green ribbon",
+"light_at": 51.6
+},
+{
+"dx": 10,
+"dy": -8,
+"dist": 12.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Green Slime",
+"hurts": true,
+"bar": false,
+"light_at": 51.6
+}
+],
+"nearest": {
+"dx": -1.5,
+"dy": 3.5,
+"dist": 3.81,
+"kind": "ground",
+"vis": "seen",
+"name": "Slime",
+"hurts": true,
+"bar": true,
+"look": "white ribbon",
+"light_at": 119.8
+},
+"side": "west",
+"light_side": 75.0,
+"light_view": 66.8,
+"dark": false,
+"note": "day: hurt white Slime on ledge over me, slimes in pit",
+"hit": null,
+"harmless": []
+},
+{
+"film": "player_12",
+"t": 972.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 0.3,
+"dy": -11,
+"dist": 11.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 69.4
+}
+],
+"nearest": {
+"dx": 0.3,
+"dy": -11,
+"dist": 11.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 69.4
+},
+"side": "contact",
+"light_side": 104.0,
+"light_view": 105.6,
+"dark": false,
+"note": "day goblin army: hurt goblin on platform below",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": -3,
+"dy": 3.5,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 980.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 5,
+"dy": 6.5,
+"dist": 8.2,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 68.7
+},
+{
+"dx": 7,
+"dy": 6.5,
+"dist": 9.55,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 92.8
+},
+{
+"dx": -11.5,
+"dy": -0.5,
+"dist": 11.51,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin Archer",
+"hurts": true,
+"bar": false,
+"look": "guess",
+"light_at": 81.5
+}
+],
+"nearest": {
+"dx": 5,
+"dy": 6.5,
+"dist": 8.2,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 68.7
+},
+"side": "east",
+"light_side": 88.8,
+"light_view": 72.8,
+"dark": false,
+"note": "day goblin army: two hurt goblins above, archer west",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": -5.5,
+"dy": 1,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": -3,
+"dy": -7.5,
+"mine": false
+}
+]
+},
+{
+"film": "player_12",
+"t": 1048.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 4.5,
+"dy": -1,
+"dist": 4.61,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin Archer",
+"hurts": true,
+"bar": false,
+"light_at": 85.1
+}
+],
+"nearest": {
+"dx": 4.5,
+"dy": -1,
+"dist": 4.61,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin Archer",
+"hurts": true,
+"bar": false,
+"light_at": 85.1
+},
+"side": "east",
+"light_side": 111.0,
+"light_view": 66.6,
+"dark": false,
+"note": "day: unhurt Goblin Archer close east",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 1,
+"dy": 3,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 1052.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": -7,
+"dy": -1,
+"dist": 7.07,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"light_at": 87.6
+},
+{
+"dx": -6,
+"dy": 0,
+"dist": 6.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"light_at": 82.8
+},
+{
+"dx": -4,
+"dy": 0,
+"dist": 4.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"light_at": 89.1
+}
+],
+"nearest": {
+"dx": -4,
+"dy": 0,
+"dist": 4.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"light_at": 89.1
+},
+"side": "west",
+"light_side": 100.0,
+"light_view": 72.2,
+"dark": false,
+"note": "day: three hurt goblins west",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 8.5,
+"dy": 3,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": 2,
+"dy": -8.5,
+"mine": false
+},
+{
+"name": "Campfire",
+"dx": 10,
+"dy": -0.5,
+"mine": false
+}
+]
+},
+{
+"film": "player_12",
+"t": 1064.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 3,
+"dy": -0.5,
+"dist": 3.04,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 74.4
+}
+],
+"nearest": {
+"dx": 3,
+"dy": -0.5,
+"dist": 3.04,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 74.4
+},
+"side": "east",
+"light_side": 86.5,
+"light_view": 63.0,
+"dark": false,
+"note": "day: hurt goblin beside me east",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": -7.5,
+"dy": 5.5,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 1076.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": 5,
+"dy": -0.5,
+"dist": 5.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 88.0
+}
+],
+"nearest": {
+"dx": 5,
+"dy": -0.5,
+"dist": 5.02,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": true,
+"look": "grey armour",
+"light_at": 88.0
+},
+"side": "east",
+"light_side": 112.2,
+"light_view": 66.1,
+"dark": false,
+"note": "day: hurt armoured goblin east",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": -3.5,
+"dy": 2.5,
+"mine": true
+}
+]
+},
+{
+"film": "player_12",
+"t": 1104.0,
+"split": "held2",
+"body": [
+0,
+0.5
+],
+"things": [
+{
+"dx": -10.5,
+"dy": -3.7,
+"dist": 11.13,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": false,
+"look": "red helmet",
+"light_at": 68.2
+},
+{
+"dx": -1.5,
+"dy": -3.7,
+"dist": 3.99,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": false,
+"look": "grey armour",
+"light_at": 91.1
+}
+],
+"nearest": {
+"dx": -1.5,
+"dy": -3.7,
+"dist": 3.99,
+"kind": "ground",
+"vis": "seen",
+"name": "Goblin",
+"hurts": true,
+"bar": false,
+"look": "grey armour",
+"light_at": 91.1
+},
+"side": "west",
+"light_side": 173.4,
+"light_view": 85.7,
+"dark": false,
+"note": "day: two goblins below-west, Guide in pit",
+"hit": null,
+"harmless": [
+{
+"name": "Cute Fishron",
+"dx": 0,
+"dy": 0,
+"mine": true
+},
+{
+"name": "Zephyr Fish",
+"dx": 6,
+"dy": 2.5,
+"mine": true
+},
+{
+"name": "Guide",
+"dx": 5.5,
+"dy": -10,
+"mine": false
+}
+]
+},
+{
+"film": "player_08",
+"t": 6050.0,
+"split": "held2",
+"body": [
+0,
+0
+],
+"things": [
+{
+"dx": -10,
+"dy": -0.3,
+"dist": 10.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": true,
+"light_at": 11.7
+}
+],
+"nearest": {
+"dx": -10,
+"dy": -0.3,
+"dist": 10.0,
+"kind": "ground",
+"vis": "seen",
+"name": "Zombie",
+"hurts": true,
+"bar": true,
+"light_at": 11.7
+},
+"side": "west",
+"light_side": 29.8,
+"light_view": 14.4,
+"dark": false,
+"note": "night: hurt Zombie west (bar)",
+"hit": null,
+"harmless": [
+{
+"name": "Zephyr Fish",
+"dx": -0.5,
+"dy": 4,
+"mine": true
+}
+]
+}
+],
+"held2": "NEW HELD-OUT set (23 Dec small hours): 96 moments split 'held2', labelled by eye BEFORE any reader ran on those stretches (Opus 5.5 subagent; its header: 23 Dec 2026 small hours, by eye on enlarged, brightened last frames with a 2-tile grid, checked against frames 0.2 and 0.4 s before (Opus 5.5 subagent); no reader code was run or read. Films player_08, 10, 11, 12 and claude_59-66; claude_67 and player_04 not used; every moment is > 60 s from any nearest_harm.json moment of its film and from player_08/09 times in core/enemy_truth.json, readers_truth.json, scene_truth.json, enemy2_eye.json. Body [0, 0.5] when riding the Cute Fishron. Positions +-0.5 tile.). Extra fields: per thing name (game display name), hurts, bar, look; per moment harmless [{name, dx, dy, mine}]; note starts QUIET or APPROACH. Scored ONCE (core/shapes_test.py --held2, 23 Dec): do not tune on it. Names for the older moments: names_existing.json.",
+"held2_names": [
+{
+"name": "Demon Eye",
+"count": 57
+},
+{
+"name": "Slime",
+"count": 38
+},
+{
+"name": "Green Slime",
+"count": 25
+},
+{
+"name": "Zombie",
+"count": 24
+},
+{
+"name": "Goblin",
+"count": 10
+},
+{
+"name": "Zombie Elf",
+"count": 3
+},
+{
+"name": "Goblin Archer",
+"count": 2
+},
+{
+"name": "Meteor Head",
+"count": 1
 }
 ]
 }

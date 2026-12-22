@@ -21,7 +21,7 @@ import sys, os, re, json, struct, numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'knowledge', 'gametext')
-FILES = ('font_mouse_text.npz', 'item_names_en.json', 'prefix_names_en.json')
+FILES = ('font_mouse_text.npz', 'item_names_en.json', 'prefix_names_en.json', 'creature_pictures.npz', 'npc_names_en.json')
 
 
 # ---------------------------------------------------------------- where the game is
@@ -282,6 +282,122 @@ def build_names(game, out):
     return len(items), len(prefixes)
 
 
+# ---------------------------------------------------------------- creature pictures (23 Dec: "Yes, use them")
+CREATURES = os.path.join(HERE, '..', 'knowledge', 'creatures', 'shapes.json')     # which creatures: knowledge, not code
+PICS = 'creature_pictures.npz'; NPC_TABLE = 'npc_names_en.json'
+def id_constants(exe_bytes, cls, ns='Terraria.ID'):
+    """the integer constants of class ns.cls in a .NET executable (ECMA-335 metadata: TypeDef -> its Field rows -> Constant rows)
+    -> {field name: value}. Terraria.ID.NPCID gives internal name -> npc id (the texture is Images/NPC_<id>.xnb)."""
+    b = exe_bytes
+    pe = struct.unpack_from('<I', b, 0x3c)[0]; assert b[pe:pe+4] == b'PE\0\0'
+    nsec = struct.unpack_from('<H', b, pe + 6)[0]; optsz = struct.unpack_from('<H', b, pe + 20)[0]; opt = pe + 24
+    magic = struct.unpack_from('<H', b, opt)[0]; dd = opt + (96 if magic == 0x10b else 112)
+    cli_rva = struct.unpack_from('<I', b, dd + 14 * 8)[0]
+    secs = [struct.unpack_from('<8sIIII', b, opt + optsz + 40 * i) for i in range(nsec)]
+    def off(rva):
+        for _, vs, va, rs, rp in secs:
+            if va <= rva < va + max(vs, rs): return rva - va + rp
+        raise ValueError(rva)
+    c = off(cli_rva); md = off(struct.unpack_from('<I', b, c + 8)[0])
+    assert struct.unpack_from('<I', b, md)[0] == 0x424A5342
+    vl = struct.unpack_from('<I', b, md + 12)[0]; p = md + 16 + vl + 2; ns_ = struct.unpack_from('<H', b, p)[0]; p += 2
+    streams = {}
+    for _ in range(ns_):
+        o, s = struct.unpack_from('<II', b, p); p += 8; e = b.index(b'\0', p); name = b[p:e].decode(); p = (e + 4) & ~3
+        streams[name] = (md + o, s)
+    t = streams['#~'][0]; hs = b[t + 6]; valid = struct.unpack_from('<Q', b, t + 8)[0]; p = t + 24
+    rows = {}
+    for i in range(64):
+        if valid >> i & 1: rows[i] = struct.unpack_from('<I', b, p)[0]; p += 4
+    S = 4 if hs & 1 else 2; Gd = 4 if hs & 2 else 2; B = 4 if hs & 4 else 2
+    R = lambda i: 4 if rows.get(i, 0) >= 65536 else 2
+    def coded(tabs, bits): return 4 if max(rows.get(i, 0) for i in tabs) >= (1 << (16 - bits)) else 2
+    TDR = coded((2, 1, 0x1B), 2); RS = coded((0, 0x1A, 0x23, 1), 2); MRP = coded((2, 1, 0x1A, 6, 0x1B), 3); HC = coded((4, 8, 0x17), 2)
+    sizes = {0: 2 + S + 3 * Gd, 1: RS + 2 * S, 2: 4 + 2 * S + TDR + R(4) + R(6), 3: R(4), 4: 2 + S + B, 5: R(6),
+             6: 4 + 2 + 2 + S + B + R(8), 7: R(8), 8: 4 + S, 9: R(2) + TDR, 10: MRP + S + B, 11: 2 + HC + B}
+    base = {}
+    for i in range(12): base[i] = p; p += rows.get(i, 0) * sizes[i]
+    strs = streams['#Strings'][0]; blob = streams['#Blob'][0]
+    def rd(o, n): return struct.unpack_from('<H' if n == 2 else '<I', b, o)[0]
+    def st(i): e = b.index(b'\0', strs + i); return b[strs + i:e].decode()
+    tds = []
+    for k in range(rows[2]):
+        o = base[2] + k * sizes[2]; name = st(rd(o + 4, S)); nsp = st(rd(o + 4 + S, S)); fl = rd(o + 4 + 2 * S + TDR, R(4))
+        tds.append((name, nsp, fl))
+    k = [i for i, (n, s, _) in enumerate(tds) if n == cls and s == ns]
+    assert k, cls
+    k = k[0]; f0 = tds[k][2]; f1 = tds[k + 1][2] if k + 1 < len(tds) else rows[4] + 1
+    names = {}
+    for fi in range(f0, f1):
+        o = base[4] + (fi - 1) * sizes[4]; names[fi] = st(rd(o + 2, S))
+    out = {}
+    for r_ in range(rows.get(11, 0)):
+        o = base[11] + r_ * sizes[11]; typ = b[o]; par = rd(o + 2, HC); tag, idx = par & 3, par >> 2
+        if tag != 0 or idx not in names: continue
+        bo = blob + rd(o + 2 + HC, B); n = b[bo]; v = b[bo + 1:bo + 1 + n]
+        fmt = {0x04: '<b', 0x05: '<B', 0x06: '<h', 0x07: '<H', 0x08: '<i', 0x09: '<I'}.get(typ)
+        if fmt: out[names[idx]] = struct.unpack_from(fmt, v)[0]
+    return out
+
+
+def json_blocks(b, key, test):
+    """the first '"key": {...}' block in b for which test(block) is true (the exe holds one per language)"""
+    for m in re.finditer(rb'"' + key.encode() + rb'"\s*:\s*\{', b):
+        d = json_block(b[m.start():], key, comments=True)
+        if test(d): return d
+    raise SystemExit('no English "%s" block in Terraria.exe' % key)
+
+
+def texture(path):
+    """an XNB Texture2D (SurfaceFormat.Color) -> (h, w, 4) uint8 RGBA (premultiplied alpha, as the XNA pipeline writes it)"""
+    d = decompress_xnb(path); r = R(d); n = r.v7()
+    for _ in range(n): r.s(); r.i32()
+    r.v7(); r.v7(); fmt = r.i32(); w, h, mips = struct.unpack_from('<3I', d, r.p); r.p += 12
+    assert fmt == 0, 'texture format %d (only Color)' % fmt
+    sz = struct.unpack_from('<I', d, r.p)[0]
+    return np.frombuffer(d[r.p + 4:r.p + 4 + sz], np.uint8).reshape(h, w, 4).copy()
+
+
+def frame_count(a):
+    """animation frames stacked in a sheet: the most frames n (h % n == 0) for which every frame has some picture and no run of
+    picture rows crosses a frame's border (the frames are drawn apart: zombie 3 x 48 rows with 2 empty under each, Eye of
+    Cthulhu 6 x 166). Read from the picture itself; checked by eye on the sheets used (shapes_test.py --sheets draws them)."""
+    h = a.shape[0]; rows = (a[..., 3] > 0).any(1); best = 1
+    for n in range(2, h // 8 + 1):
+        if h % n: continue
+        fh = h // n
+        if all(rows[k * fh:k * fh + fh].any() for k in range(n)) and not any(rows[k * fh - 1] and rows[k * fh] for k in range(1, n)):
+            best = n
+    return best
+
+
+def build_creatures(game, out, creatures=CREATURES):
+    """the creatures named in the knowledge file (by the game's internal name, key "npc" or "picture") -> creature_pictures.npz:
+    per internal name its sheet cut into frames; and npc_names_en.json (every internal name -> id, English name)."""
+    b = open(os.path.join(game, 'Terraria.exe'), 'rb').read()
+    ids = id_constants(b, 'NPCID'); en = json_blocks(b, 'NPCName', lambda d: d.get('BlueSlime') == 'Blue Slime')
+    table = {k: dict(id=v, name=en.get(k)) for k, v in sorted(ids.items(), key=lambda kv: kv[1])}
+    with open(os.path.join(out, NPC_TABLE), 'w', encoding='utf-8') as f: json.dump(table, f, ensure_ascii=False, indent=0)
+    know = json.load(open(creatures, encoding='utf-8'))
+    want = sorted({c.get('picture', k) for k, c in know.items() if not k.startswith('_')})
+    arrs, missing = {}, []
+    for k in want:
+        if k not in ids or ids[k] < 0: missing.append(k); continue
+        p = os.path.join(game, 'Content', 'Images', 'NPC_%d.xnb' % ids[k])
+        if not os.path.exists(p): missing.append(k); continue
+        a = texture(p); n = frame_count(a); fh = a.shape[0] // n
+        arrs[k] = a[:n * fh].reshape(n, fh, a.shape[1], 4)
+    np.savez_compressed(os.path.join(out, PICS), **arrs)
+    return len(arrs), len(table), missing
+
+
+def creature_pictures(out=None):
+    """-> {internal name: (frames, h, w, 4) uint8} or None when not built (a fresh clone)"""
+    p = os.path.join(out or OUT, PICS)
+    if not os.path.exists(p): return None
+    z = np.load(p); return {k: z[k] for k in z.files}
+
+
 def check(out):
     ok = True
     for f in FILES:
@@ -302,6 +418,8 @@ if __name__ == '__main__':
         os.makedirs(out, exist_ok=True)
         print('   font: %d characters' % build_font(game, out))
         print('   names: %d items, %d prefixes' % build_names(game, out))
+        n, t, miss = build_creatures(game, out)
+        print('   creatures: %d pictures (from %s), %d npc names%s' % (n, os.path.relpath(CREATURES), t, '; not found: ' + ', '.join(miss) if miss else ''))
         check(out)
     elif cmd == 'check':
         print('game files in %s:' % out); sys.exit(0 if check(out) else 1)

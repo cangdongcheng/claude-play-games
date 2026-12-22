@@ -1,0 +1,3775 @@
+{
+ "what": "Names for the things in nearest_harm.json (same order, one entry per moment; 'i' = index into that moment's things). name = the creature by eye; for zombie variants the variant name (the game's own hover text, 'shown', is just 'Zombie' for all of them; 'npc' = the game's internal NPC name). sure = sure|guess; '?' with 'guesses' when I could not tell. harmless = harmless or mine things within ~15 tiles (dx east +, dy up + from my body, tiles): my pet, my mount, town residents, critters, falling stars, campfire, minecart, my gravestones (mine = true when they are mine). missed = a creature that can hurt me in view but not in things. The mouse pointer (white arrow) is in nearly every frame and is not listed.",
+ "made": "22 Dec night, by eye (Opus 5.5 subagent) on x2 brightened crops with a 2-tile grid, tight x6 insets of every thing, and x4-8 zooms over neighbouring frames; names checked against the game's own NPC sprites (Content/Images/NPC_*.xnb, read locally, nothing kept) and English NPC names from Terraria.exe. Christmas-season variants appear (ZombieXmas = Santa hat, ZombieSweater = green sweater with red dots, SlimeRibbonWhite, BunnyXmas). No reader code was run or read.",
+ "moments": [
+  {
+   "film": "claude_67",
+   "t": 426.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 427.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 428.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 428.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 429.3,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 429.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 429.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 430.2,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 430.4,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 430.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 431.2,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 431.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 432.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 432.4,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 432.9,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 499.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 501.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 502.3,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 515.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 517.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 517.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 765.1,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 767.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (cross)",
+     "dx": 4,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 767.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (cross)",
+     "dx": -2,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 769.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 770.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 770.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 771.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 772.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 773.3,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 773.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 774.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 790.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Demon Eye"
+     ]
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 792.8,
+   "things": [
+    {
+     "i": 0,
+     "name": "Bunny",
+     "sure": "guess",
+     "shown": "Bunny",
+     "npc": "BunnyXmas",
+     "guesses": [
+      "Bunny (Santa hat, BunnyXmas)",
+      "Sweater Zombie"
+     ]
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (cross)",
+     "dx": 1.1,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ],
+   "note": "thing 0 is a Santa-hat Bunny (harmless) that I was killing, not an enemy"
+  },
+  {
+   "film": "claude_67",
+   "t": 793.3,
+   "things": [
+    {
+     "i": 0,
+     "name": "Bunny",
+     "sure": "guess",
+     "shown": "Bunny",
+     "npc": "BunnyXmas",
+     "guesses": [
+      "Bunny (killed, gore)",
+      "Sweater Zombie"
+     ]
+    },
+    {
+     "i": 1,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Bunny gore piece",
+      "Demon Eye"
+     ]
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (cross)",
+     "dx": -4,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ],
+   "note": "thing 0 = the killed bunny (gore), thing 1 = a flying gore piece; no enemy seen"
+  },
+  {
+   "film": "claude_67",
+   "t": 796.2,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 798.2,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 798.7,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 836.5,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 838.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 839.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "guess",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 945.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 947.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 947.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 959.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 961.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 962.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 962.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 963.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 964.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 965.2,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 965.6,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 0.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 0.9,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 3.3,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Gravestone (beside Guide)",
+     "dx": 4.7,
+     "dy": -11,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 966.1,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -6.6,
+     "dy": -1.2,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 981.2,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -12.8,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": -5.9,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -5.6,
+     "dy": -12.2,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 983.2,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -12.8,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": -5.9,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -7.2,
+     "dy": -12.2,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 983.7,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -12.8,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": -5.9,
+     "dy": -1.1,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -7.8,
+     "dy": -12.2,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 1000.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -10.8,
+     "dy": -2.3,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -4.5,
+     "dy": -13.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ],
+   "missed": [
+    {
+     "name": "Demon Eye",
+     "dx": 3.3,
+     "dy": -0.9,
+     "note": "a second eye hit by me (19), not in things"
+    }
+   ],
+   "note": "thing 0 overlaps me; a second Demon Eye at (3.3,-0.9)"
+  },
+  {
+   "film": "player_10",
+   "t": 1588.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Female Zombie",
+      "Xmas Zombie"
+     ]
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1588.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Xmas Zombie",
+      "Female Zombie"
+     ]
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1589.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1589.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1590.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1590.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1591.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1591.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1592.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1592.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1593.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1593.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1594.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1594.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1595.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1595.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1596.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1596.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1597.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Xmas Zombie",
+      "Female Zombie"
+     ]
+    },
+    {
+     "i": 1,
+     "name": "?",
+     "sure": "guess",
+     "guesses": [
+      "Female Zombie",
+      "Xmas Zombie"
+     ]
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1597.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1598.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1598.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1599.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1599.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1600.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1600.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Female Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "FemaleZombie"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1646.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1646.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1647.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1647.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1648.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1648.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1649.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1649.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1650.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1650.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1651.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1651.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1652.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1652.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1653.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1653.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1654.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    },
+    {
+     "i": 1,
+     "name": "Xmas Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieXmas"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1183.5,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1184.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Slime (white ribbon)",
+     "sure": "sure",
+     "shown": "Slime",
+     "npc": "SlimeRibbonWhite"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1184.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Slime (white ribbon)",
+     "sure": "sure",
+     "shown": "Slime",
+     "npc": "SlimeRibbonWhite"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1185.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Slime (white ribbon)",
+     "sure": "sure",
+     "shown": "Slime",
+     "npc": "SlimeRibbonWhite"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1185.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Slime (white ribbon)",
+     "sure": "sure",
+     "shown": "Slime",
+     "npc": "SlimeRibbonWhite"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1186.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Slime (white ribbon)",
+     "sure": "sure",
+     "shown": "Slime",
+     "npc": "SlimeRibbonWhite"
+    }
+   ],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1186.5,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1187.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1187.5,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 3303.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 12.2,
+     "dy": -5.9,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3304.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 12.2,
+     "dy": -6.9,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3304.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 10.3,
+     "dy": -6.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3305.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 10.3,
+     "dy": -5.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3305.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 9.4,
+     "dy": -9.1,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3306.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 9.7,
+     "dy": -5.9,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3306.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 8.4,
+     "dy": -10,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3307.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 7.2,
+     "dy": -10,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3307.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": 2.8,
+     "dy": -10,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3308.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 2,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -3.1,
+     "dy": -7.5,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3308.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 2,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -5.9,
+     "dy": -8.75,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3309.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 2,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -12.8,
+     "dy": -8.1,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3309.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -13.75,
+     "dy": -8.1,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3310.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 1,
+     "name": "Sweater Zombie",
+     "sure": "sure",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    },
+    {
+     "i": 2,
+     "name": "Sweater Zombie",
+     "sure": "guess",
+     "shown": "Zombie",
+     "npc": "ZombieSweater"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -12.2,
+     "dy": -8.75,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 337.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 3.4,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 337.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 4.6,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Falling star (my Starfury)",
+     "dx": -7.5,
+     "dy": 13.75,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 338.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.6,
+     "dy": 2.6,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 338.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.2,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 339.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 2,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 339.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -2.7,
+     "dy": 2.7,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 340.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -5.4,
+     "dy": 2.7,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 340.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    },
+    {
+     "i": 1,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -1.9,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 341.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -4.4,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 341.5,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.3,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 342.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 342.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 2.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 343.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 3.1,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 343.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 2.4,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 344.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -4.1,
+     "dy": 2.7,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Falling star (my Starfury)",
+     "dx": 2.8,
+     "dy": 13.75,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 344.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -12.5,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 345.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -14,
+     "dy": 3.75,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Falling star (my Starfury)",
+     "dx": -0.5,
+     "dy": 11.6,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 345.5,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -5.3,
+     "dy": -0.75,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 346.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Demon Eye",
+     "sure": "sure",
+     "shown": "Demon Eye",
+     "npc": "DemonEye"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": -0.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.9,
+     "dy": 0.3,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 2200.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Face Monster",
+     "sure": "guess",
+     "shown": "Face Monster",
+     "npc": "FaceMonster",
+     "guesses": [
+      "Face Monster",
+      "Blood Crawler"
+     ]
+    }
+   ],
+   "harmless": [],
+   "missed": [
+    {
+     "name": "Crimera",
+     "dx": 0,
+     "dy": 13,
+     "kind": "flying",
+     "note": "not in things"
+    }
+   ]
+  },
+  {
+   "film": "player_11",
+   "t": 2100.0,
+   "things": [
+    {
+     "i": 0,
+     "name": "Umbrella Slime",
+     "sure": "sure",
+     "shown": "Umbrella Slime",
+     "npc": "UmbrellaSlime"
+    }
+   ],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 2.8,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 60.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 1.3,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 1.4,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 4.5,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 100.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -3.4,
+     "dy": 1.3,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Gravestone (cross)",
+     "dx": 3.6,
+     "dy": 1.4,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 4.5,
+     "dy": -10.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 110.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Gravestone (tombstone)",
+     "dx": -5.75,
+     "dy": -0.6,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 150.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 160.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 205.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 212.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 300.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 345.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 380.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 410.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 683.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Gravestone",
+     "dx": 2.8,
+     "dy": -0.6,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "claude_67",
+   "t": 700.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 720.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "claude_67",
+   "t": 740.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 200.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 600.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1400.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 1800.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 2600.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 3000.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_10",
+   "t": 3290.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Guide",
+     "dx": -0.2,
+     "dy": -2.8,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3320.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Campfire",
+     "dx": 3.1,
+     "dy": -2.5,
+     "mine": false,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -5.6,
+     "dy": -10,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_10",
+   "t": 3450.0,
+   "things": [],
+   "harmless": []
+  },
+  {
+   "film": "player_11",
+   "t": 900.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.1,
+     "dy": 2.8,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_11",
+   "t": 1500.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -9.25,
+     "dy": 4.25,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_11",
+   "t": 2700.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 3,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Fallen Star (item on the ground)",
+     "dx": -6.25,
+     "dy": 0.1,
+     "mine": false,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_11",
+   "t": 3300.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.1,
+     "dy": 3.6,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Minecart (on the track by me)",
+     "dx": 2.8,
+     "dy": -1.9,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 60.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.1,
+     "dy": 3.25,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 8.4,
+     "dy": -6.25,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 150.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -3.6,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Campfire",
+     "dx": 7.8,
+     "dy": 0.3,
+     "mine": false,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": -1.25,
+     "dy": -6.9,
+     "mine": false,
+     "sure": "guess"
+    },
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": 0,
+     "mine": true,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 250.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.1,
+     "dy": 3.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 600.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -4.6,
+     "dy": 2.2,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Fallen Star (glowing, item?)",
+     "dx": 8.4,
+     "dy": -0.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 900.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": -5,
+     "dy": 3.4,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    }
+   ]
+  },
+  {
+   "film": "player_12",
+   "t": 1200.0,
+   "things": [],
+   "harmless": [
+    {
+     "name": "Zephyr Fish (my pet, in a bubble)",
+     "dx": 5.1,
+     "dy": 2.5,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Cute Fishron (my mount)",
+     "dx": 0,
+     "dy": 0,
+     "mine": true,
+     "sure": "sure"
+    },
+    {
+     "name": "Guide",
+     "dx": 12.8,
+     "dy": -6.6,
+     "mine": false,
+     "sure": "guess"
+    }
+   ]
+  }
+ ]
+}

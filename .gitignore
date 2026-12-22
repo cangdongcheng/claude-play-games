@@ -68,5 +68,8 @@ terraria/knowledge/named/hover_ocr.json
 terraria/knowledge/gametext/font_mouse_text.npz
 terraria/knowledge/gametext/item_names_en.json
 terraria/knowledge/gametext/prefix_names_en.json
+# the game's creature pictures and NPC name table (23 Dec: "Yes, use them"), rebuilt by terraria/core/gamefiles.py build
+terraria/knowledge/gametext/creature_pictures.npz
+terraria/knowledge/gametext/npc_names_en.json
 terraria/core/sunclock_state.json
 terraria/core/runs/kills_cam/

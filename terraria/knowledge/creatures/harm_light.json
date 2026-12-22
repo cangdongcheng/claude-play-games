@@ -1,9 +1,18 @@
 {
-"what": "How much light the reading 'nearest harm' needs (core/harm.py and the older readers enemy.py, enemy2.py, marks.py, creatures.py, side_reader.py). For the melee stance: make light first when the light on a side is below 'nothing_found_below'.",
-"measure": "mean luminance 0-255 (0.299 R + 0.587 G + 0.114 B) of the 1280 x 720 film frame over 3 x 3 tiles centred on the creature (tile 10.67 px); the same measure over 3 x 3 tiles beside me on its side is 'light_side' in truth/nearest_harm.json",
-"nothing_found_below": 1.3,
-"evidence": "22 Dec night, 130 enemy moments of truth/nearest_harm.json: the 8 with light on the creature <= 1.2 (claude_67 death 88 and its demon eye: 3 not visible by eye even brightened, 4 visible only by their life bar, 1 faint) were found by NO reader (harm, enemy, enemy2, marks, creatures, side_reader). From 1.4 to 5.0: 6 of 10 found by at least one reader. The player's fights F1/F2/F4/Y1 ran at 4-35 on the creature.",
-"unknown_below_view": 4.0,
-"unknown_below_view_means": "harm.Reader says 'unknown', never 'none', when nothing is found and the mean luminance of +-12 tiles round me is under this (harm.LIGHT_MIN)",
-"by": "Opus 5.5 subagent, measured; not live-validated"
+ "what": "How much light the reading 'nearest harm' needs (core/harm.py and the older readers enemy.py, enemy2.py, marks.py, creatures.py, side_reader.py). For the melee stance: make light first when the light on a side is below 'nothing_found_below'.",
+ "measure": "mean luminance 0-255 (0.299 R + 0.587 G + 0.114 B) of the 1280 x 720 film frame over 3 x 3 tiles centred on the creature (tile 10.67 px); the same measure over 3 x 3 tiles beside me on its side is 'light_side' in truth/nearest_harm.json",
+ "nothing_found_below": 1.3,
+ "evidence": "22 Dec night, 130 enemy moments of truth/nearest_harm.json: the 8 with light on the creature <= 1.2 (claude_67 death 88 and its demon eye: 3 not visible by eye even brightened, 4 visible only by their life bar, 1 faint) were found by NO reader (harm, enemy, enemy2, marks, creatures, side_reader). From 1.4 to 5.0: 6 of 10 found by at least one reader. The player's fights F1/F2/F4/Y1 ran at 4-35 on the creature.",
+ "unknown_below_view": 4.0,
+ "unknown_below_view_means": "harm.Reader says 'unknown', never 'none', when nothing is found and the mean luminance of +-12 tiles round me is under this (harm.LIGHT_MIN)",
+ "by": "Opus 5.5 subagent, measured; not live-validated",
+ "shapes_py": {
+  "lighting": "Color",
+  "floor_on_creature": 1.3,
+  "evidence": "23 Dec, core/shapes_test.py: light on the nearest creature (3 x 3 tiles) below 1.3: found 1/8 tuning, 1/3 held2; 1.3-6: 8/10 tuning, 2/3 held2. Same floor as the motion/bar readers.",
+  "unknown_below_side": 4.0,
+  "unknown_below_side_means": "shapes.find says state 'unknown' (never 'empty') when nothing hurting is found and a side's mean luminance (1-15 tiles, 8 below-15 above me) is under this; dark-by-eye moments: unknown 6/8 tuning, 2/2 held2. NOT measured as a floor: kept from harm.LIGHT_MIN.",
+  "empty_is_not_safe": "in the light, 'empty' was said on 17 (tuning) and 21 (held2) moments with an enemy present that was missed: empty = no KNOWN shape found, not no enemy.",
+  "Retro": "UNVERIFIED: see knowledge/lighting_modes.json"
+ }
 }

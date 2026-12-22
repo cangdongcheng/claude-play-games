@@ -1,0 +1,22 @@
+{
+ "held2_scored": "2026-12-23 01:00",
+ "lighting": "Color (every film); Retro UNVERIFIED",
+ "context": "surface, Christmas season by film date, no time of day, no event",
+ "held2": {
+  "harm.py": "found 19/63, wrong side 12, miss 24, FA 19/31 quiet, hurts right 26/43, kind right 6/19, unhurt approach 6/21",
+  "shapes": "found 24/63, wrong side 8, miss 24, FA 6/31 quiet, named 24/24, hurts right 58/60, kind right 24/24, unhurt approach 8/21",
+  "shapes+bars": "found 27/63, wrong side 10, miss 18, FA 6/31 quiet, named 23/27, hurts right 73/76, kind right 23/27, unhurt approach 8/21",
+  "failure classes": "Demon Eye 13 of 19 not found (tilted in flight; turned pictures are off); Goblins 7 of 7 (an event the context did not name); Zombie 13 of 17 not found or wrong; 5 of 6 false alarms = my pets (Zephyr Fish bubble, Magic Lantern) and mount taken for a slime: pets are not pictured"
+ },
+ "tune": {
+  "harm.py": "found 74/127, wrong side 20, miss 18, FA 19/43, kind 27/74, lit hits -1 s 10/17",
+  "shapes": "found 77/127, wrong side 12, miss 22, FA 4/43, named 67/77, hurts right 109/121, kind 71/77, lit hits -1 s 7/17",
+  "shapes+bars": "found 95/127, wrong side 10, miss 8, FA 6/43, named 65/95, hurts right 140/153, kind 69/95, lit hits -1 s 10/17"
+ },
+ "ms": {
+  "film 1280x720 shapes": "median 125.4 p90 195.8",
+  "film shapes+bars": "median 135.7 p90 217.2",
+  "film harm.py": "median 19.6 p90 34.4",
+  "live 1920x1080 shapes (28 runs/*_look.png)": "median 115.8 p90 139.1"
+ }
+}

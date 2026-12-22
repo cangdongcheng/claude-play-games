@@ -38,7 +38,7 @@ def keys(film):
 
 def score(held=False):
     M = json.load(open(TRUTH))['moments']
-    M = [m for m in M if held or m['split'] == 'tune']
+    M = [m for m in M if (held and m['split'] == 'held') or m['split'] == 'tune']     # 'held2' is shapes_test.py's held-out set
     rows, ms = [], []
     for film in sorted({m['film'] for m in M}):
         kt, ku = keys(film); mm = [m for m in M if m['film'] == film]
