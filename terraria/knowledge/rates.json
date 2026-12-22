@@ -1,11 +1,49 @@
 {
  "about": "My own measured rates, by unit. goalrec.py checks a goal's prediction against them: a prediction faster than my best 'whole' rate is refused unless I say why (short=). kind: 'whole' = over a stretch of real play with my own rounds between steps (the rate a task really gets); 'moving' = inside one task while it ran; 'body' = the key held, nothing else. Add a row after every live run that measured one; never edit a row to make a plan fit.",
  "tiles": [
-  {"per_s": 2.5, "kind": "whole", "what": "surface travel, three go steps with my rounds between them", "from": "claude_67, 22 Dec 2026 21:25-21:27: about 362 tiles in about 145 s"},
-  {"per_s": 7.0, "kind": "moving", "what": "inside one long go task on the surface", "from": "claude_67: 164.8 tiles in 23.7 s, 136.8 in 19.7 s"},
-  {"per_s": 12.0, "kind": "body", "what": "the run, key held, flat ground", "from": "step table, 21 Dec 2026 (memory: runs about 12 tiles a second)"}
+  {
+   "per_s": 2.5,
+   "kind": "whole",
+   "what": "surface travel, three go steps with my rounds between them",
+   "from": "claude_67, 22 Dec 2026 21:25-21:27: about 362 tiles in about 145 s"
+  },
+  {
+   "per_s": 7.0,
+   "kind": "moving",
+   "what": "inside one long go task on the surface",
+   "from": "claude_67: 164.8 tiles in 23.7 s, 136.8 in 19.7 s"
+  },
+  {
+   "per_s": 12.0,
+   "kind": "body",
+   "what": "the run, key held, flat ground",
+   "from": "step table, 21 Dec 2026 (memory: runs about 12 tiles a second)"
+  },
+  {
+   "per_s": 9.9,
+   "kind": "moving",
+   "what": "inside one long go task on the surface by day, jumps before rises, a bridge on the way",
+   "from": "claude_78..79, 23 Dec 2026 02:41: 800.1 tiles in 81.2 s, Journey world, Retro lighting, 58-60 ups"
+  },
+  {
+   "per_s": 7.6,
+   "kind": "moving",
+   "what": "inside one long go task on the surface at dawn (dark)",
+   "from": "23 Dec 2026 02:27: 392.1 tiles in 51.7 s"
+  }
  ],
  "kills": [
-  {"per_s": 0.0083, "kind": "whole", "what": "slimes by day, sword, walking to them", "from": "quiz of 22 Dec 2026 morning: 5 kills in 600 s"}
+  {
+   "per_s": 0.0083,
+   "kind": "whole",
+   "what": "slimes by day, sword, walking to them",
+   "from": "quiz of 22 Dec 2026 morning: 5 kills in 600 s"
+  },
+  {
+   "per_min": 1.7,
+   "kind": "moving",
+   "what": "slimes by day on a walking patrol of 100-tile legs with the guard up (the count itself is unsure: see kills.py)",
+   "from": "23 Dec 2026 02:02-02:05, Journey world: 5 counted in 3:00"
+  }
  ]
 }

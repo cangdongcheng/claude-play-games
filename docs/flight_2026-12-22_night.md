@@ -181,7 +181,7 @@ The player set Lighting to Retro for speed and asked for a quick 10-minute test.
 |---|---|---|---|
 | game speed, standing, recorder on | 58+ ups | 61 | holds |
 | game speed, 5 s run, recorder only | 58+ ups | median 60, lowest 52 (13 readings) | holds |
-| game speed under my loop | 58+ ups | NOT MEASURED: the loop's trace logged no ups, and the reader does not read the counter off the 1280 film | open |
+| game speed under my loop | 58+ ups | 58-61 ups in every loop trace of the later window (I had read the trace at the wrong level) | holds |
 | walk 50 east under the loop | arrives | 50.4 tiles in 13.7 s, 5 jumps: 4 before the rise, 1 after being blocked (first live use) | rough ground, not a flat speed |
 | walk west with the guard up | runs | refused: "0 of floor lit" | the picture was of a minimised window |
 | night read | night | night: known true; a torch took the dark share from 100 % to 62 % | holds |
@@ -195,3 +195,31 @@ Findings that were not in the plan:
 - Night in Retro: the surface is nearly black beyond the torch and the sunflowers.
 
 State left, 01:24: game open in this world, parked (minimised). Noon, god mode ON (set and read 01:20), spawn x1 (never changed), bag closed, torch in hand, the fps counter ON (F10, `menu_click.py fixed:ToggleFPS`). Claude 5 stands on the surface about 50 tiles east of where it entered, a torch placed beside it.
+
+
+## Journey window, 23 Dec 01:30-02:50 (the player: "free to do whatever you want to test and fix in journey mode", 2 hours)
+
+Films: claude_78 (to 02:48). World: The Region of Birthdays, Claude 5, Retro lighting. No death. Commit b20c7ae.
+Labels: M = my mistake, U = upgrade, K = new knowledge. "Live" = seen working in the game once; nothing here is seen twice.
+
+| what | label | result |
+|---|---|---|
+| game speed | K | 58-61 ups under my loop in every trace, with the recorder on. Twice the loop froze itself on "tick too slow" (0.31-0.46 s): both times an agent was working beside the game |
+| walk speed | K | 327 tiles west in 37 s; 392 east in 52 s at dawn; 800 east in 81 s by day without a stop (9.9 tiles a second, 80 jumps before the rise) |
+| false "under water" | M | the breath meter read 1 bubble on the forest backdrop while I jumped and ended 9 walks; the meter must now show its own colours |
+| walk west | M | fell 31 tiles into a Corruption chasm that was in view 25 tiles ahead: the walk read 9 columns ahead at 9 tiles a second |
+| far ground line (groundline.py) | U | reads the ground's height to the screen's edge from the minimap; 87 % of columns within 1 tile on held-out looks; a hole it names is a cue to slow to a crawl, the near view decides. Its speed rule is off (it made an easy simulated route take 24 stops). Live: slowed before holes on every patrol leg, no false stop in 800 tiles |
+| unit mistake in that rule | M | the agent divided the view's place by 16, the body uses 12.13 points a tile: found by rehearsal before the live run, not by its own test |
+| night guard drill | K | 114 s at midnight: 4 hits, 4 kills. At ten times the spawn rate: 3 hits in 3 s, frozen at life 54, left by the menu (no death). The guard does not hold a swarm |
+| item names by day | M | the name line was not read on a bright sky (0 of 10), so every told name was refused and the guard never swung on the first patrol. The backdrop is now taken out of the line: 26 of 32 day looks read that were not, none lost; "Wood" no longer wins over "Wooden Sword" |
+| slime patrol | K | walking 100-tile legs with the guard up: 5 counted kills in 3 minutes, no hit (standing and waiting gave 5 in 10). 20 would need about 12 minutes |
+| exact count | open | the loop stopped itself at count 4, but the counter is unsure: 5 more kills were "far from my swing" and not counted, and 5 Gel came in. Exactly-N is not validated |
+| bridge (holds.Bridge) | U | first live use: 48 Dirt Blocks over a 42-tile lake in 43 s, far bank reached, 1 miss, reach 18.5 tiles |
+| sheet endings | M | "ended go: in water" answered a walk stopped before a hole ("in" inside "ending", "water" in the remembered notes): whole words in the ending's own statement now |
+| holes at night | M | at dawn the far line called a plain slope "a hole 6 wide": no hole is claimed without daylight now |
+| hillside east (+850) | K | a jungle hill whose foot is a wall 6-11 tiles high over a cave mouth. The walk followed the mouth into the hill and was blocked in the dark |
+| open sky (opensky.py) | U | says open sky / under a roof / unknown from the minimap; 23 of 23 and 14 of 15 by eye. Live: the walk ended "LEFT THE SURFACE ... open sky 24 tiles back" at that hill: named, but 24 tiles in |
+| stair-up tunnel | open | `tunnel aim=up_east` changed nothing in 24 s (smart cursor box not confirmed) |
+| powers menu | M | "dawn" is 4:30 and still night; my first ocean run started in the dark with a by-day reason |
+
+Open for a whole task: a way over a lip higher than my jump and over a chasm (the bridge agent is on both); night travel; the exact kill count; a refused menu sequence must close what it opened; the far line and open sky are not validated at night or in Color lighting live.
