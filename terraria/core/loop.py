@@ -260,6 +260,10 @@ class Loop:
             # some in water or at the bottom of a shaft) and lost the marks the body had made in the step before. The start is the
             # RUN's: marked once, by the first loop under this sheet; the run's marks are kept with the sheet and carried to the next loop.
             run = (self.sheet or {}).get("run") or {}
+            # A `call` line asks my mind once per rise of its condition, and the rise is the RUN's: a loop that starts with the
+            # condition still true (count.X>=4 after I was called at 4 and stepped on) is the same truth, not news. Night session:
+            # the next loop froze at once. Lines that act (hold, stance, task) still fire at a loop's start: the state needs its answer.
+            for w in run.get("called") or []: self.sheet_on[("line", w)] = True
             n = self._marks_back(run)
             if n: self._emit("marks kept", seen=f"{n} safe mark(s) of this run carried from its earlier loop(s)")
             if self.sheet and self.sheet.get("safe") == "start" and self.safe is None and not run.get("start_marked"):
@@ -278,6 +282,11 @@ class Loop:
                 if key not in self.until_said: self.until_said.add(key); self._emit("sheet unknown", seen=f"'{l['when']}': no known reading by that name now (the line waits until it is known)")
                 continue
             was = self.sheet_on.get(key); self.sheet_on[key] = ok
+            if l["act"] == "call" and bool(ok) != bool(was) and self.goal is not None:      # the run remembers which calls were made and still hold
+                try:
+                    c = set((self.sheet.get("run") or {}).get("called") or []); c = (c | {l["when"]}) if ok else (c - {l["when"]})
+                    self.goal.sheet_keep(self.sheet.get("id"), called=sorted(c))
+                except Exception: pass
             # 22 Dec afternoon (swarm fault 2, `lakes 1 --seed0 10`): wet flickered off and on while its own hold swam me out, and the
             # second rising edge was taken for a second surprise: frozen. While a hold runs, its own cause is not news.
             if ok and not was and self.holding is not None and self.holding.get("event") == f"sheet: {l['when']}":
@@ -670,6 +679,9 @@ class Loop:
             except Exception: pass
         self.events.append(e)
         if self.emit: self.emit(e)
+        if event == "loop ended" and getattr(self, "killc", None) is not None:      # the kill counter's crop ring is written (kills.py)
+            try: self.killc.close(wait=True)
+            except Exception: pass
         if self.places and event in ("dead", DONE):
             try: self.places.on_event(self, e)
             except Exception: pass

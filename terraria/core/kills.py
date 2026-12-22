@@ -23,7 +23,14 @@ FUSION (episodes): bar, drop and coin events closer than JOIN s are one episode;
   sure   kills two witnesses agree on: min(bars, the kinds' highs + coin lines) in the episode (a bar paired with a drop).
   low    a bound that cannot pass the truth unless BOTH witnesses lie: max(sure, sum of the kinds' lows) per episode
   high   max(bars, sum of the kinds' highs, coin rises, 1 if any coin and nothing else) per episode, + the open episode
+  best   count.kill_best: each episode with a bar or a known drop is at least one kill (and at least its low), a coin-only one is
+         one, a drop-only episode within LATE s of a bar-only one is that same kill seen late. Not a bound: an estimate.
   count.kill (the loop's counter) follows LOW, never high: stopping early is recoverable, an overshoot of an exact count is not.
+  EXACT N (22 Dec night, from the labelled windows: tune, held, claude_66 film and claude_66 as it ran live, 36 stops N = 1..9 each):
+         stop the body when count.kill_best >= N - 3, then look at each kill. 0 overshoots in 36, 101 kills left to look at (2.8 a
+         stop) with the eye's unsure kills taken as real. The rule flown live, kill_<kind>_high >= N - 1, overshot 7 of 36 that way
+         (0 on sure kills only, 83 left); high >= N - 3 is safe both ways but leaves 123. On sure kills only, best >= N - 2: 0, 73 left.
+         The counters live in the goal record (seeded at each loop's start, new with a new goal): one goal per exact count.
   kind   the only kind of the store whose drops the episode has ('slime' with Gel), 'mixed' when several, else 'unknown kind'.
          Counters for every kind: count.kill_<kind> (low) and kill_<kind>_high, the name lower case, spaces as '_'.
          An exact count of slimes uses count.kill_slime (low of slime kills): a zombie never counts there.
@@ -47,6 +54,9 @@ WEAK = True         # a low bar seen once only, then gone near my swing, is a ba
 SWING_GAP = 1.5     # s: my swing active this close before a bar's last sight
 OLD_S = 5.0         # s with no swing before a pickup: that drop is not from a kill of mine
 COIN_PAIRS = True   # a coin line confirms a bar (claude_65 at night: the kills' only drops were coins)
+LATE = 5.0          # s: BEST only: a drop-only episode this soon after a bar-only one is taken as the same kill seen late (claude_66
+                    # live 19:17: bar gone 323.7, the kill on film 326.9, its Gel line 327.9). NOT in the bounds: joining them there
+                    # broke the bound in 3 of 21 labelled windows and put low over the truth once (a pot's coins on a false bar, p08_d)
 STORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "knowledge", "creatures", "drops.json")
 NO_KIND, MIXED = "unknown kind", "mixed"
 
@@ -205,7 +215,33 @@ class Kills:
         S["kind"] = kinds; S["kinds"] = per
         S["last"] = [dict(t=round(ep["t0"], 1), w=ep.get("_w") or self.witnesses(ep)) for ep in self.eps[-5:]]
         S["open"] = self.open is not None
+        S["best"] = self.best()
         return S
+
+    # ---- the best estimate (count.kill_best): each episode with a bar or a drop of a known kind is at least one kill and at least
+    # its low; a coin-only episode is one; a drop-only episode within LATE s of a bar-only one is the same kill. On the labelled
+    # windows (22 Dec night) it ends nearer the eye than low or high: tune 12 / eye 9 (low 6, high 18), held 11 / 9..13 (5, 15),
+    # claude_66 film 7 / 9 (3, 11), claude_66 as it ran live 7 / 9 (2, 13). Its error both ways is why an exact count still looks.
+    def _best_ep(self, ep):
+        if ep["bar"] or ep["items"]: return max(self.bounds(ep)[0], 1)
+        return 1 if ep["coin"] else 0
+
+    def _same_late(self, prev, ep):
+        return (prev is not None and prev["bar"] and not prev["items"] and not prev["coin"] and not ep["bar"]
+                and (ep["items"] or ep["coin"]) and ep["t0"] - prev["last"] <= LATE)
+
+    def _best_run(self, eps, tot=0, prev=None):
+        for ep in eps:
+            if self._same_late(prev, ep):
+                m = dict(prev, items=dict(ep["items"]), lines=dict(ep["lines"]), coin=ep["coin"])
+                tot += max(self.bounds(m)[0], 1) - self._best_ep(prev); prev = None
+            else: tot += self._best_ep(ep); prev = ep
+        return tot, prev
+
+    def best(self):
+        if getattr(self, "_best_n", None) != len(self.eps): self._best_done = self._best_run(self.eps); self._best_n = len(self.eps)
+        return self._best_run([self.open], *self._best_done)[0] if self.open else self._best_done[0]
+
 
 def crop_round_me(a):
     """the crop the loop's text reader gets (bodies.LoopBody.text_events): 512x192 at 1080 round my body, as a 1080-scale picture"""
@@ -222,8 +258,49 @@ class LoopKills:
     my swing (loop.doing), this tick's picture (body.a) for the marks reader in its own process. Notes count.kill = low."""
     EVERY = .3                   # s: the marks reader's cadence (the text reader's: bodies.LoopBody.TEXT_EVERY)
 
-    def __init__(self, proc=True, store=None):
+    # THE CROP RING (22 Dec night: claude_66 could not be replayed as it ran: the film is the loop's frames at 1280, the readers
+    # saw 1080 crops at their own moments). The crops given to the marks reader (the same 512x192 round my body the text reader
+    # reads) are kept RING_S s in memory; a kill, 'kill not mine', 'count unsure' and the loop's end write the ones not yet
+    # written, as runs/kills_cam/<loop start>/NNNNN.jpg (tenths of a second since the loop's start: replay.frames reads such a
+    # folder) + meta.json (wall time of NNNNN = 0, every crop's wall time, the hook's ms a tick). At most RING_MB a run.
+    RING_S, RING_MB = 20.0, 20.0
+    RING_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs", "kills_cam")
+
+    def __init__(self, proc=True, store=None, ring=True):
         self.K = Kills(store); self.M = None; self.proc = proc; self.t_give = -9.0; self.noted = {}; self.ms = []
+        self.ring = [] if ring else None; self.ring_t0 = None; self.ring_dir = None; self.ring_bytes = 0; self.ring_written = set()
+        self.ring_meta = dict(t0=None, every=self.EVERY, frames=[], capped=False); self.ring_job = None
+
+    def _ring_add(self, c, now):
+        if self.ring is None: return
+        if self.ring_t0 is None: self.ring_t0 = now; self.ring_meta["t0"] = round(now, 3)
+        self.ring.append((now, c))
+        while self.ring and now - self.ring[0][0] > self.RING_S: self.ring.pop(0)
+
+    def ring_write(self, why=""):
+        """writes the ring's crops not written yet, in a thread (JPEG coding never sits in a tick); -> how many it will write"""
+        if not self.ring or self.ring_meta["capped"]: return 0
+        todo = [(t, c) for t, c in self.ring if t not in self.ring_written]
+        if not todo: return 0
+        self.ring_written.update(t for t, _ in todo)
+        if self.ring_dir is None:
+            self.ring_dir = os.path.join(self.RING_DIR, time.strftime("%Y%m%d_%H%M%S", time.localtime(self.ring_t0)))
+        meta, d, t0, cap = self.ring_meta, self.ring_dir, self.ring_t0, self.RING_MB * 1e6
+        meta["ms_tick"] = round(sum(self.ms) / len(self.ms), 3) if self.ms else None
+        def job(prev=self.ring_job):
+            if prev is not None: prev.join()
+            from PIL import Image; import io
+            os.makedirs(d, exist_ok=True)
+            for t, c in todo:
+                if self.ring_bytes >= cap: meta["capped"] = True; break
+                b = io.BytesIO(); Image.fromarray(c).save(b, "JPEG", quality=95); b = b.getvalue()
+                with open(os.path.join(d, "%05d.jpg" % int(round((t - t0) * 10))), "wb") as f: f.write(b)
+                self.ring_bytes += len(b); meta["frames"].append(round(t, 3))
+            meta["why"] = meta.get("why", []) + [why]
+            with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as f: json.dump(meta, f)
+        import threading
+        self.ring_job = threading.Thread(target=job, daemon=True); self.ring_job.start()
+        return len(todo)
 
     def tick(self, L, now):
         t0 = time.perf_counter(); body = L.body
@@ -236,21 +313,22 @@ class LoopKills:
             if self.M is None:
                 import marks; self.M = marks.MarksProc() if self.proc else marks.Marks()
             if now - self.t_give >= self.EVERY:
-                c = crop_round_me(a)
+                c = crop_round_me(a).copy()
                 if self.proc:
-                    if self.M.give(c.copy(), now): self.t_give = now
-                else: bars = self.M.feed(c, now); self.t_give = now
+                    if self.M.give(c, now): self.t_give = now; self._ring_add(c, now)
+                else: bars = self.M.feed(c, now); self.t_give = now; self._ring_add(c, now)
             if self.proc: bars = self.M.poll()
         for e in self.K.feed(now, text=text, bars=bars, swing=sw):
+            if e["kind"] in ("count unsure", "kill", "kill not mine"): self.ring_write(e["kind"])
             if e["kind"] == "count unsure": L._emit("count unsure", why=e["why"], low=e["low"], high=e["high"])
             elif e["kind"] == "kill": L._emit("kill", **{("at" if k == "t" else k): v for k, v in e.items() if k != "kind"})
             elif e["kind"] == "kill not mine": L._emit("kill not mine", why=e["why"])
         s = self.K.state(now); L.kills = s
         # count.kill / kill_<kind> (kill_slime) follow LOW (at least this many: for "at least N"). count.kill_high /
         # kill_<kind>_high (kill_slime_high) follow HIGH:
-        # an EXACT count stops on these, since low reaching N can mean more than N already dead (22 Dec: I first briefed it the
-        # other way round). high can still miss a kill no witness saw: near the target, a look and the Gel in the bag decide.
-        names = [("kill", s["low"]), ("kill_high", s["high"])]
+        # an EXACT count stops on count.kill_best >= N - 3 (the module's header: the labelled data), then looks at each kill.
+        # high can miss a kill no witness saw (claude_66 19:31: one kill, no bar, its coin line unread live).
+        names = [("kill", s["low"]), ("kill_high", s["high"]), ("kill_best", s["best"])]
         for k, P in s["kinds"].items(): names += [("kill_" + safe(k), P["low"]), ("kill_" + safe(k) + "_high", P["high"])]
         for name, v in names:
             d = v - self.noted.get(name, 0)
@@ -258,5 +336,8 @@ class LoopKills:
         self.ms.append((time.perf_counter() - t0) * 1000)
         return s
 
-    def close(self):
+    def close(self, wait=False):
+        """the loop's end: the ring is written (wait: until on disk), the marks process ends"""
+        self.ring_write("loop end")
+        if wait and self.ring_job is not None: self.ring_job.join()
         if self.M is not None and hasattr(self.M, "close"): self.M.close()

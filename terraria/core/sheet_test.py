@@ -246,6 +246,15 @@ def tests():
           f"S8 second loop: no new start mark, {len(L2.marks.marks)} of {n1} marks carried, the start still at 0 in the world ({far[:3]})")
     sd = holds.safe_dx(L2)
     check(sd and -8.0 <= sd[0] <= 0.5 and len(places8.read("w8", d8)) == 1, f"S8 second loop: the nearest safe mark is one the first loop made, close behind ({sd and round(sd[0], 1)} tiles); one safe place in the ledger, not two")
+    # S9 (night session, 19:19): a `call` line is answered once per rise, across the loops of the run
+    json.dump(dict(hold="back", lines=[dict(when="count.Gel>=2", do="call", why="look before the next one"), dict(when="count.Gel>=3", do="call", why="and the next")]), open(f8, "w", encoding="utf-8"))
+    goalrec.cli_goal(["set", "what=count", "why=test", "limit=600", "measure=count.Gel>=20", "predict=2/min", f"sheet={f8}"], gp8, sp8, clk8, lambda *_: None, False)
+    B3, L3 = loop8(0.0); run(L3, B3, 2); L3.note("Gel", 2); run(L3, B3, 2)
+    check(L3.frozen and len(ev(L3, "sheet line")) == 1, "S9 the count reaches 2: called once, frozen")
+    B4, L4 = loop8(0.0); run(L4, B4, 4)
+    check(not L4.frozen and not ev(L4, "sheet line"), f"S9 the next loop starts with the count still 2: the same truth, no second call ({[e['event'] for e in L4.events][-3:]})")
+    L4.note("Gel", 1); run(L4, B4, 2)
+    check(L4.frozen and [e["unit"] for e in ev(L4, "sheet line")] == ["count.Gel>=3"], "S9 the count reaches 3 in that loop: its own line calls, once")
     print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

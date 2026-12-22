@@ -36,7 +36,8 @@
   }
 },
 "coins": {
-  "items": ["Copper Coin", "Silver Coin", "Gold Coin", "Platinum Coin"],
+  "items": ["Copper Coin", "Silver Coin", "Gold Coin", "Platinum Coin", "Present"],
+  "present": "Present: dropped by enemies of any kind in the Christmas season (wiki page 'Present'); claude_66 (22 Dec, Journey world) 2 of 4 slime kills of mine in c66_4 gave one. It names no kind, so it is read like a coin line.",
   "note": "every kind above drops coins, but pots and chests give coins too (player_08 418 s and 479 s): a coin line names no kind and alone only widens 'high'"
 }
 }

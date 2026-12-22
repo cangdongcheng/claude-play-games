@@ -55,7 +55,8 @@ def harvest(split):
             br = M.feed(c, t)
             d = F.at(t); sw = d.swing if d is not None else None
             rows.append(dict(t=round(t, 3), text=[{k: v for k, v in e.items() if k in ("kind", "item", "count", "value", "box", "t", "text")} for e in tx],
-                             bars=[e for e in br if e["kind"] != "creature_at"], swing=sw))
+                             bars=[e if e["kind"] != "creature_at" else dict(t=e["t"], kind="creature_at", bars=[{k: b[k] for k in ("id", "dx", "dy")} for b in e["bars"]])
+                                   for e in br], swing=sw))
         with open(out, "w", encoding="utf8") as f: json.dump(dict(seg=s["id"], film=s["film"], t0=s["t0"], t1=s["t1"], every=EVERY, rows=rows), f)
         print(s["id"], len(rows), "pictures", "%.0f s" % (time.time() - t_start), "->", out)
 
@@ -71,7 +72,7 @@ def run(seg_id):
 
 
 def score(split):
-    rows = []; tot = dict(found=0, kills=0, false=0, inbound=0, lowok=0, sureeq=0, segs=0)
+    rows = []; tot = dict(found=0, kills=0, false=0, inbound=0, lowok=0, sureeq=0, besteq=0, segs=0)
     for s in segments(split):
         if not os.path.exists(os.path.join(STORE, "witness_%s.json" % s["id"])): print("no witnesses for", s["id"]); continue
         K, evs = run(s["id"]); S = K.state()
@@ -92,16 +93,16 @@ def score(split):
         false = sum(e["sure"] for e in found if not any(abs(e["t"] - k[0]) <= WITHIN for k in s["kills"]))
         inb = S["low"] <= n_hi and S["high"] >= n_lo
         lowok = S["low"] <= n_hi
-        sureeq = n_lo <= S["sure"] <= n_hi
+        sureeq = n_lo <= S["sure"] <= n_hi; besteq = n_lo <= S["best"] <= n_hi; tot["besteq"] += besteq
         tot["found"] += hit; tot["kills"] += n_lo; tot["false"] += false; tot["inbound"] += inb; tot["lowok"] += lowok; tot["sureeq"] += sureeq; tot["segs"] += 1
-        print("%-7s eye %d%s  sure %d low %d high %d  found %d/%d  false %d  bound %s low %s sure %s   %s" % (
-            s["id"], n_lo, "" if n_hi == n_lo else "..%d" % n_hi, S["sure"], S["low"], S["high"], hit, n_lo, false,
-            "ok" if inb else "MISS", "ok" if lowok else "OVER", "=" if sureeq else "!=",
+        print("%-7s eye %d%s  sure %d low %d high %d best %d  found %d/%d  false %d  bound %s low %s sure %s best %s   %s" % (
+            s["id"], n_lo, "" if n_hi == n_lo else "..%d" % n_hi, S["sure"], S["low"], S["high"], S["best"], hit, n_lo, false,
+            "ok" if inb else "MISS", "ok" if lowok else "OVER", "=" if sureeq else "!=", "=" if besteq else "!=",
             " ".join("%.1f:%s" % (e["t"], "".join("%s%d" % (k[0], v) for k, v in e["witnesses"].items())) for e in found)))
     if tot["segs"]:
-        print("\n%s: bound holds %d/%d, low never above %d/%d, found within %.0f s %d/%d, false %d per %d kills, sure == eye %d/%d" % (
+        print("\n%s: bound holds %d/%d, low never above %d/%d, found within %.0f s %d/%d, false %d per %d kills, sure == eye %d/%d, best == eye %d/%d" % (
             split.upper(), tot["inbound"], tot["segs"], tot["lowok"], tot["segs"], WITHIN, tot["found"], tot["kills"], tot["false"],
-            tot["kills"], tot["sureeq"], tot["segs"]))
+            tot["kills"], tot["sureeq"], tot["segs"], tot["besteq"], tot["segs"]))
     return tot
 
 
@@ -150,6 +151,37 @@ def selftest():
     assert (s["low"], s["high"], k["low"], k["high"]) == (3, 4, 3, 4) and s["kind"].get("Made Up Beast"), s
     assert lp.count.get("kill_made_up_beast") == 3 and lp.count.get("kill_made_up_beast_high") == 4, lp.count
     print("kills selftest ok: a made-up kind from a temporary store (2-3 always, 8 picked up) counted 3..4, count.kill_made_up_beast 3, _high 4")
+    # best (count.kill_best): a bar alone, then its kill's Gel line 4 s later (claude_66 19:17): ONE kill; the bounds stay apart (1..3)
+    K = kills.Kills(); K.feed(10.0, swing=sw); K.feed(11.0, bars=[bar(10.0)], swing=sw); K.feed(14.2, text=[dict(kind="pickup", item="Gel", count=2, t=14.2)], swing=sw)
+    K.feed(20.0); s = K.state(); assert (s["low"], s["high"], s["best"]) == (1, 3, 1), s
+    K.feed(30.0, bars=[bar(29.0)], swing=sw); K.feed(40.0); s = K.state(); assert s["best"] == 2, s      # a later bar alone: a second kill
+    # across loops: the goal record keeps count.*, each new loop's hook adds only its own rise (19:19 live: 4.0 -> 7.0 was one episode
+    # of that loop with 3 bars, not a carry-over)
+    lp = L(); lp.doing = D(); lp.count = {"kill_high": 4, "kill_slime_high": 4, "kill_best": 3}; H = kills.LoopKills(proc=False)
+    lp.body._text_new = []; H.K.feed(0.0, swing=sw); H.tick(lp, 1.0)
+    H.K.feed(2.0, bars=[bar(1.5)], swing=sw); H.tick(lp, 2.1)
+    assert lp.count["kill_slime_high"] == 5 and lp.count["kill_high"] == 5 and lp.count["kill_best"] == 4, lp.count
+    print("kills selftest ok: best joins a late drop to its bar (1 kill, bounds 1..3); a new loop adds only its own rise (4 -> 5)")
+    # the crop ring: crops kept in memory, written on a kill event and at the loop's end, under a folder named by the loop's start
+    import tempfile, glob, numpy as np, time as _t
+    with tempfile.TemporaryDirectory() as tmp:
+        class Hk(kills.LoopKills): RING_DIR = tmp
+        lp = L(); lp.doing = D(); H = Hk(proc=False); lp.body._text_new = []
+        lp.body.a = np.zeros((1080, 1920, 3), np.uint8); lp.body.a[500:540, 900:1000] = 200
+        ring_ms = []
+        for i in range(12):
+            H.tick(lp, 100.0 + .31 * i)
+        t0 = _t.perf_counter()
+        H2 = Hk(proc=False)
+        for i in range(200): H2._ring_add(np.zeros((192, 512, 3), np.uint8), 200.0 + .3 * i)
+        ring_ms = (_t.perf_counter() - t0) * 1000 / 200
+        assert len(H2.ring) == 67, len(H2.ring)                      # 20 s at .3 s
+        H.close(wait=True)
+        fs = sorted(glob.glob(os.path.join(tmp, "*", "*.jpg"))); meta = json.load(open(glob.glob(os.path.join(tmp, "*", "meta.json"))[0]))
+        assert len(fs) == 12 and len(meta["frames"]) == 12 and meta["t0"] == 100.0 and os.path.basename(fs[-1]) == "00034.jpg", (fs[-3:], meta)
+        import replay
+        assert len(list(replay.frames(os.path.dirname(fs[0]), 0, 1e9, .3))) == 12
+    print("kills selftest ok: ring: 12 crops written at the loop's end, replay.frames reads them; keeping a crop %.3f ms" % ring_ms)
 
 
 if __name__ == "__main__":
