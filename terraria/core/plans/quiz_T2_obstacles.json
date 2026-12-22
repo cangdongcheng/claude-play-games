@@ -30,6 +30,13 @@
  },
  "cycle": [
   {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ],
+   "budget": 20
+  },
+  {
    "if": "floor>=4",
    "tasks": [
     "go way={way} tiles={fl45}"

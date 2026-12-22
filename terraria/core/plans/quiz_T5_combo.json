@@ -38,6 +38,13 @@
  "about": "T5: T2 (east to +300 by quiz_T2_obstacles' lines) then T3 on the way back west (guard, stand at a slime in view, count pickups to 20), night 360 game s in (about minute 20 of 30 on the wall clock: the game is parked while I think, about 3.3 wall s a game s in these runs), dig in (descend 12) when the look says dusk under 75 s and tunnel on west underground. Underground and blind: a torch first.",
  "cycle": [
   {
+   "if": "wet",
+   "tasks": [
+    "go way={back} tiles=6 swim=out"
+   ],
+   "budget": 20
+  },
+  {
    "if": "phase==out & x>=300",
    "tasks": [
     "stance:guard item=sword side=auto",

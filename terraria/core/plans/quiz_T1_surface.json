@@ -47,7 +47,7 @@
   {
    "if": "wet",
    "tasks": [
-    "go way={back} tiles=6"
+    "go way={back} tiles=6 swim=out"
    ],
    "budget": 20
   },
