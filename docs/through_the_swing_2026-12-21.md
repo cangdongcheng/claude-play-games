@@ -62,7 +62,7 @@ No hit showed a clean (b), where a blow from the front of the arc threw the enem
 
 ## Strips
 
-All three are in `C:\Users\CANG_DONGCHENG\project\claude-play-games\terraria\core\runs\`. The yellow tick is my middle and each white tick is one tile.
+All three are in `terraria/core/runs/`. The yellow tick is my middle and each white tick is one tile.
 
 - `through_swing_a_claude54_229.jpg`: clearest (a). The zombie rises from the hole on the swing's side, below the arc, and is first struck as it touches.
 - `through_swing_back_claude59_1398.jpg`: clearest swing-faced-away case. The zombie walks in from W while the blade sweeps E, and the backswing clips it once at about 2.3 tiles.
