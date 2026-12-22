@@ -64,6 +64,10 @@ MIN_FILL = 140
 GAP = 2.0                   # a glyph joins a line when its gap to the line is < GAP x the median glyph height
 GW, GH = 10, 14
 MATCH = 0.07
+HOLE = 1.0                  # a gap between two read letters wider than this x href (not after ':') is a hole where letters were
+                            # lost (dropped as dust or marks, or taken into a sprite they touch): the line is unread, never a
+                            # fragment. Word spaces in the store's labels: median .58, p95 .88 href; claude_65 1209.6 s read
+                            # 'G (2)' from 'Gel (2)' across a 1.1 href hole (22 Dec)
 
 
 # ---------------------------------------------------------------- stroke pixels
@@ -404,6 +408,7 @@ class Reader:
         if not letters: return '~' if got else None
         txt = letters[0][0]
         for (c0, g0), (c1, g1) in zip(letters, letters[1:]):
+            if line.gap(g0, g1) > HOLE and c0 != ':': return None      # letters were lost here: the read would be a fragment
             txt += (' ' if line.gap(g0, g1) > self.space else '') + c1
         return txt
 
@@ -526,6 +531,17 @@ def relearn():
 NAME_RE = re.compile(r'^(.+?):\s*(\d+)/(\d+)$')
 ITEM_RE = re.compile(r'^(.+?)(?:\s*\((\d+)\))?$')
 COIN_RE = re.compile(r'^(\d+)\s*(Copper|Silver|Gold|Platinum)$')
+# THE GAME'S ITEM-LINE GRAMMAR (22 Dec, claude_65 night: the loop counted 'pper', 'ppe', 'Gel_(', 'Gel_)', 'Copper' as items).
+# A pickup popup is the item's name, then ' (n)' when more than one: names start with a capital and are words of letters
+# (minor words such as 'of', 'in', 'a' are lower case; ' and - occur: "Hermes Boots", "Band of Regeneration", "Cloud in a
+# Bottle"). A read that breaks the grammar (lower-case start, a lone bracket, a digit in the name) lost glyphs at its start or
+# in its count; a coin word alone ('Copper') is a coin line that lost its number ("23 Copper"). Such reads are fragments:
+# not counted, since a wrong item count is worse than a missed one (the loop's `until count.X` trusts it).
+ITEM_NAME_RE = re.compile(r"^[A-Z][A-Za-z'\-]*(?: [A-Za-z'\-]+)*$")
+COIN_WORDS = {'Copper', 'Silver', 'Gold', 'Platinum'}
+# a coin popup with several kinds (claude_65: '1 Silver 57 Copper') is counted as its value in Copper Coins (100 a Silver, as the game)
+COINS_RE = re.compile(r'^\d+ (?:Platinum|Gold|Silver|Copper)(?: \d+ (?:Gold|Silver|Copper))+$')
+COIN_VALUE = {'Copper': 1, 'Silver': 100, 'Gold': 10000, 'Platinum': 1000000}
 
 
 def _edit(a, b):
@@ -562,11 +578,32 @@ def parse(text, colour, vocab=()):
         return None
     m = COIN_RE.match(text)
     if m: return ('pickup', m.group(2) + ' Coin', int(m.group(1)), True)
+    if COINS_RE.match(text):                             # '9 Silver 23 Copper': one popup, several coins -> its value in copper
+        v = sum(int(n) * COIN_VALUE[c] for n, c in re.findall(r'(\d+) (Platinum|Gold|Silver|Copper)', text))
+        return ('pickup', 'Copper Coin', v, True)
     m = ITEM_RE.match(text)
     if m and re.match(r'[A-Za-z]{2}', m.group(1)) and colour not in ('red', 'orange'):
         item = m.group(1).strip()
+        if not ITEM_NAME_RE.match(item) or item in COIN_WORDS: return None     # a fragment of a line, not an item (see ITEM_NAME_RE)
         return ('pickup', item, int(m.group(2) or 1), all(w in vocab for w in item.split()))
     return None
+
+
+SIDE = 1.0      # href: text ink of another (non-damage) line on the same row closer than this to a line's end means the line was
+                # cut there (a letter taken into a sprite or a damage number it touches): live still 20261222_120913_look,
+                # 'Torch (16)' was found as 'To' + 'ch (16)' with 'r' merged into the sword; 'To' was read and counted (22 Dec)
+
+
+def cut_off(ln, lns):
+    """True when ln is a piece of a longer line: another line's ink (not damage colours) sits on the same row within SIDE x href
+    of its left or right end. A popup line stands alone on its row (the game stacks popups one above another)."""
+    x0, y0, x1, y1 = ln.box; reach = SIDE * ln.href
+    for o in lns:
+        if o is ln or o.colour in ('orange', 'red'): continue
+        a0, b0, a1, b1 = o.box
+        if min(y1, b1) - max(y0, b0) < 0.5 * min(y1 - y0, b1 - b0): continue      # not on the same row
+        if -reach <= x0 - a1 <= reach and a0 < x0 or -reach <= a0 - x1 <= reach and a1 > x1: return True
+    return False
 
 
 POPUP = (-256, -128, 256, -3)     # popup region from the screen's middle at 1920 (px): the crops w02/w03 (512 wide, body at
@@ -617,10 +654,12 @@ class Events:
         scale = W / 1920.0 if W >= 1000 else 1.0
         self.r.scale = scale
         out = []
-        for ln in lines(a, scale):
+        lns = lines(a, scale)
+        for ln in lns:
             txt = self.r.read(ln, a, tag='%s@%.1f' % (self.tag, t))
             p = parse(txt, ln.colour, self.r.vocab)
             if p is None: continue
+            if p[0] == 'pickup' and cut_off(ln, lns): continue
             cx, cy = ox + (ln.box[0] + ln.box[2]) / 2, oy + (ln.box[1] + ln.box[3]) / 2
             if p[0] == 'name':
                 if p[1] != self.last_name[0] or t - self.last_name[1] > 1.5:

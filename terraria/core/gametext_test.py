@@ -138,6 +138,11 @@ def main(film=False):
     print('\nMS PER PICTURE: crop 512x192 (Events) median %.0f, p90 %.0f | full 1920x1080: lines() on all %.0f, '
           'Events (popup region 512x125 + hover 440x60) median %.0f' % (np.median(allms), np.percentile(allms, 90), t_full, np.median(ev.ms)))
 
+    print('\nCLAUDE_65 NIGHT (held out: labels only from film 1190-1231 s)')
+    ok, rows = c65()
+    for r in rows: print('    ' + r)
+    print('    ' + ('PASS' if ok else 'FAIL') + ' (no fragment or false pickup)')
+
     if film: film_check()
 
 
@@ -162,6 +167,40 @@ def film_check(t_from=250.0, t_to=330.0):
     print('    damage dealt %d, taken %d; sheet test_film.png; median ms %.0f' % (
         sum(x['kind'] == 'damage_dealt' for x in evs), sum(x['kind'] == 'damage_taken' for x in evs), np.median(ev.ms)))
     sheet(items[:40], os.path.join(OUT, 'test_film.png'))
+
+
+# ---------------------------------------------------------------- claude_65 night (22 Dec): held-out cases
+# The live loop counted fragments as items there ('pper', 'ppe', 'Gel_(', 'Gel_)', 'Copper') and missed Shackle, Torch, coins.
+# Store labels for that night were made ONLY from film 1190-1231 s (u00471-u00552); these cases are outside it:
+C65_FILM = 'E:/Claude Play Games/videos/claude_65.mkv'
+C65_STILL = os.path.join(HERE, 'runs', '20261222_120913_look.png')   # the live window itself (1920x1080): the true sensor
+C65_STILL_TRUTH = ['Copper Coin', 'Gel', 'Shackle', 'Torch']          # by eye: '9 Silver 23 Copper', 'Gel', 'Shackle', 'Torch (16)'
+C65_FILM_WIN = (1238.0, 1272.0)                                       # 720p film cut as the kill camera (replay.cam_crop)
+C65_FILM_TRUTH = ['Lens', 'Torch', 'Copper Coin', 'Gel', 'Shackle']   # by eye, runs at 2 s: Lens 1242-45, Torch 1252-63, coin
+                                                                      # lines throughout, Gel and Shackle 1260-63
+C65_FRAGMENTS = ['pper', 'ppe', 'Gel (', 'Gel )', 'Copper', 'Gel 2)', 'G (2)']   # reads the loop or the film gave: never items
+C65_WHOLE = {'Torch (16)': ('Torch', 16), 'Arcane Shackle': ('Arcane Shackle', 1), '9 Silver 23 Copper': ('Copper Coin', 923)}
+
+
+def c65():
+    """-> (ok, lines): fragments never parse as items; no pickup outside the truth (false) on the live still and the held-out
+    film window; items found are reported, not required (the reader is not good enough on 720p film or crowded stills yet)."""
+    import replay
+    out = []; ok = True
+    bad = [f for f in C65_FRAGMENTS if gt.parse(f, 'white', gt.Reader(save_unknown=False).vocab) is not None]
+    out.append('fragments parsed as items: %d of %d %s' % (len(bad), len(C65_FRAGMENTS), bad)); ok &= not bad
+    wrong = {k: gt.parse(k, 'white', ()) for k, v in C65_WHOLE.items() if gt.parse(k, 'white', ())[1:3] != v}
+    out.append('whole lines parsed wrong: %s' % wrong); ok &= not wrong
+    a = np.asarray(Image.open(C65_STILL).convert('RGB'))
+    ev = [e for e in gt.Events(gt.Reader(save_unknown=False)).feed(a, 0.0) if e['kind'] == 'pickup']
+    false = [e['item'] for e in ev if e['item'] not in C65_STILL_TRUTH]; found = sorted({e['item'] for e in ev} & set(C65_STILL_TRUTH))
+    out.append('live still 12:09:13: found %d/%d %s, false %d %s' % (len(found), len(C65_STILL_TRUTH), found, len(false), false)); ok &= not false
+    E = gt.Events(gt.Reader(save_unknown=False)); ev = []
+    for t, a in replay.frames(C65_FILM, C65_FILM_WIN[0], C65_FILM_WIN[1], .33, crop=True):
+        ev += [e for e in E.feed(a, t) if e['kind'] == 'pickup']
+    false = [(round(e['t'], 1), e['item']) for e in ev if e['item'] not in C65_FILM_TRUTH]; found = sorted({e['item'] for e in ev} & set(C65_FILM_TRUTH))
+    out.append('film %g-%g s: found %d/%d %s, false %d %s' % (C65_FILM_WIN + (len(found), len(C65_FILM_TRUTH), found, len(false), false))); ok &= not false
+    return ok, out
 
 
 if __name__ == '__main__':
