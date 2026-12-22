@@ -22,6 +22,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 VIEW_SPAN = 9                    # scene.SPAN: columns read each way
 JUMP, DROP_MAX = 5, 6            # scene.JUMP; scene.step_ahead's pit
 EVERY = .3                       # s between two reads (sight's cost)
+WIDE = 20                        # tiles: a body of water this wide is a lake to stop before (film claude_63: the lake read 31-33, false bodies 10-17)
 FIRST = 2                        # sight: my body covers dx -1..1, the first column ahead is dx 2
 
 
@@ -54,6 +55,9 @@ def from_picture(a, t, x):
             elif h is None: codes.append("dark"); continue
             codes.append(int(h))                                       # heights from my feet: holds.Explore judges rise and drop column by column
         out[way] = codes
+    # 22 Dec (death 86: I ran into a surface lake): the wide bodies of water sight sees, any distance, for holds.Go's stop before
+    # water. On film claude_63 the lake (32 tiles wide) read at 23 and at 8 tiles ahead; the false ones there were 3-9 wide.
+    out["wet"] = [(w["dx"], w["dy"], w["c1"] - w["c0"]) for w in (s or {}).get("water", []) if w["c1"] - w["c0"] >= WIDE]
     out["things"] = [dict(dx=e["dx"], dy=e["dy"], what=f"stands out {e.get('w', 1)}x{e.get('h', 1)} tiles") for e in (sc or {}).get("things", [])]
     return out
 
