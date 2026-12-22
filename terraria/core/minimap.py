@@ -45,7 +45,67 @@ def _gold(c):
     return (r > 60) & (r - b > 40) & (g - b > 30) & (b < 0.65 * r) & (g < r) & (g > 0.7 * r)
 
 
+def _longest(g, axis, gap=3):
+    """Longest run of True along `axis` per line, gaps up to `gap` px bridged."""
+    g = g if axis == 0 else g.T
+    best = np.zeros(g.shape[1], int); cur = np.zeros(g.shape[1], int); miss = np.full(g.shape[1], gap + 1)
+    for row in g:
+        miss = np.where(row, 0, miss + 1)
+        cur = np.where(row, cur + 1, np.where(miss <= gap, cur, 0))
+        best = np.maximum(best, cur)
+    return best
+
+
+def _run_ends(col, gap=3):
+    """(first, last) index of the longest run of True in a 1-d mask, gaps up to `gap` bridged."""
+    best, cur0, last, start = (0, -1), None, -10, None
+    for i in np.nonzero(col)[0]:
+        if start is None or i - last > gap + 1: start = i
+        last = i
+        if last - start > best[1] - best[0]: best = (start, last)
+    return best
+
+
+STD_1080 = (288, 93, 56, 325)   # inner box at 1080 lines: left and right edge px from the picture's RIGHT edge, top, bottom
+                                # (1632, 93, 1864, 325 on the 1920 x 1080 looks of 20-22 Dec; the game draws it there whatever the scene)
+
+
+def _std(a):
+    """The usual place, checked: the gold frame must stand just outside the box on the left and right and above."""
+    h, w = a.shape[:2]; k = h / 1080.0
+    x0, y0, x1, y1 = int(round(w - STD_1080[0] * k)), int(round(STD_1080[1] * k)), int(round(w - STD_1080[2] * k)), int(round(STD_1080[3] * k))
+    dl = max(1, int(round(DARKLINE_1080 * k))); m = max(1, int(round(2 * k)))
+    lc = a[y0 + 10:y1 - 10, max(0, x0 - dl - m - 1)].astype(np.int16); rc = a[y0 + 10:y1 - 10, min(w - 1, x1 + dl + m)].astype(np.int16)
+    tr = a[max(0, y0 - dl - m - 1), x0 + 10:x1 - 10].astype(np.int16)
+    if _gold(lc).mean() > .6 and _gold(rc).mean() > .6 and _gold(tr).mean() > .6:
+        return x0, y0, x1, y1, max(0, x0 - dl - m - 1)
+    return None
+
+
 def locate(a):
+    """Inner rectangle (x0, y0, x1, y1) of the minimap, exclusive ends: the cached place if its frame still stands, else a
+    search for the frame, else the usual place if its frame stands there (22 Dec: palm trunks touching the frame broke the search)."""
+    h, w = a.shape[:2]
+    k = (h, w)
+    if k in _cache:
+        x0, y0, x1, y1, gx = _cache[k]
+        col = a[y0 + 10:y1 - 10, gx].astype(np.int16)
+        if _gold(col).mean() > 0.5:
+            return x0, y0, x1, y1
+    try:
+        r = _search(a)
+    except StopIteration:
+        r = None
+    if r is None:
+        s = _std(a)
+        if s is None:
+            return None
+        _cache[k] = s
+        r = s[:4]
+    return r
+
+
+def _search(a):
     """Inner rectangle (x0, y0, x1, y1) of the minimap, exclusive ends.  Cached per picture size,
     re-checked cheaply: the left frame column must still be gold."""
     h, w = a.shape[:2]
@@ -58,17 +118,27 @@ def locate(a):
     X0, Y1 = int(0.70 * w), int(0.40 * h)
     c = a[:Y1, X0:].astype(np.int16)
     g = _gold(c)
-    cols = g.sum(0)
-    rows = g.sum(1)
+    # 22 Dec: the frame's sides are the longest UNBROKEN gold runs (gaps of a few px bridged). A plain count per column
+    # picked palm trunks below the map in the desert (46 of 310 looks of 20-22 Dec had no minimap on a cold read, all
+    # the desert-lake looks among them; the live loop's cache hid it only when an earlier picture had primed it).
+    cols = _longest(g, 0)
     # the two frame sides: strongest columns, far apart
     half = cols.shape[0]
     order = np.argsort(cols)[::-1]
     left = order[0]
     right = next(i for i in order if abs(i - left) > 0.08 * w)
     left, right = min(left, right), max(left, right)
+    # top and bottom: where the side columns' own unbroken runs begin and end (a long row of sand or a horizon in the
+    # corner is no frame; the sides' runs carry the corners)
+    ends = [_run_ends(g[:, i]) for i in (left, right)]
+    lo, hi = max(0, min(e[0] for e in ends) - 4), max(e[1] for e in ends) + 5
+    rows = np.zeros(g.shape[0], int)
+    rows[lo:hi] = _longest(g[lo:hi, left:right + 1], 1)
     ro = np.argsort(rows)[::-1]
     top = ro[0]
-    bot = next(i for i in ro if abs(i - top) > 0.08 * h)
+    bot = next((i for i in ro if abs(i - top) > 0.08 * h), None)
+    if bot is None:
+        return None
     top, bot = min(top, bot), max(top, bot)
     # walk inward from each gold side until the gold band ends
     mid_r = slice((top + bot) // 2 - 20, (top + bot) // 2 + 20)
@@ -91,7 +161,7 @@ def locate(a):
         b_in -= 1
     x0, x1 = X0 + l_in + 1 + dl, X0 + r_in - dl
     y0, y1 = t_in + 1 + dl, b_in - dl
-    ok = 0.18 * h < x1 - x0 < 0.25 * h and 0.18 * h < y1 - y0 < 0.25 * h and abs((x1 - x0) - (y1 - y0)) < 0.02 * h
+    ok = 0.18 * h < x1 - x0 < 0.25 * h and 0.18 * h < y1 - y0 < 0.25 * h and abs((x1 - x0) - (y1 - y0)) <= 0.006 * h + 2
     if not ok:
         return None
     _cache[k] = (x0, y0, x1, y1, X0 + left)
@@ -150,6 +220,40 @@ def _icons(m):
     return out
 
 
+TIGHT_ME = True
+
+
+def _me_shape(box, k):
+    """My head icon's own pixels inside its box (22 Dec): the box hides x -16..+16, y -15..+5 px round the centre, the union of
+    both facings, and with it the bank and the water's surface right beside me (the lake's edge read 2-4 tiles too far,
+    look 20261222_115629). The icon is a head with a light grey outline: rows from its first to its last outline row
+    (+-1), each filled between the outline's left and right ends within 2 rows (+1 px). Few outline pixels (720p blur,
+    stone round me): the whole box, as before."""
+    b = box.astype(np.int16); mn = b.min(2); ch = b.max(2) - mn
+    o = (mn > 95) & (ch < 60)
+    if o.sum() < 12 * k:
+        return np.ones(o.shape, bool)
+    # the icon's outline is the biggest blob of such pixels (gaps of 1 px bridged); a trunk, a house wall or stone beside it is not
+    left = set(zip(*[v.tolist() for v in np.nonzero(o)])); best = []
+    while left:
+        st = [left.pop()]; blob = list(st)
+        while st:
+            y, x = st.pop()
+            for dy in (-2, -1, 0, 1, 2):
+                for dx in (-2, -1, 0, 1, 2):
+                    q = (y + dy, x + dx)
+                    if q in left: left.remove(q); st.append(q); blob.append(q)
+        if len(blob) > len(best): best = blob
+    o = np.zeros(o.shape, bool); o[tuple(np.array(best).T)] = True
+    m = np.zeros(o.shape, bool); rows = np.nonzero(o.any(1))[0]; H, W = o.shape
+    for y in range(max(0, rows.min() - 1), min(H, rows.max() + 2)):
+        near = o[max(0, y - 2):y + 3]
+        xs = np.nonzero(near.any(0))[0]
+        if xs.size:
+            m[y, max(0, xs.min() - 1):min(W, xs.max() + 2)] = True
+    return m
+
+
 def tile_grid(a, scale=None):
     """Sample the minimap at tile centres.  Returns (grid, (row_me, col_me), scale, rect) or None."""
     r = locate(a)
@@ -173,15 +277,22 @@ def tile_grid(a, scale=None):
     ys = np.clip(np.floor(cy + (np.arange(-nu, nd) + 0.5) * sc).astype(int), y0, y1 - 1)
     sub = a[y0:y1, x0:x1]
     grid_px = classify(sub)
-    grid_px[_icons(sub)] = OTHER          # other icons (NPC heads, markers; at 720p also grey trunks): hidden
+    icons = _icons(sub)          # other icons (NPC heads, markers; at 720p also grey trunks): hidden
     # my own head icon: a fixed box round the centre.  Measured at 1080 on looks 081728/082337/085731: the
     # icon spans x -14..+6, y -13..+3 px from the centre facing one way and is mirrored facing the other;
     # detecting its outline failed at 720p (blurred into the sky, merged with grey trunks), so the union
     # of both facings plus the margin is hidden: x -16..+16, y -15..+5 px at 1080 (= tiles at zoom 1).
     k = h / 1080
     ccx, ccy = (x1 - x0) / 2.0, (y1 - y0) / 2.0
-    grid_px[max(0, int(ccy - ME_BOX[1] * k)):int(np.ceil(ccy + ME_BOX[2] * k)),
-            max(0, int(ccx - ME_BOX[0] * k)):int(np.ceil(ccx + ME_BOX[0] * k))] = OTHER
+    by0, by1 = max(0, int(ccy - ME_BOX[1] * k)), int(np.ceil(ccy + ME_BOX[2] * k))
+    bx0, bx1 = max(0, int(ccx - ME_BOX[0] * k)), int(np.ceil(ccx + ME_BOX[0] * k))
+    if TIGHT_ME:                       # other icons' boxes, but not inside mine: there my icon's own shape decides
+        icons[by0:by1, bx0:bx1] = False
+        grid_px[icons] = OTHER
+        grid_px[by0:by1, bx0:bx1][_me_shape(sub[by0:by1, bx0:bx1], k)] = OTHER
+    else:
+        grid_px[icons] = OTHER
+        grid_px[by0:by1, bx0:bx1] = OTHER
     # the three zoom buttons sit inside the map at the bottom right (1773-1845 x 313-324 at 1080)
     bh, bw = int(round(BUTTONS[1] * h / 1080)), int(round(BUTTONS[0] * h / 1080))
     grid_px[-bh:, -bw:] = OTHER
@@ -241,6 +352,33 @@ def _column(col, g0):
     return int(g0 - i)
 
 
+LEVEL = 1          # rows: a shore column whose ground top lies at most this far above the lake's surface row is read as water
+
+
+def _surface(col):
+    """Row of the top of the water in a column (the first WATER from the top with no ground above it nearer than air), or None."""
+    k = np.where(col == WATER)[0]
+    return int(k.min()) if k.size else None
+
+
+def _level(grid, codes, first, step, lift, g0):
+    """Water finds its level (22 Dec, the desert lake, looks 115629 / 121409 and film claude_65): on the minimap the lake's
+    shore is drawn as ground up to 2-4 tiles out from where the main view's water surface begins (sloped and half tiles of
+    the bank lie under the surface; the map paints them whole). From the first water column back toward me, a column
+    whose ground top is no more than `lift` rows above the lake's surface row is under that surface: it becomes "water".
+    It stops at the first column whose ground stands higher, or whose top is hidden (an icon), or that is not ground."""
+    i = next((j for j, c in enumerate(codes) if c == "water"), None)
+    if i is None or i == 0:
+        return
+    rs = _surface(grid[:, first + step * i])
+    if rs is None:
+        return
+    for j in range(i - 1, -1, -1):
+        if not isinstance(codes[j], (int, np.integer)) or g0 - codes[j] < rs - lift:    # unseen top, or higher than the surface
+            return
+        codes[j] = "water"
+
+
 def read(a, scale=None):
     """Read the minimap.  None if no minimap is on the picture."""
     t = tile_grid(a, scale)
@@ -256,6 +394,8 @@ def read(a, scale=None):
         while 0 <= c < grid.shape[1] and len(codes) < 60:
             codes.append(_column(grid[:, c], g0))
             c += step
+        if LEVEL is not None:
+            _level(grid, codes, first, step, LEVEL, g0)
         out[way] = codes
     # under: my two body columns
     uc = [_column(grid[:, c], g0) for c in (cm - 1, cm)]

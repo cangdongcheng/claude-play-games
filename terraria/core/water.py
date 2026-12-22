@@ -59,6 +59,70 @@ def under_water(a, cx=None, cy=None, tile=None):
     return True, hits
 
 
+
+# ---------------------------------------------------------------- a second witness: the minimap round my head icon (22 Dec)
+# The breath meter shows only after some time under water and never in god mode: on film claude_65 two of four walks began
+# with me standing in the desert lake unknown to the walk, and one ended "done, standing" under water. The minimap is drawn
+# from tile data, in any light it was seen in, every frame. Measured 22 Dec (looks 115629 / 121249 / 121409, torches and the
+# ground on the map against the main view): the map is drawn about 1.75 tiles LOWER than the main view (my feet's row at
+# about +3.2 tiles from the map's centre, my waist at about +2, my head's top at about +0.5) and level horizontally within
+# a tile; my head icon covers about x -14..+5, y -13..+3 tiles (mirrored with my facing).
+MAP_DOWN = 1.75                     # tiles: the map's rows sit this far below the main view's (see above)
+BODY = (-1.3, 0.2, 1.4)             # my head's top, waist, feet: tiles from my centre in the main view (body 2.6 tiles tall)
+
+
+def in_water(a):
+    """Am I standing in water, read from the minimap beside my head icon? -> (verdict, depth, why)
+        verdict  True   water stands at my waist's height or higher in the nearest columns beside the icon, on either side
+                 False  the map shows those columns at my body's height as not water (air, ground) on both sides
+                 None   cannot tell: no minimap on the picture, or both sides hidden (icons, unexplored/unlit black)
+        depth    "head" / "waist" / "feet" / None: how high the water's surface stands against my body there
+    What it CANNOT tell: water hidden under my own icon (a pool narrower than about 6 tiles round me reads False or None),
+    unlit water the map stored as black (deep dark caves: the breath meter is the witness there), and whether the water
+    beside the icon reaches me through a wall (the icon hides the 6-15 columns between). It reads the map as the game last
+    drew it: one frame, about 1-2 ms at 1280x720 and 1920x1080 (the minimap's place is cached by minimap.locate)."""
+    import minimap as M
+    a = np.asarray(a); r = M.locate(a)
+    if r is None: return None, None, "no minimap"
+    x0, y0, x1, y1 = r; k = a.shape[0] / 1080.0; mx, my = (x0 + x1) / 2.0, (y0 + y1) / 2.0
+    X0, X1 = int(max(x0, mx - 26 * k)), int(min(x1, mx + 26 * k)); Y0, Y1 = int(max(y0, my - 18 * k)), int(min(y1, my + 14 * k))
+    g = M.classify(a[Y0:Y1, X0:X1])
+    bx0, bx1 = int(mx - M.ME_BOX[0] * k) - X0, int(np.ceil(mx + M.ME_BOX[0] * k)) - X0
+    by0, by1 = int(my - M.ME_BOX[1] * k) - Y0, int(np.ceil(my + M.ME_BOX[2] * k)) - Y0
+    me = M._me_shape(a[Y0 + by0:Y0 + by1, X0 + bx0:X0 + bx1], k)
+    g[by0:by1, bx0:bx1][me] = M.OTHER
+    row = lambda t: int(round(my + (t + MAP_DOWN) * k)) - Y0            # main-view tiles from my centre -> row in g
+    head, waist, feet = (row(b) for b in BODY)
+    occl = np.zeros(g.shape[1], bool); occl[bx0:bx1] = me.any(0)       # columns the icon covers
+    sides, why = [], []
+    for sgn in (-1, 1):
+        c = int(round(mx - X0)); seen = []
+        while 0 <= c < g.shape[1] and len(seen) < max(2, int(round(3 * k))):
+            col = g[:, c]
+            if not occl[c] and abs(c - (mx - X0)) > 2 * k:
+                body = col[head:feet + 1]
+                if (body == M.OTHER).any(): pass                           # another icon: skip the column
+                elif (body == M.DARK).all(): pass                          # unexplored or unlit: no evidence
+                else:
+                    top = None                                             # the surface of the water at my body's height: the top of
+                    low = next((y for y in (waist, (waist + feet) // 2, feet) if col[y] == M.WATER), None)   # the run through it
+                    if low is not None:                                    # (my waist first: on a lake bed the floor beside me may be higher)
+                        top = low
+                        while top - 1 >= 0 and col[top - 1] == M.WATER: top -= 1
+                    seen.append(top)
+            c += sgn
+        if seen:
+            tops = [t for t in seen if t is not None]
+            if len(tops) * 2 > len(seen):                                  # most of the nearest columns: water up to some height
+                t = int(np.median(tops))
+                d = "head" if t <= head else ("waist" if t <= waist else "feet")
+                sides.append(d); why.append(f"{'W' if sgn < 0 else 'E'}: water's surface {((t + Y0 - my) / k - MAP_DOWN):+.1f} tiles from my centre")
+            else:
+                sides.append("dry"); why.append(f"{'W' if sgn < 0 else 'E'}: not water at my body's height")
+    if not sides: return None, None, "both sides hidden or unexplored"
+    rank = {"dry": 0, "feet": 1, "waist": 2, "head": 3}; best = max(sides, key=lambda d: rank[d])
+    return (best in ("waist", "head")), (None if best == "dry" else best), "; ".join(why)
+
 # ---------------------------------------------------------------- the test on 21 Dec's pictures
 RUNS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "runs")
 V = "E:/Claude Play Games/videos/"

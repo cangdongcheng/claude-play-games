@@ -139,12 +139,16 @@ STOPS = ("agree", "sight alone", "map alone")
 NEAR_OK = 4                      # tiles: a stop's distance may be this far off the edge by eye (labels +-1, a tile column is +-1)
 
 
-def cases(say=print, path=CASES):
+def cases(say=print, path=CASES, cases=None):
     """water_ahead on the labelled moments of water_cases.json (cut from films and live looks; see its doc). Per split: water due
     (an edge within REACH, at least MY_WIDTH wide, past my body) found / missed, and stop verdicts where none is due (false).
     One read each: the walk's own rule (two reads running for one witness without memory) is not judged here. -> the false count."""
     import json
-    C = json.load(open(path, encoding="utf-8"))["cases"]; out = {}
+    if cases is None:
+        S = json.load(open(path, encoding="utf-8"))
+        if "cases" in S: cases = S["cases"]
+        else: import replay_water; cases = replay_water.as_cases(path)   # the store holds labelled moments since 22 Dec evening
+    C = cases; out = {}
     for c in C:
         tr = c["truth"]
         if tr.get("in_water"): continue
@@ -153,7 +157,7 @@ def cases(say=print, path=CASES):
         r = out.setdefault(c["split"], dict(due=0, found=0, near=0, missed=[], false=[], right=0))
         if due:
             r["due"] += 1
-            if stop: r["found"] += 1; r["near"] += abs(w[1] - e) <= NEAR_OK
+            if stop: r["found"] += 1; r["near"] += abs(w[1] - e) <= NEAR_OK; r.setdefault("left", []).append((c["id"], e, round(w[1], 1), w[0]))
             else: r["missed"].append((c["id"], e, w and w[0]))
         elif stop and not (e is not None and e <= 2): r["false"].append((c["id"], e, w[0], round(w[1], 1)))
         else: r["right"] += 1
@@ -161,6 +165,7 @@ def cases(say=print, path=CASES):
     for k, r in out.items():
         say(f"{k}: water due {r['due']}: found {r['found']} ({r['near']} within {NEAR_OK} tiles of the edge by eye), missed {len(r['missed'])}; "
             f"none due {r['right'] + len(r['false'])}: false stops {len(r['false'])}")
+        for m in r.get("left", []): say("   stop  ", m[0], f"edge by eye {m[1]} tiles, reported {m[2]} ({m[3]})")
         for m in r["missed"]: say("   missed", *m)
         for f in r["false"]: say("   false ", *f)
         bad += len(r["false"])
