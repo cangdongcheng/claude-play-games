@@ -1,0 +1,42 @@
+{
+"what": "What a creature drops when it dies: KNOWLEDGE, not code (core/kills.py reads it and holds only the general ability). A 'kind' groups creatures that cannot be told apart by their drops. Per item: min..max per kill and chance (1.0 = every kill); null = not read. 'witness' is the short name the kill episode reports this kind's tally under (kills.py events, kills_test.py tables). 'state_key', when given, also publishes the kind's {sure, low, high} under that key of Kills.state().",
+"source": "Facts copied from the kills.py docstring of 22 Dec, which names the wiki pages (terraria.wiki.gg) they came from. No new fact added.",
+"kinds": {
+  "slime": {
+    "creatures": ["Green Slime", "Blue Slime"],
+    "why_grouped": "both drop Gel 1-2 every kill: a Gel line cannot say which of the two died",
+    "witness": "gel",
+    "state_key": "slime",
+    "drops": [
+      {"item": "Gel", "min": 1, "max": 2, "chance": 1.0, "page": ["Green Slime", "Blue Slime"]}
+    ],
+    "coin_base_copper": {"Blue Slime": 25},
+    "coin_page": "Blue Slime"
+  },
+  "Demon Eye": {
+    "creatures": ["Demon Eye"],
+    "witness": "lens",
+    "drops": [
+      {"item": "Lens", "min": null, "max": null, "chance": 0.33, "page": "Demon Eye"},
+      {"item": "Black Lens", "min": null, "max": null, "chance": 0.01, "page": "Demon Eye"}
+    ],
+    "coin_base_copper": {"Demon Eye": 75},
+    "coin_page": "Demon Eye"
+  },
+  "Zombie": {
+    "creatures": ["Zombie"],
+    "witness": "zdrop",
+    "note": "the Zombie drops no item at every kill: only a chance drop says a zombie died",
+    "drops": [
+      {"item": "Shackle", "min": null, "max": null, "chance": 0.02, "page": "Zombie"},
+      {"item": "Zombie Arm", "min": null, "max": null, "chance": 0.004, "page": "Zombie"}
+    ],
+    "coin_base_copper": {"Zombie": 60},
+    "coin_page": "Zombie"
+  }
+},
+"coins": {
+  "items": ["Copper Coin", "Silver Coin", "Gold Coin", "Platinum Coin"],
+  "note": "every kind above drops coins, but pots and chests give coins too (player_08 418 s and 479 s): a coin line names no kind and alone only widens 'high'"
+}
+}

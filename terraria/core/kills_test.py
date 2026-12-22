@@ -136,6 +136,20 @@ def selftest():
     H.tick(lp, 10.0); assert lp.count.get("kill") == 2                          # the same events are never counted twice
     print("kills selftest ok: bound, not mine (far / no swing), coins widen high only, hook notes count.kill = low; hook %.2f ms a tick" % (
         sum(H.ms) / len(H.ms)))
+    # a made-up kind in a temporary store, no code change: an item that drops 2-3 at every kill; 8 picked up -> 3..4 kills
+    import tempfile
+    d = dict(kinds={"Made Up Beast": dict(creatures=["Made Up Beast"], drops=[dict(item="Made Up Horn", min=2, max=3, chance=1.0, page="none: a test")])},
+             coins=dict(items=[]))
+    with tempfile.TemporaryDirectory() as tmp:
+        p = os.path.join(tmp, "drops.json")
+        with open(p, "w", encoding="utf8") as f: json.dump(d, f)
+        lp = L(); lp.doing = D(); H = kills.LoopKills(proc=False, store=p)
+        lp.body._text_new = [dict(kind="pickup", item="Made Up Horn", count=5, t=1.0), dict(kind="pickup", item="Made_Up_Horn", count=3, t=1.2)]
+        H.tick(lp, 1.0); H.tick(lp, 9.0); s = H.K.state()
+    k = s["kinds"]["Made Up Beast"]
+    assert (s["low"], s["high"], k["low"], k["high"]) == (3, 4, 3, 4) and s["kind"].get("Made Up Beast"), s
+    assert lp.count.get("kill_made_up_beast") == 3 and lp.count.get("kill_made_up_beast_high") == 4, lp.count
+    print("kills selftest ok: a made-up kind from a temporary store (2-3 always, 8 picked up) counted 3..4, count.kill_made_up_beast 3, _high 4")
 
 
 if __name__ == "__main__":

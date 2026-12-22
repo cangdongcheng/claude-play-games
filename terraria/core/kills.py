@@ -6,7 +6,8 @@ THE WITNESSES (each kept for what it proved on labelled film: kills_test.py, tru
   bar    marks.Marks "creature_gone, kill": a health bar that was low (fill <= .5) and went away in view, NEAR MY SWING: its last
          place within the swing's reach + BAR_MARGIN tiles of me, and my swing active within SWING_GAP s of its last sight.
          Error: misses bars in crowds and at night; one false bar-gone in 20 frames' worth of fights (marks.py header).
-  drop   a pickup line the game wrote over me (gametext via the loop's text events). By kind, from the wiki (page names):
+  drop   a pickup line the game wrote over me (gametext via the loop's text events). The drops per kind are DATA in
+         terraria/knowledge/creatures/drops.json (no creature or item name in this code); there today, from the wiki (page names):
            Gel 1-2 at 100 %  from every Green Slime and Blue Slime ("Green Slime", "Blue Slime")  -> a slime died: ceil(g/2)..g kills
            Lens 33 %, Black Lens 1 % from a Demon Eye ("Demon Eye")                                -> one Demon Eye died
            Shackle 2 %, Zombie Arm 0.4 % from a Zombie; the Zombie drops no item always ("Zombie") -> a zombie, only when it drops
@@ -16,20 +17,25 @@ THE WITNESSES (each kept for what it proved on labelled film: kills_test.py, tru
   swing  doing.Doing.swing (my own keys): no swing, no kill of mine. A drop picked up with no swing for OLD_S s is not counted.
 
 FUSION (episodes): bar, drop and coin events closer than JOIN s are one episode; an episode closes CLOSE s after its last event.
-  sure   kills two witnesses agree on: min(bars, Gel lines + Lens lines) in the episode (a bar paired with a drop).
-  low    a bound that cannot pass the truth unless BOTH witnesses lie: max(sure, ceil(Gel / 2) + Lens) per episode
-  high   max(bars, Gel + Lens, coin rises, 1 if any coin and nothing else) per episode, + the open episode
+  per kind of the store, from the items picked up in the episode: an item that drops a..b at every kill, n picked up ->
+         ceil(n/b)..floor(n/a) kills of its kind (Gel 1-2: ceil(g/2)..g); an item that drops by chance -> at least one kill of
+         its kind per pickup line (Lens, Shackle). An item no kind drops is ignored.
+  sure   kills two witnesses agree on: min(bars, the kinds' highs + coin lines) in the episode (a bar paired with a drop).
+  low    a bound that cannot pass the truth unless BOTH witnesses lie: max(sure, sum of the kinds' lows) per episode
+  high   max(bars, sum of the kinds' highs, coin rises, 1 if any coin and nothing else) per episode, + the open episode
   count.kill (the loop's counter) follows LOW, never high: stopping early is recoverable, an overshoot of an exact count is not.
-  kind   'slime' when the episode has Gel, 'Demon Eye' with Lens, 'Zombie' with Shackle or Zombie Arm, else 'unknown kind'.
+  kind   the only kind of the store whose drops the episode has ('slime' with Gel), 'mixed' when several, else 'unknown kind'.
+         Counters for every kind: count.kill_<kind> (low) and kill_<kind>_high, the name lower case, spaces as '_'.
          An exact count of slimes uses count.kill_slime (low of slime kills): a zombie never counts there.
   NOT MINE: a low bar gone far from my swing, or while I do not swing (lava, a fall, another creature: the slime that landed on a
   bunny, claude_64 279 s) is said as 'kill not mine' and never counted.
 
-    K = Kills(); K.feed(t, text=[...], bars=[...], swing={...}) -> events; K.state() -> {sure, low, high, last, kind}
+    K = Kills(store=None|path|dict); K.feed(t, text=[...], bars=[...], swing={...}) -> events
+    K.state() -> {sure, low, high, last, open, kind, kinds={kind: {sure, low, high}}, and each kind's state_key (slime)}
     Loop hook: LoopKills().tick(loop, now) (loop.py), the marks reader in its own process (marks.MarksProc), fed the same crop
     round my body that the text reader gets, every TEXT_EVERY s: the loop's own cost is one pickle of a 512x192 picture.
 """
-import math, time
+import json, math, os, time
 
 JOIN = 1.5          # s: witnesses this close are one episode (a slime's Gel line came .3-1.6 s after its bar went, claude_64)
 CLOSE = 3.0         # s after an episode's last event it is closed (a drop is picked up within this of the kill, or not at all)
@@ -41,10 +47,38 @@ WEAK = True         # a low bar seen once only, then gone near my swing, is a ba
 SWING_GAP = 1.5     # s: my swing active this close before a bar's last sight
 OLD_S = 5.0         # s with no swing before a pickup: that drop is not from a kill of mine
 COIN_PAIRS = True   # a coin line confirms a bar (claude_65 at night: the kills' only drops were coins)
-SLIME_ITEMS = {"Gel"}
-EYE_ITEMS = {"Lens", "Black Lens"}
-ZOMBIE_ITEMS = {"Shackle", "Zombie Arm"}
-COIN_ITEMS = {"Copper Coin", "Copper_Coin", "Silver Coin", "Gold Coin", "Platinum Coin"}
+STORE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "knowledge", "creatures", "drops.json")
+NO_KIND, MIXED = "unknown kind", "mixed"
+
+
+def _item(name): return str(name).replace("_", " ")          # the reader writes some names with '_'
+def safe(name): return str(name).strip().lower().replace(" ", "_")   # a kind's name as part of a counter name
+
+
+class Drops:
+    """the store read once: item -> (kind, min, max, always), each kind's witness name and state key, the coin items"""
+    _cache = {}
+
+    def __init__(self, d):
+        self.kinds = list(d["kinds"]); self.rule = {}; self.witness = {}; self.state_key = {}
+        for k, v in d["kinds"].items():
+            self.witness[k] = v.get("witness") or safe(k)
+            if v.get("state_key"): self.state_key[k] = v["state_key"]
+            for r in v.get("drops") or ():
+                it = _item(r["item"]); always = r.get("chance") is not None and float(r["chance"]) >= 1.0
+                if it in self.rule: raise ValueError("drops store: %r dropped by both %r and %r: one kind, or a drop that names no kind" % (it, self.rule[it][0], k))
+                if always and not (r.get("min") and r.get("max")): raise ValueError("drops store: %r always drops but has no min..max" % it)
+                self.rule[it] = (k, r.get("min"), r.get("max"), always)
+        self.coins = {_item(c) for c in (d.get("coins") or {}).get("items", ())}
+
+    @classmethod
+    def load(cls, src=None):
+        if isinstance(src, Drops): return src
+        if isinstance(src, dict): return cls(src)
+        p = os.path.abspath(src or STORE)
+        if p not in cls._cache:
+            with open(p, encoding="utf8") as f: cls._cache[p] = cls(json.load(f))
+        return cls._cache[p]
 
 
 def _ok_swing(sw):
@@ -54,7 +88,8 @@ def _ok_swing(sw):
 
 
 class Kills:
-    def __init__(self):
+    def __init__(self, store=None):
+        self.D = Drops.load(store)
         self.eps = []            # closed episodes
         self.open = None         # the open episode
         self.last_swing = None   # t of the last tick my swing was active
@@ -79,12 +114,10 @@ class Kills:
             out += self._add(ls, "bar", 1)
         for e in text or ():
             if e.get("kind") != "pickup" or not e.get("item"): continue
-            it = str(e["item"]).replace("_", " "); n = int(e.get("count") or 1); te = e.get("t", t)
+            it = _item(e["item"]); n = int(e.get("count") or 1); te = e.get("t", t)
             if self.last_swing is None or te - self.last_swing > OLD_S: continue      # not from a kill of mine
-            if it in SLIME_ITEMS: out += self._add(te, "gel", n)
-            elif it in EYE_ITEMS: out += self._add(te, "lens", 1)
-            elif it in ZOMBIE_ITEMS: out += self._add(te, "zdrop", 1)
-            elif it.replace(" ", "_") in {c.replace(" ", "_") for c in COIN_ITEMS}: out += self._add(te, "coin", 1)
+            if it in self.D.rule: out += self._add(te, "item", n, it)
+            elif it in self.D.coins: out += self._add(te, "coin", 1)
         out += self.close(t)
         s = self.state(t)
         if s["low"] != s["high"] and not self.said_unsure:
@@ -94,12 +127,15 @@ class Kills:
             self.said_unsure = False; out.append(dict(kind="count sure again", t=round(t, 2), n=s["low"]))
         return out
 
-    def _add(self, t, what, n):
+    def _add(self, t, what, n, item=None):
         out = []
         if self.open is not None and t - self.open["last"] > JOIN: out += self._close_open()
-        if self.open is None: self.open = dict(t0=t, last=t, bar=0, gel=0, lens=0, zdrop=0, coin=0, tk=None)
-        self.open[what] += n; self.open["last"] = max(self.open["last"], t)
-        if what == "bar" and (self.open["tk"] is None or t < self.open["tk"]): self.open["tk"] = t     # the kill's time: its bar's last sight
+        if self.open is None: self.open = dict(t0=t, last=t, bar=0, coin=0, items={}, lines={}, tk=None)
+        ep = self.open
+        if what == "item": ep["items"][item] = ep["items"].get(item, 0) + n; ep["lines"][item] = ep["lines"].get(item, 0) + 1
+        else: ep[what] += n
+        ep["last"] = max(ep["last"], t)
+        if what == "bar" and (ep["tk"] is None or t < ep["tk"]): ep["tk"] = t     # the kill's time: its bar's last sight
         return out
 
     def close(self, t):
@@ -107,42 +143,69 @@ class Kills:
         return []
 
     def _close_open(self):
-        ep = self.open; self.open = None; self.eps.append(ep)
+        ep = self.open; self.open = None
+        if getattr(self, "_done_n", None) == len(self.eps): self._sum(ep, *self._done); self._done_n += 1
+        self.eps.append(ep); ep["_w"] = self.witnesses(ep)
         lo, hi, su, kind = self.bounds(ep)
         return [dict(kind="kill", t=round(ep["tk"] if ep["tk"] is not None else ep["t0"], 2), sure=su, low=lo, high=hi, of=kind,
-                     witnesses={k: ep[k] for k in ("bar", "gel", "lens", "zdrop", "coin") if ep[k]})]
+                     witnesses=dict(ep["_w"]))]
+
+    # ---- what one episode's pickups say per kind: {kind: (tally, low, high)}
+    def per_kind(self, ep):
+        acc = {}
+        for it, n in ep["items"].items():
+            k, a, b, always = self.D.rule[it]
+            r = acc.setdefault(k, [0, 0, 0, 0])               # tally, low by always-items, high by always-items, chance lines
+            if always: r[0] += n; r[1] = max(r[1], math.ceil(n / b)); r[2] = max(r[2], n // a)
+            else: m = ep["lines"][it]; r[0] += m; r[3] += m
+        return {k: (r[0], max(r[1], r[3]), max(r[1], r[2], r[3])) for k, r in acc.items()}
+
+    def witnesses(self, ep):
+        pk = self.per_kind(ep); w = {"bar": ep["bar"]} if ep["bar"] else {}
+        for k in self.D.kinds:
+            if k in pk and pk[k][0]: w[self.D.witness[k]] = pk[k][0]
+        if ep["coin"]: w["coin"] = ep["coin"]
+        return w
 
     # ---- the bound of one episode
-    @staticmethod
-    def bounds(ep):
-        drops = ep["gel"] + ep["lens"] + ep["zdrop"]
+    def bounds(self, ep, pk=None):
+        pk = self.per_kind(ep) if pk is None else pk
+        dlo = sum(v[1] for v in pk.values()); dhi = sum(v[2] for v in pk.values())
         # a bar paired with a drop; a coin line pairs too (pots give coins, but not beside a low bar gone at my swing)
-        su = min(ep["bar"], ep["gel"] + ep["lens"] + ep["zdrop"] + (ep["coin"] if COIN_PAIRS else 0))
-        lo = max(su, math.ceil(ep["gel"] / 2) + ep["lens"] + ep["zdrop"])
-        hi = max(ep["bar"], drops, ep["coin"], lo)
+        su = min(ep["bar"], dhi + (ep["coin"] if COIN_PAIRS else 0))
+        lo = max(su, dlo)
+        hi = max(ep["bar"], dhi, ep["coin"], lo)
         if hi == 0 and ep["coin"]: hi = 1
-        kind = "slime" if ep["gel"] and not (ep["lens"] or ep["zdrop"]) else "Demon Eye" if ep["lens"] and not (ep["gel"] or ep["zdrop"]) \
-            else "Zombie" if ep["zdrop"] and not (ep["gel"] or ep["lens"]) else "mixed" if drops else "unknown kind"
+        seen = [k for k in self.D.kinds if k in pk and pk[k][0]]
+        kind = seen[0] if len(seen) == 1 else MIXED if seen else NO_KIND
         return lo, hi, su, kind
 
+    def _sum(self, ep, S, kinds, per):
+        """adds one episode's bounds into the totals S, kinds (by the episode's kind) and per (by the store's kinds)"""
+        pk = self.per_kind(ep); lo, hi, su, kind = self.bounds(ep, pk)
+        S["sure"] += su; S["low"] += lo; S["high"] += hi
+        k = kinds.setdefault(kind, dict(sure=0, low=0, high=0)); k["sure"] += su; k["low"] += lo; k["high"] += hi
+        # per kind: only its own drops say it; an 'unknown kind' or mixed episode may hold it too (its high), never its low
+        for name, P in per.items():
+            if kind == name: P["sure"] += su; P["low"] += lo; P["high"] += hi
+            elif kind == MIXED:
+                _, klo, khi = pk.get(name, (0, 0, 0))
+                P["sure"] += min(ep["bar"], khi); P["low"] += klo; P["high"] += max(hi, khi)
+            elif kind == NO_KIND: P["high"] += hi
+
     def state(self, t=None):
-        S = dict(sure=0, low=0, high=0); kinds = {}
-        for ep in self.eps + ([self.open] if self.open else []):
-            lo, hi, su, kind = self.bounds(ep)
-            S["sure"] += su; S["low"] += lo; S["high"] += hi
-            k = kinds.setdefault(kind, dict(sure=0, low=0, high=0)); k["sure"] += su; k["low"] += lo; k["high"] += hi
-        # slime kills: only Gel says slime; an 'unknown kind' or mixed episode may hold slimes too (its high), never its low
-        sl = dict(sure=0, low=0, high=0)
-        for ep in self.eps + ([self.open] if self.open else []):
-            lo, hi, su, kind = self.bounds(ep)
-            if kind == "slime": sl["sure"] += su; sl["low"] += lo; sl["high"] += hi
-            elif kind in ("mixed",): sl["sure"] += min(ep["bar"], ep["gel"]); sl["low"] += math.ceil(ep["gel"] / 2); sl["high"] += max(hi, ep["gel"])
-            elif kind == "unknown kind": sl["high"] += hi
-        S["slime"] = sl; S["kind"] = kinds
-        S["last"] = [dict(t=round(ep["t0"], 1), w={k: ep[k] for k in ("bar", "gel", "lens", "zdrop", "coin") if ep[k]}) for ep in self.eps[-5:]]
+        # closed episodes never change: their sums are kept (self._done), only the open one is added each call
+        if getattr(self, "_done_n", None) != len(self.eps):
+            self._done = (dict(sure=0, low=0, high=0), {}, {k: dict(sure=0, low=0, high=0) for k in self.D.kinds})
+            for ep in self.eps: self._sum(ep, *self._done)
+            self._done_n = len(self.eps)
+        S = dict(self._done[0]); kinds = {k: dict(v) for k, v in self._done[1].items()}; per = {k: dict(v) for k, v in self._done[2].items()}
+        if self.open: self._sum(self.open, S, kinds, per)
+        for name, key in self.D.state_key.items(): S[key] = per[name]
+        S["kind"] = kinds; S["kinds"] = per
+        S["last"] = [dict(t=round(ep["t0"], 1), w=ep.get("_w") or self.witnesses(ep)) for ep in self.eps[-5:]]
         S["open"] = self.open is not None
         return S
-
 
 def crop_round_me(a):
     """the crop the loop's text reader gets (bodies.LoopBody.text_events): 512x192 at 1080 round my body, as a 1080-scale picture"""
@@ -159,8 +222,8 @@ class LoopKills:
     my swing (loop.doing), this tick's picture (body.a) for the marks reader in its own process. Notes count.kill = low."""
     EVERY = .3                   # s: the marks reader's cadence (the text reader's: bodies.LoopBody.TEXT_EVERY)
 
-    def __init__(self, proc=True):
-        self.K = Kills(); self.M = None; self.proc = proc; self.t_give = -9.0; self.noted = {}; self.ms = []
+    def __init__(self, proc=True, store=None):
+        self.K = Kills(store); self.M = None; self.proc = proc; self.t_give = -9.0; self.noted = {}; self.ms = []
 
     def tick(self, L, now):
         t0 = time.perf_counter(); body = L.body
@@ -183,10 +246,13 @@ class LoopKills:
             elif e["kind"] == "kill": L._emit("kill", **{("at" if k == "t" else k): v for k, v in e.items() if k != "kind"})
             elif e["kind"] == "kill not mine": L._emit("kill not mine", why=e["why"])
         s = self.K.state(now); L.kills = s
-        # count.kill / kill_slime follow LOW (at least this many: for "at least N"). count.kill_high / kill_slime_high follow HIGH:
+        # count.kill / kill_<kind> (kill_slime) follow LOW (at least this many: for "at least N"). count.kill_high /
+        # kill_<kind>_high (kill_slime_high) follow HIGH:
         # an EXACT count stops on these, since low reaching N can mean more than N already dead (22 Dec: I first briefed it the
         # other way round). high can still miss a kill no witness saw: near the target, a look and the Gel in the bag decide.
-        for name, v in (("kill", s["low"]), ("kill_slime", s["slime"]["low"]), ("kill_high", s["high"]), ("kill_slime_high", s["slime"]["high"])):
+        names = [("kill", s["low"]), ("kill_high", s["high"])]
+        for k, P in s["kinds"].items(): names += [("kill_" + safe(k), P["low"]), ("kill_" + safe(k) + "_high", P["high"])]
+        for name, v in names:
             d = v - self.noted.get(name, 0)
             if d > 0: L.note(name, d); self.noted[name] = v
         self.ms.append((time.perf_counter() - t0) * 1000)
