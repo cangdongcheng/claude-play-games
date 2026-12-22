@@ -460,7 +460,7 @@ def bars(a, weak=False):
                     f_hue=None if f_hue is None else round(f_hue, 2), f_dis=dis, src=src)
     b, s = _to_720(a)
     r7 = [one(r['x0'] * s, (r['y'] - 2) * s, (r['x1'] + 1) * s, (r['y'] + 6) * s, r['f_len'], r['f_hue'], '720') for r in find(b)]
-    if a.shape[1] >= 1000: return r7
+    if a.shape[1] >= 1000: return [r for r in r7 if not _on_minimap(a, r)]
     # On a crop a bar the 720 finder alone sees is WEAK: not a bar of this picture by itself (bars(a) leaves it out), but a
     # candidate the tracker takes only with more evidence (Marks.feed: bars(a, weak=True))
     # a kill-camera crop: the 1080 finder (detail: a bar's back against bright sky) AND the 720 finder on the crop brought to 720
@@ -484,6 +484,23 @@ def bars(a, weak=False):
         k['fill'], k['f_dis'] = _fill(fl, fh); k['f_len'] = None if fl is None else round(fl, 2); k['f_hue'] = None if fh is None else round(fh, 2)
         k['colour'] = colour_name(k['fill']); k['src'] = 'both'
     return out
+
+
+MAP_PAD = 12        # px at 720 round the minimap's inner box: its gold frame (about 5 px) and the zoom buttons under its bottom edge
+
+
+def _on_minimap(a, r):
+    """a bar read on the minimap's own drawing: its gold frame's bottom edge beside the zoom buttons is a flat gold strip with dark
+    rows above and below, the bar's look (22 Dec night: claude_67, the same "bar" at (1232, 212) on every 1280 frame). The minimap is
+    found where it is drawn (minimap.locate: its gold frame, cached), not at a fixed place; no minimap found: nothing is dropped."""
+    try:
+        import minimap
+        box = minimap.locate(a)
+    except Exception:
+        return False
+    if box is None: return False
+    p = MAP_PAD * a.shape[1] / 1280.0
+    return box[0] - p <= r['cx'] <= box[2] + p and box[1] - p <= r['cy'] <= box[3] + p
 
 
 def _fill(f_len, f_hue):
