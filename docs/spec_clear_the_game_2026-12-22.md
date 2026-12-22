@@ -161,8 +161,8 @@ Each step ends in its fixed test, and nothing for stage 2 is built before stage 
 
 ## 9. How to make it happen (22 Dec, evening)
 
-The skeleton stays: four parts, ten rules. Three things are added on top; the two marked * touch the skeleton lightly and are for the
-player to accept or reject before code.
+The skeleton stays: four parts, ten rules. Three things are added on top; the two marked * touch the skeleton lightly. The player
+accepted both the same evening ("accept both"): rules 11 and 12, section 10.2 of `docs/design_2026-12-20.md`.
 
 ### 9.1 Sensing in three layers
 
