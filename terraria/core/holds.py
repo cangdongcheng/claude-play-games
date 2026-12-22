@@ -70,6 +70,67 @@ def water_now(L):
     return bool(r.value.get("under")), r.value.get("bubbles")
 
 
+def wet_now(L):
+    """(wet, depth) by the minimap beside my icon (water.in_water through readers.py, "wet"): True = water at my waist or higher
+    beside me, False = not water at my body's height there, None = unknown (reader not proven, no minimap, both sides hidden).
+    A different fact from the breath meter (head under): never ORed with it. None is never dry and never wet."""
+    try: r = L.body.reading("wet")
+    except Exception: return None, None
+    if not r.known or not isinstance(r.value, dict): return None, None
+    v = r.value.get("wet"); return (v if v is True or v is False else None), r.value.get("depth")
+
+
+# 22 Dec (film claude_65, 4 walks into the desert lake; two STARTED in it unknown to me: god mode hides the breath meter). The
+# minimap's "wet" is weighed by agreement: WET_AGREE reads running (False resets, None keeps the count: unknown is no evidence).
+# WET_AGREE, measured 22 Dec offline (in_water on every film frame read at 3 a second): 68 min of dry film (claude_65 before the lake,
+# claude_56, claude_59 outside its lake) gave 0 True reads in 6,396, so no single flicker was seen there; in the water (claude_65,
+# 63) the True runs were 2 to 31 reads long, and the held-out lake (claude_63, 720p) flickered True/False/True at 7.5 reads a second.
+# 2 is chosen by construction, not by a seen flicker: one false read can never stop a walk, and the stop still comes on the 2nd tick.
+# A lasting false True (standing on a platform over water, water_cases claude_61@1846) is NOT helped by agreement: it stops a walk.
+WET_AGREE = 2
+
+
+def water_q(u, L, now):
+    """Both water witnesses for this tick, once per tick per hold (Explore calls Go.want inside its own tick): a dict with under,
+    bub (breath meter), wet, depth (minimap) and agreed (wet True WET_AGREE reads running)."""
+    q = getattr(u, "_wq", None)
+    if q is not None and q[0] == now: return q[1]
+    under, bub = water_now(L); wet, depth = wet_now(L)
+    u.wet_run = (getattr(u, "wet_run", 0) + 1) if wet is True else (0 if wet is False else getattr(u, "wet_run", 0))
+    q = dict(under=under, bub=bub, wet=wet, depth=depth, agreed=u.wet_run >= WET_AGREE); u._wq = (now, q); return q
+
+
+def wet_gate(u, q, what, swim=None):
+    """A movement hold does not START while I stand in water (the minimap): True while its start is held (one read said wet: wait
+    a tick, no key, for a second read) or refused (two running: it ends, budget 0, the reason in u.refused). swim= (the caller knows
+    I am in water and orders the way out) lets it start. Once a start read is not wet (dry or unknown) the gate is passed."""
+    if getattr(u, "refused", None): u.budget = 0.0; return True
+    if getattr(u, "gate_done", False) or swim: return False
+    if q["wet"] is True:
+        if q["agreed"]:
+            u.refused = (f"in water: {q['depth'] or 'waist'} deep by the minimap ({WET_AGREE} reads running) at the start: {what} not "
+                         "started, no key pressed. Not ground: to leave it on purpose, go way=<the bank> swim=out")
+            u.budget = 0.0
+        return True
+    u.gate_done = True; return False
+
+
+def wet_say(u):
+    """How the water of this episode was felt, for the outcome."""
+    if getattr(u, "wet_by", None) == "minimap": return f"{getattr(u, 'wet_depth', None) or 'waist'} deep by the minimap"
+    return f"{getattr(u, 'wet_bub', None)} bubbles then"
+
+
+def not_while_wet(L, ok, saw):
+    """A movement hold never says done, or standing, while the minimap says I stand in water (one read is enough to refuse it)."""
+    w, d = wet_now(L)
+    if w is not True: return ok, saw
+    d = d or "waist"
+    saw = saw.replace("(standing)", f"(IN WATER, {d} deep)").replace(", standing", f", IN WATER ({d} deep by the minimap)")
+    if ok or "IN WATER" not in saw: saw = (f"NOT done: IN WATER ({d} deep by the minimap); " if ok else f"IN WATER ({d} deep by the minimap); ") + saw
+    return False, saw
+
+
 def scene_side(L, within=8):
     s = scene_now(L)
     if s is None: return None
@@ -244,6 +305,7 @@ class Go(Task):
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         self.ahead, self.pre = None, 0; self.expect_seen = None
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
+        self.wet_run, self._wq, self.refused, self.gate_done, self.wet_by, self.wet_depth = 0, None, None, False, None, None
         x = L.body.x(); return dict(x=x, best=x)
 
     # The rate the loop checks (loop._slow; 21 Dec, the player: "just by looking at my kill rate"): tiles gained my way a second.
@@ -312,23 +374,31 @@ class Go(Task):
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
         # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
         # dark is not the danger, drowning is. So: jump held (swims up) with the way, nothing else judged (no blocked-jump count:
         # holding jump is the swim), until the breath meter is gone ("out of water", said in the outcome).
         # 22 Dec (death 86, drowned): the way stayed WEST across a lake 32 tiles wide and jump held did not lift me for 38 s. Water
         # I walked into is left by the bank I came from (ground I know), and the task ends there. Only a walk that STARTS wet
         # keeps its way (then the way is my order out).
-        wet, bub = water_now(L)
+        # 22 Dec (claude_65): the minimap's "wet" (waist deep or more) is a second witness with its own rules: a walk does not start
+        # in water (wet_gate: refused, so that I am called), and wet on the way (WET_AGREE reads running) opens the same swim-out
+        # as the breath meter, backing out the way I came. Whichever witness opened the episode must close it (the other must not
+        # say "in water"); an unknown reading never closes it.
+        q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
         if getattr(self, "t_begin", None) is None: self.t_begin = now
-        if wet:
-            if getattr(self, "wet_t", None) is None:
-                self.wet_t = now; self.wet_bub = bub
-                self.back_out = bool(self.BACK_OUT and self.way and now - self.t_begin > self.WET_START)
+        if self.way and wet_gate(self, q, "the walk", swim): return {}
+        if getattr(self, "wet_t", None) is None and (wet or q["agreed"]):
+            self.wet_t = now; self.wet_bub = bub; self.wet_by = "breath" if wet else "minimap"; self.wet_depth = q["depth"]
+            late = now - self.t_begin > self.WET_START if self.wet_by == "breath" else not swim     # minimap: the gate already held the start
+            self.back_out = bool(self.BACK_OUT and self.way and late)
+        inside = getattr(self, "wet_t", None) is not None and (wet or q["wet"] is True
+                                                                or (self.wet_by == "minimap" and q["wet"] is None and getattr(self, "out_t", None) is None))
+        if inside:
             self.out_t = None; self.last = None
             if self.way: return {"legs": {"move": OPP[self.way] if getattr(self, "back_out", False) else self.way, "jump": True}}
             return {"legs": {"jump": True}}
-        if wet is False and getattr(self, "wet_t", None) is not None and getattr(self, "out_t", None) is None: self.out_t = now
+        if getattr(self, "wet_t", None) is not None and getattr(self, "out_t", None) is None and self._dry(q): self.out_t = now
         if getattr(self, "back_out", False) and getattr(self, "out_t", None) is not None:
             if now - self.out_t < self.CLIMB + .3: return {"legs": {"move": OPP[self.way], "jump": True}}
             self.budget = 0.0; return {}
@@ -336,6 +406,11 @@ class Go(Task):
         if getattr(self, "out_t", None) is not None and now - self.out_t < self.CLIMB:      # just out: keep jumping onto the bank
             c = dict(c or {}); lg = dict(c.get("legs") or ({"move": self.way} if self.way else {})); lg["jump"] = True; c["legs"] = lg
         return c
+
+    def _dry(self, q):
+        """The episode's opener says out of water and the other witness does not say in."""
+        if getattr(self, "wet_by", None) == "minimap": return q["wet"] is False and not q["under"]
+        return q["under"] is False and q["wet"] is not True
 
     BACK_OUT = True                  # water met on the way: back out by the bank I came from (Explore has its own)
     WET_START = 1.0                  # s: wet within this of the start = I started in the water, the way is my order
@@ -422,8 +497,10 @@ class Go(Task):
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": getattr(self, "jump_from", 0.0) <= now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None):
+        if getattr(self, "refused", None): return False, self.refused
         ok, saw = self._seen(L, before, way, tiles, until, jump, fight, leap, dark, leap_after)
+        ok, saw = not_while_wet(L, ok, saw)
         P = getattr(L, "places", None)                  # what memory expected this way, and what came of it (core/places.py)
         if P:
             try: saw += P.report(self.way)
@@ -444,18 +521,20 @@ class Go(Task):
             return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide "
                            f"({self.water_ahead[2]}): stopped before it. Not ground: bridge it at the surface (blocks), or go round")
         if getattr(self, "back_out", False):
-            wet, bub = water_now(L)
-            return False, (f"{got:+.1f} tiles {self.way}; walked into water ({self.wet_bub} bubbles then): "
-                           + (f"STILL UNDER ({bub} bubbles): jump held, back {OPP[self.way]}" if wet else f"back out {OPP[self.way]}, the way I came")
+            wet, bub = water_now(L); w2 = wet_now(L)[0]
+            return False, (f"{got:+.1f} tiles {self.way}; walked into water ({wet_say(self)}): "
+                           + (f"STILL UNDER ({bub} bubbles): jump held, back {OPP[self.way]}" if wet else
+                              f"STILL IN WATER (the minimap): jump held, back {OPP[self.way]}" if w2 is True else f"back out {OPP[self.way]}, the way I came")
                            + ". Not ground: bridge it or go round")
         if getattr(self, "wet_t", None) is not None:
             wet, bub = water_now(L)
             if wet: return False, f"{got:+.1f} tiles {self.way}, UNDER WATER ({bub} bubbles left): swimming up with jump held"
+            if wet_now(L)[0] is True: return False, f"{got:+.1f} tiles {self.way}, IN WATER ({wet_now(L)[1] or 'waist'} deep by the minimap): swimming with jump held"
             out = getattr(self, "out_t", None)
             dry = (f"out of water {L.clock() - out:.1f} s ago" if out is not None else "out of water")
             if until is None:
                 there = got >= float(tiles)
-                return there, f"{got:+.1f} tiles {self.way} by the sliding land; {dry} (was under with {self.wet_bub} bubbles)"
+                return there, f"{got:+.1f} tiles {self.way} by the sliding land; {dry} (was in it: {wet_say(self)})"
         if until:
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
@@ -572,13 +651,14 @@ class Explore(Go):
 
     def want(self, L, now, before, **kw):
         if not self.way: return {}
+        if wet_gate(self, water_q(self, L, now), "explore"): return {}
         if getattr(self, "last_ph", None) is None:
             if getattr(self, "hit_pending", False) and not self.end:
                 self.end = (False, self._say_end(L, before, "a hit (the loop's orders take over)")); c = {"legs": {}}
             else: c = self._walk(L, now, before, **kw)
             if not self.end or self.hit or not self.dark or getattr(self, "last_said", None) is not None: return c
             wet, _b = water_now(L); wb = getattr(L.body, "water_below", None)
-            if wet or (wb and wb()): self.last_said = "no torch at the end (water)"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c
+            if wet or wet_now(L)[0] is True or (wb and wb()): self.last_said = "no torch at the end (water)"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c
             self.end_kept, self.end = self.end, None; self.last_ph, self.last_t = "aim", now
             self.budget = (now - self.t_start) + self.LAST_AIM + self.LAST_PRESS + self.LAST_SETTLE + .6
         aim = {"at": "beside", "toward": OPP[self.way], "far": False}; el = now - self.last_t
@@ -599,13 +679,14 @@ class Explore(Go):
         step = (x - self.prev_x) * side / TILE; dt = max(1e-3, now - getattr(self, "t_prev", now - .1)); self.t_prev = now
         raw = abs(step) / dt; self.speed = max(raw, .5 * self.speed + .5 * raw); self.prev_x = x      # never under the last tick's
         if self.end: return {}
-        # under water (the breath meter): Go's swim out (jump held, back the way I came: that ground was lit), then end
-        wet, bub = water_now(L)
-        if wet or self.out_phase:
-            if not self.out_phase: self.out_phase, self.wet_bub, self.way0 = True, bub, self.way; self.way = OPP[self.way0]
+        # under water (the breath meter) or waist deep (the minimap, WET_AGREE reads running): Go's swim out (jump held, back the way
+        # I came: that ground was lit), then end. Go.want opens and closes the episode by the same witnesses.
+        q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
+        if wet or q["agreed"] or self.out_phase:
+            if not self.out_phase: self.out_phase, self.way0 = True, self.way; self.way = OPP[self.way0]
             c = Go.want(self, L, now, before, way=self.way, tiles=1e6)
-            if wet is False and getattr(self, "out_t", None) is not None and now - self.out_t >= self.CLIMB + .3:
-                self.way = self.way0; self.end = (False, self._say_end(L, before, f"fell into water ({self.wet_bub} bubbles left): swam back out the way I came"))
+            if getattr(self, "out_t", None) is not None and self._dry(q) and now - self.out_t >= self.CLIMB + .3:
+                self.way = self.way0; self.end = (False, self._say_end(L, before, f"fell into water ({wet_say(self)}): swam back out the way I came"))
                 self.budget = 0.0; return {}
             return c
         if self.dark and step > 0: self.dark_tiles += step
@@ -684,10 +765,11 @@ class Explore(Go):
 
     def seen(self, L, before, way="east", tiles=60, trail=13, things=1, **_):
         if not self.way: return False, "explore needs way=east or west"
+        if getattr(self, "refused", None): return False, self.refused
         if self.hit: return False, self._say_end(L, before, "a hit (the loop's orders take over)")
-        if self.end: return self.end
+        if self.end: return not_while_wet(L, *self.end)
         got = self._got(L, before)
-        if self.stopped and got >= float(tiles): return True, self._say_end(L, before, f"{tiles} tiles done")
+        if self.stopped and got >= float(tiles): return not_while_wet(L, True, self._say_end(L, before, f"{tiles} tiles done"))
         return False, self._say_end(L, before, "out of time" if L.clock() >= self.t_start + self.budget - .05 else "still going")
 
 
@@ -703,12 +785,15 @@ class Ride(Task):
     NOGAIN, START = .8, 1.0          # s without half a tile gained = no gain; s from the start before that is judged
     def before(self, L, way="east", tiles=40):
         self.way = way if way in OPP else None; self.t0 = L.clock(); self.trail = []; self.why = None
+        self.wet_run, self._wq, self.refused, self.gate_done = 0, None, None, False
         self.budget = float(tiles) / 10.0 + 4.0; return L.body.x()
     def on_hit(self, L, now): self.why = "a hit (the loop's orders take over)"; self.budget = 0.0
     def want(self, L, now, before, way="east", tiles=40):
         if not self.way or self.why: return {}
-        wet, bub = water_now(L)
+        q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
+        if wet_gate(self, q, "the ride"): return {}
         if wet: self.why = f"under water ({bub} bubbles left): off the mount, get out (go swims up)"; self.budget = 0.0; return {}
+        if q["agreed"]: self.why = f"in water: {q['depth'] or 'waist'} deep by the minimap: off the mount, get out (go swim=out)"; self.budget = 0.0; return {}
         x = L.body.x(); self.trail = [(t, v) for t, v in self.trail if now - t <= self.NOGAIN] + [(now, x)]
         side = 1 if self.way == "east" else -1
         if now - self.t0 >= self.START and now - self.trail[0][0] >= self.NOGAIN - .05 and (x - self.trail[0][1]) * side / TILE < .5:
@@ -717,9 +802,10 @@ class Ride(Task):
         return {"legs": {"move": self.way, "jump": False}}
     def seen(self, L, before, way="east", tiles=40):
         if not self.way: return False, "ride needs way=east or west"
+        if getattr(self, "refused", None): return False, self.refused
         got = (L.body.x() - before) * (1 if self.way == "east" else -1) / TILE; secs = max(.1, L.clock() - self.t0)
         if self.why: return False, f"ride {self.way}: {got:+.0f} tiles in {secs:.1f} s ({got / secs:.0f} tiles/s); ended: {self.why}"
-        return got >= float(tiles), f"ride {self.way}: {got:+.0f} tiles in {secs:.1f} s ({got / secs:.0f} tiles/s)"
+        return not_while_wet(L, got >= float(tiles), f"ride {self.way}: {got:+.0f} tiles in {secs:.1f} s ({got / secs:.0f} tiles/s)")
 
 
 class Select(Task):

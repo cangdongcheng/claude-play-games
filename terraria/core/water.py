@@ -199,8 +199,11 @@ if __name__ == "__main__":
         if b is not None and ok:                                      # the score readers.py holds the reader to (readers.WATER_SCORE)
             import json
             good, n = a[0] + a[3] + b[0] + b[3], sum(a) + sum(b)
-            json.dump({"water": [good, n], "by": "water.py test films", "positives": a[0] + a[1] + b[0] + b[1]},
-                      open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "water_score.json"), "w"), indent=1)
+            P = os.path.join(os.path.dirname(os.path.abspath(__file__)), "water_score.json")
+            try: d = json.load(open(P))                               # other readers' scores in the file ("wet": in_water) are kept
+            except Exception: d = {}
+            d.update({"water": [good, n], "by": "water.py test films", "positives": a[0] + a[1] + b[0] + b[1]})
+            json.dump(d, open(P, "w"), indent=1)
         print("water test:", "ALL OK" if ok else "MISSES", f"(looks {a[0]}+{a[3]} right" + (f"; films {b[0]} hit, {b[3]} right" if b else "") + ")")
     elif what == "film":
         name, t0, t1 = sys.argv[2], float(sys.argv[3]), float(sys.argv[4]); step = float(sys.argv[5]) if len(sys.argv) > 5 else 1.0

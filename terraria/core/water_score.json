@@ -4,5 +4,10 @@
   1154
  ],
  "by": "water.py test films",
- "positives": 63
+ "positives": 63,
+ "wet": [
+  16,
+  17
+ ],
+ "wet_basis": "water.in_water True verdicts on water_cases.json (tuned + held out, 22 Dec): 16 of 17 were waist deep or more by eye; the one wrong: claude_61@1846 standing on a platform over water. Only True is acted on (holds.py WET_AGREE); False is not a dry witness (it found 16 of 24 waist-deep moments), None is unknown."
 }

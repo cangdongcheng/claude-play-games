@@ -413,8 +413,12 @@ class LoopBody:
             dead = self.empty_run >= self.EMPTY_LOOKS
             if not dead: life = None                     # not yet sure: life unknown for these ticks, not "a hit to 0"
         u = getattr(self, "ups", None); w = self.reading("water")       # the breath meter (core/water.py): [under, bubbles] or None
+        # 22 Dec: the minimap's witness (water.in_water) beside it, its own fact (waist deep or more) and its own age: [wet, depth, age s];
+        # None = the reading unknown (reader not proven, or no picture); wet None inside = the reader could not tell
+        q = self.reading("wet"); age = round(self.now() - self.t_fast, 2) if getattr(self, "t_fast", None) is not None else None
         return dict(life=life, slain=dead, night=n.value if n.known else None, ups=u and u["ups"], fps=u and u["fps"],
-                    water=[w.value["under"], w.value["bubbles"]] if w.known and w.value else None)
+                    water=[w.value["under"], w.value["bubbles"]] if w.known and w.value else None,
+                    wet=[q.value.get("wet"), q.value.get("depth"), age] if q.known and isinstance(q.value, dict) else None)
 
     EMPTY_LOOKS = 3                  # about .2-.3 s at 10 ticks a second (films of 20 Dec: the hearts stay dark for the whole death)
     empty_run = 0

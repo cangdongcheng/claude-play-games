@@ -442,8 +442,11 @@ def stand():
             k = int(self.xx / holds.TILE); h0 = self.codes(k) if isinstance(self.codes(k), int) else 0     # heights from my feet
             E = [(c - h0 if isinstance(c, int) else c) for c in (self.codes(k + d) for d in range(1, 10))]
             return dict(t=self.now(), x=self.xx, y=0.0, E=E, W=["dark"] * 9, things=[])
+        mm = None                    # the minimap's witness (holds.wet_now): None = the reading unknown; else f(body) -> True/False/None
         def reading(self, name):
             if name == "water": return readers.Reading(name, {"under": self.wet, "bubbles": 6 if self.wet else 0}, True, "stand-in", 0.0, None)
+            if name == "wet" and self.mm is not None:
+                v = self.mm(self); return readers.Reading(name, {"wet": v, "depth": "waist" if v else None, "why": "stand-in"}, True, "stand-in", 0.0, None)
             return super().reading(name)
     def ex_run(codes, ticks=150, wet_at=None, dark=False, views=True, **target):
         B = Ex(codes); B.picture = lambda tag="": None; B.views = views
@@ -512,6 +515,60 @@ def stand():
     check(e and e["event"] == "no outcome" and "no gain" in e["seen"] and e["seconds"] <= 2.0, f"ride with no gain (off the track): ends within 2 s, says so ({e and e['seen']})")
     keys, e = ride_run(1.0, wet_at=5)
     check(e and e["event"] == "no outcome" and "under water" in e["seen"], f"ride: the breath meter ends it ({e and e['seen']})")
+    # T1, 22 Dec (claude_65: 4 walks into the desert lake, two STARTED in it; god mode hides the breath meter): the minimap's "wet"
+    # (waist deep or more) in go / explore / ride. A body that runs .4 tiles a tick on the way key, backs .2 a tick on the other.
+    def wet_run(unit, mm, ticks=120, breath=None, **target):
+        B = Ex(lambda k: 0); B.picture = lambda tag="": None; B.mm = mm; rows = []
+        L = loop.Loop(B, *holds.make(), mode="practice", clock=B.now, board=spine.Board(os.path.join(d, "w.json")), trace=rows.append)
+        L.set_task(unit, **target); keys = []; reads = []
+        for i in range(ticks):
+            B.look(); L.tick(); keys.append(sorted(B.held, key=str)); B.e.advance(.1); reads.append(mm(B) if mm else None)
+            if 0x44 in B.held: B.xx += .4 * holds.TILE
+            if 0x41 in B.held: B.xx -= .2 * holds.TILE
+            if breath is not None: B.wet = breath(B)
+            if not L.task: break
+        end = [x for x in L.events if x["event"] in ("done", "no outcome") and x["unit"] == unit]
+        return B, keys, reads, (end[0] if end else None), rows
+    tx = lambda B: B.xx / holds.TILE
+    for unit, tg in (("go", dict(way="east", tiles=20)), ("explore", dict(way="east", tiles=20)), ("ride", dict(way="east", tiles=20))):
+        B, keys, reads, e, rows = wet_run(unit, lambda B: True, **tg)
+        check(e and e["event"] == "no outcome" and "in water: waist deep" in e["seen"] and "not started" in e["seen"] and len(keys) <= 3
+              and not any(0x44 in k or 0x41 in k for k in keys), f"T1 {unit}: a start while wet (2 reads) is refused at once, no key ({len(keys)} ticks; {e and e['seen'][:110]})")
+    B, keys, reads, e, rows = wet_run("go", lambda B: True if B.e.t < .05 else False, way="east", tiles=8)
+    check(e and e["event"] == "done" and len(keys) > 3, f"T1 go: ONE wet read at the start holds one tick, then the walk goes on ({e and e['seen'][:90]})")
+    B, keys, reads, e, rows = wet_run("go", lambda B: tx(B) >= 5.0, way="east", tiles=20)
+    k1 = next(i for i, r in enumerate(reads) if r)
+    stop = next((i for i in range(k1, len(keys)) if 0x44 not in keys[i]), None)
+    check(stop is not None and stop - k1 <= 2 and any(0x41 in k and 0x20 in k for k in keys[k1:]) and e and e["event"] == "no outcome"
+          and "walked into water (waist deep by the minimap)" in e["seen"] and "back out west" in e["seen"] and tx(B) < 5.0,
+          f"T1 go: wet on the way stops within 2 ticks ({stop - k1 if stop is not None else None}), backs out the way it came with jump, ends out of it ({tx(B):.1f}; {e and e['seen'][:120]})")
+    check(all(r["vitals"].get("wet") is not None for r in rows) and any((r["vitals"]["wet"] or [None])[0] is True for r in rows),
+          f"T1 the trace row of every tick carries the wet reading ({[r['vitals'].get('wet') for r in rows[k1:k1 + 2]]})")
+    B, keys, reads, e, rows = wet_run("go", lambda B: True if 3.0 <= tx(B) < 3.4 else False, way="east", tiles=20)
+    check(e and e["event"] == "done" and e["seen"].startswith("+2"), f"T1 go: one wet read mid-walk (a flicker) does not stop it ({e and e['seen'][:90]})")
+    B, keys, reads, e, rows = wet_run("explore", lambda B: tx(B) >= 5.0, way="east", tiles=20)
+    k1 = next(i for i, r in enumerate(reads) if r); stop = next((i for i in range(k1, len(keys)) if 0x44 not in keys[i]), None)
+    check(stop is not None and stop - k1 <= 2 and e and e["event"] == "no outcome" and "fell into water (waist deep by the minimap)" in e["seen"] and tx(B) < 5.0,
+          f"T1 explore: wet on the way: stops within 2 ticks, swims back, says so ({e and e['seen'][:120]})")
+    B, keys, reads, e, rows = wet_run("ride", lambda B: tx(B) >= 5.0, way="east", tiles=20)
+    check(e and e["event"] == "no outcome" and "in water: waist deep" in e["seen"], f"T1 ride: wet on the way ends it ({e and e['seen'][:90]})")
+    # the breath meter's swim-out still ends: head under from 5 tiles on (and the minimap wet there too, or unknown)
+    for mm, say in ((lambda B: tx(B) >= 5.0, "minimap wet there too"), (None, "minimap unknown")):
+        B, keys, reads, e, rows = wet_run("go", mm, breath=lambda B: tx(B) >= 5.0, way="east", tiles=20)
+        check(e and e["event"] == "no outcome" and "walked into water" in e["seen"] and tx(B) < 5.0 and len(keys) < 120,
+              f"T1 go: the breath meter's swim-out still ends ({say}; {len(keys)} ticks; {e and e['seen'][:100]})")
+    # None changes nothing: a reader that always says "cannot tell" gives the same keys and outcome as no reading at all
+    r0 = wet_run("go", None, way="east", tiles=20); r1 = wet_run("go", lambda B: None, way="east", tiles=20)
+    r2 = wet_run("go", None, breath=lambda B: tx(B) >= 5.0, way="east", tiles=20); r3 = wet_run("go", lambda B: None, breath=lambda B: tx(B) >= 5.0, way="east", tiles=20)
+    check(r0[1] == r1[1] and r0[3]["seen"] == r1[3]["seen"] and r2[1] == r3[1] and r2[3]["seen"] == r3[3]["seen"],
+          f"T1 go: wet None (cannot tell) changes nothing, dry and in the breath meter's water ({r1[3]['seen'][:60]} | {r3[3]['seen'][:60]})")
+    # never "done" or "standing" while wet: a finished walk read again with the minimap wet
+    Bw = Ex(lambda k: 0); Bw.picture = lambda tag="": None
+    class Lw: body = Bw; clock = staticmethod(Bw.now); places = None
+    g = holds.Go(); bw = g.before(Lw, way="east", tiles=1); Bw.xx = 2.0 * holds.TILE; g.stopped = True
+    ok0 = g.seen(Lw, bw, way="east", tiles=1); Bw.mm = lambda B: True; ok1 = g.seen(Lw, bw, way="east", tiles=1)
+    check(ok0[0] is True and "standing" in ok0[1] and ok1[0] is False and "standing" not in ok1[1] and "IN WATER" in ok1[1],
+          f"T1 go: never 'done' or 'standing' while wet ({ok0[1][:50]} -> {ok1[1][:90]})")
     Bt = Stand(); Bt.apply({"hand": {"look": True, "use": True}}); h1 = set(Bt.held); Bt.e.advance(.1); Bt.apply({"hand": {"look": True, "use": True}}); h2 = set(Bt.held)
     check(h1 == {0xA0} and h2 == {0xA0, "L"}, f"hand look+use: Smart Select first, the use (left button) only once it is down ({h1}, {h2})")
     print("loop_test stand: ALL OK" if ok else "loop_test stand: SOMETHING IS WRONG"); return ok

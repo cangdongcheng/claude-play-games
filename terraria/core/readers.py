@@ -37,6 +37,9 @@ def _save():
     except Exception: pass
 
 
+_wet_miss, WET_RETRY = 0.0, 2.0    # when the minimap was last not found; seconds before the next search
+
+
 def fast_all(crop, skip=()):
     """Every fast pixel reader on one picture, as the live code calls them. crop(_h, box) gives the pixels of a reference box.
     skip: readers not run now (their value is None): "names" costs about .3 s (hotbar templates), so the loop reads it on its
@@ -65,6 +68,16 @@ def fast_all(crop, skip=()):
     # 21 Dec quiz (death 85): torches tried in a lake. The breath meter above my head (core/water.py): {"under": bool, "bubbles": n}
     import water
     u, b = water.under_water(full); out["water"] = {"under": bool(u), "bubbles": int(b)}
+    # 22 Dec (film claude_65: two walks STARTED in the lake, god mode hides the breath meter): the second witness, the minimap beside
+    # my icon (water.in_water). A different fact: "waist deep or more", not "head under". wet: True / False / None (cannot tell).
+    # Cost (films claude_65/56/59 at 720p, 8,756 reads): median 2.4 ms, but 15-22 ms on every read with NO minimap on the picture (the
+    # frame search): after a "no minimap" the search is retried only every WET_RETRY s, unknown (None) in between.
+    global _wet_miss
+    if time.time() - _wet_miss < WET_RETRY: out["wet"] = {"wet": None, "depth": None, "why": "no minimap (searched under 2 s ago)"}
+    else:
+        try: v, dpt, why = water.in_water(full); out["wet"] = {"wet": v, "depth": dpt, "why": why}
+        except Exception as e: v, why = None, ""; out["wet"] = {"wet": None, "depth": None, "why": f"in_water broke: {str(e)[:60]}"}
+        _wet_miss = time.time() if why == "no minimap" else 0.0
     out["scene"] = None                                     # the last lit look (core/scene.py), kept by the loop body (light_pulse)
     out["enemy"] = None                                     # needs the last three pictures: enemy_from(frames), called by the body
     return out
@@ -81,7 +94,7 @@ def enemy_from(frames):
     return enemy.read(list(frames[-4:]), (t, t * (H / W) * (1456 / 819)))
 
 
-FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy", "scene", "water")     # readings a fast reader exists for
+FAST = ("lit", "names", "life", "slain", "night", "blind", "menu", "enemy", "scene", "water", "wet")     # readings a fast reader exists for
 LOOK_ONLY = ("ground", "position", "counts", "chat")          # no scored fast reader yet: the looking layer, or unknown
 DERIVED = ("sight",)                                                   # made from other readings by a rule, never guessed
 
@@ -108,6 +121,9 @@ def scores(path=SCORE):
     except Exception: out = {}
     if path == SCORE and "water" not in out:
         try: out["water"] = tuple(json.load(open(WATER_SCORE))["water"])
+        except Exception: pass
+    if path == SCORE and "wet" not in out:            # water.in_water: scored on its True verdicts only (water_score.json "wet_basis")
+        try: out["wet"] = tuple(json.load(open(WATER_SCORE))["wet"])
         except Exception: pass
     return out
 
