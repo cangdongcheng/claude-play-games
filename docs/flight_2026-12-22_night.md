@@ -124,3 +124,17 @@ State left: The Region of Birthdays, Claude 5 at the foot of my stair beside the
 | Which blocks fall | new knowledge | `terraria/knowledge/falling_blocks.json` (wiki: Sand and its variants, Silt, Slush). No reader yet: nothing on film to score one | - |
 
 Rehearsal of the obstacle plan (`quiz_T2_obstacles`, 20 seeds): reached 11 of 20 before and after, no deaths; held-out seeds once, 10 of 20. No run crossed its lake: the plan has no bridge.
+
+### Rehearsal on the upgraded system (simulator, tuning seeds 0-19, pilot plans as this afternoon)
+
+| Plan | This afternoon | After the upgrades |
+|---|---|---|
+| `quiz_T1_surface` (cave from the surface, then a heart) | cave 20/20, heart seen 2, used 0, 8 deaths | cave 20/20, heart seen 3, used 1, 4 deaths |
+| `quiz_T5_combo` (far place, then exactly 20 slimes) | far place 0/20, exact 8, deaths in 17 runs | far place 15/20, exact 4, overshot 11, deaths in 16 runs |
+| `quiz_T3_walk` (exactly 20 by walking to them) | median 11 kills, deaths in 12 runs | median 10.5 kills, deaths in 12 runs |
+| `quiz_T4_digin_lit` (dig in before dusk, torch, tunnel) | 20/20 alive | 20/20 alive |
+| `quiz_T2_obstacles` (far place past lake, pit, wall) | 11/20, no deaths | 11/20, no deaths |
+
+The combined plan counts between steps, so kills inside a step overshoot; it does not yet use the stop in the loop. The simulator's slime field is a guess (this morning, live: 5 kills in 10 minutes, no death). No run crosses its lake.
+
+Later the same evening: a sheet's `call` line fires once per rise across the loops of a run (the 19:19 loop froze at once on a count already reached); the kill counter's crops are kept in a ring for replay; the two senses under the counter (text lines, health bars) were found to be where the kills were missed.
