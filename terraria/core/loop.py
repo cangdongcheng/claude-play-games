@@ -77,6 +77,10 @@ class Loop:
         # and "falling". True -> frozen with that reason; a reading that is unknown is said once and never counts as true.
         self.count, self.t_start, self.until_said = {}, None, set()
         self.vy, self.fall_s, self._y = 0.0, 0.0, None            # tiles/s down from the body's own y(); seconds it has been > FALL
+        # 22 Dec (the player: "knowledge cache ... helps you to navigate, not deterministically"): core/places.py, the memory of where
+        # things are, when the runner attaches one (live.py loop). None: nothing here changes. It moves my pose each tick, writes what
+        # the senses felt, and is the reading "known" (orders["until"]: "known.ahead"); never a rule of its own.
+        self.places = None
 
     # ---- down ----
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
@@ -136,6 +140,7 @@ class Loop:
         elif head == "count": v = self.count if rest else sum(self.count.values())
         elif head == "falling": v = self.fall_s >= self.FALL_S
         elif head == "life": v = self.life
+        elif head == "known": v = self.places.reading(self, now) if self.places else None
         else:
             r = self.body.reading(head)
             if not getattr(r, "known", False): return None
@@ -188,6 +193,9 @@ class Loop:
             if self._y is not None and dt: self.vy = (y - self._y) / dt; self.fall_s = self.fall_s + dt if self.vy > self.FALL else 0.0
             self._y = y
         except Exception: pass
+        if self.places:
+            try: self.places.tick(self, now)
+            except Exception as e: self._emit("places error", why=f"{type(e).__name__}: {str(e)[:80]}")
         try:                                                      # what the game wrote this tick: pickups count themselves (any item),
             for e in (self.body.text_events() if hasattr(self.body, "text_events") else ()):      # so `until count.Gel>=20` needs no picture
                 if e.get("kind") == "pickup" and e.get("item") and e.get("count"):
@@ -362,6 +370,9 @@ class Loop:
             except Exception: pass
         self.events.append(e)
         if self.emit: self.emit(e)
+        if self.places and event in ("dead", DONE):
+            try: self.places.on_event(self, e)
+            except Exception: pass
         return e
 
 

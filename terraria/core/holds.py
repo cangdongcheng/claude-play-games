@@ -242,7 +242,7 @@ class Go(Task):
         self.budget += 1.5           # the stop: coasting to a stand, and up to PRESSES short presses
         self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
-        self.ahead, self.pre = None, 0
+        self.ahead, self.pre = None, 0; self.expect_seen = None
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
         x = L.body.x(); return dict(x=x, best=x)
 
@@ -358,8 +358,35 @@ class Go(Task):
             w = view.water_ahead(v, self.way, gone)
             if w and w[0] == "vetoed": self.wet_vetoed = getattr(self, "wet_vetoed", 0) + 1
             self.wet_seen = getattr(self, "wet_seen", 0) + 1 if w and w[0] in ("sight alone", "map alone") else 0
+            P = getattr(L, "places", None)        # 22 Dec, core/places.py: what I remember raises an expectation; it never stops me by itself
             if w and (w[0] == "agree" or (w[0] in ("sight alone", "map alone") and self.wet_seen >= 2)):
-                self.water_ahead = (round(w[1]), w[2], w[3] if w[0] == "agree" else f"{w[0]}, twice running: {w[3]}"); self.budget = 0.0; return {}
+                self.water_ahead = (round(w[1]), w[2], w[3] if w[0] == "agree" else f"{w[0]}, twice running: {w[3]}"); self.budget = 0.0
+                if P:
+                    try: P.saw(L, "water", self.way, w[1], w[2], how="seen by two senses" if w[0] == "agree" else f"seen by {w[0]}, twice running")
+                    except Exception: pass
+                return {}
+            # ONE witness (sight alone, the minimap alone, sight where the minimap is blind) is enough INSIDE the range where I
+            # remember water this way; the same witness outside any expectation is weighed as before (two reads running).
+            if P and w and w[0] in ("sight alone", "map alone", "unchecked"):
+                ex = P.expected(L, "water", self.way, w[1])
+                if ex:
+                    self.water_ahead = (round(w[1]), w[2], f"{w[0]}, one read, inside what I remember: {ex['say']}"); self.budget = 0.0
+                    try: P.saw(L, "water", self.way, w[1], w[2], how=f"seen by {w[0]} inside the remembered range")
+                    except Exception: pass
+                    return {}
+            # a drop: the view's codes ahead ('drop', 'deep', or a fall deeper than DROP_MAX) are read for it ONLY inside a range where I
+            # remember one (without memory this walk never stopped on them: unchanged).
+            # (not with leap=: the caller looked and chose to jump what is ahead, as for the remembered scene's pit below)
+            if P and not self.leap and any(a["looks"] == "drop" and a["way"] == self.way for a in getattr(P, "active", {}).values()):
+                for i, c in enumerate(view.ahead(v, self.way, gone) or ()):
+                    if c in ("drop", "deep") or (isinstance(c, int) and c <= -view.DROP_MAX):
+                        d = i + view.FIRST; ex = P.expected(L, "drop", self.way, d)
+                        if ex:
+                            self.expect_seen = ("drop", d, f"the view shows '{c}' there, one read, inside what I remember: {ex['say']}"); self.budget = 0.0
+                            try: P.saw(L, "drop", self.way, d, how="seen by the view inside the remembered range")
+                            except Exception: pass
+                            return {}
+                        break
         # a hit while I press this way: I ran into it (see Guard). Do not press in again: back off to the sword's reach for BACK
         # seconds, unless the land threw me forward (the blow came from behind: keep going), then go on with a jump over it.
         if now < getattr(self, "back_till", -9):
@@ -396,7 +423,18 @@ class Go(Task):
         return {"legs": {"move": self.way, "jump": getattr(self, "jump_from", 0.0) <= now < self.jump_till}}
 
     def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
+        ok, saw = self._seen(L, before, way, tiles, until, jump, fight, leap, dark, leap_after)
+        P = getattr(L, "places", None)                  # what memory expected this way, and what came of it (core/places.py)
+        if P:
+            try: saw += P.report(self.way)
+            except Exception: pass
+        return ok, saw
+
+    def _seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
+        if getattr(self, "expect_seen", None):
+            k, d, why = self.expect_seen; got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+            return False, f"{got:+.1f} tiles {self.way}; a {k.upper()} about {d} tiles ahead ({why}): stopped before it. The caller decides (bridge, go round, another way)"
         if getattr(self, "ahead", None):
             k, h, dx = self.ahead
             return False, (f"the last lit look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) {self.way}: not run into; the caller decides "

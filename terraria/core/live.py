@@ -697,8 +697,16 @@ def tick_writer(path=None):
 MAX_DT = .3                                       # s: a tick slower than this 5 times in a row = "too slow" (loop.py): the loop freezes
 
 
+def places_attach():
+    """The memory of the world I am in (core/places.py), or None: no world set or no pose = the loop runs exactly as before."""
+    try:
+        import places; P = places.attach()
+        print("places:   " + (f"{P.world}: me {P.pose.line()}, {len(P.places)} places remembered" if P else "not attached (no world or no pose)"), flush=True); return P
+    except Exception as e: print(f"places:   not attached ({type(e).__name__}: {e})", flush=True); return None
+
+
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None):
+             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
@@ -717,6 +725,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
         import spine; board = spine.Board(cond=lambda: conditions(body.reading))
     tr = (lambda row: trace(row, getattr(body, "cost", None))) if trace else None
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
+    L.places = places                             # 22 Dec: core/places.py (the live command attaches the world's memory; None: as before)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
     # 21 Dec: every new loop began with an empty missed set, so five misses in a row (15:01-15:04) each started clean. With `state`
     # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
@@ -790,6 +799,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
                     for units, w in getattr(L, "unlocked", []): cause_keep(units, w, path=causes)
                     json.dump(st, open(state, "w", encoding="utf-8"), indent=1)
                 except Exception as e: L._emit("state not kept", why=f"{type(e).__name__}: {e}")
+            if places is not None:
+                try: places.close(L)
+                except Exception as e: L._emit("places not kept", why=f"{type(e).__name__}: {e}")
             if last_life and L.life is not None:
                 try: json.dump({"life": L.life, "at": time.time()}, open(last_life, "w", encoding="utf-8"))
                 except Exception: pass
@@ -1204,7 +1216,7 @@ def main():
             if not gamepad.playing():
                 windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
         try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE, causes=None if o.film else CAUSES,
-                              beat=None if o.film else lock_beat)
+                              beat=None if o.film else lock_beat, places=None if o.film else places_attach())
         finally: tw.close()
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "tell":
@@ -1230,6 +1242,8 @@ def main():
         look_for(o.unit, body, say=print); enemy_look(body)
         if not o.film:
             import things; things.say_open()                 # what I met and never asked about stays in front of me at every look
+            try: import places; print(places.line())          # 22 Dec: where I am and what I remember each way (a hint, never a rule)
+            except Exception as e: print(f"places:   not read ({type(e).__name__}: {e})")
         if o.park and not o.film: import gamepad; gamepad.park(); print("parked: the desktop is in front, the game stands still")
         print(stop_line(body)); return
     if o.cmd == "wait":
