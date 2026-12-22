@@ -21,16 +21,24 @@ tiles east of spawn; noon, god mode on, spawn rate x1, bag closed.
 
 ## The experiments
 
+Changed after the rehearsal of the old tasks (`docs/rehearsal_2026-12-22.md`) and the patrol test: the ask with a sword in hand is
+out (a blind patrol named 2 creatures in 10; the ask stays off tonight), dusk is in (a 30-minute quiz crosses dusk or dawn; digging
+in before dusk was 20 of 20 in rehearsal, after nightfall 2 of 20).
+
 | # | Min | Question | How | Measure and pass mark | If it does not pass |
 |---|---|---|---|---|---|
-| 1 | 7 | Does a walk end dry at a lake, by the body alone? | Three walks east into the lake from 10, 20 and 30 tiles back, sheet: when wet, hold; hold=back. | 3 of 3 end on dry ground and none says "done"; never more than 2 s in water (film). | Read the first trace row with wet=True against the film: sense or wiring. No fourth walk. |
-| 2 | 5 | Does the holding state hold in the game? | Walk west 100 tiles with the same sheet and an "until" that has no line, set to turn true at 4 s. | Back at a marked safe place inside its budget, outcome checked, the game not paused. Walk ticks: 95th percentile under 0.2 s. | Note where it stopped and why; pause is the fallback. |
-| 3 | 8 | Can I kill exactly 5? | Spawn x10 by day, guard stance, the kill counter and the pickup reader running; run until the counter's HIGH bound reaches 4 (stopping on the low bound can overshoot), then one at a time with a look, and the Gel in the bag as the hard check: slime kills lie between half the Gel gained and all of it. | Exactly 5 by the film. The counter's low..high bound contains the film's count at every kill. | The film gives the per-kill misses: that is the data the counter needs. |
-| 4 | 5 | Does the ask in the loop work with a sword in hand? | Same swarm, the asker on (patrol and proposals). | A "named" reading for at least 3 creatures; time from on screen to named under 2 s in 9 of 10; the swing's side unchanged on film while the pointer is lent. | Asker off for the quiz; names by `live.py name` between runs, as at noon. |
-| 5 | 2 | Does the game name a creature standing in the dark? | Midnight, spawn x10, one row sweep beyond my light. | An answer either way, from 20 stops or more. | None needed: it is knowledge. |
-| 6 | 2 | Put back | Noon, god on, spawn x1, bag closed, parked. `powers.py` does it and reads it back (its first live use: in a safe moment). | State read by tool and by eye. | By hand with `menu_click.py`, as at noon. |
+| 1 | 7 | Does a walk end dry at a lake, and is there a way out of water? | Three walks east into the lake from 10, 20 and 30 tiles back, sheet: when wet, hold; hold=back. Then one start standing in the shallows: `go way=west swim=out`. | 3 of 3 end on dry ground and none says "done"; never more than 2 s in water (film). The wet start ends on the bank. | Read the first trace row with wet=True against the film: sense or wiring. No fourth walk. |
+| 2 | 4 | Does the holding state hold in the game? | Walk west 100 tiles with the same sheet and an "until" that has no line, set to turn true at 4 s. | Back at a marked safe place inside its budget, outcome checked, the game not paused. Walk ticks: 95th percentile under 0.2 s. | Note where it stopped and why; pause is the fallback. |
+| 3 | 8 | Can I kill exactly 5, and what does a slime fight cost? | Spawn x10 by day, guard stance, the kill counter and the pickup reader running; run until the counter's HIGH bound reaches 4 (stopping on the low bound can overshoot), then one at a time with a look, and the Gel in the bag as the hard check: slime kills lie between half the Gel gained and all of it. | Exactly 5 by the film. The counter's low..high bound contains the film's count at every kill. Hits taken per kill and seconds per kill, from the film (rehearsal had me die among slimes in 12 of 19 walks: a guess to be replaced by this number). | The film gives the per-kill misses: that is the data the counter needs. |
+| 4 | 6 | How long does digging in take, and does the sun clock read the sky? | `powers.py time dawn`, `noon`, `dusk`: one picture each for the sun clock (three known times). Then by day on flat ground: descend 12 and a roof, timed from the first key to "under 3 tiles of cover". | Sun clock within 45 s at the three set times. Dig-in time measured twice; the sheet's dusk line gets that time plus a third as its lead. | No sun clock: dusk time read by eye at the first look of the quiz and written into the goal as a clock checkpoint. |
+| 5 | 2 | Does the game name a creature standing in the dark? | It is night after experiment 4: spawn x10, one row sweep beyond my light. | An answer either way, from 20 stops or more. | None needed: it is knowledge. |
+| 6 | 2 | Put back | Noon, god on, spawn x1, bag closed, parked. `powers.py` does it and reads it back. | State read by tool and by eye. | By hand with `menu_click.py`, as at noon. |
 
-One minute is left unassigned. An experiment that runs over its minutes is cut, not extended: the next one starts on time.
+No minute is unassigned: an experiment that runs over its minutes is cut, not extended, and the next one starts on time. If the
+session starts late or short, the order of dropping is 5, then 2.
+
+Not tested tonight, and why: crossing a lake (no bridge task exists; in the quiz a lake means the other direction, or the bank);
+finding a heart inside a cave (rehearsal: 0 of 20 by the explore loop; in the quiz that part is flown by my own looks).
 
 ## Stop rules
 
@@ -42,7 +50,9 @@ stays on for the whole session; a death here would be a fault of the tools, and 
 - Experiment 1 passes: I walk by sheet in the quiz. Fails: every walk is checked by a look before water, as at noon, and I say so.
 - Experiment 2 passes: the unforeseen goes to the holding state. Fails: pause, as before.
 - Experiment 3 passes: an exact count runs on the counter with looks only near the target. Fails: Gel as a lower bound and a look per kill from the half-way point.
-- Experiment 4 passes: the sheet may use "when enemy". Fails: "when hit" only.
+- Experiment 3's cost per kill decides whether I walk through slimes or round them on the way to somewhere else.
+- Experiment 4 gives the lead time for "dig in before dusk". With the sun clock it is a sheet line; without, a clock checkpoint from my first look.
+- The sheet relies on "when hit"; "when enemy" is not used tonight.
 
 ## After
 
