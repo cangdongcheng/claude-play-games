@@ -157,6 +157,43 @@ def newest_picture(before=None, folder=RUNS):
     return max(fs)[1] if fs else None
 
 
+def pic_time(path):
+    """The moment a picture of runs/ was taken, from its name (YYYYMMDD_HHMMSS, local time)."""
+    m = re.search(r"(\d{8}_\d{6})", os.path.basename(path or ""))
+    return time.mktime(time.strptime(m.group(1), "%Y%m%d_%H%M%S")) if m else None
+
+
+# 22 Dec night (flight claude_66, 19:13:50): preflight said GO for a walk while I stood in the lake, from a picture 48 s old; I had
+# moved since. A picture is a fact about the moment it was taken. Facts that a move changes (wet, the light round me, the lit floor
+# ahead) are unknown once an input that moves me was sent after it. Inputs I can know of: the loop's tasks (runs/DATE.events.jsonl)
+# and the `do` units (runs/DATE.trace.jsonl). A key sent by any other path leaves no line there and is NOT seen here.
+MOVING = {"go", "explore", "ride", "dig", "descend", "tunnel", "hold", "walk", "dig1", "key", "seq", "strike", "mount", "throw"}
+
+
+def inputs_since(t0, now, runs=RUNS):
+    """Logged inputs that may have moved me after epoch t0 (a picture) and up to `now`: [(epoch, what)]."""
+    out = []; days = sorted({time.strftime("%Y%m%d", time.localtime(t)) for t in (t0, now)})
+    for d in days:
+        try:
+            for l in open(os.path.join(runs, f"{d}.events.jsonl"), encoding="utf-8"):
+                if '"unit"' not in l: continue
+                r = json.loads(l); t = float(r.get("t", 0) or 0)
+                if t0 + 1.0 < t <= now and r.get("event") in ("task set", "done", "no outcome") and r.get("unit") in MOVING:
+                    out.append((t, f"{r['event']} {r['unit']} at {r.get('wall', '')}"))
+        except Exception: pass
+        try:
+            for l in open(os.path.join(runs, f"{d}.trace.jsonl"), encoding="utf-8"):
+                r = json.loads(l)
+                if r.get("unit") not in MOVING: continue
+                t = time.mktime(time.strptime(r["t"], "%Y-%m-%d %H:%M:%S"))
+                if t0 + 1.0 < t <= now: out.append((t, f"do {r['unit']} at {r['t'][11:]}"))
+        except Exception: pass
+    return sorted(out)
+
+
+LOOK_COST = "about 1-2 s"        # `live.py look --park` (step.py cost 22 Dec 19:12-19:37: loop ended -> its picture, median 1.1 s, mean 1.9 s), the cheapest cure
+
+
 def light_of(path, g=None):
     """(dark, lit, night) of a 1920 x 1080 game picture, the guard's way (gamepad.light_reading on 21 x 15 tiles round my body;
     my body at reference (728, 405) = pixel (960, 534)), and the night reader's upper band (live.NIGHT)."""
@@ -226,6 +263,16 @@ def state(facts=None):
                 S["wet"] = True if (v is True or dep or u) else (False if v is False else None)     # any depth (feet too) is in water
                 S["wet_deep"] = v; src["wet"] = f"picture {os.path.basename(p)} (minimap, breath meter)"
             except Exception as e: src["wet"] = f"not read ({type(e).__name__})"
+    p = newest_picture(before=now if "now" in f else None) if not ("dark" in f and "lit" in f and "wet" in f) else None
+    S["moved"] = None
+    if p:
+        mv = inputs_since(pic_time(p), now)
+        if mv:
+            S["moved"] = f"{len(mv)} input(s) that move me after the picture {os.path.basename(p)}, the last: {mv[-1][1]}"
+            why = f"unknown: moved since the picture ({S['moved']})"
+            if not ("dark" in f and "lit" in f): S["dark"] = S["lit"] = None; src["dark"] = why
+            if "wet" not in f: S["wet"] = S["wet_deep"] = None; src["wet"] = why
+            S["floor"] = None; src["floor"] = why
     S["water"] = bool(int(f.get("water", 0))); S["lit_ahead"] = float(f["lit_ahead"]) if "lit_ahead" in f else None
     S["torch_tried"] = bool(int(f.get("torch_tried", 0)))
     S["src"] = src
@@ -342,6 +389,9 @@ def check(unit, target=None, S=None):
         elif n > la:
             add("WARN", "leaves the light", f"{n:g} tiles asked, {S['lit_ahead']:g} lit in the last picture: past it the dark guard can refuse (jump, keys) and my eyes judge nothing",
                 f"{unit} tiles={S['lit_ahead']:g}, then a torch and a look")
+    if S.get("moved") and unit not in ("loop", "menu"):
+        add("WARN", "moved since the picture", f"wet, the light round me and the lit floor ahead are unknown: {S['moved']}",
+            f"a look first (`live.py look --park`, {LOOK_COST}), then the call")
     if S.get("wet"):                  # while wet, every refusal names the one way out
         for x in out:
             if x["verdict"] != "go" and WAY_OUT not in str(x["clears"]): x["clears"] = f"{x['clears']}; in water: {WAY_OUT}"
@@ -464,6 +514,23 @@ def _test(say=print):
     return ok, n
 
 
+def stale(date=None, say=print):
+    """How many steps of a day (each `loop started` = a step's preflight just before it) would have had their picture made stale
+    by a logged input after it: the cost of the 'moved since the picture' WARN (a look each). -> (affected, steps)."""
+    date = date or time.strftime("%Y%m%d"); rows = []
+    try: rows = [json.loads(l) for l in open(os.path.join(RUNS, f"{date}.events.jsonl"), encoding="utf-8") if '"loop started"' in l]
+    except Exception: pass
+    hit = []
+    for r in rows:
+        t = float(r["t"]) - .5; p = newest_picture(before=t)
+        if p and time.strftime("%Y%m%d", time.localtime(pic_time(p))) == date:
+            mv = inputs_since(pic_time(p), t)
+            if mv: hit.append((r.get("wall"), os.path.basename(p), mv[-1][1], len(mv)))
+    for h in hit: say(f"  {h[0]}: picture {h[1]}, then {h[3]} input(s), the last {h[2]}")
+    say(f"preflight stale {date}: {len(hit)} of {len(rows)} steps had a logged input that moves me after their newest picture")
+    return len(hit), len(rows)
+
+
 def selftest():
     g = guard_source(); assert 0x30 in g["free"], g["free"]
     S = state(dict(dark=1.0, lit=0.0, night=1, now=time.time(), told_blind=1, told_names=1, missed="", lock=0, alarm=""))
@@ -496,6 +563,7 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"): print(__doc__); return
     if argv[0] == "selftest": selftest(); return
     if argv[0] == "test": test(); return
+    if argv[0] == "stale": stale(argv[1] if argv[1:] else None); return
     if argv[0] == "table":
         a = dict(zip(argv[1::2], argv[2::2])); table(a.get("--date", "20261221"), a.get("--from", "22:19"), a.get("--to", "23:15")); return
     unit = argv[0]; target, facts = _kv(argv[1:]); show(unit, target, state(facts))

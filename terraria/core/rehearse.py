@@ -204,6 +204,19 @@ class RehearseWorld(scenario.ScenarioWorld):
         if name == "wet":
             w = bool(self.waist_wet()); return world.Reading(True, {"wet": w, "depth": ("head" if self.head_under() else "waist") if w else None})
         return super().reading(name)
+    # 22 Dec night (travel_test E): the view had no minimap witness ("mm", view.water_ahead), so no walk in the rehearsal ever saw
+    # water ahead and every lake was met by walking in. Live, the minimap is the game's tile data, lit or not: here the world's
+    # truth for the columns from where the view was read, "water" where water lies within 3 rows of my feet's row, else 0;
+    # the first column is my icon (blind). Sight's water bodies ("wet") stay absent: the sim's sight is not modelled for water.
+    MM_SPAN = 40
+    def view(self):
+        v = super().view()
+        if v is None or "mm" in v: return v
+        x = v["x"] / world.TILE; a, b = self.feet(x); ft = int(round(self.y0 - v["y"]))
+        def code(c):
+            return "water" if any(world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1 and self.wet[c - world.X0, r - world.Y0] for r in range(ft - 3, ft + 2)) else 0
+        v["mm"] = {"E": ["icon"] + [code(b + d) for d in range(2, self.MM_SPAN + 1)], "W": ["icon"] + [code(a - d) for d in range(2, self.MM_SPAN + 1)]}
+        return v
     def _water(self, dt):
         if not self.wet.any(): return
         if self.head_under():

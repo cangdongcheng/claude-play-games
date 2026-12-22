@@ -287,7 +287,8 @@ class LightPulse(Stance):
 
 class Go(Task):
     name, channels, priority, needs = "go", ("legs",), 0, ()
-    expect = "N tiles gained that way by the sliding land (or the named reading turned true) before the deadline"
+    expect = ("N tiles gained that way by the sliding land (or the named reading turned true) before the deadline; or, short of N, "
+              "standing KEEP tiles before an obstacle seen ahead (water, a drop, a wall, a pit), named with how far short (under 1 tile gained: no outcome)")
     weak = ("my place is the land's slide (player.Feel), not a map: a long fall, a teleport or a scrolling backdrop fool it; "
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
@@ -318,7 +319,27 @@ class Go(Task):
         self.ahead, self.pre = None, 0; self.expect_seen = None
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
         self.wet_run, self._wq, self.refused, self.gate_done, self.wet_by, self.wet_depth = 0, None, None, False, None, None
+        self.obst = None             # (kind, cap: tiles from the start I may walk, at: tiles from the start where it begins, detail)
         x = L.body.x(); return dict(x=x, best=x)
+
+    # 22 Dec night (flight claude_66, 19:12:54): `go east 30` saw a lake 12 tiles ahead and ended at once, +0 tiles, "no outcome",
+    # and the 'missed before' lock took `go`. A travel task walks TO what it sees ahead and stands before it. ONE rule for every
+    # obstacle the walk sees ahead (water, a drop, a wall above my jump, a pit): walk on to KEEP tiles before its near edge, stop
+    # standing (the precise stop), end with what stopped me and how far short of N. The class is Explore's (holds.Explore.seen,
+    # the same day): at least GAIN_MIN tiles gained = done; less = no outcome, "NO GAIN" (the lock then holds the identical call).
+    # KEEP from the labelled water edges (water_cases.json by `view.py cases`, 13 found, both splits): the reported edge lay at most
+    # 5 tiles PAST the edge by eye (claude_63@219: 16 against 11), + 1 tile of my stop's error (the step table: within ~1 tile
+    # standing) + 2 (an edge 2 tiles off is the next column: feet still dry) = 8.
+    KEEP = 8.0
+    GAIN_MIN = 1.0
+    OBST = {"water": "WATER about {n} tiles ahead", "drop": "a DROP about {n} tiles ahead", "wall": "a WALL above my jump about {n} tiles ahead",
+            "pit": "a PIT deeper than 6 about {n} tiles ahead"}
+
+    def _mark(self, L, before, kind, d, detail):
+        """An obstacle seen d tiles ahead of me now: the walk may go on to KEEP tiles before it (the nearest one seen counts)."""
+        got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+        at = got + float(d); cap = at - self.KEEP
+        if self.obst is None or cap < self.obst[1]: self.obst = (kind, cap, at, detail)
 
     # The rate the loop checks (loop._slow; 21 Dec, the player: "just by looking at my kill rate"): tiles gained my way a second.
     # 4 is what the budget above already assumes; under half of it over 3 s the loop says "slow" once. Not while I back off or stand
@@ -417,7 +438,7 @@ class Go(Task):
         if getattr(self, "back_out", False) and getattr(self, "out_t", None) is not None:
             if now - self.out_t < self.CLIMB + .3: return {"legs": {"move": OPP[self.way], "jump": True}}
             self.budget = 0.0; return {}
-        c = self._want(L, now, before, way, tiles, until, jump, fight, leap, dark)
+        c = self._want(L, now, before, way, tiles, until, jump, fight, leap, dark, to=True)      # to: walk TO what is seen ahead (Explore and Tunnel call _want without it)
         if getattr(self, "out_t", None) is not None and now - self.out_t < self.CLIMB:      # just out: keep jumping onto the bank
             c = dict(c or {}); lg = dict(c.get("legs") or ({"move": self.way} if self.way else {})); lg["jump"] = True; c["legs"] = lg
         return c
@@ -432,7 +453,7 @@ class Go(Task):
     # (the reach of the water judgement is view.REACH)
     CLIMB = .6                       # s of jump kept after the breath meter went: the head is out, the bank is still above
 
-    def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
+    def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, to=False):
         if not self.way and way == "away":
             s = last_hit_side(L)
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
@@ -450,20 +471,25 @@ class Go(Task):
             self.wet_seen = getattr(self, "wet_seen", 0) + 1 if w and w[0] in ("sight alone", "map alone") else 0
             P = getattr(L, "places", None)        # 22 Dec, core/places.py: what I remember raises an expectation; it never stops me by itself
             if w and (w[0] == "agree" or (w[0] in ("sight alone", "map alone") and self.wet_seen >= 2)):
-                self.water_ahead = (round(w[1]), w[2], w[3] if w[0] == "agree" else f"{w[0]}, twice running: {w[3]}"); self.budget = 0.0
-                if P:
+                first = getattr(self, "water_ahead", None) is None
+                self.water_ahead = (round(w[1]), w[2], w[3] if w[0] == "agree" else f"{w[0]}, twice running: {w[3]}")
+                if P and first:
                     try: P.saw(L, "water", self.way, w[1], w[2], how="seen by two senses" if w[0] == "agree" else f"seen by {w[0]}, twice running")
                     except Exception: pass
-                return {}
+                if not to: self.budget = 0.0; return {}
+                self._mark(L, before, "water", w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
             # ONE witness (sight alone, the minimap alone, sight where the minimap is blind) is enough INSIDE the range where I
             # remember water this way; the same witness outside any expectation is weighed as before (two reads running).
             if P and w and w[0] in ("sight alone", "map alone", "unchecked"):
                 ex = P.expected(L, "water", self.way, w[1])
                 if ex:
-                    self.water_ahead = (round(w[1]), w[2], f"{w[0]}, one read, inside what I remember: {ex['say']}"); self.budget = 0.0
-                    try: P.saw(L, "water", self.way, w[1], w[2], how=f"seen by {w[0]} inside the remembered range")
-                    except Exception: pass
-                    return {}
+                    first = getattr(self, "water_ahead", None) is None
+                    self.water_ahead = (round(w[1]), w[2], f"{w[0]}, one read, inside what I remember: {ex['say']}")
+                    if first:
+                        try: P.saw(L, "water", self.way, w[1], w[2], how=f"seen by {w[0]} inside the remembered range")
+                        except Exception: pass
+                    if not to: self.budget = 0.0; return {}
+                    self._mark(L, before, "water", w[1], f"{w[2]} tiles wide; {self.water_ahead[2]}")
             # a drop: the view's codes ahead ('drop', 'deep', or a fall deeper than DROP_MAX) are read for it ONLY inside a range where I
             # remember one (without memory this walk never stopped on them: unchanged).
             # (not with leap=: the caller looked and chose to jump what is ahead, as for the remembered scene's pit below)
@@ -472,10 +498,12 @@ class Go(Task):
                     if c in ("drop", "deep") or (isinstance(c, int) and c <= -view.DROP_MAX):
                         d = i + view.FIRST; ex = P.expected(L, "drop", self.way, d)
                         if ex:
-                            self.expect_seen = ("drop", d, f"the view shows '{c}' there, one read, inside what I remember: {ex['say']}"); self.budget = 0.0
-                            try: P.saw(L, "drop", self.way, d, how="seen by the view inside the remembered range")
-                            except Exception: pass
-                            return {}
+                            why = f"the view shows '{c}' there, one read, inside what I remember: {ex['say']}"
+                            if not (to and self.obst is not None and self.obst[0] == "drop"):
+                                try: P.saw(L, "drop", self.way, d, how="seen by the view inside the remembered range")
+                                except Exception: pass
+                            if not to: self.expect_seen = ("drop", d, why); self.budget = 0.0; return {}
+                            self._mark(L, before, "drop", d, why)
                         break
         # a hit while I press this way: I ran into it (see Guard). Do not press in again: back off to the sword's reach for BACK
         # seconds, unless the land threw me forward (the blow came from behind: keep going), then go on with a jump over it.
@@ -485,8 +513,19 @@ class Go(Task):
         if now < getattr(self, "fight_till", -9): self.last = None; self.t0 = now; return {}      # stand: the guard has the hand
         if getattr(self, "hop", False): self.hop = False; self.jump_till = now + .4; self.jumped = getattr(self, "jumped", 0) + 1
         x = L.body.x(); side = 1 if self.way == "east" else -1
-        if self.precise and until is None:
-            c = self._stop(now, before, x, side, float(tiles))
+        if to and not self.leap:                    # the remembered scene's wall or pit (below) is marked before the stop is judged
+            s0 = scene_now(L)
+            if s0 is not None:
+                import scene
+                a0 = scene.step_ahead(s0, side, self.AHEAD)
+                if a0 and a0[0] in ("wall", "pit"): self._mark(L, before, a0[0], abs(a0[2]), f"the last lit look shows a {a0[0]} of {a0[1]:+d} tiles")
+        cap = self.obst[1] if to and getattr(self, "obst", None) is not None else None          # an obstacle seen ahead: walk to KEEP before it
+        if cap is not None and self.stopped: self.budget = 0.0; return {}
+        if cap is not None and self.phase == "start" and cap <= (x - before["x"]) * side / TILE:     # inside KEEP before a key: end now, no key
+            self.stopped = True; self.budget = 0.0; return {}
+        if self.precise and (until is None or cap is not None):
+            c = self._stop(now, before, x, side, float(tiles) if cap is None else (min(float(tiles), cap) if until is None else cap))
+            if cap is not None and self.stopped: self.budget = 0.0
             if c is not None: self.last = None; return c
         # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
         # jumped BEFORE I am stopped against it (the player: "anticipate the block and jump beforehand"); a pit deeper than 6 or a
@@ -496,7 +535,8 @@ class Go(Task):
             import scene
             a = scene.step_ahead(s, side, self.AHEAD)
             if a and a[0] in ("wall", "pit") and not self.leap:
-                self.ahead = a; self.budget = 0.0; return {}
+                if not to: self.ahead = a; self.budget = 0.0; return {}
+                self._mark(L, before, a[0], abs(a[2]), f"the last lit look shows a {a[0]} of {a[1]:+d} tiles")
             if a and a[0] == "step" and abs(a[2]) <= self.PRE and now > self.jump_till + .3:
                 self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
         if self.last is not None:
@@ -524,6 +564,15 @@ class Go(Task):
 
     def _seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
         if not self.way: return False, "away from what? the side of the last hit was not read (no hit, or the land did not slide)"
+        ob = getattr(self, "obst", None)
+        if ob is not None and getattr(self, "wet_t", None) is None and (until is not None or ob[1] < float(tiles)):
+            got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
+            what = self.OBST[ob[0]].format(n=max(0, round(ob[2] - got))) + f" ({ob[3]})"
+            if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {self.KEEP:g} tiles before {what}"
+            said = (f"{got:+.1f} tiles {self.way} of {float(tiles):g} asked ({float(tiles) - got:.1f} short), standing, {self.presses} press(es); "
+                    f"ended: {what}: stopped {self.KEEP:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
+            if got < self.GAIN_MIN: return False, said.replace("; ended: ", "; NO GAIN, not done; stopped by: ", 1)
+            return True, said
         if getattr(self, "expect_seen", None):
             k, d, why = self.expect_seen; got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
             return False, f"{got:+.1f} tiles {self.way}; a {k.upper()} about {d} tiles ahead ({why}): stopped before it. The caller decides (bridge, go round, another way)"
@@ -532,7 +581,7 @@ class Go(Task):
             return False, (f"the last lit look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) {self.way}: not run into; the caller decides "
                            "(dig, go round, another way)")
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
-        if getattr(self, "water_ahead", None):
+        if getattr(self, "water_ahead", None) and getattr(self, "obst", None) is None:      # (a walk TO it: the obstacle branch above)
             return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide "
                            f"({self.water_ahead[2]}): stopped before it. Not ground: bridge it at the surface (blocks), or go round")
         if getattr(self, "back_out", False):
@@ -898,6 +947,11 @@ class Descend(Task):
     STALL = 2.5                      # s straight down with no change: only then the sides, once each
     PER_TILE, SETUP = 3.0, 1.5       # budget: 2 blocks a tile at .4-2.4 s each (3.0 s typical with misses) + item and smart cursor
     SETTLE, NUDGE, NUDGES = .3, .2, 2  # s for the box to show / s of one step sideways / steps at most (then dig as I stand)
+    # 22 Dec night, 19:23:27-19:24:06 in sand (film claude_66 694.5 s): I stood 4 tiles down with one foot on a ledge while the hole
+    # beside it went 16 deep: "down 22 of 52 changed" and the land's slide said +3.9, both TRUE. Two witnesses of going down disagreed
+    # (the hole changes, my body does not sink) and nothing acted on it. Now: HANG s with HANG_CH changes below and no sinking of
+    # RISE_S = I am not over my hole: a short step (HSTEP s) to one side, then the other, at most HSTEPS; said in the outcome.
+    HANG, HANG_CH, HSTEP, HSTEPS, SINK = 3.0, 3, .2, 4, .5
 
     # The rate the loop checks: tiles sunk a second while digging. The player's hand: 0.9 (7 tiles in 7.8 s, copper pickaxe, dirt,
     # 21 Dec); my old left-right unit: 0.6-0.8. Under half of 0.9 over 6 s is "slow" (stone, a root, a missed column): longer than
@@ -980,6 +1034,7 @@ class Descend(Task):
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
         self.last_change = None; self.stuck = False; self.unsure = self.toggled = self.untapped = False
         self.phase, self.t_foot, self.feet, self.nudges, self.nudge = "foot", None, [], 0, None      # nudge: (way, until)
+        self.t_sink = self.y_sink = self.hstep = None; self.hang_ch = self.hang_all = 0; self.hsteps = []
         self.budget = self.SETUP + self.SETTLE + self.NUDGES * (self.NUDGE + self.SETTLE) + self.PER_TILE * float(tiles)
         return L.body.y()
 
@@ -1026,9 +1081,22 @@ class Descend(Task):
         c = self._light(L, now, item)
         if c is not None: return c
         d, t0, p0, y0 = self.sub
+        dig = {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
+        if self.hstep:                                                                   # off the ledge: a short step, digging on
+            if now < self.hstep[1] - .02: return {**dig, "legs": {"move": self.hstep[0], "jump": False}}
+            self.hstep = None
+        if self.t_sink is None: self.t_sink, self.y_sink = now, L.body.y()
         if now - t0 >= self.SUB:
             import units
-            if units.change(p0, L.body.patch(d)) > CHANGED or L.body.y() - y0 >= .25:
+            ch = units.change(p0, L.body.patch(d)) > CHANGED
+            if L.body.y() - self.y_sink >= self.SINK: self.t_sink, self.y_sink, self.hang_ch = now, L.body.y(), 0
+            elif ch: self.hang_ch += 1; self.hang_all += 1
+            if now - self.t_sink >= self.HANG and self.hang_ch >= self.HANG_CH and len(self.hsteps) < self.HSTEPS:
+                side = ("west", "east")[len(self.hsteps) % 2]; self.hsteps.append(side)
+                self.hstep = (side, now + self.HSTEP); self.t_sink, self.hang_ch = now, 0; self.last_change = now
+                L._emit("descend off a ledge", unit="descend", why=f"the hole below changed while I did not sink for {self.HANG:g} s: a step {side}", owner="descend")
+                self._start(L, now); return {**dig, "legs": {"move": side, "jump": False}}
+            if ch or L.body.y() - y0 >= .25:
                 self.changed[d] += 1; self.last_change = now; self.i = 0                 # an outcome: straight down again
             elif d == "down":
                 if now - self.last_change >= self.STALL: self.i = 1                      # no outcome straight down: the sides, once each
@@ -1040,6 +1108,12 @@ class Descend(Task):
                 else: self.stuck = True; self.budget = 0.0; return {}
             self._start(L, now); d = self.sub[0]
         return {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
+
+    def ledge_said(self):
+        st = getattr(self, "hsteps", [])
+        if not st and not getattr(self, "hang_all", 0): return ""
+        return (f"; the hole below changed {self.hang_all} time(s) while I did not sink (the dig and my body disagree: one foot on a ledge)"
+                + (f", stepped {', '.join(st)}" if st else ""))
 
     def footing_said(self):
         if not self.feet: return "footing not read"
@@ -1057,7 +1131,7 @@ class Descend(Task):
         if getattr(self, "wet", None): return False, self.wet + f"; {self.light_said_()}"
         if got >= float(tiles):
             if getattr(self, "unsure", False): L.body.smart_proved("descend sank with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
-            return True, (f"{got:+.1f} tiles down by the sliding land; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s); {self.light_said_()}"
+            return True, (f"{got:+.1f} tiles down by the sliding land{self.ledge_said()}; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s); {self.light_said_()}"
                           + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if getattr(self, "unsure", False) else ""))
         if getattr(self, "toggled", False) and not getattr(self, "untapped", False) and (self.stuck or self.hit):
             self.untapped = True; L.body.smart_tap("descend: nothing broke after the tap either: tapped back")       # the state as I found it
@@ -1066,7 +1140,7 @@ class Descend(Task):
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no dig ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
         per = ", ".join(f"{d} {self.changed[d]} of {self.tried[d]} changed" for d in self.DIRS)
         lead = f"nothing changed straight down for {self.STALL} s, nor to either side" if self.stuck else "out of time"
-        return False, (f"{got:+.1f} of {tiles} tiles down; {lead} ({per}); {self.footing_said()}; {self.light_said_()}: a tree on the block, stone needing longer, "
+        return False, (f"{got:+.1f} of {tiles} tiles down{self.ledge_said()}; {lead} ({per}); {self.footing_said()}; {self.light_said_()}: a tree on the block, stone needing longer, "
                        "out of reach, or the dark guard refusing the pick (look at the refusals); not told apart: look at the picture")
 
 
@@ -1098,7 +1172,7 @@ class Heal(Task):
 
 class Tunnel(Go):
     """Walk one way while digging the way I point (20 Dec: 16 tiles down my own shaft with no rope; the player: "point far in a
-    direction and hold use to dig that way"). Go's legs and Go's own prediction (tiles gained that way by the sliding land), plus
+    direction and hold use to dig that way"). Its own legs (_legs: a digger's, since 22 Dec night) and Go's prediction (tiles gained that way by the sliding land), plus
     Dig's proven order for the hand: the tool to hand and seen lit, the smart cursor confirmed once, the pointer far along `aim`
     (a way of bodies.WAYXY, e.g. up_east for a stair up; default: the way I walk)."""
     name, channels, priority, needs, parts = "tunnel", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)
@@ -1118,8 +1192,30 @@ class Tunnel(Go):
     SLOPE = 2.0                      # tiles up (or down) for each tile on that a stair may make (a hillside climbed after it came out)
     PER_TILE = 2.5                   # s a tile: about 3 blocks of my height at .4-.8 s each (dirt, live 20 Dec), with misses
     rate = dict(expect=.4, span=8.0, unit="tiles")      # 1 / PER_TILE; under half of it over 8 s is "slow"
+    # 22 Dec night (film claude_66 19:28:55-19:30:13, four stair calls +2.6/+1.4/+6.0/+1.0 tiles, each "blocked: 3 jumps, no gain"):
+    # the legs were Go's, and Go's "3 jumps and no gain = blocked" is a WALKER's stop: in a stair, standing while a riser is dug is the
+    # work itself. Go's other walker stops (a remembered drop or a '-9' in the view ahead, a wall or pit in the remembered scene) are
+    # "floor ends / wall ahead": a digger goes through what is ahead, so none of them apply here (19:25:18, my own sand shaft's wall read
+    # as a drop stopped a stair at 0.0 tiles). The digger's own stops: nothing gives where I dig (TURN / STALL), water ahead, a hit.
+    TURN = 5.0                       # s on an up aim with no tile gained and no rise: nothing changes where I dig: the next aim (aims())
+    RISE = .5                        # tiles up that count as the stair's progress (a riser climbed)
+    JUMP_AFTER = 1.0                 # s standing on the aim straight UP before a short jump (the hole over my head); never "blocked".
+    # On a sideways-up aim no jump: a riser of 1 is climbed by the legs alone (the game's auto-step), and a jump moves the box and starts
+    # the block's damage again (stand-in shaft, shaft_test.py: with a jump after .5 s standing the first riser took 5 s, not 2)
+    OPEN_S, OUT_RISE = .6, 1.0       # out: after rising OUT_RISE, OPEN_S s at walking pace (> FREE) = open ground, nothing in my way
+    OPEN_TILES = 2.5                 # ... and at least this far in that time: a riser climbed gives 1 tile, never this
 
-    def progress(self, L, before, **kw): return Go.progress(self, L, before, **kw) if self.smart else None
+    def aims(self, aim, way):
+        """The aims a stair tries in turn when nothing changes where it digs: the asked one, straight up, the other side."""
+        if not aim.startswith("up"): return [(aim, way)]
+        other = OPP.get(way)
+        return [(aim, way), ("up", way)] + ([("up_" + other, other)] if other and aim != "up" else [])
+
+    def progress(self, L, before, **kw):
+        if not self.smart: return None
+        g = Go.progress(self, L, before, **kw)
+        if g is None or not self.aim.startswith("up") or getattr(self, "y0", None) is None: return g
+        return g + max(0.0, self.y0 - L.body.y())                            # a stair's work is rise as well as way
 
     def before(self, L, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         self.aim = aim or way
@@ -1127,26 +1223,62 @@ class Tunnel(Go):
         # (jump="always-blocked" is not a setting: pass jump="blocked" with an up aim, the default there)
         self.jmode = jump if self.aim.startswith("up") else "never"
         b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
-        self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles)
+        self.plan = self.aims(self.aim, self.way); self.ai, self.turned = 0, []
+        self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles) + self.TURN * (len(self.plan) - 1)
         self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
         self.stalled = self.unsure = self.toggled = False
+        self.ytop, self.trail, self.out, self.jump_till = None, [], None, -9.0
         return b
 
+    def _turn(self, L, now, x):
+        """Nothing changed where I dug for TURN s: the next aim of the plan (and its side). False when none is left."""
+        if self.ai + 1 >= len(self.plan): return False
+        old = self.aim; self.ai += 1; self.aim, way = self.plan[self.ai]
+        self.turned.append(f"{old} gave nothing for {self.TURN:g} s at {x * (1 if self.way == 'east' else -1):+.1f}, {L.body.y() - self.y0:+.1f} down -> {self.aim}")
+        L._emit("tunnel turned", unit="tunnel", why=self.turned[-1], owner="tunnel")
+        if way != self.way:
+            self.way = way; xs = L.body.x() * (1 if way == "east" else -1) / TILE; self.mark = xs; self.x_dig = xs
+        self.stood, self.trail = 0.0, []; return True
+
     def _evidence(self, L, now):
-        """Each dig tick: was I stopped (HELD s without gaining) and then STEP tiles past that place? One block (or column) broke."""
-        side = 1 if self.way == "east" else -1; x = L.body.x() * side / TILE
-        if self.t_dig is None: self.t_dig, self.x_dig, self.y0, self.mark, self.t_seen = now, x, L.body.y(), x, now; return
+        """Each dig tick: was I stopped (HELD s without gaining) and then STEP tiles past that place? One block (or column) broke.
+        On an up aim a rise of RISE is progress too, and OPEN_S s at walking pace after rising is "out" (open ground)."""
+        side = 1 if self.way == "east" else -1; x = L.body.x() * side / TILE; y = L.body.y()
+        if self.t_dig is None: self.t_dig, self.x_dig, self.y0, self.mark, self.t_seen, self.ytop = now, x, y, x, now, y; return
         dt, self.t_seen = now - self.t_seen, now
+        up = self.aim.startswith("up")
         if x > self.mark + self.STEP:
             if self.stood >= self.HELD: self.through += 1
             self.mark, self.stood = x, 0.0
+        elif up and y < self.ytop - self.RISE and abs(getattr(L, "vy", 0.0)) < 1.0:     # landed higher (a jump's top is not a rise)
+            self.ytop, self.stood = y, 0.0
         elif now >= getattr(self, "fight_till", -9): self.stood += dt          # backing off or standing to fight is not digging
-        if self.stood >= self.STALL:
+        if up:
+            self.trail = [p for p in self.trail if now - p[0] <= self.OPEN_S] + [(now, x, y)]
+            t0, x0, y0 = self.trail[0]
+            if self.y0 - y >= self.OUT_RISE and now - t0 >= self.OPEN_S - .15 and x - x0 >= self.OPEN_TILES and (x - x0) / max(.1, now - t0) > self.FREE and abs(y - y0) <= self.RISE:
+                self.out = (self.y0 - y, x - self.x_dig, (x - x0) / max(.1, now - t0)); self.budget = 0.0; return
+        if up and self.stood >= self.TURN and self._turn(L, now, L.body.x() / TILE): return
+        if self.stood >= (self.TURN if up else self.STALL):
             if self.unsure and not self.toggled and not self.through and L.body.smart_tap("tunnel: nothing broke with the box unconfirmed"):
                 self.toggled, self.stood = True, 0.0; self.budget += self.STALL
             else:
                 self.stalled = True; self.budget = 0.0                         # say so now, not after the whole budget
                 if self.toggled: L.body.smart_tap("tunnel: nothing broke after the tap either: tapped back")        # the state as I found it
+
+    def _legs(self, L, now):
+        """A digger's legs: on along the way, a short jump after JUMP_AFTER s standing on the aim straight up; after a hit Go's back-off and
+        stand; water ahead (sight and the minimap agree) is the one thing seen ahead that ends it. Never Go's walker stops."""
+        if now < getattr(self, "back_till", -9): return {"legs": {"move": OPP[self.way], "jump": False}}
+        if now < getattr(self, "fight_till", -9): return {}
+        v = view_now(L)
+        if v and v.get("t") != getattr(self, "wet_read", None):
+            self.wet_read = v.get("t"); import view
+            w = view.water_ahead(v, self.way, (L.body.x() - v.get("x", L.body.x())) * (1 if self.way == "east" else -1) / TILE)
+            if w and w[0] == "agree": self.water_ahead = (round(w[1]), w[2], w[3]); self.budget = 0.0; return {}
+        if self.aim == "up" and self.jmode != "never" and self.stood >= self.JUMP_AFTER and now > self.jump_till + .3:
+            self.jump_till = now + .4; self.jumped = getattr(self, "jumped", 0) + 1
+        return {"legs": {"move": self.way, "jump": now < self.jump_till}}
 
     def want(self, L, now, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None:
@@ -1161,15 +1293,23 @@ class Tunnel(Go):
             self.t0 = now
         if not self.smart: self.budget = 0.0; return {}                 # say so now, not after the whole budget (39 s live)
         if self.way: self._evidence(L, now)
-        w = dict(Go._want(self, L, now, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight))
+        if getattr(self, "out", None) or self.budget <= 0: return {"hand": {"item": item, "use": False}}
+        w = self._legs(L, now) if self.way else {}
         w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
 
     def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no tunnel"
         if not self.smart: return False, f"smart cursor not confirmed on with '{item}' in hand: no tunnel ({getattr(getattr(L.body, 'hands', None), 'said', '')})"
+        tn = ("; turned: " + "; ".join(self.turned)) if getattr(self, "turned", None) else ""
+        if getattr(self, "out", None):
+            r, g, p = self.out
+            return True, (f"OUT, standing on open ground: rose {r:.1f} tiles, {g:+.1f} tiles {self.way}, then {self.OPEN_S:g} s at {p:.1f} tiles/s "
+                          f"(walking pace, nothing in my way); {self.through} time(s) stopped then through" + tn)
         ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
         if getattr(self, "stalled", False) and not ok:
-            return False, saw + (f"; nothing gave for {self.STALL:g} s of digging ({self.through} time(s) through before that): a block here does not break "
+            lim = self.TURN if self.aim.startswith("up") else self.STALL
+            return False, saw + (f"; stopped at {L.body.y() - self.y0:+.1f} tiles down: nothing changed where I dug (no tile gained, no rise) for {lim:g} s "
+                                 f"on the last aim '{self.aim}' ({self.through} time(s) through before that){tn}: a block here does not break "
                                  "(a tree or a cactus stands on it: knowledge/blocks.md; or it needs a better pick); not told apart: look at the picture")
         if not ok or self.t_dig is None: return ok and self.t_dig is not None, saw
         side = 1 if self.way == "east" else -1; got = L.body.x() * side / TILE - self.x_dig
@@ -1186,7 +1326,7 @@ class Tunnel(Go):
             self.budget = 0.0; return False, saw + (": NOT a tunnel: nothing stopped me" if self.through < 1 else f": NOT a tunnel: faster than digging ({self.FREE:g} tiles/s)") + \
                 " (I walked through open space with the pick out)"
         if self.unsure: L.body.smart_proved("tunnel dug with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
-        return True, saw + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if self.unsure else "")
+        return True, saw + ((", smart cursor found OFF by the dig, turned on" if self.toggled else ", smart cursor found on by the dig") if self.unsure else "") + tn
 
 
 class Place(Task):

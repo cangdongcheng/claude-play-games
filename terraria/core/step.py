@@ -154,6 +154,30 @@ def _br(src, dst, box=None, scale=.5):
         c.resize((max(1, int(c.size[0] * scale)), max(1, int(c.size[1] * scale)))).save(out, quality=85)
 
 
+def follow(rows, st, now):
+    """The wait for one task's end, fed the loop's new events in order. st: dict(unit, deadline) kept between calls. The deadline
+    follows the task's OWN deadline as the loop says it ("task set" and "task budget": left = s from then).
+    22 Dec night (flight claude_66, 19:19:49): an `until` turned true, the holding state replaced the go ("task set hold"; the go got
+    no end event of its own) and this wait ran its full 25 s, 21 s idle. The step ends when its task ENDED, was REPLACED (another
+    "task set" after mine: the wait then follows the one that replaced it, a hit's order or the holding state, to its own end, so
+    the loop is never stopped under it), or the loop FROZE or ended, whichever comes first; the end row says which (step_end).
+    -> the end row or None."""
+    for r in rows:
+        e, u = r["event"], r.get("unit")
+        if e == "holding": st["why"] = r.get("why")
+        if e == "task set":
+            if not st.get("mine") and u == st["unit"]: st["mine"] = True
+            elif st.get("mine"):
+                st.setdefault("by", []).append(f"{st['unit']} replaced by {u}" + (f" ({st.get('why')})" if u == "hold" and st.get("why") else ""))
+                st["unit"] = u
+        if u == st["unit"] and e in ("task set", "task budget"):
+            st["deadline"] = max(st["deadline"], now + float(r.get("left", r.get("budget", 0)) or 0) + 2.0)
+        if e in ENDS and u == st["unit"] or e in ("frozen", "loop ended"):
+            how = ("frozen" if e == "frozen" else "loop ended") if e in ("frozen", "loop ended") else ("ended" if not st.get("by") else "replaced")
+            return dict(r, step_end=f"{how}: " + "; ".join(st.get("by", []) + [f"{e} {u or ''} {str(r.get('why') or '')[:60]}".strip()]))
+    return None
+
+
 def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print):
     T = {"start": time.time()}
     go = before(tasks, say=say, first=first)
@@ -199,15 +223,12 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
                 # 22 Dec evening (rehearsal fault 4): the wait follows the task's OWN deadline as the loop says it ("task set" and "task
                 # budget": left = s from then): a hit's back-off and stand lengthen it, and the loop always ends the task by it (or by
                 # its stall check, or "loop ended"). The step's budget is only the least wait. Before: a fixed wait, NO END EVENT.
-                deadline = t0 + budget
-                while time.time() < deadline and end is None:
+                st = dict(unit=name, deadline=t0 + budget)
+                while time.time() < st["deadline"] and end is None:
                     time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
-                    for r in rows:
-                        if r.get("unit") == name and r["event"] in ("task set", "task budget"):
-                            deadline = max(deadline, time.time() + float(r.get("left", r.get("budget", 0)) or 0) + 2.0)
-                    end = next((r for r in rows if (r["event"] in ENDS and r.get("unit") == name) or r["event"] in ("frozen", "loop ended")), None)
+                    end = follow(rows, st, time.time())
                 res.append((t, end, round(time.time() - t0, 1)))
-                if end and end["event"] in ("frozen", "loop ended", "no outcome", "refused"): broke = True; break
+                if end and (end["event"] in ("frozen", "loop ended", "no outcome", "refused") or str(end.get("step_end", "")).startswith("replaced")): broke = True; break
         else: broke = True
         T["tasks"] = time.time()
         subprocess.run(next(c for how, c, _t in cmds if how == "stop"), cwd=HERE, capture_output=True)
@@ -225,7 +246,7 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
         res.append((t, {"event": ev, "seen": (sl + " | " + rl)[:140]}, round(time.time() - t0, 1)))
         if ev != "done": broke = True
     if any(how == "unit" for how, _c, _t in cmds): T["units"] = time.time()
-    for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  {str((e or {}).get('seen') or (e or {}).get('why') or '')[:140]}")
+    for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  " + (f"[{e['step_end']}] " if e and e.get("step_end") else "") + f"{str((e or {}).get('seen') or (e or {}).get('why') or '')[:140]}")
     refused = {}
     for r in rows_all:
         if r["event"] == "body refused":

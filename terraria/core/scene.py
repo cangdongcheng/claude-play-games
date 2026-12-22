@@ -123,6 +123,7 @@ def read(a, tile=None, pointer=None):
     """The scene in one lit picture. pointer: (x, y) in pixels of the mouse pointer, left out of things."""
     tw, th, cx, fy = geometry(a, tile)
     lum, col, F, win = _window(a, tile, keep=True); R, C = lum.shape            # rows: k = r - TOP (k 0 = just under my feet); h of a top at row r = -(r - TOP)
+    z0 = _odds(F, lum)
     ground, lit_cols = {}, []
     seen_dx = [c - SPAN for c in range(C) if lum[TOP - 4:TOP + 4, c].max() >= LITV]; tops = _tops_all(a, tw, th, cx, fy, win, seen_dx)
     for c in range(C):
@@ -134,7 +135,9 @@ def read(a, tile=None, pointer=None):
         low = [h for h in hs if h <= (0 if abs(dx) == 1 else 3)]     # beside me: my body and the item in my hand stand in rows 1-3
         if low: h = min(low, key=lambda v: (abs(v), -v))     # the top nearest my feet (a creature or a lit wall above is not the floor)
         elif hs: h = min(hs)                                     # a wall that rises above my head
-        elif p[TOP:].max() < LITV: h = -9                        # lit at my level, nothing lit under it: a pit as deep as I can see
+        elif p[TOP:].max() < LITV: h = None if _solid_lit(z0, lum, c) else -9   # lit at my level, nothing lit under it: a pit as deep as I can see,
+        # unless what is lit at my level LOOKS SOLID (learned odds): then it is a wall whose lower part is in shadow (22 Dec 19:25, my
+        # own sand shaft: the walls beside me read '-9' and a tunnel stopped "before a drop"); unknown, never a pit
         elif p[:TOP].min() >= LITV: h = 9                        # lit and solid all the way up: a wall beyond the picture
         else: h = None
         if dx == 0: h = 0 if h is None or abs(h) <= 1 else h     # my own body stands in this column
@@ -196,6 +199,14 @@ def _odds(F, lum):
     if not _store: return None
     z = np.clip(((F - _store["mu"]) / _store["sd"]) @ _store["w"] + _store["b"], -3, 3); z[lum < DIM] = 0.0
     return z
+
+
+def _solid_lit(z, lum, c):
+    """Do the lit cells of column c at my level (the 4 rows over my feet) look solid by the learned odds (mean > 0)? False when
+    there are no odds or no lit cell there (then the old reading stands)."""
+    if z is None: return False
+    rows = [r for r in range(TOP - 4, TOP) if lum[r, c] >= LITV]
+    return bool(rows) and float(np.mean([z[r, c] for r in rows])) > 0.0
 
 
 HS = np.arange(TOP - 1, -BOTTOM, -1)            # candidate top heights (row TOP - h)

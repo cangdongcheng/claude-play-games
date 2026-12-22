@@ -1,0 +1,24 @@
+{
+  "what": "Blocks that fall when what holds them is taken away (gravity). Data for choosing where to dig in: a shaft in these is refilled from above and its sides come in.",
+  "source": {
+    "page": "https://terraria.wiki.gg/wiki/Blocks",
+    "read": "2026-12-22",
+    "says": "Most blocks are not affected by gravity; the exceptions are Sand Blocks (and their variants), Silt Blocks and Slush Blocks (introduction and Notes)."
+  },
+  "blocks": [
+    {"name": "Sand Block", "source": "wiki Blocks"},
+    {"name": "Ebonsand Block", "source": "wiki Blocks (a Sand Block variant)"},
+    {"name": "Crimsand Block", "source": "wiki Blocks (a Sand Block variant)"},
+    {"name": "Pearlsand Block", "source": "wiki Blocks (a Sand Block variant)"},
+    {"name": "Silt Block", "source": "wiki Blocks"},
+    {"name": "Slush Block", "source": "wiki Blocks"}
+  ],
+  "not_known": [
+    "Hardened Sand: the page does not say (taken as not falling until read or seen).",
+    "A block held by a plant on it (palm, cactus) does not fall while the plant stands (knowledge/blocks.md, seen live 21 Dec, 3 of 3)."
+  ],
+  "seen_live": [
+    "22 Dec 19:23-19:24, film claude_66 655-695 s: descend in Sand Block beside a lake: the hole went about 16 deep while I stood about 4 down on a one-tile ledge; the pickup line read 'Sand Block (N)' on screen (picture runs/20261222_192518_loop.png). In dirt the same task sank 12.1 tiles in 15.5 s (19:27:28)."
+  ],
+  "how_my_senses_could_tell": "By NAME, not by colour: the pickup line over my head names what the pick just took ('Sand Block (3)'), and the hover line names the block under the pointer. Matching such a name against this list is the reader. NOT BUILT: no labelled moments of 'the ground I dig is one of these' with the name reader's output exist yet, so no held-out score is possible (see the shaft_test report of 22 Dec night)."
+}

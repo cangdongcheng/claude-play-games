@@ -226,6 +226,26 @@ def tests():
     lim = loop.Loop.STALL_SPANS * holds.Go.rate["span"] + loop.Loop.STALL_PAUSES * holds.Go().pause
     check(st and no and "progress stopped" in no[0]["why"] and no[0]["seconds"] <= 3.0 + lim + 1.0,
           f"S7 F4 a go that stopped gaining (a hit every 12 s, a stand each): ends with no outcome after {no and no[0]['seconds']} s, says why ({no and no[0]['why'][:120]})")
+    # S8 (night session of 22 Dec): a step is a loop. The run's start is marked once, and the run's marks go on to the next loop.
+    import places as places8
+    d8 = tempfile.mkdtemp(); gp8, sp8, f8 = os.path.join(d8, "goal.json"), os.path.join(d8, "status.txt"), os.path.join(d8, "sheet.json")
+    json.dump(dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")]), open(f8, "w", encoding="utf-8"))
+    T8 = [1000.0]; clk8 = lambda: T8[0]
+    goalrec.cli_goal(["set", "what=walk east", "why=test", "limit=600", "measure=count.Gel>=20", "predict=2/min", f"sheet={f8}"], gp8, sp8, clk8, lambda *_: None, False)
+    places8.save_pose("w8", places8.Pose(), d8)
+    def loop8(x_tiles):
+        B = Walker(); B.wet = False; B.bright = .3; L = make_loop(B); L.goal = goalrec.Tracker(gp8, wall=clk8, status=sp8); L.goal.seed(L)
+        L.places = places8.Tracker("w8", d8, places8.Pose(x=x_tiles)); return B, L
+    B1, L1 = loop8(0.0); run(L1, B1, 2)
+    L1.set_task("go", way="east", tiles=30); run(L1, B1, 120)
+    n1 = len(L1.marks.marks); gone = B1.xx / holds.TILE
+    check(len(ev(L1, "safe place")) == 1 and n1 >= 3, f"S8 first loop of the run: the start marked once, the body made marks on its walk ({n1} marks, {gone:+.1f} tiles)")
+    B2, L2 = loop8(gone); run(L2, B2, 2)
+    far = sorted(round((m["bx"] - B2.xx) / holds.TILE + gone, 1) for m in L2.marks.marks)
+    check(not ev(L2, "safe place") and ev(L2, "marks kept") and len(L2.marks.marks) == n1 and abs(far[0]) <= 0.2,
+          f"S8 second loop: no new start mark, {len(L2.marks.marks)} of {n1} marks carried, the start still at 0 in the world ({far[:3]})")
+    sd = holds.safe_dx(L2)
+    check(sd and -8.0 <= sd[0] <= 0.5 and len(places8.read("w8", d8)) == 1, f"S8 second loop: the nearest safe mark is one the first loop made, close behind ({sd and round(sd[0], 1)} tiles); one safe place in the ledger, not two")
     print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

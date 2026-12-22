@@ -189,8 +189,113 @@ def test_d():
     check(ns and "needs a look" in ns[0][1]["why"] and "place item=torch" in txt, f"D3 sim at night, blind not told: NOT SENT, and the printed refusal names the cure")
 
 
+def obst_run(lake=None, wall=None, tiles=30, budget=30):
+    """A sim walk east on flat ground with a lake (x, w, d) or a wall (x, h) ahead: -> (end event, the world after)."""
+    import rehearse
+    R, S = sim(lake=lake)
+    if wall: rehearse.add_wall(S["W"], wall[0], wall[1], 2)
+    S, out = step(R, S, [f"go way=east tiles={tiles} dark=\"a test walk to an obstacle\""], budget=budget)
+    return S["last_res"][-1][1], S["W"], S
+
+
+def test_e():
+    # E (flight claude_66, 19:12:54): a walk that sees water ahead walks TO it and stands before it, dry; the outcome names it and
+    # how far short; at least 1 tile gained is done (no lock); one rule for water and a wall
+    e, W, S = obst_run(lake=(22, 30, 4))
+    txt = str(e.get("seen") or e.get("why")); x = W.mx - W.spawn_x
+    check(e.get("event") == "done" and "WATER" in txt and "short" in txt and 3 <= x and not (W.in_water() or W.waist_wet()),
+          f"E1 sim: lake 21 tiles ahead, go 30: done, walked to it ({x:+.1f}, water at +22), dry, says WATER and how short ({e.get('event')}: {txt[:150]})")
+    check(not S.get("missed_units") and not S.get("missed"), f"E1 the unit is not locked after it (missed: {S.get('missed')} {S.get('missed_units')})")
+    e, W, S = obst_run(lake=(6, 30, 4))
+    txt = str(e.get("seen") or e.get("why")); x = W.mx - W.spawn_x
+    check("WATER" in txt and not (W.in_water() or W.waist_wet()) and (e.get("event") == "done") == (x >= holds.Go.GAIN_MIN) and ("NO GAIN" in txt) == (x < holds.Go.GAIN_MIN),
+          f"E2 sim: lake 5 tiles ahead (inside KEEP; one witness needs two reads, I move meanwhile): dry, named, done only with >= 1 tile ({x:+.1f}; {e.get('event')}: {txt[:120]})")
+
+    e, W, S = obst_run(lake=(16, 30, 4), tiles=5)
+    check(e.get("event") == "done", f"E2b sim: water seen 15 tiles ahead, go 5: N reached before it binds, done ({e.get('event')}: {str(e.get('seen') or e.get('why'))[:110]})")
+
+    # E3/E4 stand-in: the remembered scene shows a wall above my jump (the same rule as water, from the scene reading)
+    import readers
+    class Wb(Walker):
+        at = 20.0
+        def reading(self, name):
+            if name == "scene":
+                me = self.xx / holds.TILE
+                return readers.Reading(name, {"ground": {d: (10 if me + d >= self.at else 0) for d in range(1, 9)}}, True, "stand-in", 0.0, None)
+            return super().reading(name)
+    B = Wb(); B.wet = False; L = make_loop(B); L.set_task("go", way="east", tiles=30); run(L, B, 120)
+    end = [x for x in L.events if x["event"] in ("done", "no outcome") and x.get("unit") == "go"]
+    check(end and end[0]["event"] == "done" and "WALL" in end[0]["seen"] and "short" in end[0]["seen"] and B.xx / holds.TILE < 20 and not L.missed,
+          f"E3 a wall seen ahead at +20, go 30: walked to it, done, short, named, no lock (at {B.xx / holds.TILE:+.1f}; {end and end[0]['seen'][:130]})")
+    B = Wb(); B.at = 2.0; B.wet = False; L = make_loop(B); L.set_task("go", way="east", tiles=30); run(L, B, 40)
+    end = [x for x in L.events if x["event"] in ("done", "no outcome") and x.get("unit") == "go"]
+    check(end and end[0]["event"] == "no outcome" and "NO GAIN" in end[0]["seen"] and "WALL" in end[0]["seen"],
+          f"E4 a wall 2 tiles ahead (inside KEEP): no outcome, NO GAIN with the reason, as explore ({end and end[0]['seen'][:130]})")
+
+
+def test_f():
+    # F (flight claude_66, 19:19:49-19:20:14): an `until` with no sheet line turned true, the holding state replaced the go ("task set
+    # hold", "done hold" at 19:19:53), no end event of go ever came, and step.py waited its whole 25 s. Replayed from the events log.
+    import json, step as stepmod
+    p = os.path.join(HERE, "runs", "20261222.events.jsonl")
+    if not os.path.exists(p): check(True, "F skipped: no events log of 22 Dec here"); return
+    rows = [json.loads(l) for l in open(p, encoding="utf-8") if l.strip()]
+    rows = [r for r in rows if 698 <= r.get("n", 0) <= 732]
+    t_send = next(r["t"] for r in rows if r["event"] == "task set" and r.get("unit") == "go")
+    st = dict(unit="go", deadline=t_send + 25.0); end = None
+    for r in rows:
+        if r["t"] < t_send or r["t"] > st["deadline"]: continue
+        end = stepmod.follow([r], st, r["t"])
+        if end: break
+    hold_done = next(r["t"] for r in rows if r["event"] == "done" and r.get("unit") == "hold")
+    check(end and end["t"] <= hold_done + .01 and "replaced" in str(end.get("step_end", "")),
+          f"F1 the step ends when the task it waits for was replaced and its replacement ended, and says which "
+          f"({end and end['event']} {end and end.get('unit')} at +{(end['t'] - t_send) if end else -1:.1f} s; {end and end.get('step_end')})")
+    # F2 a plain end and a freeze still end it, saying which
+    st = dict(unit="go", deadline=100.0)
+    e1 = stepmod.follow([dict(event="task set", unit="go", t=1, budget=5), dict(event="done", unit="go", t=4)], st, 4)
+    e2 = stepmod.follow([dict(event="task set", unit="go", t=1, budget=5), dict(event="frozen", why="hits", t=3)], dict(unit="go", deadline=100.0), 3)
+    check(e1 and e1.get("step_end", "").startswith("ended") and e2 and e2.get("step_end", "").startswith("frozen"), f"F2 ended / frozen said ({e1 and e1.get('step_end')}; {e2 and e2.get('step_end')})")
+
+
+def test_g():
+    # G (flight claude_66, 19:13:50): preflight said GO for a walk from a dry picture 48 s old; I had moved into the lake since.
+    # Stand-in: that dry picture (19:12:58), then a logged move 20 s later; the call 52 s after the picture.
+    import json, time as _t
+    pic = os.path.join(HERE, "runs", "20261222_191258_look.png")
+    if not os.path.exists(pic): check(True, "G skipped: the picture of 22 Dec 19:12:58 is not here"); return
+    t0 = preflight.pic_time(pic); tmp = tempfile.mkdtemp(); day = _t.strftime("%Y%m%d", _t.localtime(t0))
+    with open(os.path.join(tmp, f"{day}.events.jsonl"), "w", encoding="utf-8") as f:
+        f.write(json.dumps(dict(n=1, wall="19:13:18", t=t0 + 20, event="task set", unit="go")) + "\n")
+        f.write(json.dumps(dict(n=2, wall="19:13:22", t=t0 + 24, event="done", unit="go")) + "\n")
+    np_, isn = preflight.newest_picture, preflight.inputs_since
+    preflight.newest_picture = lambda before=None, folder=None: pic
+    preflight.inputs_since = lambda a, b, runs=None: isn(a, b, runs=tmp)
+    try:
+        S = preflight.state(dict(now=t0 + 52, told_blind=1, told_names=1, missed="", lock=0, alarm=""))
+        S["alarm"] = None; F = preflight.check("go", dict(way="east", tiles=10), S)
+        check(S.get("wet") is None and "moved since" in str(S["src"].get("wet")) and any(x["lock"] == "moved since the picture" and "look" in x["clears"] for x in F),
+              f"G1 a logged move after the picture: wet/light/floor unknown, the call WARNs with the cure (wet {S.get('wet')}; {F[0]['verdict']} {F[0]['lock']})")
+        S = preflight.state(dict(now=t0 + 15, told_blind=1, told_names=1, missed="", lock=0, alarm=""))
+        check(S.get("moved") is None and S.get("wet") is not None, f"G2 no input since the picture: its facts stand (wet {S.get('wet')})")
+    finally: preflight.newest_picture, preflight.inputs_since = np_, isn
+
+
+def test_h():
+    # H (flight claude_66, 19:28): a torch and two roof blocks; 'a unit goes last' (step.before) exists so that no walk comes after a
+    # unit aimed from the look. Units in a row at the END are consistent with it; a loop task after a unit is not.
+    import step as stepmod, contextlib as cl
+    def said(tasks):
+        out = []
+        with cl.redirect_stdout(io.StringIO()): stepmod.before(tasks, say=out.append)
+        return " ".join(out)
+    a = said(["place item=torch at=beside", "use item=dirt dx=-0.5 dy=-2", "use item=dirt dx=0.5 dy=-2"])
+    b = said(["use item=dirt dx=-0.5 dy=-2", "place item=torch at=beside"])
+    check("a unit goes last" not in a and "a unit goes last" in b, "H1 place, use, use in one step passes 'a unit goes last'; use then place does not")
+
+
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d):
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

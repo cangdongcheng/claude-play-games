@@ -256,7 +256,18 @@ class Loop:
             import places; self.marks = places.RunMarks()                 # the marks are the run's (the sheet's, the goal's): gone with it
             if self.safe: self.marks.add(self.safe.get("bx"), self.safe.get("why", ""), by="look")     # a look's mark made before the sheet was read
             self._emit("sheet", seen=(f"hold={self.sheet['hold']}, {len(self.sheet['lines'])} line(s): " + "; ".join(f"{l['when']} -> {l['do']}" for l in self.sheet["lines"])) if self.sheet else "none: events without an order freeze, as before")
-            if self.sheet and self.sheet.get("safe") == "start" and self.safe is None: self.mark_safe("the run's start: the look that wrote the sheet called it safe")
+            # 22 Dec night session: a step is a loop, so every step marked ITS start "safe" (28 marks in 24 minutes, in the ledger too,
+            # some in water or at the bottom of a shaft) and lost the marks the body had made in the step before. The start is the
+            # RUN's: marked once, by the first loop under this sheet; the run's marks are kept with the sheet and carried to the next loop.
+            run = (self.sheet or {}).get("run") or {}
+            n = self._marks_back(run)
+            if n: self._emit("marks kept", seen=f"{n} safe mark(s) of this run carried from its earlier loop(s)")
+            if self.sheet and self.sheet.get("safe") == "start" and self.safe is None and not run.get("start_marked"):
+                self.mark_safe("the run's start: the look that wrote the sheet called it safe")
+                if self.safe is not None and self.goal is not None:
+                    try: self.goal.sheet_keep(sid, start_marked=True)
+                    except Exception: pass
+                    self._marks_keep(now=None)
 
     def _sheet_conds(self, now):
         for l in self.sheet["lines"]:
@@ -295,6 +306,32 @@ class Loop:
         else: self.task = None; self.holding = None; r = self.set_task(l["name"], _order=True, **dict(l.get("p") or {}))
         if r and r["event"] == REFUSED: return self._hold(f"sheet: {l['when']} -> {l['do']} refused ({r.get('why')})")
         return e
+
+    def _marks_keep(self, now=None):
+        """Keep the run's safe marks with its sheet, in the world's tiles (my pose), so the next loop of this run has them.
+        At most once a second (now given), always when now is None. Needs the goal record and the world's pose; without them
+        the marks are this loop's only."""
+        if self.goal is None or self.places is None or not self.sheet: return
+        if now is not None and now - getattr(self, "_kept_t", -9.0) < 1.0: return
+        try:
+            import places as _p
+            bx, px = float(self.body.x()), float(self.places.pose.x)
+            keep = [dict(x=round(px + (m["bx"] - bx) / _p.TILE, 1), by=m["by"], why=m["why"]) for m in self.marks.marks][-40:]
+            self.goal.sheet_keep(self.sheet.get("id"), marks=keep, world=self.places.world); self._kept_t = self.clock() if now is None else now
+        except Exception as e:
+            if "marks keep" not in self.until_said: self.until_said.add("marks keep"); self._emit("marks error", why=f"keep: {type(e).__name__}: {str(e)[:80]}")
+
+    def _marks_back(self, run):
+        """The marks kept by this run's earlier loops, put into this loop's body x by my pose now. -> how many."""
+        ms = run.get("marks") or []
+        if not ms or self.places is None or run.get("world") != getattr(self.places, "world", None): return 0
+        try:
+            import places as _p
+            bx, px = float(self.body.x()), float(self.places.pose.x)
+            for m in ms: self.marks.add(bx + (float(m["x"]) - px) * _p.TILE, m.get("why", ""), by=m.get("by", "body"))
+            return len(ms)
+        except Exception as e:
+            self._emit("marks error", why=f"back: {type(e).__name__}: {str(e)[:80]}"); return 0
 
     def _in_water(self):
         """True when a reading of mine says water at my body (the minimap's wet) or my head is under (the breath meter)."""
@@ -378,7 +415,9 @@ class Loop:
             w = getattr(self.T[self.task["name"]], "way", None)
             if w in ("east", "west"): self.last_way = w
         if self.sheet and not self.frozen:                        # the body's own safe marks (places.RunMarks), while a task moves me
-            try: self.marks.tick(self, now, self.task is not None and self.task["name"] != "hold")
+            try:
+                _n = len(self.marks.marks); self.marks.tick(self, now, self.task is not None and self.task["name"] != "hold")
+                if len(self.marks.marks) != _n: self._marks_keep(now)
             except Exception as e:
                 if "marks" not in self.until_said: self.until_said.add("marks"); self._emit("marks error", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.places:

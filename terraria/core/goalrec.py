@@ -391,6 +391,14 @@ class Tracker:
         if self.G is None or self.G.get("ended"): return
         add(self.G, kind, n); self._save()
 
+    def sheet_keep(self, sid, **kv):
+        """Facts of the RUN kept with its sheet between loops (a step is a loop; the run is the sheet's, the goal's): the sheet's
+        "run" dict. Only for the sheet the loop follows (sid), never for an ended goal. -> written or not."""
+        self._fresh()
+        S = active_sheet(self.G)
+        if not S or S.get("id") != sid: return False
+        S.setdefault("run", {}).update(kv); self._save(); return True
+
     def refusal(self):
         self._fresh(); r = refusal(self.G, self.wall())
         return None if (r and self.safety) else r

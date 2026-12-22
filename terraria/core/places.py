@@ -207,7 +207,7 @@ class Tracker:
         self.was_wet = None; self.fall0 = None; self.stand = None
         # 22 Dec afternoon (design 10.2, rule 12): the last place a look called safe, the target of the holding state `back` (holds.Hold).
         # Kept in the ledger as kind "safe" (no looks: no sense confirms it); the newest one is the one. Memory: a hint, re-checked there.
-        sp = sorted((p for p in self.places.values() if p.get("kind") == "safe"), key=lambda p: str(p.get("t", "")))
+        sp = sorted((p for p in self.places.values() if p.get("kind") == "safe" and p.get("state", "there") == "there"), key=lambda p: str(p.get("t", "")))
         self.safe = dict(x=(sp[-1]["x0"] + sp[-1]["x1"]) / 2, y=float(sp[-1]["y"]), why=sp[-1].get("what", ""), u=float(sp[-1].get("u", 0))) if sp else None
 
     # -- writing

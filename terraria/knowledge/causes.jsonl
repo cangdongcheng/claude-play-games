@@ -56,3 +56,15 @@
 {"t": "2026-12-22 11:57", "units": ["go"], "why": "second walk east also went on into the lake; I am standing in it", "by": "me"}
 {"t": "2026-12-22 11:58", "units": ["go"], "why": "memory worked (expect came 2 s before the stop, one witness was enough) but the water sense puts the edge about 10 tiles too far, so I stood in the lake again", "by": "me"}
 {"t": "2026-12-22 12:13", "units": ["go"], "why": "going west I ran into the post of the wooden lean-to, three jumps did not clear it; plain in the picture", "by": "me"}
+{"t": "2026-12-22 19:12", "units": ["go"], "why": "the go that missed was the noon flight walk into this lake: the water stop was not wired then; it is wired now and is what this session tests", "by": "me"}
+{"t": "2026-12-22 19:13", "units": ["go"], "why": "the walk ended at once because water was seen 12 tiles ahead: the stop worked, 12 tiles short", "by": "me"}
+{"t": "2026-12-22 19:14", "units": ["go", "hold"], "why": "the hold froze because safe=start marked my wet starting place as safe: back had nowhere to go; a fault of the safe mark, not of the water", "by": "me"}
+{"t": "2026-12-22 19:16", "units": ["hold"], "why": "the hold ran while my own test push still held Right, and its 4 s budget was set before the push carried me 5 tiles in: a confounded test, the hold did not get me out", "by": "me"}
+{"t": "2026-12-22 19:24", "units": ["descend"], "why": "digging down in sand: the sand beside the shaft falls in (22 of 52 changes straight down), so I sank 3.9 tiles in 40 s; material, not the tool", "by": "me"}
+{"t": "2026-12-22 19:25", "units": ["go"], "why": "I stand at the bottom of my own shaft, about 16 tiles deep by the picture: the walk was blocked by its wall; the descend measure read 3.9 because falling sand confuses it", "by": "me"}
+{"t": "2026-12-22 19:27", "units": ["tunnel"], "why": "the tunnel stopped on a drop the view read in my own shaft wall, inside a remembered drop: a wrong reading; I left by save and exit and stand at spawn", "by": "me"}
+{"t": "2026-12-22 19:29", "units": ["tunnel"], "why": "the stair gained 2.6 tiles and then the jumps were blocked: the tunnel digs one step and stops at the next riser; it needs calling again from the new step", "by": "me"}
+{"t": "2026-12-22 19:29", "units": ["tunnel"], "why": "the stair gained 2.6 tiles and then the jumps were blocked: the tunnel digs one step and stops at the next riser; it needs calling again from the new step", "by": "me"}
+{"t": "2026-12-22 19:30", "units": ["tunnel"], "why": "the stair gained 2.6 tiles and then the jumps were blocked: the tunnel digs one step and stops at the next riser; it needs calling again from the new step", "by": "me"}
+{"t": "2026-12-22 19:33", "units": ["go", "tunnel"], "why": "still on the last step of my stair under its lip: the jumps hit the lip; one more stair call clears it", "by": "me"}
+{"t": "2026-12-22 19:35", "units": ["tunnel"], "why": "the stair came up under a tree: the block under a tree cannot be dug and the lip stops my jump; the way on is another way round, not this step", "by": "me"}

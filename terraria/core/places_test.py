@@ -117,7 +117,7 @@ def main():
         at = ex[0]
     check(bool(ex) and "lake" in ex[0]["seen"], f"expect raised: {ex[0]['seen'][:110] if ex else L.events[-3:]}")
     xs = [e for e in L.events if e["event"] == "expect"]
-    check(end and end["event"] == "no outcome" and "WATER" in end["seen"] and "inside what I remember" in end["seen"] and s.px < 60 and not s.wet(),
+    check(end and end["event"] == "done" and "WATER" in end["seen"] and "inside what I remember" in end["seen"] and s.px < 60 and not s.wet(),   # 22 Dec night: a walk TO an obstacle with gain is done (holds.Go.KEEP)
           f"one sight read inside the remembered range stops the walk before the water (at {s.px:.1f}, water at 60): {end and end['seen'][:160]}")
     # when was it raised? replay the same walk and note my x at the event
     s1 = Sim(water=[(60, 90)], sight="once"); root1 = make_root([W()], P0); L1 = loop.Loop(s1, *holds.make(), mode="practice", clock=s1.now, board=spine.Board(os.path.join(tempfile.mkdtemp(), "b.json")))
