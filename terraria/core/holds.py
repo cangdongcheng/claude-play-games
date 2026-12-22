@@ -339,7 +339,7 @@ class Go(Task):
 
     BACK_OUT = True                  # water met on the way: back out by the bank I came from (Explore has its own)
     WET_START = 1.0                  # s: wet within this of the start = I started in the water, the way is my order
-    WATER_STOP = 16                  # tiles: a wide body of water this near ahead, in two reads running, ends the walk (runs 12 tiles/s, coasts 3, view every .3 s)
+    # (the reach of the water judgement is view.REACH)
     CLIMB = .6                       # s of jump kept after the breath meter went: the head is out, the bank is still above
 
     def _want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None):
@@ -348,17 +348,18 @@ class Go(Task):
             if s: self.way = OPP[s]; before["x"] = before["best"] = L.body.x()
             elif now - self.t0 > self.AWAY: self.budget = 0.0
         if not self.way: return {}
-        # 22 Dec: a lake is an obstacle with a price, not ground. A wide body of water seen ahead (view "wet", from sight) ends the
-        # walk standing before it; the caller bridges it or goes round.
+        # 22 Dec: a lake is an obstacle with a price, not ground. Water ahead ends the walk standing before it when two witnesses
+        # agree (sight and the game's minimap: view.water_ahead), or one witness alone says so in two reads running; where the
+        # minimap shows ground under sight's "water", the game's own tile data wins and I walk on (counted, said in the outcome).
         v = view_now(L)
-        if v and v.get("wet") and getattr(self, "wet_t", None) is None:
+        if v and getattr(self, "wet_t", None) is None and v.get("t") != getattr(self, "wet_read", None):
+            self.wet_read = v.get("t"); import view
             sd = 1 if self.way == "east" else -1; gone = (L.body.x() - v.get("x", L.body.x())) * sd / TILE
-            near = [(dx * sd - gone, wide) for dx, dy, wide in v["wet"] if 2 < dx * sd - gone <= self.WATER_STOP and -3 <= dy <= 25]
-            if v.get("t") != getattr(self, "wet_read", None):           # a new read: two in a row must show it (film claude_63:
-                self.wet_read = v.get("t")                              # 2 single-frame false bodies in 200 s of forest, the lake in every frame)
-                self.wet_seen = getattr(self, "wet_seen", 0) + 1 if near else 0
-            if near and self.wet_seen >= 2:
-                self.water_ahead = (round(min(near)[0]), min(near)[1]); self.budget = 0.0; return {}
+            w = view.water_ahead(v, self.way, gone)
+            if w and w[0] == "vetoed": self.wet_vetoed = getattr(self, "wet_vetoed", 0) + 1
+            self.wet_seen = getattr(self, "wet_seen", 0) + 1 if w and w[0] in ("sight alone", "map alone") else 0
+            if w and (w[0] == "agree" or (w[0] in ("sight alone", "map alone") and self.wet_seen >= 2)):
+                self.water_ahead = (round(w[1]), w[2], w[3] if w[0] == "agree" else f"{w[0]}, twice running: {w[3]}"); self.budget = 0.0; return {}
         # a hit while I press this way: I ran into it (see Guard). Do not press in again: back off to the sword's reach for BACK
         # seconds, unless the land threw me forward (the blow came from behind: keep going), then go on with a jump over it.
         if now < getattr(self, "back_till", -9):
@@ -402,8 +403,8 @@ class Go(Task):
                            "(dig, go round, another way)")
         side = 1 if self.way == "east" else -1; got = (L.body.x() - before["x"]) * side / TILE
         if getattr(self, "water_ahead", None):
-            return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide in the look: "
-                           "stopped before it. Not ground: bridge it at the surface (blocks), or go round")
+            return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide "
+                           f"({self.water_ahead[2]}): stopped before it. Not ground: bridge it at the surface (blocks), or go round")
         if getattr(self, "back_out", False):
             wet, bub = water_now(L)
             return False, (f"{got:+.1f} tiles {self.way}; walked into water ({self.wet_bub} bubbles then): "

@@ -188,6 +188,14 @@ class Loop:
             if self._y is not None and dt: self.vy = (y - self._y) / dt; self.fall_s = self.fall_s + dt if self.vy > self.FALL else 0.0
             self._y = y
         except Exception: pass
+        try:                                                      # what the game wrote this tick: pickups count themselves (any item),
+            for e in (self.body.text_events() if hasattr(self.body, "text_events") else ()):      # so `until count.Gel>=20` needs no picture
+                if e.get("kind") == "pickup" and e.get("item") and e.get("count"):
+                    k = str(e["item"]).replace(" ", "_"); self.note(k, int(e["count"])); self._emit("picked up", item=k, n=int(e["count"]), total=self.count[k])
+                elif e.get("kind") == "failed": self._emit("text sense failed", why=e.get("why"))
+                elif e.get("kind") in ("damage_dealt", "damage_taken"): self.note(e["kind"], 1); self.note(e["kind"] + "_sum", int(e.get("value") or 0))
+        except Exception as e:
+            if "text" not in self.until_said: self.until_said.add("text"); self._emit("text sense failed", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.frozen: return {}
         if self.orders.get("until"):
             self._until(now)
@@ -518,6 +526,12 @@ def selftest():
     assert L.frozen and L.alarm == "until life<40" and len(ev(L, "until unknown")) == 1, (L.alarm, ev(L, "until unknown"))
     W = World(z=99); L = loop(W, orders={"until": ["count.Gel>=3"]}); L.tick(); L.note("Gel", 2); L.tick(); assert not L.frozen
     L.note("Gel"); L.tick(); assert L.frozen and L.count == {"Gel": 3}, (L.frozen, L.count)
+    W = World(z=99); L = loop(W, orders={"until": ["count.Gel>=3"]}); W.q = [[{"kind": "pickup", "item": "Gel", "count": 2}], [], [{"kind": "damage_dealt", "value": 7}],
+        [{"kind": "pickup", "item": "Copper Coin", "count": 26}, {"kind": "pickup", "item": "Gel", "count": 1}]]     # 15b. the game's text counts for me
+    W.text_events = lambda: W.q.pop(0) if W.q else []
+    for _ in range(3): L.tick()
+    assert not L.frozen and L.count == {"Gel": 2, "damage_dealt": 1, "damage_dealt_sum": 7}, L.count
+    L.tick(); assert L.frozen and L.alarm == "until count.Gel>=3" and L.count["Copper_Coin"] == 26 and len(ev(L, "picked up")) == 3, (L.alarm, L.count)
     W = World(z=99); W.yy = 0.0; W.y = lambda: W.yy; L = loop(W, orders={"until": ["falling"]})          # 16. falling: read from the body's own y()
     for _ in range(5): L.tick()                                                                          #     standing: not falling
     assert not L.frozen and L.fall_s == 0.0

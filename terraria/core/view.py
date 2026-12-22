@@ -22,7 +22,6 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 VIEW_SPAN = 9                    # scene.SPAN: columns read each way
 JUMP, DROP_MAX = 5, 6            # scene.JUMP; scene.step_ahead's pit
 EVERY = .3                       # s between two reads (sight's cost)
-WIDE = 20                        # tiles: a body of water this wide is a lake to stop before (film claude_63: the lake read 31-33, false bodies 10-17)
 FIRST = 2                        # sight: my body covers dx -1..1, the first column ahead is dx 2
 
 
@@ -37,6 +36,7 @@ def from_picture(a, t, x):
     except Exception as e: why.append(f"scene: {type(e).__name__}: {str(e)[:60]}")
     if s is None and sc is None: return None
     out = dict(t=t, x=x, src="+".join(n for n, v in (("sight", s), ("scene", sc)) if v is not None), why="; ".join(why))
+    out["floor"] = dict(s["floor"]) if s else None
     for way, sgn in (("W", -1), ("E", 1)):
         floor = s["floor"][way] if s else None
         wet = []                                                     # (dx from, dx to) of each body of water near my feet's row
@@ -55,11 +55,52 @@ def from_picture(a, t, x):
             elif h is None: codes.append("dark"); continue
             codes.append(int(h))                                       # heights from my feet: holds.Explore judges rise and drop column by column
         out[way] = codes
-    # 22 Dec (death 86: I ran into a surface lake): the wide bodies of water sight sees, any distance, for holds.Go's stop before
-    # water. On film claude_63 the lake (32 tiles wide) read at 23 and at 8 tiles ahead; the false ones there were 3-9 wide.
-    out["wet"] = [(w["dx"], w["dy"], w["c1"] - w["c0"]) for w in (s or {}).get("water", []) if w["c1"] - w["c0"] >= WIDE]
+    # 22 Dec (death 86: I ran into a surface lake). Two independent witnesses for water, no width tuned to a film: sight's bodies
+    # of water in the main view (any width), and the game's own minimap (core/minimap.py: drawn from tile data, 1 px a tile, blind
+    # for about 16 tiles round my head icon and for anything not yet seen). water_ahead() below weighs them.
+    out["wet"] = [(w["dx"], w["dy"], w["c1"] - w["c0"]) for w in (s or {}).get("water", [])]
+    try:
+        import minimap; m = minimap.read(a)
+        out["mm"] = {"W": list(m["W"]), "E": list(m["E"])} if m else None
+    except Exception as e: out["mm"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"minimap: {type(e).__name__}: {str(e)[:60]}"
     out["things"] = [dict(dx=e["dx"], dy=e["dy"], what=f"stands out {e.get('w', 1)}x{e.get('h', 1)} tiles") for e in (sc or {}).get("things", [])]
     return out
+
+
+REACH = 16                       # tiles: sight's water this near ahead is judged (I run 12 tiles/s, coast 3, read every .3 s: 2 reads = 7 tiles)
+MY_WIDTH = 3                     # tiles: water narrower than my own body's footprint plus a step is stepped over, not an obstacle
+
+
+def water_ahead(v, way, moved=0.0, reach=REACH):
+    """Is there water ahead `way` that a walk should stop before? -> (verdict, tiles to it, tiles wide, why) or None.
+        "agree"        sight sees it and the minimap shows water in the same place: two witnesses, stop
+        "sight alone"  sight sees it and there is no minimap at all: one witness, the caller wants it in two reads running
+        "unchecked"    sight sees it where the minimap is blind (the 16 tiles under my icon, or not seen yet): NOT a stop. Replayed on
+                       film claude_63 (22 Dec, 172 s of forest): sight alone reported 21 small "waters" (3-8 tiles wide) that were
+                       not there; anything wider reaches past the blind zone and is compared. What is left unchecked is small, and
+                       the walk's own reflex (wet -> back out by the bank I came from) is the answer to it, not a guess here.
+        "map alone"    the minimap shows water within reach and sight has no lit floor reaching that far: one witness, same
+        "vetoed"       sight sees it, the minimap shows GROUND there: the game's own tile data wins, no stop (the caller may count them)
+    Nearest judged body first. Where the two cannot be compared nothing is concluded from the comparison."""
+    if not v: return None
+    sd = 1 if way == "east" else -1; codes = (v.get("mm") or {}).get("E" if sd > 0 else "W")
+    out = []
+    for dx, dy, wide in v.get("wet") or ():
+        d = dx * sd - moved
+        if not (2 < d <= reach and -3 <= dy <= 25) or wide < MY_WIDTH: continue
+        seen = [codes[k - 1] for k in range(int(d) + 1, int(d + wide) + 1) if codes and 1 <= k <= len(codes) and codes[k - 1] not in ("icon", "dark")]
+        wet = sum(c == "water" for c in seen); dry = sum(isinstance(c, int) for c in seen)
+        if seen and wet >= dry and wet: out.append(("agree", d, wide, f"sight and the minimap ({wet} of {len(seen)} columns water)"))
+        elif seen and dry > wet: out.append(("vetoed", d, wide, f"sight says water, the minimap shows ground in {dry} of {len(seen)} columns there"))
+        elif codes is None: out.append(("sight alone", d, wide, "no minimap to compare with"))
+        else: out.append(("unchecked", d, wide, "sight says water where the minimap is blind (under my icon, or not seen yet)"))
+    if codes:
+        k = next((i + 1 for i, c in enumerate(codes) if c == "water"), None)
+        floor = (v.get("floor") or {}).get("E" if sd > 0 else "W")
+        if k is not None and 2 < k - moved <= reach + 4 and not any(o[0] in ("agree", "sight alone", "unchecked") for o in out) and (floor is None or floor < k - moved):
+            out.append(("map alone", k - moved, sum(c == "water" for c in codes), "the minimap shows water, sight has no lit floor that far"))
+    live = sorted((o for o in out if o[0] not in ("vetoed", "unchecked")), key=lambda o: o[1])
+    return live[0] if live else (out[0] if out else None)
 
 
 def ahead(v, way, moved=0.0):

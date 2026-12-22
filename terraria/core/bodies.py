@@ -368,6 +368,24 @@ class LoopBody:
     def crop(self, _h, box): return Frame(self.a if self.a is not None else self.eyes.frame()).crop(None, box)
     def grab(self, box): return self.crop(None, box)
 
+    TEXT_EVERY = .3                  # s: the game's drawn text is read this often (a popup lives 1-2 s; the read costs ~15 ms)
+
+    def text_events(self):
+        """What the game WROTE round my body since the last call (core/gametext.py): pickups ("Gel (2)" -> item, count gained),
+        damage numbers dealt and taken. From this tick's picture, the 512x192 at 1080 round my body that the reader was checked on
+        (runs/cam windows of 22 Dec: Gel 5 of 5 found, none false; coins and names under the pointer NOT reliable yet).
+        22 Dec, the slime quiz: I counted kills from about 15 enlarged pictures; the game had written every one of them down."""
+        now = self.now()
+        try:
+            if getattr(self, "text", None) is None: import text_proc; self.text = text_proc.TextProc()      # its own process: text_proc.py says why
+            if self.a is not None and now - getattr(self, "t_text", -9.0) >= self.TEXT_EVERY:
+                H, W = self.a.shape[:2]; k = W / 1920.0; cx, cy = W // 2, int(534 * k)
+                if self.text.give(self.a[max(0, cy - int(128 * k)):cy + int(64 * k), cx - int(256 * k):cx + int(256 * k)].copy(), now): self.t_text = now
+            return self.text.poll()
+        except Exception as e:
+            if getattr(self, "text_err", None): return []
+            self.text_err = f"{type(e).__name__}: {str(e)[:80]}"; return [{"kind": "failed", "why": self.text_err}]
+
     def reading(self, name):
         """A reading by name from this tick's sweep (readers.read rules: known only when the reader holds, or told and fresh),
         computed once per tick. "names" (slow) runs on its own cadence: NAMES_EVERY, and not at all while a told bar is held."""
@@ -606,7 +624,16 @@ class LoopBody:
                 else: self.refuse("hand", "'MouseLeft' (use) is not readable from the bindings")
         wanted |= {k for k, until in self.taps.items() if now < until}
         self.taps = {k: u for k, u in self.taps.items() if now < u + .05}
-        if ptr and ptr.get("toward") in WAYXY:
+        if ptr and isinstance(ptr.get("at"), (list, tuple)) and len(ptr["at"]) == 2:
+            # 22 Dec (the roof at dusk: two tries lost): holds.Place names a TILE (dx, dy from my feet's centre: columns -1 and 0 are
+            # under my body, row 0 is my feet's row, row 3 the one over my head) and this body only knew "toward a way", so the click
+            # went far up the shaft. The tile's centre in the picture, as units.Use clicks it (that unit placed both roof blocks live).
+            import units
+            dx, dy = ptr["at"]; at = (units.ME[0] + (float(dx) + .5) * units.TILE, units.FEET - (float(dy) + .5) * units.TILE)
+            if at != self.pointer:
+                try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
+                except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
+        elif ptr and ptr.get("toward") in WAYXY:
             import gamepad
             at = gamepad.far_point(*WAYXY[ptr["toward"]], frac=gamepad.FAR if ptr.get("far") else NEAR)
             if at != self.pointer:
