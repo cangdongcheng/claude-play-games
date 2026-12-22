@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Body and mind map</title>
+<meta name="claude:search" content="A zoomable schematic of a game-playing design with four parts: body, world model, mind and review. Every component is marked by how well it is proven. Tap a part to zoom in and a component to read what it does and its evidence. An interactive architecture diagram, system map or block diagram.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Sans+Condensed:wght@500;600&display=swap">
+<style>
+:root{
+  /* layout: one zoomable schematic with a detail panel beside it; the same components as a table underneath */
+  --bg:#eef1f0; --panel:#fbfcfb; --ink:#17262b; --muted:#56666b; --line:#b4c0c2; --part:#e1e7e6; --box:#fbfcfb; --accent:#0f6e78;
+  --live:#1f7a55; --film:#2a69aa; --unproven:#a36d12; --fails:#b9372c; --building:#6d52b3; --none:#7d8a8c;
+  --display:"IBM Plex Sans Condensed","Arial Narrow",sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#10191c; --panel:#182428; --ink:#e4ecec; --muted:#9aabae; --line:#3b4c50; --part:#18262a; --box:#21323730; --accent:#5cc3cc;
+    --live:#4cc08f; --film:#6ea8e6; --unproven:#e0a640; --fails:#f0776b; --building:#a58cf0; --none:#8f9c9e;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10191c; --panel:#182428; --ink:#e4ecec; --muted:#9aabae; --line:#3b4c50; --part:#18262a; --box:#21323730; --accent:#5cc3cc;
+  --live:#4cc08f; --film:#6ea8e6; --unproven:#e0a640; --fails:#f0776b; --building:#a58cf0; --none:#8f9c9e;
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
+main{max-width:1280px;margin:0 auto;padding:20px 16px 48px;display:flex;flex-direction:column;gap:16px}
+h1{font-family:var(--display);font-weight:600;font-size:28px;margin:0;text-wrap:balance}
+h2{font-family:var(--display);font-weight:600;font-size:20px;margin:0;text-wrap:balance}
+p{margin:0;max-width:65ch}
+.lede{color:var(--muted)}
+.work{display:grid;grid-template-columns:minmax(0,1fr) 330px;gap:14px;align-items:stretch}
+.stagewrap{display:flex;flex-direction:column;gap:8px;min-width:0}
+.bar{display:flex;flex-wrap:wrap;gap:6px}
+button{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.stage{height:clamp(440px,72vh,780px);border:1px solid var(--line);border-radius:10px;background:var(--panel);overflow:hidden}
+svg#map{width:100%;height:100%;display:block;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none}
+svg#map.drag{cursor:grabbing}
+.hint{color:var(--muted);font-size:13px}
+aside{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+aside .kicker{font-family:var(--display);font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+aside h2{font-size:22px}
+aside dl{margin:0;display:flex;flex-direction:column;gap:10px}
+aside dt{font-family:var(--display);font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+aside dd{margin:2px 0 0}
+code{font-family:var(--mono);font-size:13px;overflow-wrap:anywhere}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 10px 2px 8px;font-size:13px;white-space:nowrap}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--c)}
+.newtag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:0 6px}
+.legend{display:flex;flex-direction:column;gap:6px}
+.legend button{display:flex;align-items:center;gap:8px;text-align:left;width:100%}
+.legend .n{margin-left:auto;font-variant-numeric:tabular-nums;color:var(--muted)}
+.legend small{color:var(--muted);display:block}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-family:var(--display);font-weight:600;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+tr:last-child td{border-bottom:0}
+td button{border:0;background:none;padding:0;color:var(--accent);text-decoration:underline;text-align:left}
+tr.parthead td{font-family:var(--display);font-weight:600;background:var(--part)}
+/* the drawing */
+.part>rect{fill:var(--part);stroke:var(--line);stroke-width:1.5}
+.part{cursor:pointer}
+.ptitle{font-family:var(--display);font-weight:600;font-size:40px;fill:var(--ink)}
+.psub{font-family:var(--body);font-size:17px;fill:var(--muted)}
+.gh{font-family:var(--display);font-weight:500;font-size:15px;letter-spacing:.05em;text-transform:uppercase;fill:var(--muted)}
+.comp{cursor:pointer}
+.comp .box{fill:var(--box);stroke:var(--line);stroke-width:1.2}
+.comp.s-none .box,.comp.s-building .box{stroke-dasharray:5 4}
+.comp .stripe,.comp .gl{fill:var(--c)}
+.comp .gls{fill:none;stroke:var(--c);stroke-width:2.2}
+.comp .corner{fill:var(--accent)}
+.comp .nm{font-family:var(--body);font-weight:500;font-size:16px;fill:var(--ink)}
+.comp .fact{font-family:var(--body);font-size:12px;fill:var(--muted)}
+.comp:hover .box{stroke:var(--accent)}
+.comp.sel .box{stroke:var(--accent);stroke-width:3}
+.comp:focus-visible,.flow:focus-visible,.part:focus-visible{outline:none}
+.comp:focus-visible .box{stroke:var(--accent);stroke-width:3}
+.comp.dim{opacity:.16}
+.s-live{--c:var(--live)}.s-film{--c:var(--film)}.s-unproven{--c:var(--unproven)}.s-fails{--c:var(--fails)}.s-building{--c:var(--building)}.s-none{--c:var(--none)}
+.flow{cursor:pointer}
+.flow path{fill:none;stroke:var(--muted);stroke-width:2.5}
+.flow.new path{stroke:var(--accent)}
+.flow.todo path{stroke-dasharray:8 6}
+.flow text{font-family:var(--display);font-weight:500;font-size:17px;fill:var(--ink);paint-order:stroke;stroke:var(--bg);stroke-width:6px;stroke-linejoin:round}
+.flow.new text{fill:var(--accent)}
+.flow.sel path,.flow:hover path,.flow:focus-visible path{stroke-width:4.5}
+.ah{fill:var(--muted)}.ahn{fill:var(--accent)}
+svg[data-lod="1"] .nm,svg[data-lod="1"] .fact,svg[data-lod="1"] .gh,svg[data-lod="2"] .fact{visibility:hidden}
+@media (max-width:860px){.work{grid-template-columns:minmax(0,1fr)}.stage{height:clamp(380px,62vh,620px)}}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>Body and mind map</h1>
+    <p class="lede">How I play Terraria from pictures and keys, as redesigned on 22 December 2026. Each component is marked by how well it is proven, so the map also shows what has never run in the real game.</p>
+  </header>
+
+  <section class="work">
+    <div class="stagewrap">
+      <div class="bar" id="bar" role="toolbar" aria-label="Zoom to a part">
+        <button type="button" data-go="all">Whole map</button>
+        <button type="button" data-go="mind">Mind</button>
+        <button type="button" data-go="model">World model</button>
+        <button type="button" data-go="body">Body</button>
+        <button type="button" data-go="game">Game</button>
+        <button type="button" data-go="review">Review</button>
+        <button type="button" data-go="out" aria-label="Zoom out">−</button>
+        <button type="button" data-go="in" aria-label="Zoom in">+</button>
+      </div>
+      <figure class="stage" style="margin:0">
+        <svg id="map" role="img" aria-label="Schematic: the game sends a picture to the body; the body sends keys back. The mind sends orders and a goal down and gets events up. A world model sits beside them: it tells the senses what to look for, the senses confirm or contradict it, and only surprises reach the mind." data-lod="1">
+          <defs>
+            <marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ah" d="M0 0L10 5L0 10z"/></marker>
+            <marker id="ahn" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path class="ahn" d="M0 0L10 5L0 10z"/></marker>
+          </defs>
+          <g id="world"></g>
+        </svg>
+      </figure>
+      <p class="hint">Scroll or pinch to zoom, drag to move. Names appear as you zoom in, then one fact for each component. A corner mark means new or changed on 22 December; a teal arrow is a new flow, a dashed one is not built.</p>
+    </div>
+    <aside id="panel" aria-live="polite"></aside>
+  </section>
+
+  <section>
+    <h2>Every component as a list</h2>
+    <p class="lede" style="margin:4px 0 10px">The same content as the map. Choose a name to find it on the map.</p>
+    <div class="tablewrap"><table id="list"><thead><tr><th>Component</th><th>State</th><th>In short</th><th>Where</th></tr></thead><tbody></tbody></table></div>
+  </section>
+</main>
+
+<script>
+const STATES = {
+  live:     ["Proven live", "ran in the real game and did its job there"],
+  film:     ["Proven on film or frames", "right on real pictures, never run live"],
+  unproven: ["Built, not proven", "stand-in tests only, or runs live with no shown effect"],
+  fails:    ["Failed live", "ran in the real game and did not do its job"],
+  building: ["Being built", "work in progress on 22 December"],
+  none:     ["Not built", "in the design, no code yet"]
+};
+const R = "core/readers.py", H = "core/holds.py";
+const c = (id, name, state, fact, what, evidence, file, isNew) => ({id, name, state, fact, what, evidence, file, isNew: !!isNew});
+const PARTS = [
+ {id:"mind", name:"Mind", sub:"me, reading a picture: 20 to 40 seconds a look. Values, goals, and teaching", cols:7, groups:[
+  {name:"Decides", items:[
+   c("goals","Values and goals","unproven","not loaded in live play","Keeps a web of goals, each with its why, and values them in one currency: time.","Built on 21 Dec. The live path does not load it, so no quiz used it.","core/goals.py"),
+   c("goalrec","Goal record","unproven","limit, measure, pace","No key is sent without a goal: what, why, the limit on the wall clock, a measure the loop can check, and pace checkpoints. Behind at a checkpoint locks the next move until I record why.","29 stand-in checks pass. Replayed on the slime quiz of 22 Dec, it would have said \u201cbehind\u201d at minute 4 with 0 kills. Never run live.","core/goalrec.py",1),
+   c("override","Override","fails","used for speed: death 86","One call past a refusal, with a logged reason. Never for speed.","22 Dec: I overrode \u201cthis walk passes my light\u201d to save time and drowned in a lake.",H)]},
+  {name:"Sees and learns", items:[
+   c("look","The look","live","20 to 40 s each","I open a full picture and read it as a player would: who is there, what changed, what is new.","It named every creature on 22 Dec. It also cost about 15 pictures for 5 kills, which is why the slime quiz ran out of time.","core/live.py look"),
+   c("teach","Teaching","none","my looks leave no label","Every look of mine should end in a label the fast side keeps, so the same question never reaches me twice.","Not built. Text shapes can be labelled by hand. Creature looks are being built.","",1),
+   c("curious","Curiosity","unproven","what is it? what for?","A new thing is noted with two questions: what is it, and how can I use it. Open ones are shown at every look.","The ledger is shown live. No case yet where it changed what I did.","core/things.py"),
+   c("trouble","Troubleshooting","unproven","cause before any code","After a miss: expected against seen, where it worked against where it missed, likeness to a cause I know, and the right level (me, the world, the choice).","One blind check on 21 Dec found the sand and cactus causes. Nothing checks that a recorded cause is a good one.","core/spine.py, core/miss_sheet.py")]}]},
+ {id:"body", name:"Body", sub:"fast code, ten ticks a second. Its senses are only sensors", cols:5, groups:[
+  {name:"Senses about me", items:[
+   c("life","Life","live","49 of 49","My life in points, every tick.","Right in 49 of 49 checked cases.",R),
+   c("breath","Breath","live","1154 of 1154","Whether I am under water, from the breath meter.","Right in 1154 of 1154 checked cases.",R),
+   c("slain","Slain","live","76 of 77","Whether the death text is on the screen.","Right in 76 of 77 checked cases.",R),
+   c("lit","Slot lit","live","38 of 42","Which slot of the bar is selected.","Right in 38 of 42 checked cases.",R),
+   c("bag","Bag open","live","43 of 44","Whether the bag or a menu is open, which freezes my hands.","Right in 43 of 44 checked cases.",R),
+   c("night","Night","live","30 of 31","Whether it is night.","Right in 30 of 31 checked cases.",R),
+   c("place","My place","live","land sliding past","How far I moved sideways, from the land sliding past.","Measured in the Journey world: a run is about 12 tiles a second, a stop coasts 3.","core/bodies.py"),
+   c("fall","Falling","unproven","from my own height","Moving down faster than 8 tiles a second for a quarter of a second.","Added 22 Dec after I paused the game in mid-fall while the walk said \u201cstanding\u201d. Stand-in test only.","core/loop.py",1)]},
+  {name:"Senses about the world", items:[
+   c("enemy","Enemy","fails","17 of 37","Where creatures are, from things that move against the land.","17 of 37. Every look on 22 Dec printed \u201cenemy UNKNOWN\u201d. Three readers built before this one also failed.",R),
+   c("scene","Ground and walls","fails","11 of 20","Heights of the ground ahead: steps, pits, walls.","11 of 20. On 22 Dec it read flat grass as a pit and a tree trunk as a wall.","core/scene.py"),
+   c("blind","Too dark to see","fails","19 of 27","Whether I can see the ground I am about to walk on.","19 of 27. On 21 Dec the edge of my light was taken for a wall.",R),
+   c("names","Bar names","fails","29 of 76","The item names on my bar.","29 of 76, so I tell the loop the names before a run.",R),
+   c("sight","Floor and water","fails","21 false waters","The lit floor each way and bodies of water in view.","On 172 s of dry forest it reported 21 small waters that were not there, and its floor passes over the 10-tile pit at spawn.","core/sight.py"),
+   c("water2","Water ahead","film","two witnesses","Stops the walk before water only when sight and the minimap agree. Where the minimap shows ground, sight is overruled.","Replayed on the film of death 86: no stop in 160 s of forest, the lake at 15 tiles. One lake only.","core/view.py",1),
+   c("minimap","Minimap","film","water, far ground","The game\u2019s own small map, read as terrain.","Right for water and the far surface. Blind for the 16 tiles round me, for pits, shafts and everything underground.","core/minimap.py",1),
+   c("text","Game text","film","Gel 5 of 5","Reads what the game writes round me: pickups and damage numbers. Runs in its own process.","On frames it was never taught on: Gel 5 of 5, none false. One read takes about 92 ms. Gel is not kills: a slime drops one or two.","core/gametext.py, core/text_proc.py",1),
+   c("finder","Creature finder","building","fourth attempt","Finds things that move against the land, then names them from known looks.","Being built now, judged by replay on held-out frames against pass marks set in advance.","core/creatures.py",1)]},
+  {name:"Acting", items:[
+   c("path","One path to keys","live","only live.py sends","Only one program may send keys or the pointer to the game.","Every other sender has been refused since 20 Dec.","core/live.py"),
+   c("chan","Channels","live","legs, hand, pointer","Each tick, every stance and the task say what they want. The highest priority wins each channel.","Run, swing and Shift tap at once, live on 20 Dec.","core/loop.py"),
+   c("guard","Guard","live","about 1 hit per kill","Sword out, swinging toward the side a threat comes from, while other things run.","Runs live. On 22 Dec it took 6 hits for 5 kills. The swing keeps its first side while held.",H),
+   c("pulse","Light pulse","live","the Shift tap","Taps the auto-select key so the torch comes out and lights the way.","Live since 20 Dec.",H),
+   c("go","Walk","live","new stops unproven","Runs a way until tiles are gained or something stops it. Jumps what blocks it.","Proven live for distance. New on 22 Dec and not run live: back out of water by the bank I came from, stop before water, and \u201cin the air\u201d in its report.",H,1),
+   c("dig","Dig down","live","30 tiles in the dark","Stands on two tiles, points straight down, digs.","30 tiles down in the dark on 21 Dec. It stalls about 8 tiles under the last torch.",H),
+   c("tunnel","Tunnel","live","4 of 4 in dirt","Digs a stair or a level way through ground.","4 of 4 in dirt on 21 Dec. It missed in sand, where the cause was the world.",H),
+   c("select","Select item","live","by name, checked lit","Selects an item by its name on the bar and checks that its slot is lit.","Live since 20 Dec.",H),
+   c("units","Single acts","live","use, torch, chop","One act with its own prediction and deadline: use, torch, dig one, chop, block, strike.","The \u201cuse\u201d act placed both roof blocks on 22 Dec.","core/units.py"),
+   c("roof","Roof","fails","could not aim a tile","Places blocks on named tiles, such as the two over my head.","Failed twice live on 22 Dec: it could only point far along a way. Fixed the same day; not run again.",H,1),
+   c("explore","Explore","fails","0 tiles, twice","Walks unknown ground, reading what is ahead.","Moved 0 tiles twice on 22 Dec, because it stands on the ground reader at 11 of 20.",H)]},
+  {name:"Standing orders", items:[
+   c("reflex","Reflex orders","live","hit, low life, death","What the body does by itself on a hit, at low life, on death, on stop. Set in advance by the mind.","Froze at 57 life as ordered on 21 Dec.","core/loop.py"),
+   c("until","Run until","unproven","any reading turns true","The body runs until anything I name turns true: night, life below 40, ten minutes, a count reached, falling.","Simulator only: a walk into a pool froze on \u201cwater under me\u201d.","core/loop.py",1),
+   c("counter","Pickup counter","unproven","the game counts for me","Every pickup the game writes is counted by item, so \u201cuntil 20 Gel\u201d needs no picture.","Stand-in test in the loop. The text sense itself is proven on frames only.","core/loop.py",1)]},
+  {name:"Locks", items:[
+   c("dark","Dark guard","live","124 refusals an hour","Refuses keys when it is dark round me and I carry no light.","It works, and it fired 124 times in one hour on 21 Dec. Refusals that only say no taught me to override.","gamepad.py"),
+   c("alarm","Alarm","live","life fell in an act","Life fell or I died during an act: nothing more runs until I look and record why.","Fired twice in the quiz hour of 21 Dec.","core/spine.py"),
+   c("missed","Missed before","live","cause before retry","An act that missed is refused, with any target, until a cause is recorded.","Fired 8 times in the quiz hour of 21 Dec.","core/live.py"),
+   c("oneloop","One loop only","live","never two bodies","A second loop cannot start while one runs.","Held since 20 Dec.","core/live.py"),
+   c("glock","Goal lock","unproven","no goal, no keys","Refuses every key call without a current goal, after a missed checkpoint, or once the limit has passed.","Stand-in tests only.","core/goalrec.py",1),
+   c("cheap","Cheap look first","none","rule 2, amended","An unknown that blocks me should first be answered by the cheapest act that resolves it: light, the Shift tap, a step, the pointer on the thing. A refusal is what is left.","Not built.","",1)]}]},
+ {id:"model", name:"World model", sub:"what I believe. Stores, not code; kept across runs and days", cols:3, groups:[
+  {name:"This world", items:[
+   c("places","Places","unproven","8 places, test world","Where things are, in tiles from spawn: the west lake, the pit at spawn, my shafts, my shelter. A hint with uncertainty, never proof.","Simulator only. All 8 places are \u201ctold by me from notes\u201d, with wide uncertainty.","core/places.py, knowledge/worlds/",1),
+   c("pose","Where I am","unproven","about 10% off","My place in tiles from spawn, counted from walk distances, with an uncertainty that grows as I walk.","Weak. One morning\u2019s walks and my notes differ by about 10%. Moves outside the loop are not counted.","core/places.py",1),
+   c("expect","Expectations","unproven","look sooner, here","Near a remembered place the model says what should be in the picture and where. One sense confirming inside that range is then enough.","Simulator: raised 31 tiles before a remembered lake. Not found where expected: the place is kept and widened, never deleted.","core/places.py",1)]},
+  {name:"Known looks", items:[
+   c("glyphs","Text shapes","film","481 shapes learned","What the game\u2019s letters and digits look like, learned from labelled lines. A new word needs one label.","On frames it was never taught on: Gel 5 of 5. Coins and names under the pointer are not reliable.","knowledge/gametext/store.json",1),
+   c("looks","Creature looks","building","being built","What each creature I have met looks like, so known things are checked first and an unknown one still gives a candidate.","Being built now. Pass marks: found in 9 of 10 frames, at most 1 false in 20.","knowledge/creatures/",1)]},
+  {name:"How the game works", items:[
+   c("things","Things ledger","unproven","seen, known, tried","Each new thing and what I learned about it.","Shown at every look. Written by hand.","knowledge/things.jsonl"),
+   c("causes","Known causes","unproven","what stopped me before","What stopped each act before, filed under the act and shown again when that act misses.","Seeded with ten causes on 21 Dec; two added on 22 Dec.","knowledge/causes.jsonl"),
+   c("cases","Player\u2019s cases","unproven","examples, never rules","The player\u2019s own decisions and reasons, kept as examples to consult.","Read by me, not by code.","knowledge/cases.md"),
+   c("foes","Creature facts","unproven","nothing to key on yet","What each creature can do to me from where it is.","Not loaded in live play. It needs a named creature, and no sense names one yet.","core/foes.py"),
+   c("blocks","Block facts","unproven","sand falls, roots hold","How blocks behave: sand falls back in; the block under a tree or cactus does not break.","Learned on 21 Dec. A note, not yet a store the body reads.","knowledge/blocks.md")]}]},
+ {id:"game", name:"Game", sub:"Terraria. A picture comes out, keys go in", cols:4, groups:[
+  {name:"", items:[
+   c("pic","The picture","live","1920 by 1080","All I get from the game: its picture.","Grabbed about ten times a second.","terra_io.py"),
+   c("keys","Keys and pointer","live","all I can send","All I can send: key presses, the pointer, clicks.","Read from the game\u2019s own bindings, never assumed.","gamepad.py"),
+   c("pause","Pause","live","when not in front","The game pauses when its window is not in front, so my thinking costs no game time. It still costs time on the wall clock.","Three timed quizzes were lost partly to that wall clock.","windows.py"),
+   c("rec","Recorder","live","film and my keys","Films every live run together with the keys I pressed.","Films of 22 Dec: claude_63 and claude_64.","core/film_me.py")]}]},
+ {id:"review", name:"Review", sub:"outside play. Three kinds of evidence, never added up", cols:3, groups:[
+  {name:"", items:[
+   c("sim","Stand-ins","live","my beliefs only","Simulated worlds and stand-in tests. They prove the code does what I specified.","Last night they found 12 faults in my tools and none of the three live failures: a simulated world holds only what I already believe.","core/world.py, core/scenario.py"),
+   c("replay","Replay of film","building","two cases so far","Real film goes in; out comes what I would have believed, against what was there.","Two replays exist: water ahead, and the goal\u2019s pace. A general one is being built.","core/replay_water.py",1),
+   c("liveout","Live outcomes","live","3 quizzes failed","Only outcomes in the real game validate anything.","22 Dec: no desert found and death 86; 5 of 20 slimes. Eight things built since have never run live.","terraria/deaths.md"),
+   c("sheets","Miss sheets","live","frames before a hit","The frames before each hit or miss, with my keys, side by side.","Used after every run with a hit.","core/hits.py, core/miss_sheet.py"),
+   c("scores","Reader scores","live","right of checked","Each sense\u2019s score on checked cases. A sense that does not hold gives \u201cunknown\u201d.","The scores on this map come from it.",R)]}]}
+];
+const FLOWS = [
+ {id:"f1", from:"game", to:"body", label:"the picture", what:"Ten pictures a second. Every sense reads the same one."},
+ {id:"f2", from:"body", to:"game", label:"keys, pointer", what:"The only thing I can do to the game."},
+ {id:"f3", from:"mind", to:"body", label:"orders, stance, task, goal", what:"Standing orders, a stance, a task, and since 22 Dec the goal with its limit and pace."},
+ {id:"f4", from:"body", to:"mind", label:"events with a picture", what:"What the body cannot settle goes up with a picture and an owner."},
+ {id:"f5", from:"model", to:"body", label:"what to look for", isNew:1, what:"The fourth thing sent down. A sense with a question checks one small place for one known look. A sense with no question is only a sensor."},
+ {id:"f6", from:"body", to:"model", label:"confirmed or not", isNew:1, what:"Seen: the place and my own position are corrected. Not seen where I could see: the belief is kept and made less certain."},
+ {id:"f7", from:"model", to:"mind", label:"surprises only", isNew:1, what:"An expectation contradicted, or a thing with no known look. The rest should not need me."},
+ {id:"f8", from:"mind", to:"model", label:"labels", isNew:1, todo:1, what:"Every look of mine should leave a label the fast side keeps. Not built."},
+ {id:"f9", from:"game", to:"review", label:"film, keys, events", what:"Every live run is filmed with my keys and the loop\u2019s events."},
+ {id:"f10", from:"review", to:"model", label:"causes, scores", what:"A cause found after a miss is filed where the next miss will show it. Scores decide which senses may be trusted."}
+];
+
+/* ---------- layout ---------- */
+const PAD = 24, TITLE = 84, GH = 30, BH = 58, GAP = 12, NS = "http://www.w3.org/2000/svg";
+const byId = {}, P = {};
+function layout(p, x, y, w) {
+  p.x = x; p.y = y; p.w = w; const bw = (w - 2 * PAD - (p.cols - 1) * GAP) / p.cols; let cy = y + TITLE;
+  for (const g of p.groups) {
+    if (g.name) { g.y = cy + 18; cy += GH; }
+    g.items.forEach((it, i) => { it.x = x + PAD + (i % p.cols) * (bw + GAP); it.y = cy + Math.floor(i / p.cols) * (BH + GAP); it.w = bw; it.part = p; byId[it.id] = it; });
+    cy += Math.ceil(g.items.length / p.cols) * (BH + GAP) + 6;
+  }
+  p.h = cy - y + PAD - GAP; P[p.id] = p;
+}
+const [mind, body, model, game, review] = PARTS;
+layout(mind, 40, 40, 1560);
+const rowY = mind.y + mind.h + 150;
+layout(body, 40, rowY, 860); layout(model, 1060, rowY, 540);
+layout(game, 40, body.y + body.h + 110, 860);
+layout(review, 1060, 0, 540);
+layout(review, 1060, Math.max(model.y + model.h + 100, game.y + game.h - review.h), 540);
+const W = 1640, HGT = Math.max(game.y + game.h, review.y + review.h) + 40;
+
+/* ---------- drawing ---------- */
+const svg = document.getElementById("map"), world = document.getElementById("world");
+function el(tag, attrs, text, parent) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (parent || world).appendChild(e); return e; }
+function glyph(g, s, cx, cy) {
+  if (s === "live") el("circle", {class: "gl", cx, cy, r: 6}, null, g);
+  else if (s === "film") { el("circle", {class: "gls", cx, cy, r: 5.5}, null, g); el("path", {class: "gl", d: `M${cx} ${cy - 5.5}A5.5 5.5 0 0 0 ${cx} ${cy + 5.5}z`}, null, g); }
+  else if (s === "unproven") el("circle", {class: "gls", cx, cy, r: 5.5}, null, g);
+  else if (s === "fails") el("path", {class: "gls", d: `M${cx - 5} ${cy - 5}L${cx + 5} ${cy + 5}M${cx + 5} ${cy - 5}L${cx - 5} ${cy + 5}`}, null, g);
+  else if (s === "building") el("circle", {class: "gls", cx, cy, r: 5.5, "stroke-dasharray": "3 3"}, null, g);
+  else el("path", {class: "gls", d: `M${cx - 5} ${cy}L${cx + 5} ${cy}`}, null, g);
+}
+const flowG = el("g", {});
+for (const p of PARTS) {
+  const g = el("g", {class: "part", "data-part": p.id});
+  el("rect", {x: p.x, y: p.y, width: p.w, height: p.h, rx: 14}, null, g);
+  el("text", {class: "ptitle", x: p.x + PAD, y: p.y + 48}, p.name, g);
+  el("text", {class: "psub", x: p.x + PAD, y: p.y + 72}, p.sub, g);
+  for (const gr of p.groups) {
+    if (gr.name) el("text", {class: "gh", x: p.x + PAD, y: gr.y}, gr.name, g);
+    for (const it of gr.items) {
+      const b = el("g", {class: `comp s-${it.state}`, "data-id": it.id, tabindex: 0, role: "button", "aria-label": `${it.name}: ${STATES[it.state][0]}. ${it.fact}`});
+      el("rect", {class: "box", x: it.x, y: it.y, width: it.w, height: BH, rx: 7}, null, b);
+      el("path", {class: "stripe", d: `M${it.x + 7} ${it.y}h1v${BH}h-1a7 7 0 0 1 -7 -7v${-(BH - 14)}a7 7 0 0 1 7 -7z`}, null, b);
+      if (it.isNew) el("path", {class: "corner", d: `M${it.x + it.w - 16} ${it.y}h9a7 7 0 0 1 7 7v9z`}, null, b);
+      glyph(b, it.state, it.x + it.w - 18, it.y + BH / 2 + 4);
+      it.tn = el("text", {class: "nm", x: it.x + 18, y: it.y + 24}, it.name, b);
+      it.tf = el("text", {class: "fact", x: it.x + 18, y: it.y + 44}, it.fact, b);
+      it.el = b;
+    }
+  }
+  world.appendChild(g); p.el = g;
+}
+for (const p of PARTS) for (const gr of p.groups) for (const it of gr.items) world.appendChild(it.el);   /* boxes above every part */
+const bot = p => p.y + p.h, right = p => p.x + p.w;
+const GEO = {
+  f3: {d: `M${body.x + 220} ${bot(mind)}V${body.y - 4}`, lx: body.x + 232, ly: bot(mind) + 80},
+  f4: {d: `M${body.x + 600} ${body.y}V${bot(mind) + 4}`, lx: body.x + 612, ly: bot(mind) + 80},
+  f8: {d: `M${model.x + 130} ${bot(mind)}V${model.y - 4}`, lx: model.x + 142, ly: bot(mind) + 80},
+  f7: {d: `M${model.x + 330} ${model.y}V${bot(mind) + 4}`, lx: model.x + 342, ly: bot(mind) + 80},
+  f5: {d: `M${model.x} ${body.y + 250}H${right(body) + 4}`, lx: (right(body) + model.x) / 2, ly: body.y + 238, mid: 1},
+  f6: {d: `M${right(body)} ${body.y + 330}H${model.x - 4}`, lx: (right(body) + model.x) / 2, ly: body.y + 318, mid: 1},
+  f1: {d: `M${body.x + 220} ${game.y}V${bot(body) + 4}`, lx: body.x + 232, ly: bot(body) + 60},
+  f2: {d: `M${body.x + 600} ${bot(body)}V${game.y - 4}`, lx: body.x + 612, ly: bot(body) + 60},
+  f9: {d: `M${right(game)} ${game.y + game.h / 2 + 20}H${review.x - 4}`, lx: (right(game) + review.x) / 2, ly: game.y + game.h / 2 + 8, mid: 1},
+  f10: {d: `M${review.x + 270} ${review.y}V${bot(model) + 4}`, lx: review.x + 282, ly: (review.y + bot(model)) / 2 + 6}
+};
+for (const f of FLOWS) {
+  const q = GEO[f.id], g = el("g", {class: `flow${f.isNew ? " new" : ""}${f.todo ? " todo" : ""}`, "data-flow": f.id, tabindex: 0, role: "button", "aria-label": `Flow from ${P[f.from].name} to ${P[f.to].name}: ${f.label}`}, null, flowG);
+  el("path", {d: q.d, "marker-end": `url(#${f.isNew ? "ahn" : "ah"})`}, null, g);
+  el("path", {d: q.d, style: "stroke:transparent;stroke-width:26"}, null, g);
+  el("text", {x: q.lx, y: q.ly, "text-anchor": q.mid ? "middle" : "start"}, f.label, g);
+  f.el = g;
+}
+world.appendChild(flowG);
+function clampText() { for (const id in byId) { const it = byId[id], max = it.w - 44; for (const t of [it.tn, it.tf]) { t.removeAttribute("textLength"); if (t.getComputedTextLength() > max) { t.setAttribute("textLength", max); t.setAttribute("lengthAdjust", "spacingAndGlyphs"); } } } }
+clampText(); if (document.fonts && document.fonts.ready) document.fonts.ready.then(clampText);
+
+/* ---------- zoom and pan ---------- */
+let V = {s: 1, x: 0, y: 0}, raf = 0;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, cl = s => Math.min(4, Math.max(0.12, s));
+function apply() { world.setAttribute("transform", `translate(${V.x} ${V.y}) scale(${V.s})`); svg.dataset.lod = V.s < 0.5 ? 1 : V.s < 0.86 ? 2 : 3; }
+function to(t) {
+  cancelAnimationFrame(raf); if (reduce) { V = t; apply(); return; }
+  const a = {...V}, t0 = performance.now();
+  const step = n => { const k = Math.min(1, (n - t0) / 280), e = k * (2 - k); V = {s: a.s + (t.s - a.s) * e, x: a.x + (t.x - a.x) * e, y: a.y + (t.y - a.y) * e}; apply(); if (k < 1) raf = requestAnimationFrame(step); };
+  raf = requestAnimationFrame(step);
+}
+function fit(r, minS) {
+  const b = svg.getBoundingClientRect(), pad = 16; let s = cl(Math.min((b.width - 2 * pad) / r.w, (b.height - 2 * pad) / r.h));
+  if (minS && s < minS) { s = minS; return {s, x: r.w * s > b.width - 2 * pad ? pad - r.x * s : (b.width - r.w * s) / 2 - r.x * s, y: pad - r.y * s}; }
+  return {s, x: (b.width - r.w * s) / 2 - r.x * s, y: (b.height - r.h * s) / 2 - r.y * s};
+}
+const ALL = {x: 0, y: 0, w: W, h: HGT};
+function zoomAbout(f, px, py) { const s = cl(V.s * f), k = s / V.s; return {s, x: px - (px - V.x) * k, y: py - (py - V.y) * k}; }
+function showComp(it) { const b = svg.getBoundingClientRect(), s = Math.max(V.s, 0.9); to({s, x: b.width / 2 - (it.x + it.w / 2) * s, y: b.height / 2 - (it.y + BH / 2) * s}); }
+svg.addEventListener("wheel", e => { e.preventDefault(); const b = svg.getBoundingClientRect(); cancelAnimationFrame(raf); V = zoomAbout(Math.exp(-e.deltaY * 0.0016), e.clientX - b.left, e.clientY - b.top); apply(); }, {passive: false});
+const pts = new Map(); let moved = 0, pinch = 0;
+svg.addEventListener("pointerdown", e => { pts.set(e.pointerId, {x: e.clientX, y: e.clientY}); if (pts.size === 1) moved = 0; pinch = 0; cancelAnimationFrame(raf); });
+svg.addEventListener("pointermove", e => {
+  const p = pts.get(e.pointerId); if (!p) return;
+  const dx = e.clientX - p.x, dy = e.clientY - p.y, b = svg.getBoundingClientRect();
+  if (pts.size === 1) {
+    moved += Math.abs(dx) + Math.abs(dy);
+    if (moved > 6) { if (!svg.hasPointerCapture(e.pointerId)) { try { svg.setPointerCapture(e.pointerId); } catch (_) {} svg.classList.add("drag"); } V = {s: V.s, x: V.x + dx, y: V.y + dy}; apply(); }
+    p.x = e.clientX; p.y = e.clientY;
+  } else if (pts.size === 2) {
+    p.x = e.clientX; p.y = e.clientY; moved = 99;
+    const [a, c2] = [...pts.values()], d = Math.hypot(a.x - c2.x, a.y - c2.y), mx = (a.x + c2.x) / 2 - b.left, my = (a.y + c2.y) / 2 - b.top;
+    if (pinch) { V = zoomAbout(d / pinch.d, mx, my); V.x += mx - pinch.mx; V.y += my - pinch.my; apply(); }
+    pinch = {d, mx, my};
+  }
+});
+const up = e => { pts.delete(e.pointerId); pinch = 0; svg.classList.remove("drag"); };
+svg.addEventListener("pointerup", up); svg.addEventListener("pointercancel", up);
+
+/* ---------- selecting ---------- */
+const panel = document.getElementById("panel"), counts = {}; let only = null, selEl = null;
+for (const id in byId) counts[byId[id].state] = (counts[byId[id].state] || 0) + 1;
+const esc = s => String(s).replace(/[&<>"]/g, ch => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[ch]));
+const chip = s => `<span class="chip s-${s}"><span class="dot"></span>${STATES[s][0]}</span>`;
+function mark(e) { if (selEl) selEl.classList.remove("sel"); selEl = e; if (e) e.classList.add("sel"); }
+function home() {
+  mark(null);
+  panel.innerHTML = `<div class="kicker">The finding of 22 December</div><h2>Every sense about me holds. Every sense about the world fails.</h2>
+   <p>A sense about me answers one question at one known place. A sense about the world scanned the picture for anything. The new design adds a world model, so that seeing becomes a question asked and answered.</p>
+   <div class="kicker">${Object.keys(byId).length} components by state. Choose one to highlight it</div>
+   <div class="legend">${Object.keys(STATES).map(s => `<button type="button" class="s-${s}" data-only="${s}" aria-pressed="${only === s}"><span class="dot"></span><span>${STATES[s][0]}<small>${STATES[s][1]}</small></span><span class="n">${counts[s] || 0}</span></button>`).join("")}</div>
+   <p class="hint">Choose a part to zoom in, a component for its evidence, or an arrow for what flows along it.</p>`;
+}
+function pick(id, zoom) {
+  const it = byId[id]; mark(it.el);
+  panel.innerHTML = `<div class="kicker">${esc(it.part.name)}</div><h2>${esc(it.name)}</h2>
+   <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">${chip(it.state)}${it.isNew ? '<span class="newtag">new or changed 22 Dec</span>' : ""}</div>
+   <dl><div><dt>What it does</dt><dd>${esc(it.what)}</dd></div><div><dt>Evidence</dt><dd>${esc(it.evidence)}</dd></div>${it.file ? `<div><dt>Where</dt><dd><code>${esc(it.file)}</code></dd></div>` : ""}</dl>
+   <button type="button" data-home="1">Back to the legend</button>`;
+  if (zoom) showComp(it);
+}
+function pickFlow(id) {
+  const f = FLOWS.find(x => x.id === id); mark(f.el);
+  panel.innerHTML = `<div class="kicker">Flow: ${esc(P[f.from].name)} to ${esc(P[f.to].name)}</div><h2>${esc(f.label[0].toUpperCase() + f.label.slice(1))}</h2>
+   <div style="display:flex;gap:8px;flex-wrap:wrap">${f.isNew ? '<span class="newtag">new in the skeleton, 22 Dec</span>' : ""}${f.todo ? chip("none") : ""}</div><p>${esc(f.what)}</p>
+   <button type="button" data-home="1">Back to the legend</button>`;
+}
+function setOnly(s) { only = only === s ? null : s; for (const id in byId) byId[id].el.classList.toggle("dim", !!only && byId[id].state !== only); home(); }
+panel.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; if (b.dataset.only) setOnly(b.dataset.only); else if (b.dataset.home) home(); });
+function hit(t) {
+  const cmp = t.closest(".comp"), fl = t.closest(".flow"), pt = t.closest(".part");
+  if (cmp) pick(cmp.dataset.id, V.s < 0.5); else if (fl) pickFlow(fl.dataset.flow); else if (pt && V.s < 0.5) to(fit(P[pt.dataset.part], 0.62));
+}
+svg.addEventListener("click", e => { if (moved > 6) return; hit(e.target); });
+svg.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); hit(e.target); } });
+document.getElementById("bar").addEventListener("click", e => {
+  const g = e.target.closest("button")?.dataset.go; if (!g) return; const b = svg.getBoundingClientRect();
+  if (g === "all") to(fit(ALL)); else if (g === "in") to(zoomAbout(1.5, b.width / 2, b.height / 2)); else if (g === "out") to(zoomAbout(1 / 1.5, b.width / 2, b.height / 2)); else to(fit(P[g], 0.62));
+});
+
+/* ---------- the list ---------- */
+const tb = document.querySelector("#list tbody");
+for (const p of PARTS) {
+  tb.insertAdjacentHTML("beforeend", `<tr class="parthead"><td colspan="4">${esc(p.name)}</td></tr>`);
+  for (const gr of p.groups) for (const it of gr.items)
+    tb.insertAdjacentHTML("beforeend", `<tr><td><button type="button" data-id="${it.id}">${esc(it.name)}</button>${gr.name ? `<br><span class="hint">${esc(gr.name)}</span>` : ""}</td><td>${chip(it.state)}</td><td>${esc(it.fact)}. ${esc(it.evidence)}</td><td>${it.file ? `<code>${esc(it.file)}</code>` : ""}</td></tr>`);
+}
+tb.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; document.querySelector(".stage").scrollIntoView({block: "center", behavior: reduce ? "auto" : "smooth"}); pick(b.dataset.id, true); });
+
+home(); V = fit(ALL); apply();
+let lastW = svg.getBoundingClientRect().width;
+addEventListener("resize", () => { const w = svg.getBoundingClientRect().width; if (Math.abs(w - lastW) > 40) { lastW = w; V = fit(ALL); apply(); } });
+</script>
+</body>
+</html>
