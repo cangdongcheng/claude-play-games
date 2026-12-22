@@ -247,6 +247,57 @@ class Clock:
                     sky="seen" if self.seen else "carried", age=round(self.age, 1), speed=self.speed, jumped=self.jumped)
 
 
+
+STATE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sunclock_state.json")      # runtime, not in git
+
+
+class LoopSun:
+    """The loop's hook (22 Dec, late afternoon; rehearsal: digging in BEFORE dusk kept me alive 20 of 20, a line that fires once
+    night has come 2 of 20). Each tick: carry the clock by the loop's own seconds, look at the sky every EVERY s on the picture
+    the body already holds, and set L.sun. The readings a sheet or an `until` can name (loop.value_of):
+        dusk_in   the LEAST time left before night, in real seconds: the clock's dusk_in minus its error; 0 at night; unknown
+                  (None) until the sky has been seen once. "when dusk_in<90" errs early, which is the recoverable side.
+        dawn_in   the same toward day; 0 by day.
+        night_sky True / False / None
+    Between loops the clock is kept in STATE with the wall time and the world's name. On the next loop it is carried by the wall
+    seconds gone, and ALL of them are added to the error, because I cannot know whether the game ran (parked) meanwhile. Another
+    world, or more than GAP s gone: the clock starts unknown."""
+    EVERY, SAVE, GAP = 2.0, 5.0, 1800.0
+
+    def __init__(self, path=STATE, world=None, wall=None):
+        import json, time
+        self.c = Clock(); self.t = None; self.t_look = self.t_save = -9.0; self.path = path; self.world = world; self.said = None
+        wall = time.time() if wall is None else wall
+        try:
+            d = json.load(open(path, encoding="utf-8")); gap = wall - d["wall"]
+            if d.get("world") == world and d.get("g") is not None and 0 <= gap <= self.GAP:
+                self.c.g = (d["g"] + gap * (d.get("speed") or 1.0)) % 1440; self.c.err = d["err"] + gap; self.c.speed = d.get("speed")
+                self.c.age = d.get("age", 0.0) + gap
+        except Exception: pass
+
+    def tick(self, L, now, wall=None):
+        import json, time
+        if self.t is not None: self.c.tick(now - self.t)
+        self.t = now; a = getattr(L.body, "a", None)
+        if a is not None and now - self.t_look >= self.EVERY: self.c.look(a, now); self.t_look = now
+        s = self.c.now(); known = s["dusk_in"] is not None
+        s["least_dusk"] = None if not known else 0.0 if s["night"] else max(0.0, s["dusk_in"] - s["err"])
+        s["least_dawn"] = None if not known else 0.0 if not s["night"] else max(0.0, s["dawn_in"] - s["err"])
+        say = ("night" if s["night"] else "day") if known else None
+        if say != self.said and known:
+            L._emit("sun clock", sky=s["sky"], night=s["night"], dusk_in=s["dusk_in"], dawn_in=s["dawn_in"], err=s["err"], speed=s["speed"])
+            self.said = say
+        j = s.get("jumped")
+        if j and getattr(self, "_j", None) != j.get("read"): self._j = j.get("read"); L._emit("clock jumped", **j)
+        L.sun = s
+        if known and now - self.t_save >= self.SAVE:
+            self.t_save = now
+            try: json.dump(dict(g=self.c.g, err=self.c.err, speed=self.c.speed, age=self.c.age, world=self.world,
+                                wall=time.time() if wall is None else wall), open(self.path, "w", encoding="utf-8"))
+            except Exception: pass
+        return s
+
+
 if __name__ == "__main__":
     from PIL import Image
     for p in sys.argv[1:]:

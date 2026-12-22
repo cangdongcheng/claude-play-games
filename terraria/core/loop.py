@@ -185,6 +185,10 @@ class Loop:
         elif head == "falling": v = self.fall_s >= self.FALL_S
         elif head == "life": v = self.life
         elif head == "known": v = self.places.reading(self, now) if self.places else None
+        elif head in ("dusk_in", "dawn_in", "night_sky"):         # core/sunclock.py: the LEAST time left (reading minus its error)
+            sn = getattr(self, "sun", None) or {}
+            v = sn.get({"dusk_in": "least_dusk", "dawn_in": "least_dawn", "night_sky": "night"}[head])
+            if v is None: return None
         elif head in ("named", "enemy") and self.ask is not None:
             v = self.ask.reading(head, self, now)
             if not rest and isinstance(v, dict): v = v.get(head)
@@ -380,6 +384,14 @@ class Loop:
                 self.killc.tick(self, now)                        # sets self.kills = {sure, low, high, last, slime, kind}
             except Exception as e:
                 if "kills" not in self.until_said: self.until_said.add("kills"); self._emit("kills error", why=f"{type(e).__name__}: {str(e)[:80]}")
+        if getattr(self.body, "a", None) is not None:             # the time left before dusk (core/sunclock.py): L.sun, `dusk_in`
+            try:
+                if getattr(self, "sunc", None) is None:
+                    import sunclock, places; live = type(getattr(self.body, "eyes", None)).__name__ == "LiveEyes"      # only the game keeps a clock between loops
+                    self.sunc = sunclock.LoopSun(path=sunclock.STATE if live else os.devnull, world=places.current() if live else None)
+                self.sunc.tick(self, now)
+            except Exception as e:
+                if "sun" not in self.until_said: self.until_said.add("sun"); self._emit("sun clock error", why=f"{type(e).__name__}: {str(e)[:80]}")
         if self.goal:                                             # the goal's checkpoints, limit and measure, on the wall clock
             try: self.goal.tick(self, now)
             except Exception as e:
