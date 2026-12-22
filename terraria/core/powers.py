@@ -55,6 +55,27 @@ def god_on(pic):
     return yellow > .20 if (on > off) == (yellow > .20) else None      # the look and the colour must agree
 
 
+def sub_open(pic, name):
+    """Is this submenu on the screen now? The game remembers which one was open and a click on its column icon CLOSES it
+    (22 Dec flight: twice my next click then landed on the world, with the sword in hand). Read first, click after."""
+    g = _grey(pic); L = looks()
+    if name == "personal": return _match(g, P["personal_submenu"]["placement_range"], L["placement_range"]) >= HOLDS
+    if name == "time": return min(_match(g, P["time_submenu"][k], L["time_" + k]) for k in ("dawn", "rate")) >= HOLDS
+    if name == "slider": return min(_match(g, P["spawn_slider"][k + "_label"], L["slider_" + k]) for k in ("x1", "x10")) >= HOLDS
+    raise KeyError(name)
+
+def knob(pic):
+    """Where the spawn slider's knob stands: (y, mark) with mark 'x10' / 'x1' / 'x0' when within 6 points of that end or the
+    middle, else 'between'; None when the slider is not on the screen."""
+    if not sub_open(pic, "slider"): return None
+    S = P["spawn_slider"]; x = S["track_x"]; a = np.asarray(pic)[S["x10_y"] - 8:S["x0_y"] + 9, x - 9:x + 10, :3].astype(int)
+    white = ((a.min(axis=2) > 200)).sum(axis=1)                    # the knob is the one white bar across the track
+    if white.max() < 8: return None
+    y = int(np.flatnonzero(white >= white.max() * .8).mean()) + S["x10_y"] - 8
+    for k in ("x10", "x1", "x0"):
+        if abs(y - S[k + "_y"]) <= 6: return y, k
+    return y, "between"
+
 def _film(t, film="claude_59"):
     import dig
     from PIL import Image
@@ -64,12 +85,18 @@ def learn():
     a, b = _grey(_film(109.0)), _grey(_film(125.0)); C, S = P["left_column"], P["personal_submenu"]
     np.savez(TPL, research=_cut(a, C["research"]), weather=_cut(a, C["weather"]), difficulty=_cut(a, C["difficulty"]),
              placement_range=_cut(a, S["placement_range"]), god_on=_cut(a, S["god_mode"]), god_off=_cut(b, S["god_mode"]))
-    print("learned 6 looks from claude_59 at 109 s and 125 s ->", TPL)
+    c, d = _grey(_film(1400.0, "claude_65")), _grey(_film(1428.0, "claude_65")); T = P["time_submenu"]
+    np.savez(TPL, **dict(np.load(TPL)), time_dawn=_cut(c, T["dawn"]), time_rate=_cut(c, T["rate"]),
+             slider_x1=_cut(d, P["spawn_slider"]["x1_label"]), slider_x10=_cut(d, P["spawn_slider"]["x10_label"]))
+    print("learned 6 looks from claude_59 at 109 s and 125 s, 4 from claude_65 at 1400 s and 1428 s ->", TPL)
 
 
 def grab():
+    """The window in REFERENCE points (1456 x 819): the grab is the window's own pixels (1920 wide), every point and look here is not."""
     import gamepad, terra_io
-    return terra_io.grab(gamepad.hwnd(), (0, 0, 1456, 819))
+    from PIL import Image
+    a = np.ascontiguousarray(terra_io.grab(gamepad.hwnd(), (0, 0, 1456, 819))[..., :3])
+    return np.asarray(Image.fromarray(a).resize((1456, 819), Image.BILINEAR))
 
 def click(*args, why=None):
     a = ([f"dark:{why}"] if why else []) + [("%d,%d" % tuple(x)) if isinstance(x, (list, tuple)) else x for x in args]
@@ -82,8 +109,24 @@ def open_menu(why):
     if not menu_open(grab()): print("menu:     NOT open after the key: stopped, nothing else clicked"); sys.exit(1)
     print("menu:     opened")
 
+def open_sub(name, why, at=None):
+    """The submenu (or the slider) on the screen, checked: read; click its icon only if it is not there; read again."""
+    at = at or P["left_column"][name]
+    for go in (0, 1, 2):
+        if sub_open(grab(), name): return True
+        if go == 2: break
+        click(at, "h:300,700", why=why); time.sleep(.35)
+    print(f"{name}:  NOT open after two clicks on its icon: stopped, nothing else clicked"); return False
+
+def bag_open(pic):
+    import copilot
+    return bool(copilot.bag_shows(np.asarray(pic)[0:240, 0:400]))
+
 def close_menu(why):
-    click("key:ToggleCreativeMenu", why=why); time.sleep(.3); print("menu:     " + ("STILL OPEN" if menu_open(grab()) else "closed"))
+    """The menu key opens the bag with the menu and leaves it open on closing (22 Dec flight: the loop then stood with no slot
+    lit and froze itself on 'senses lost'). So: close the menu, then the bag if it still shows, and say what was read."""
+    click("key:ToggleCreativeMenu", why=why); time.sleep(.3); pic = grab(); print("menu:     " + ("STILL OPEN" if menu_open(pic) else "closed"))
+    if bag_open(pic): click("key:Inventory", why=why); time.sleep(.3); print("bag:      " + ("STILL OPEN" if bag_open(grab()) else "closed"))
 
 
 def main(argv):
@@ -93,15 +136,25 @@ def main(argv):
     if cmd == "state":
         pic = grab(); print(f"menu open: {menu_open(pic)}; god mode: {god_on(pic)} (None = the personal submenu is not open)"); return 0
     if cmd == "god" and argv[1] in ("on", "off"):
-        want = argv[1] == "on"; open_menu(why); click(P["left_column"]["personal"], why=why); time.sleep(.3); s = god_on(grab())
+        want = argv[1] == "on"; open_menu(why); open_sub("personal", why); s = god_on(grab())
         if s is None: print("god mode: the face is not readable (submenu not open?): nothing clicked"); close_menu(why); return 1
         print(f"god mode: read {'ON' if s else 'OFF'}")
         if s != want:
-            click(P["personal_submenu"]["god_mode"], why=why); time.sleep(.3); s = god_on(grab()); print(f"god mode: clicked; now read {'ON' if s else 'OFF' if s is False else 'UNREADABLE'}")
+            # 22 Dec, first live use: with the pointer left on the face its tooltip covered the icons and the reading failed
+            click(P["personal_submenu"]["god_mode"], "h:300,700", why=why); time.sleep(.3); s = god_on(grab()); print(f"god mode: clicked; now read {'ON' if s else 'OFF' if s is False else 'UNREADABLE'}")
         close_menu(why); print(f"god mode: {'ON' if s else 'OFF'}" + ("" if s == want else "  NOT AS WANTED")); return 0 if s == want else 1
     if cmd == "time" and argv[1] in ("dawn", "noon", "dusk", "midnight"):
-        open_menu(why); click(P["left_column"]["time"], P["time_submenu"][argv[1]], why=why); time.sleep(.3); close_menu(why)
+        open_menu(why)
+        if not open_sub("time", why): close_menu(why); return 1
+        click(P["time_submenu"][argv[1]], "h:300,700", why=why); time.sleep(.3); close_menu(why)
         print(f"time:     clicked {argv[1]} (no toggle; check the sky in the next look)"); return 0
+    if cmd == "spawn" and (len(argv) == 1 or argv[1] in ("x10", "x1", "x0")):
+        S = P["spawn_slider"]; open_menu(why)
+        if not (open_sub("personal", why) and open_sub("slider", why, at=P["personal_submenu"]["spawn_rate"])): close_menu(why); return 1
+        k = knob(grab()); print(f"spawn:    the knob stands at {k}")
+        if len(argv) > 1 and (k is None or k[1] != argv[1]):
+            click((S["track_x"], S[argv[1] + "_y"]), "h:300,700", why=why); time.sleep(.3); k = knob(grab()); print(f"spawn:    clicked {argv[1]}; the knob now stands at {k}")
+        close_menu(why); return 0 if len(argv) == 1 or (k and k[1] == argv[1]) else 1
     print(__doc__); return 2
 
 
@@ -116,6 +169,16 @@ def test():
     for t in sorted(want):
         a = np.asarray(Image.fromarray(pics[t]).resize((1456, 819), Image.BILINEAR)); got = (menu_open(a), god_on(a))
         ok &= got == want[t]; print(f"  {t:5.0f} s  menu open {got[0]!s:5}  god {got[1]!s:5}  {'ok' if got == want[t] else 'WRONG, want ' + str(want[t])}")
+    # 22 Dec flight (claude_65): which submenu is open, the slider and its knob. The looks were cut at 1400 s and 1428 s; none of
+    # these moments is one of them, and four are at night (the looks are from noon). Labels by eye from my own stills of the flight.
+    want2 = {1370.0: ("time", None), 1398.0: ("time", None), 1404.0: ("time", None), 1410.0: ("personal", None), 1420.0: ("personal", None),
+             1426.0: ("slider", "x1"), 1430.0: ("slider", "x1"), 1000.0: ("slider", "x1"), 1004.0: ("slider", "x1"), 1012.0: ("slider", "x1"), 1014.5: ("slider", "x10"),
+             1740.0: ("slider", "x1"), 1744.0: (None, None), 1758.0: (None, None), 300.0: (None, None), 900.0: (None, None)}
+    pics = dig.grab("claude_65", sorted(want2))
+    for t in sorted(want2):
+        a = np.asarray(Image.fromarray(pics[t]).resize((1456, 819), Image.BILINEAR)); k = knob(a)
+        got = ("slider" if sub_open(a, "slider") else "time" if sub_open(a, "time") else "personal" if sub_open(a, "personal") else None, k and k[1])
+        ok &= got == want2[t]; print(f"  {t:5.0f} s  submenu {got[0]!s:8}  knob {k!s:14}  {'ok' if got == want2[t] else 'WRONG, want ' + str(want2[t])}")
     print("ALL OK" if ok else "FAILED"); return 0 if ok else 1
 
 

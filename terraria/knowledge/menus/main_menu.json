@@ -1,0 +1,10 @@
+{
+ "what": "Click points of the main menu path into a world, in the 1456x819 reference frame (limbs/menu_click.py).",
+ "source": "flight of 22 Dec 2026, film claude_65, set-up 11:47-11:51: every point was clicked once and the next screen seen",
+ "leave_world": {"steps": ["key:Inventory", [1373, 799], [601, 548]], "note": "bag, Settings, Save & Exit; never Escape"},
+ "single_player": [727, 225],
+ "rows_are_positions_not_names": "The lists are ordered by last play and change. Read the row's name in a picture before clicking its play button.",
+ "player_list": {"play_button_x": 462, "row_3_y": 468, "seen": "Claude 5 was row 3 on 22 Dec"},
+ "world_list": {"play_button_x": 462, "row_1_y": 282, "seen": "The Region of Birthdays was row 1 on 22 Dec; Claude Test 1 row 3"},
+ "never": "Claude Exam and Claude Quiz 3 are in the world list: never click them unless the user names the world."
+}

@@ -1,10 +1,98 @@
 {
-  "what": "Journey powers menu, click points in the 1456 x 819 reference picture (limbs/menu_click.py). Opened and closed with the key bound as ToggleCreativeMenu.",
-  "source": "film claude_59 (21 Dec), frames at 109, 125 and 205 s, read by eye with a pixel ruler (runs/dig/c59_powers.jpg), scaled from 1280 x 720 by 1.1375; the three time points agree with the ones used live on 21 Dec (33,471  79,488  79,420).",
-  "left_column": {"duplication": [34, 404], "research": [34, 438], "time": [33, 471], "weather": [34, 504], "personal": [34, 537], "infection": [34, 571], "difficulty": [34, 605]},
-  "time_submenu": {"freeze": [79, 420], "dawn": [79, 454], "noon": [79, 488], "dusk": [79, 521], "midnight": [79, 554], "rate": [79, 588]},
-  "personal_submenu": {"god_mode": [79, 470], "placement_range": [79, 504], "spawn_rate": [79, 537]},
-  "read_state": "god mode is ON when the face icon has a yellow ground (109 s) and OFF when it is dark (125 s). A time button shows its name beside the pointer ('Change Time to Dusk', 205 s).",
-  "not_seen": "the spawn rate slider and the difficulty slider themselves: look once after the click before dragging or clicking on them.",
-  "seen_live": {"time": "21 Dec", "god_mode": "21 Dec", "difficulty": "21 Dec", "dusk, midnight, dawn, spawn_rate, placement_range": "never"}
+ "what": "Journey powers menu, click points in the 1456 x 819 reference picture (limbs/menu_click.py). Opened and closed with the key bound as ToggleCreativeMenu.",
+ "source": "film claude_59 (21 Dec), frames at 109, 125 and 205 s, read by eye with a pixel ruler (runs/dig/c59_powers.jpg), scaled from 1280 x 720 by 1.1375; the three time points agree with the ones used live on 21 Dec (33,471  79,488  79,420).",
+ "left_column": {
+  "duplication": [
+   34,
+   404
+  ],
+  "research": [
+   34,
+   438
+  ],
+  "time": [
+   33,
+   471
+  ],
+  "weather": [
+   34,
+   504
+  ],
+  "personal": [
+   34,
+   537
+  ],
+  "infection": [
+   34,
+   571
+  ],
+  "difficulty": [
+   34,
+   605
+  ]
+ },
+ "time_submenu": {
+  "freeze": [
+   79,
+   420
+  ],
+  "dawn": [
+   79,
+   454
+  ],
+  "noon": [
+   79,
+   488
+  ],
+  "dusk": [
+   79,
+   521
+  ],
+  "midnight": [
+   79,
+   554
+  ],
+  "rate": [
+   79,
+   588
+  ]
+ },
+ "personal_submenu": {
+  "god_mode": [
+   79,
+   470
+  ],
+  "placement_range": [
+   79,
+   504
+  ],
+  "spawn_rate": [
+   79,
+   537
+  ]
+ },
+ "read_state": "god mode is ON when the face icon has a yellow ground (109 s) and OFF when it is dark (125 s). A time button shows its name beside the pointer ('Change Time to Dusk', 205 s).",
+ "not_seen": "the spawn rate slider and the difficulty slider themselves: look once after the click before dragging or clicking on them.",
+ "seen_live": {
+  "time": "21 Dec",
+  "god_mode": "21 Dec",
+  "difficulty": "21 Dec",
+  "dusk, midnight, dawn, spawn_rate, placement_range": "never"
+ },
+ "spawn_slider": {
+  "track_x": 125,
+  "x10_y": 455,
+  "x1_y": 504,
+  "x0_y": 557,
+  "x1_label": [
+   150,
+   504
+  ],
+  "x10_label": [
+   147,
+   453
+  ],
+  "source": "flight of 22 Dec, film claude_65 at 1002 s (night) and 1428 s (day): clicked at 125,457 the knob went to x10, at 125,504 to x1"
+ },
+ "state_note": "The game remembers which submenu was open; a click on its column icon closes it. Read (powers.sub_open) before clicking."
 }

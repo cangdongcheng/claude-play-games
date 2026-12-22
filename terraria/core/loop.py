@@ -210,7 +210,7 @@ class Loop:
         try:                                                      # what the game wrote this tick: pickups count themselves (any item),
             for e in (self.body.text_events() if hasattr(self.body, "text_events") else ()):      # so `until count.Gel>=20` needs no picture
                 if e.get("kind") == "pickup" and e.get("item") and e.get("count"):
-                    k = str(e["item"]).replace(" ", "_"); self.note(k, int(e["count"])); self._emit("picked up", item=k, n=int(e["count"]), total=self.count[k])
+                    k = str(e["item"]).replace(" ", "_"); self.note(k, int(e["count"])); self._emit("picked up", item=k, got=int(e["count"]), total=self.count[k])
                 elif e.get("kind") == "failed": self._emit("text sense failed", why=e.get("why"))
                 elif e.get("kind") in ("damage_dealt", "damage_taken"): self.note(e["kind"], 1); self.note(e["kind"] + "_sum", int(e.get("value") or 0))
         except Exception as e:

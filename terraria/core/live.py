@@ -494,13 +494,14 @@ def name_ask(body, dx, dy, settle=.15, say=print, sleep=time.sleep, log=None):
     from PIL import Image
     at = (units.ME[0] + (float(dx) + .5) * units.TILE, units.FEET - (float(dy) + .5) * units.TILE)
     t0 = time.time(); body.gp.point(*at); sleep(settle); pic = body.grab((0, 0, 1456, 819)); took = time.time() - t0
-    text, hint = name_at.name_at(pic, at); named = hint is not None
+    k = pic.shape[1] / 1456.0; pat = (at[0] * k, at[1] * k)          # the grab is the window's own pixels (1920 wide), `at` is in reference points
+    text, hint = name_at.name_at(pic, pat); named = hint is not None
     # 22 Dec, checked on the player's goblin film before any live use: name_at's outlined-white test missed a plain "Goblin Sorcerer:
     # 17/40" and took a snow cloud over a platform for a name. So its verdict is only a hint; the place right of and under the pointer
     # is always kept, enlarged, and the verdict is what is READ there (my look now; the hover-line reader when it holds).
-    x, y = int(at[0]), int(at[1]); h, w = pic.shape[:2]
-    cut = pic[max(0, y - 50):min(h, y + 60), max(0, x - 90):min(w, x + 230), :3]
-    crop = Image.fromarray(cut).resize((cut.shape[1] * 3, cut.shape[0] * 3), Image.NEAREST)
+    x, y = int(pat[0]), int(pat[1]); h, w = pic.shape[:2]
+    cut = np.ascontiguousarray(pic[max(0, y - int(50 * k)):min(h, y + int(60 * k)), max(0, x - int(90 * k)):min(w, x + int(230 * k)), :3])
+    crop = Image.fromarray(cut).resize((cut.shape[1] * 2, cut.shape[0] * 2), Image.NEAREST)
     path = os.path.join(RUNS, time.strftime("name_%H%M%S") + f"_{int(t0 * 1000) % 1000:03d}.png"); crop.save(path)
     line = dict(t=round(t0, 2), at=[dx, dy], hint=named, text=text, crop=path, took=round(took, 3))
     try:
@@ -533,9 +534,10 @@ def name_sweep(body, row, x0, x1, step=2.0, seconds=0.0, settle=.12, say=print, 
                     if abs(now[0] - last[0]) > 4 or abs(now[1] - last[1]) > 4: why = "the pointer is not where I put it (the player took the mouse): stopped"; break
                 at = (units.ME[0] + (dx + .5) * units.TILE, units.FEET - (dy + .5) * units.TILE)
                 last = body.gp.point(*at); sleep(settle); pic = body.grab((0, 0, 1456, 819))
-                text, hint = name_at.name_at(pic, at); px, py = int(at[0]), int(at[1]); h, w = pic.shape[:2]
-                cut = np.zeros((90, 320, 3), np.uint8); src = pic[max(0, py - 40):min(h, py + 50), max(0, px - 40):min(w, px + 280), :3]
-                cut[:src.shape[0], :src.shape[1]] = src; cells.append((dx, dy, hint is not None, cut)); stops += 1; got += hint is not None
+                k = pic.shape[1] / 1456.0; px, py = int(at[0] * k), int(at[1] * k); h, w = pic.shape[:2]      # window pixels; `at` is in reference points
+                text, hint = name_at.name_at(pic, (px, py))
+                cut = np.zeros((int(90 * k), int(320 * k), 3), np.uint8); src = pic[max(0, py - int(40 * k)):min(h, py + int(50 * k)), max(0, px - int(40 * k)):min(w, px + int(280 * k)), :3]
+                cut[:src.shape[0], :src.shape[1]] = src[:cut.shape[0], :cut.shape[1]]; cells.append((dx, dy, hint is not None, cut)); stops += 1; got += hint is not None
                 try:
                     with open(log or os.path.join(RUNS, "names.jsonl"), "a", encoding="utf-8") as f:
                         f.write(json.dumps(dict(t=round(time.time(), 2), at=[dx, dy], hint=hint is not None, sweep=n)) + "\n")
