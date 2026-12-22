@@ -66,6 +66,23 @@ CONSTANTS (source of each):
     game prints beside the pointer. confirm(id, name): a name makes it a creature and stores its silhouettes under that name;
     None stores its world places and colour as not-a-creature (never asked again). A candidate closing on me fast (it reaches me
     within COMING_S) is reported at once as name None, state 'coming'. Reports: state 'creature' (named) or 'coming'.
+22 DEC LATE: WHY EVENTS WERE MISSED, AND WHAT CHANGED (seen sets h39 h63 h54 h54c h14 w03 c38 c44; held-out g65n g65d never tuned on)
+ Contrast of the 11 found and 13 missed events of the rework (runs/approach/diag: every part near each event and the rule that took it):
+ every found event was first seen outside my reach and kept a part of its own in its first two pictures; 7 of the 13 misses lost
+ their part in the onset picture or the next to an own-effect rule (4 'my tool': a small slime or bunny part within tile reach while
+ use was held, in any direction; 4 'touches me'; one both), 3 had no part or one sighting while I moved fast (h63 jump, land slide
+ 28,-20 px), 3 are scoring gaps (no labelled picture at the logged times: h14, h54 519 s).
+  tool    the tile box, a dug or placed tile lie TOWARD THE POINTER (smart cursor): the rule now needs that direction (CONE) whenever
+          the pointer is known; use held alone no longer makes every small part in reach mine. Seen sets: events 8 -> 12 of 18.
+  carry   a part of mine may carry on a proposed track that was first seen outside my swing reach (it came at me), not only a named
+          one (_came_in).
+  not     a remembered not-a-creature place hides a candidate only if its WHOLE path lies in that place (a thing that came in from
+          elsewhere is not that place's flicker): a wrong 'nothing' no longer hides a later creature that walks there.
+  size    a part continues a track only within SIZE_K of the track's size (a digit or a merged crowd is not the slime beside it).
+  text    text lines are looked for only round changed parts (same masks on the seen sets; 175 -> ~5 ms a picture).
+ Tried and dropped (seen sets, by measurement): a slide test (does the part move as one shape?) did not separate creature parts from
+ mine (share above a control slide: creature parts .58 vs others .34 at the best cut); a reach bound on 'touches me' and a swing-side
+ rule lost events or did nothing.
 Sends no input to the game."""
 import json, os, sys, time
 import numpy as np
@@ -108,6 +125,11 @@ COMING_S = 3.0      # s: a candidate that would reach me within this (distance /
 ASK_WAIT = .4       # s: a candidate with no whole-body silhouette yet waits one more picture for one (to be named from the store)
 NOT_R = 1.5         # tiles: a remembered not-a-creature place covers its size or this, whichever is larger
 NOT_RGB = 40        # mean colour distance (0-255 per channel) within which a remembered place's look is the same look
+# D. (22 Dec late) see the 22 DEC LATE note in the header
+SIZE_K = 2.5        # a part continues a track only if its size is within this factor of the track's (median) size: a slime
+                    # squashed or stretched keeps .75-1.3 of its size, a rim fragment about half; a damage digit (.6 tile) or a
+                    # crowd merged with my sword (6+ tiles) is not the slime it sits beside
+TEXT_PAD = 1.0      # tiles round a changed part within which text lines are looked for (text is only a problem where it changed)
 
 
 def family(name):
@@ -151,12 +173,21 @@ def pointer_px(mouse, shape):
 
 
 # ---------------------------------------------------------------- 1 sheets
-def _peaks(ea, eb, k):
-    """k strongest phase-correlation peaks (dx, dy) that move picture a onto b."""
+_WIN = {}
+
+
+def _fft(e):
+    """the windowed spectrum of an edge picture (the Hann window per shape is made once)."""
+    h, w = e.shape
+    if (h, w) not in _WIN: _WIN[(h, w)] = np.outer(np.hanning(h), np.hanning(w)).astype(np.float32)
+    return np.fft.rfft2(e * _WIN[(h, w)])
+
+
+def _peaks(ea, eb, k, A=None, B=None):
+    """k strongest phase-correlation peaks (dx, dy) that move picture a onto b (A, B: their spectra, if already made)."""
     h, w = ea.shape
     if h < 8 or w < 8: return []
-    win = np.outer(np.hanning(h), np.hanning(w)).astype(np.float32)
-    A = np.fft.rfft2(ea * win); B = np.fft.rfft2(eb * win); R = B * np.conj(A); R /= np.abs(R) + 1e-6
+    A = _fft(ea) if A is None else A; B = _fft(eb) if B is None else B; R = B * np.conj(A); R /= np.abs(R) + 1e-6
     c = np.fft.irfft2(R, s=(h, w)); out = []
     for _ in range(k):
         i = int(np.argmax(c)); dy, dx = divmod(i, w)
@@ -177,23 +208,37 @@ def _resid(wb, lohi, s):
     return d
 
 
+_PACK = []   # (picture, its pack): each picture is used in up to four pairs (twice as the later, twice as the earlier)
+
+
+def _pack(wim, body):
+    """a picture's masked edges, their spectra over the whole view and the 8 blocks, and its 3x3 colour range (made once)."""
+    for w0, pk in _PACK:
+        if w0 is wim: return pk
+    e = C._edges(wim); e[body] = 0; h, w = e.shape; bh, bw = h // 2, w // 4
+    blocks = [(slice(by * bh, (by + 1) * bh), slice(bx * bw, (bx + 1) * bw)) for by in range(2) for bx in range(4)]
+    pk = dict(e=e, F=_fft(e), blocks=blocks, FB=[_fft(e[sl]) if min(e[sl].shape) >= 8 else None for sl in blocks], lohi=None)
+    _PACK.append((wim, pk)); del _PACK[:-6]
+    return pk
+
+
 def sheets(wa, wb, body):
     """-> (accepted slides [(dx, dy)], least residual over them per pixel). Candidate slides from the pair itself."""
-    ea, eb = C._edges(wa), C._edges(wb); ea[body] = 0; eb[body] = 0
-    h, w = ea.shape; cand = [(0, 0)] + _peaks(ea, eb, 6)
-    bh, bw = h // 2, w // 4
-    for by in range(2):
-        for bx in range(4):
-            cand += _peaks(ea[by * bh:(by + 1) * bh, bx * bw:(bx + 1) * bw], eb[by * bh:(by + 1) * bh, bx * bw:(bx + 1) * bw], 2)
+    pa, pb = _pack(wa, body), _pack(wb, body); ea, eb = pa['e'], pb['e']
+    cand = [(0, 0)] + _peaks(ea, eb, 6, pa['F'], pb['F'])
+    for sl, A, B in zip(pa['blocks'], pa['FB'], pb['FB']):
+        cand += _peaks(ea[sl], eb[sl], 2, A, B)
     cand = list(dict.fromkeys(cand))
-    lohi = C._range3(wa); R = {s: _resid(wb, lohi, s) for s in cand}
+    if pa['lohi'] is None: pa['lohi'] = C._range3(wa)
+    lohi = pa['lohi']; R = {s: _resid(wb, lohi, s) for s in cand}
     N = float((~body).sum()); expl = body.copy(); acc = []; best = np.full(wb.shape[:2], 255, np.int16)
+    OK = {s: R[s] <= CHANGE for s in cand}
     while len(acc) < 6:
-        gains = {s: int(((R[s] <= CHANGE) & ~expl).sum()) for s in cand if s not in acc}
+        gains = {s: int((OK[s] & ~expl).sum()) for s in cand if s not in acc}
         if not gains: break
         s = max(gains, key=gains.get)
         if gains[s] < SHEET_MIN * N and acc: break
-        acc.append(s); expl |= R[s] <= CHANGE; best = np.minimum(best, R[s])
+        acc.append(s); expl |= OK[s]; best = np.minimum(best, R[s])
     for s in acc:                       # the strip a sheet uncovers (the land coming into view as I walk) is unknown, not changed
         if s == (0, 0): continue
         h, w = best.shape; dx, dy = s
@@ -407,8 +452,11 @@ class Approach:
         fg = (d > CHANGE) & ~body
         if fg.mean() > BIGCHANGE:
             self.tracks = []; self.status = 'a cut (map, menu, death, teleport): nothing read'; return []
-        if self.text: fg &= ~self._text_mask(a, g, wb.shape[:2])
-        self._fg = fg
+        if self.text and not self.ask: fg &= ~self._text_mask(a, g, wb.shape[:2])
+        elif self.text:                     # text only where something changed (the whole-view reading cost ~175 ms a picture)
+            bx = [p[0] for p in C._parts(fg, SPECK * WORK * WORK)]
+            if bx: fg &= ~self._text_mask(a, g, wb.shape[:2], bx)
+        self._fg = fg; self._prev_wb = prevs[-1][1]; self._land = tuple(int(v) for v in land)
         self.off += land                                              # world = screen - off (work px)
         fx = (g['feet'][0] - g['win'][0]) / k; fy = (g['feet'][1] - g['win'][1]) / k
         mid = (fx, fy - 1.5 * WORK)                                    # my body's middle, work px
@@ -426,7 +474,8 @@ class Approach:
             for pi in free:
                 b = parts[pi][0]; wx, wy = (b[0] + b[2]) / 2 - self.off[0], (b[1] + b[3]) / 2 - self.off[1]
                 dd = np.hypot(wx - px, wy - py)
-                if dd <= gate and not (mine[pi] and tr.state != 'creature'): cand.append((dd, ti, pi))
+                ps = max(b[2] - b[0], b[3] - b[1]) / WORK; same_size = len(tr.obs) < 2 or 1 / SIZE_K <= ps / max(tr.size, .25) <= SIZE_K
+                if dd <= gate and same_size and not (mine[pi] and not self._came_in(tr)): cand.append((dd, ti, pi))
         cand.sort()
         used_p, used_t = set(), set()
         for dd, ti, pi in cand:
@@ -480,11 +529,16 @@ class Approach:
         if body and body.get('use') and far <= SWING_R: return 'my swing'
         if ptr and min(gap(p) for p in ptr) <= PTR_R: return 'pointer'
         if abs(dx) <= REACH_X and abs(dy) <= REACH_Y and max(b[2] - b[0], b[3] - b[1]) / T <= TOOL_BOX:
-            if body and (body.get('use') or body.get('smart')): return 'my tool'
+            # the tile box, a dug or placed tile: the tool works toward the pointer (smart cursor), never off to the side
             if ptr:
                 p = ptr[-1]; a = abs((np.degrees(np.arctan2(dy, dx) - np.arctan2(p[1] - mid[1], p[0] - mid[0])) + 180) % 360 - 180)
-                if a <= CONE: return 'tile box toward the pointer'
+                if a <= CONE: return 'my tool' if body and (body.get('use') or body.get('smart')) else 'tile box toward the pointer'
+            elif body and (body.get('use') or body.get('smart')): return 'my tool'
         return None
+
+    def _came_in(self, tr):
+        """a proposed track first seen outside my swing reach: it came at me, so a part of mine beside it may carry it on."""
+        return tr.state is not None and tr.state != 'not' and np.hypot(*tr.obs[0][4]) / WORK > SWING_R
 
     def _rising(self, tr, last=None):
         """floating text: every sighting (or the last few) higher than the one before, almost no sideways drift."""
@@ -502,7 +556,8 @@ class Approach:
         rgb = self._look(tr.obs[-1][3])
         for n in self.notes:
             r = max(NOT_R, n['size']) * WORK
-            if any(np.hypot(o[1] - n['x'], o[2] - n['y']) <= r for o in tr.obs):
+            if all(np.hypot(o[1] - n['x'], o[2] - n['y']) <= r for o in tr.obs):   # it stayed in that place (one that came in
+                                                                                       # from elsewhere is not that place's flicker)
                 if rgb is None or n['rgb'] is None or float(np.abs(rgb - np.asarray(n['rgb'])).mean()) <= NOT_RGB: return True
         return False
 
@@ -606,14 +661,25 @@ class Approach:
             tr.unknown_saved = True; self._save_unknown(r, t)
         return r
 
-    def _text_mask(self, a, g, shape):
+    def _text_mask(self, a, g, shape, boxes=None):
         """game text is not a creature: every line gametext.lines finds that its Reader reads as text (letters or digits: damage
         numbers, pickups, hover names) is masked. A sprite part that reads as nothing (a slime's bow) is left alone."""
         import gametext
         if getattr(self, '_reader', None) is None: self._reader = gametext.Reader(save_unknown=False)
         m = np.zeros(shape, bool); k = WORK / g['tile']; x0, y0, x1, y1 = g['win']
-        try: lns = gametext.lines(np.ascontiguousarray(a[y0:y1, x0:x1]), g['s'])
-        except Exception: return m
+        wins = [(x0, y0, x1, y1)]
+        if boxes is not None:              # only round the changed parts (work px boxes), padded by TEXT_PAD tiles
+            pad = int(TEXT_PAD * WORK); q = np.zeros(shape, bool)
+            for b in boxes: q[max(0, b[1] - pad):b[3] + pad, max(0, b[0] - pad):b[2] + pad] = True
+            import gametext as _g
+            _, _, bx = _g.components(q, boxes=True)
+            wins = [(x0 + int(r[0] / k), y0 + int(r[1] / k), x0 + int(r[2] / k), y0 + int(r[3] / k)) for r in bx]
+        lns = []
+        for wx0, wy0, wx1, wy1 in wins:
+            try: got = gametext.lines(np.ascontiguousarray(a[wy0:wy1, wx0:wx1]), g['s'])
+            except Exception: continue
+            for ln in got:
+                ln.box = (ln.box[0] + wx0 - x0, ln.box[1] + wy0 - y0, ln.box[2] + wx0 - x0, ln.box[3] + wy0 - y0); lns.append(ln)
         for ln in lns:
             try: txt = self._reader.read(ln)
             except Exception: txt = None

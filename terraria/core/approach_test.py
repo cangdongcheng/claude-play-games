@@ -1,7 +1,8 @@
 """core/approach_test.py   approach.py against the pass marks (fixed 22 Dec before results; not moved), old finder (creatures.py) beside it.
 
     approach_test.py            every stretch, one table (old and new), worst pictures runs/approach/worst_*.jpg
-    approach_test.py c44        one stretch only (c44 | c38 | w03 | w02_bunny | night)
+    approach_test.py c44        one stretch only (c44 | c38 | w03 | w02_bunny | h39 h63 h54 h54c h14 | g65n g65d)
+    approach_test.py held       the held-out g sets once, new sense only, with the D marks (22 Dec late); seen sets apart: `seen`
 
 Pass marks, on the HELD-OUT stretch c44 (claude_44.mkv 27-79 s, 83 pictures labelled by eye before any finder ran on it):
   event   a creature that travels within 15 tiles of me is reported within 1 s of becoming visible, >= 9 of 10
@@ -69,12 +70,17 @@ ORACLE_GATE = .4  # s: an ask is answered from the truth picture nearest its tim
 BODY = {  # stretch: (key log film, its time minus the stretch's time); w02/w03: the crops' first file time minus claude_64 'begin'
     'c44': ('claude_44', 0.0), 'c44_noslime': ('claude_44', 0.0), 'c38': ('claude_38', 0.0),
     'w03': ('claude_64', 469.07), 'w02_bunny': ('claude_64', 274.15),
-    'h39': ('claude_39', 0.0), 'h63': ('claude_63', 0.0), 'h54': ('claude_54', 0.0), 'h54c': ('claude_54', 0.0), 'h14': ('claude_14', 0.0)}
-HELD = {  # labelled by eye 22 Dec evening BEFORE any sense ran on these films; never tuned on. night: night surface or in a shaft
-    'h39': ('day', False), 'h63': ('day', False), 'h54': ('night', True), 'h54c': ('night', False), 'h14': ('night', False)}
+    'h39': ('claude_39', 0.0), 'h63': ('claude_63', 0.0), 'h54': ('claude_54', 0.0), 'h54c': ('claude_54', 0.0), 'h14': ('claude_14', 0.0),
+    'g65n': ('claude_65', 0.0), 'g65d': ('claude_65', 0.0)}
+HELD = {  # labelled by eye 22 Dec evening BEFORE any sense ran on these films. The h sets were held out for the ask rework and are
+          # SEEN since (22 Dec late: tuning data for the reach rules); the g sets are the new held-out (labelled 22 Dec late before any
+          # run, never tuned on): g65n the night swarm at the beach base, 850-940 s (20 events by eye, many reach me while I swing),
+          # g65d the day forest walk with falling leaves, 452-478 s (no creature)
+    'h39': ('day', False), 'h63': ('day', False), 'h54': ('night', True), 'h54c': ('night', False), 'h14': ('night', False),
+    'g65n': ('night', True), 'g65d': ('day', True)}
 for _h in HELD:
     _D = json.load(open(os.path.join(TR, _h + '.json'), encoding='utf8'))
-    STRETCH[_h] = (_D['source'], _D['t0'], _D['t1'], _h + '.json', True, (), True)
+    STRETCH[_h] = (_D['source'], _D['t0'], _D['t1'], _h + '.json', True, (), _h.startswith('g'))
 
 
 def truth_at(T, k, tl):
@@ -190,7 +196,7 @@ def score(name, sense='new'):
     ms = S.ms if sense != 'finder' else f.ms
     res = dict(name=name, sense=sense, n=n, ev=len(ev), ev_ok=ev_ok, ev_rows=ev_rows, false=false, false_walk=false_walk,
                n_walk=len(walking & set(rows)), side_n=side_n, side_ok=side_ok, nm_n=nm_n, nm_ok=nm_ok, un_n=un_n, un_none=un_none,
-               ms=float(np.median(ms)), ms90=float(np.percentile(ms, 90)), held=held, false_cre=false_cre, asks=len(asks),
+               ms=float(np.median(ms)), ms90=float(np.percentile(ms, 90)), ms_all=list(ms), held=held, false_cre=false_cre, asks=len(asks),
                answered=sum(1 for a in asks if a.get('answer', 'unanswered') != 'unanswered'), named_asks=sum(1 for a in asks if a.get('answer') not in (None, 'unanswered')),
                waste=waste, pl=pl, curve=curve, again=len(again), again_ok=again_ok, asks_list=asks)
     worst.sort(key=lambda w: -w[0])
@@ -235,7 +241,35 @@ def line2(r):
             f"false creatures {r['false_cre']} = {per(r['false_cre'], r['n'])} | met again named without ask {r['again_ok']}/{r['again']}")
 
 
+MARKS_D = dict(event=.9, false_cre=1 / 20, waste_walk=3 / 20, waste_still2=1 / 20, side=.9, ms=60.0)   # fixed 22 Dec late, before
+                                                                                                       # the g sets were run
+SEEN = ['h39', 'h63', 'h54', 'h54c', 'h14', 'w03', 'c38', 'c44']
+
+
+def marks_d(names):
+    """the D marks over a group of stretches (summed): events within 1 s, false creatures after confirmation, wasted asks moving and
+    after a minute in place, side, median cost a picture."""
+    R = [score(nm, 'new') for nm in names]; S = lambda k: sum(r[k] for r in R)
+    for r in R:
+        print(line(r)); print(line2(r))
+        print('    events (onset, kind, first proposal):', ' '.join(f"{te:.1f}->{h if h is None else f'{h:.1f}'}" for te, _, h in r['ev_rows']), '| sheet', r.get('sheet'), flush=True)
+    ev, evn, n = S('ev_ok'), S('ev'), S('n'); fc = S('false_cre')
+    ww = sum(r['waste']['walk'] for r in R); pw = sum(r['pl']['walk'] for r in R); ws = sum(r['waste']['still2'] for r in R); ps = sum(r['pl']['still2'] for r in R)
+    so, sn = S('side_ok'), S('side_n'); ms = float(np.median(np.concatenate([np.asarray(r['ms_all']) for r in R])))
+    chk = lambda ok: 'PASS' if ok else 'FAIL'
+    print(f"D marks over {'+'.join(names)} ({n} pictures):")
+    print(f"  events proposed within 1 s  {ev}/{evn} = {ev / max(evn, 1):.0%}  {chk(evn and ev / evn >= MARKS_D['event'])}")
+    print(f"  false creatures             {fc} = {20 * fc / max(n, 1):.2f}/20  {chk(fc / max(n, 1) <= MARKS_D['false_cre'])}")
+    print(f"  wasted asks moving          {ww}/{pw} pic = {20 * ww / max(pw, 1):.2f}/20  {chk(ww / max(pw, 1) <= MARKS_D['waste_walk'])}")
+    print(f"  wasted asks still >= 60 s   {ws}/{ps} pic = " + (f"{20 * ws / ps:.2f}/20  {chk(ws / ps <= MARKS_D['waste_still2'])}" if ps else '-- (no such pictures)'))
+    print(f"  side right                  {so}/{sn} = {so / max(sn, 1):.0%}  {chk(sn and so / sn >= MARKS_D['side'])}")
+    print(f"  median cost a picture       {ms:.0f} ms (512 x 192 crop cut from the 1280 x 720 film)  {chk(ms <= MARKS_D['ms'])}")
+    return R
+
+
 def main(argv):
+    if argv[:1] == ['held']: return marks_d(['g65n', 'g65d'])
+    if argv[:1] == ['seen']: return marks_d(SEEN)
     names = argv or ['c44', 'c44_noslime', 'w03', 'c38', 'w02_bunny']
     for nm in names:
         for sense in ('old', 'new'):
