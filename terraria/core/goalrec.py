@@ -176,6 +176,12 @@ def unplanned(G, now, world=None, state=None):
 #                 speed); safe   "start": the place the run starts at is a safe mark (the look that wrote the sheet calls it so).
 #                 Besides it the body marks safe places from its own reads as it goes (places.RunMarks), and `live.py send safe "WHY"`
 SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned")       # respawned: 23 Dec, the loop's respawn wait
+# 23 Dec (the ocean quiz rehearsed: 11-18 of the 20 minutes went to my own rounds between steps, each answering a stop the walk had
+# NAMED, the same way every time: water with its far bank in view -> cross; blocked -> tunnel; then walk on). An answer I would give
+# the same way every time is a decision made before the body moves: rule 11, a line. `when` = "ended [UNIT]: WORDS": the line fires
+# when a task (of that unit, or any) ends and every word is in its ending (the event's name, what it saw, why), any case. The loop
+# then goes on by itself; an answer that keeps firing without changing the outcome is the unforeseen (loop.REFIRE): the holding state.
+OUTCOME = re.compile(r"^ended(?:\s+([a-z_]+))?\s*:\s*(.*)$", re.I)
 NOT_ON_SHEET = {"dead": "death always freezes at once", "stop": "the pilot's or the player's stop always freezes",
                 "senses lost": "a body that cannot feel may not act: freeze", "too slow": "a body that is not fast may not act: freeze"}
 
@@ -190,7 +196,8 @@ def _units():
 
 def parse_do(s):
     """-> dict(act, name, p). ValueError with the reason."""
-    w = str(s or "").split()
+    try: import shlex; w = shlex.split(str(s or ""))       # 23 Dec: a value may be words in quotes (cross="its far bank is in view")
+    except ValueError: w = str(s or "").split()
     if not w: raise ValueError("do: empty")
     head = w[0].lower()
     if " ".join(w).lower() in ("carry on", "hold", "call"): return dict(act=" ".join(w).lower())
@@ -227,12 +234,17 @@ def parse_sheet(obj, gid=None):
         if not why: raise ValueError(f"sheet line {i + 1} ({when} -> {do}): no why: every line says why")
         if not when: raise ValueError(f"sheet line {i + 1}: no when")
         if when in NOT_ON_SHEET: raise ValueError(f"sheet line {i + 1}: when '{when}' cannot be on a sheet: {NOT_ON_SHEET[when]}")
+        extra = {}
+        mo = OUTCOME.match(when)
         if when in SHEET_EVENTS: kind = "event"
+        elif mo:                                          # 23 Dec: "ended [UNIT]: WORDS": a task's own named ending (see OUTCOME)
+            kind = "outcome"; extra = dict(unit=mo.group(1), words=[w.lower() for w in mo.group(2).split()])
+            if not extra["words"]: raise ValueError(f"sheet line {i + 1}: when '{when}': the words of the ending (ended go: WATER far bank)")
         else:
             m = EXPR.match(when)
-            if not m or (m.group(2) and not m.group(3)): raise ValueError(f"sheet line {i + 1}: when '{when}': a loop event ({', '.join(SHEET_EVENTS)}) or NAME [OP VALUE] as until")
+            if not m or (m.group(2) and not m.group(3)): raise ValueError(f"sheet line {i + 1}: when '{when}': a loop event ({', '.join(SHEET_EVENTS)}), a task's ending (ended [UNIT]: WORDS) or NAME [OP VALUE] as until")
             kind = "cond"
-        out.append(dict(when=when, do=do, why=why, kind=kind, **parse_do(do)))
+        out.append(dict(when=when, do=do, why=why, kind=kind, **extra, **parse_do(do)))
     if len({l["when"] for l in out}) < len(out): raise ValueError("sheet: two lines with the same when: one decision per condition")
     S = dict(hold=hold, lines=out, id=gid or f"{time.time():.3f}")
     if obj.get("hold_budget") is not None:

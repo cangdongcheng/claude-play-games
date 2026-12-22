@@ -177,7 +177,10 @@ class RehearseWorld(scenario.ScenarioWorld):
     def need(self, names):
         out = []
         for n in names:
-            if n == "names": ok = self._fresh("names", 120.0) is not None
+            # 23 Dec: as the live body (bodies.need): names stay known while this run holds a bar map from an earlier telling. Here
+            # they went stale 120 s into a loop, which only a loop longer than that can meet: the first sheet-driven walk lost its
+            # pick at a trunk 150 s in.
+            if n == "names": ok = self._fresh("names", 1e9) is not None
             elif n == "sight": ok = (not self.is_night()) or self._fresh("blind", 5.0) is False
             elif n == "enemy": ok = self._fresh("enemy", 2.0) is not None
             # 22 Dec: a reading with no fast reader live (readers.LOOK_ONLY: ground, position, ...) is known only when a look told it
@@ -1213,13 +1216,15 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         e = L.set_task(name, **kv)
         if e["event"] == "refused":
             res.append((t, e, 0.0)); _count_lock(S, e.get("why", "")); break
-        end = None; n0 = len(L.events)
+        end = None; n0 = len(L.events); names = {name, "hold"}
         def ended():
             nonlocal end
             for x in L.events[n0:]:
+                if x["event"] == "task set" and x.get("unit"): names.add(x["unit"])       # 23 Dec, as step.follow: what replaced mine is followed
+                if x.get("then"): continue                                                # the sheet answers this ending: the loop goes on
                 # 22 Dec: a sheet line or the holding state replaces the task (no end event of its own): the hold's end, `held`,
                 # or a freeze ends the wait too
-                if (x["event"] in ("done", "no outcome", "refused") and x.get("unit") in (name, "hold")) or x["event"] in ("frozen", "held"):
+                if (x["event"] in ("done", "no outcome", "refused") and x.get("unit") in names) or x["event"] in ("frozen", "held"):
                     end = x; return True
             return False
         _tick_loop(W, L, budget, until=ended, acc=S["acc"])

@@ -225,6 +225,8 @@ def follow(rows, st, now):
                 st["unit"] = u
         if u == st["unit"] and e in ("task set", "task budget"):
             st["deadline"] = max(st["deadline"], now + float(r.get("left", r.get("budget", 0)) or 0) + 2.0)
+        if e in ENDS and u == st["unit"] and r.get("then"):      # 23 Dec: the sheet has a line for this ending: the loop goes on by itself
+            st.setdefault("by", []).append(f"{u} {e} -> sheet: {r['then']}"[:90]); st["mine"] = True; st["deadline"] = max(st["deadline"], now + 5.0); continue
         if e in ENDS and u == st["unit"] or e in ("frozen", "loop ended"):
             how = ("frozen" if e == "frozen" else "loop ended") if e in ("frozen", "loop ended") else ("ended" if not st.get("by") else "replaced")
             return dict(r, step_end=f"{how}: " + "; ".join(st.get("by", []) + [f"{e} {u or ''} {str(r.get('why') or '')[:60]}".strip()]))

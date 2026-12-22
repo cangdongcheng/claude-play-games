@@ -44,6 +44,7 @@ NEVER_HELD = ("dead", "stop", "senses lost", "too slow")   # rule 12's exception
 # would not start while slain: three minutes of wall time. Dead is now a state of the loop: the task is dropped at once, every key let
 # go, the game stays IN FRONT and nothing is sent until the life reader reads me alive ("respawned"), then the sheet's line for
 # "respawned", else the holding state (else the orders, else freeze). Longer than DEAD_MAX with no life read: freeze.
+REFIRE, REFIRE_S = 3, 45.0   # a line for a task's ending may fire this often in this many seconds; more = its answer does not work
 DEAD_MAX = 60.0   # s: the respawn wait with no life read; then freeze
 
 
@@ -307,6 +308,13 @@ class Loop:
         return next((l for l in self.sheet["lines"] if l["kind"] == "event" and l["when"] == event), None) if self.sheet else None
 
     def _has(self, event): return bool(self.orders.get(event) or self._line_for(event))
+
+    def _line_ended(self, unit, text):
+        """The sheet's line for a task's ending (goalrec.OUTCOME): the first whose unit fits (or names none) and whose words are all in
+        the ending's text. None: no such line."""
+        if not self.sheet: return None
+        low = text.lower()
+        return next((l for l in self.sheet["lines"] if l["kind"] == "outcome" and l.get("unit") in (None, unit) and all(w in low for w in l["words"])), None)
 
     def _fire(self, l, seen):
         e = self._emit("sheet line", unit=l["when"], seen=seen, why=l["why"], do=l["do"])
@@ -602,8 +610,20 @@ class Loop:
             if f:
                 try: f(self)
                 except Exception: pass
+        # 23 Dec: the sheet's line for this ending, if I wrote one (goalrec.OUTCOME): said IN the end event (`then`), so whoever waits
+        # for the task's end (step.py, rehearse.step) knows the loop goes on by itself
+        nxt = None if k["name"] == "hold" or self.frozen else self._line_ended(k["name"], f"{got} {saw} {why}")
         self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
-                   owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode))
+                   owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode),
+                   **({"then": nxt["do"]} if nxt else {}))
+        if nxt:
+            # an answer that keeps firing has not changed the outcome: that is the unforeseen, not a decision (rule 12)
+            fired = [x for x in self.sheet_on.get(("ended", nxt["when"]), []) if now - x < REFIRE_S] + [now]; self.sheet_on[("ended", nxt["when"])] = fired
+            if len(fired) > REFIRE:
+                self._emit("answer did not work", unit=nxt["when"], seen=f"fired {len(fired)} times in {REFIRE_S:g} s", why=f"the line '{nxt['do']}' keeps meeting the same ending: not an answer")
+                self._hold(f"sheet: {nxt['when']} fired {len(fired)} times in {REFIRE_S:g} s")
+            else: self._fire(nxt, f"{k['name']} {got}: {str(saw)[:120]}")
+            return
         if k["name"] == "hold" and self.holding is not None:      # rule 12: a holding state that did not hold falls through to freeze
             if got == DONE: self.holding["state"] = "held"; self._emit("held", unit=self.holding["means"], seen=saw, why=f"after {self.holding['event']}: safe without me; waiting, the mind is called")
             else: self._freeze(f"holding '{self.holding['means']}' did not hold", f"the holding state '{self.holding['means']}' did not hold ({saw}{'; ' + why if why else ''}): freeze, the last resort")
