@@ -5,6 +5,7 @@ what it said per moment; with a truth file, hits, misses and false alarms, and t
               [--no-save] [--sheet OUT]
     SENSE   creatures   creatures.Finder (candidates + names from the store of known looks)
             gametext    gametext.Events (damage numbers, pickups, hover names)
+            marks       marks.Marks (the game's health bars under hurt creatures; scored by marks_test.py)
             water       what replay_water.py does: view.water_ahead per read (--way E|W, default E) + water.under_water
     SOURCE  a folder of crops (runs/cam/w03: file name = tenths of a second), a film (.mkv/.mp4: whole screens), or a picture glob
     --crop  whole screens are cut to the kill camera's crop (512 x 192 at 1080 scale) before the sense sees them
@@ -126,7 +127,28 @@ class WaterSense:
     def cost(self): return self.ms
 
 
-SENSES = {'creatures': CreaturesSense, 'gametext': GametextSense, 'water': WaterSense}
+class MarksSense:
+    """marks.Marks: the game's health bars under hurt creatures (where from me, how full, gone = kill or out of view)."""
+    every = .33
+
+    def __init__(self, opt):
+        import marks
+        self.m = marks.Marks()
+
+    def feed(self, a, t): return self.m.feed(a, t)
+
+    def show(self, out):
+        s = []
+        for e in out:
+            if e['kind'] == 'creature_at': s.append('bars ' + ' '.join(f"{b['dx']:+.0f},{b['dy']:+.0f}@{b['fill']:.2f}" for b in e['bars']))
+            elif e['kind'] == 'creature_gone': s.append(f"GONE {'KILL' if e['kill'] else '(' + e['why'] + ')'}")
+            elif e['kind'] == 'creature_hurt': s.append(f"hurt {e['dx']:+.0f},{e['dy']:+.0f}")
+        return '; '.join(s) or '-'
+
+    def cost(self): return self.m.ms
+
+
+SENSES = {'creatures': CreaturesSense, 'gametext': GametextSense, 'water': WaterSense, 'marks': MarksSense}
 
 
 # ---------------------------------------------------------------- scoring (creatures)
