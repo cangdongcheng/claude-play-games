@@ -7,8 +7,14 @@
         err: +- real seconds on dusk_in/dawn_in; body: "sun"/"moon"/None; x: the body's centre in 320-wide units.
         All None (with `why`) when neither body is seen for sure: underground, sky hidden by UI, trees, a roof or clouds,
         a new moon, a blood moon (red). Never a guess.
+    sky_read(picture, film=False) -> dict(kind, lo, hi, night, evening, v, rgb, why)   (22 Dec night; SKY_NOTES)
+        When neither body is read, the sky's own light at the edges of the day, as a BOUND in game seconds, never a point:
+        "day" (full blue: dusk >= 200 s), "twilight" (dusk >= lo, often 0; if evening, told by red over green: night
+        within at most hi), "night" (a clear blue-black sky: night; begun <= 180 s ago or dawn <= 70 s), None (no sky,
+        black: midnight or a cave, rain-dark, odd colours). film=True for film frames (the recorder stretches levels).
     Clock(): read each picture into it with clock.look(picture), carry it with clock.tick(dt_running) (game-running seconds);
-        clock.now() -> dict(dusk_in, dawn_in, night, err, sky="seen"/"carried"/"unknown", jumped=...).
+        clock.now() -> dict(dusk_in, dawn_in, night, err, sky="seen"/"carried"/"sky day|twilight|night"/"unknown",
+        least_dusk, least_dawn, most_dusk, jumped=...). A body seen wins; the sky's bound (Clock.sb) is used without one.
 
 Facts from the wiki (terraria.wiki.gg, page "Day and night cycle", read 22 Dec 2026):
     day begins 4:30 AM, night begins 7:30 PM; one game minute lasts one real second: day 15 real minutes, night 9;
@@ -183,6 +189,94 @@ def read(picture, speed=None):
     r = from_x("moon", moon["x"], speed, PX_ERR + (2.0 if moon["edge"] else 0.0)); r["why"] = f"moon at x {moon['x']:.1f}"; return r
 
 
+# ---- the sky's own light at the edges of the day (22 Dec night; measured in sunclock_test.py `sky`, see SKY_NOTES)
+SKY_NOTES = """Measured on films, game time from the sun/moon readings and the ups counter (or an eye label), one key frame every 4 s:
+    measure v = 90th percentile of blue over the SMOOTH pixels (no step > 3 to a neighbour) of the top 40 % of the picture
+    between 30 % and 84 % of its width (left of the minimap and hearts, right of the hotbar and an open bag). Smooth drops
+    tiles, trees, stars, torches and text; what is left is sky and the far backdrop, both tinted by the game's sky colour.
+    Film units (FILM: the recorder stretches the levels: film = (live - 16) * 255 / 219, fitted on 8 look pictures of
+    22 Dec vs claude_67 frames: 171 -> 177, 83 -> 77, 45 -> 33, 19 -> 1); the constants below are converted to live units.
+  Evening, clear (tuning: player_12 high on a sky bridge, player_10 on the forest surface):
+    v 255 until 263 game s before 7:30 PM (player_12), 235 at 227 s, 200 at 179, 143 at 157, 99 at 132, 64 at 109, 44 at 91,
+    30 at 64, 19 at dusk (player_12); player_10 (pink forest sunset) stays at 123-128 from 130 s to 45 s before, then
+    108 at 30, 64 at 15, 21 at dusk. Spread between the two films at the same time: up to 90 units (-45 s: 44 vs 124).
+    Held-out player_08 (clear): 160 at 144 s, 93 at 109, 60 at 48, 41 at dusk, 34 at 9 s AFTER dusk, then a step to 17.
+    Held-out player_11 (RAIN): 181 at 264 s, 114 at 157, 49 at 145, 29 at 91, 12 at 83 s BEFORE dusk, black from 44 s before:
+    rain darkens the sky up to ~90 s early, in grey-red, not blue (B <= R), which keeps it out of the night class below.
+  Night, clear: 16-21 just after dusk, 12-13 at 60-170 s, 0-2 from about 270 to 395 s (indistinguishable from a black cave),
+    then rising to 16-18 at 4:29 AM (player_10 and player_11 agree within 2 units), and at 4:30 AM a step: 34, 52, ... 147
+    within 45 s, 145-170 until ~160 s after dawn, 240 from ~200 s after (player_11).
+  Morning and evening twilight have the same levels: the colour tells them apart only when red > green by >= 12 (evening
+    from ~180 s before dusk in all four films; morning red - green <= +6). Otherwise a twilight could be either.
+  Biome: the four films are forest (player_12 also high up); the desert, snow, corruption and crimson were not measured.
+  Moon phase and blood moon: not measured (no labelled night of either in these films).
+  Marks (sunclock_test.py sky): tuned 168/322 answered, 0 unsafe least, 0/45 'at most' exceeded, 0/225 caves answered.
+    Held-out, scored once: 165/323 answered, 0 unsafe least (Clock 0/161), 3/41 'at most' exceeded (rain, by <= 25 s),
+    but 22 'night' readings in a glowing-mushroom cave (player_08) and 67 twilight/night in rain (player_09): 89/513.
+  Quiz claude_67: twilight at the first look (least 0, at most 138 game s; truth 79 +- 15); night sky ~20-28 s before
+    the dusk carried back from the moon (+- 15)."""
+FILM_K = 255 / 219                          # film = (live - 16) * FILM_K
+
+
+def _live(v):                               # a film-unit level -> live units
+    return v / FILM_K + 16
+
+
+# (film-unit level, least game s to dusk if the sky is at least this light): tuning min (player_12) less a margin
+SKY_LO = ((235, 200), (200, 150), (160, 120))
+# (film-unit level, most game s to dusk IF evening, sky at most this light): tuning max + 15 s (label error)
+SKY_HI = ((30, 87), (45, 113), (60, 127), (80, 138), (100, 153), (130, 166), (160, 184), (200, 200), (235, 246))
+SKY_NIGHT = (8, 22)                         # film units: a smooth blue-black sky in this band is a night sky
+SKY_EARLY, SKY_LATE = 180, 470              # a night sky >= 12 (film): either <= 180 s after dusk or >= 470 s (dawn <= 70 s)
+SPEED_MIN = .85                             # films ran at .86-.99 of full speed: the most real seconds a game second can take
+
+
+def sky_level(picture, film=False):
+    """The sky's level: v (90th percentile of blue on smooth pixels, top 40 %, columns 30-84 %), the colour of the lightest
+    quarter, and the share of smooth pixels. In live units (film=True: the picture is a film frame, converted)."""
+    s = _small(picture).astype(np.int16)[:, int(_W * .30):int(_W * .84)]
+    L = s.max(2); g = np.zeros_like(L)
+    g[:, 1:-1] = np.maximum(np.abs(L[:, 2:] - L[:, 1:-1]), np.abs(L[:, 1:-1] - L[:, :-2]))
+    g[1:-1, :] = np.maximum(g[1:-1, :], np.maximum(np.abs(L[2:] - L[1:-1]), np.abs(L[1:-1] - L[:-2])))
+    m = g <= (3 if film else 2); m[0] = m[-1] = False; m[:, 0] = m[:, -1] = False
+    n = int(m.sum()); share = n / max(1, m.size)
+    if n < 40: return dict(v=None, rgb=None, share=round(share, 3))
+    px = s[m]; B = px[:, 2]; v = float(np.percentile(B, 90))
+    rgb = np.median(px[B >= np.percentile(B, 75)], 0).astype(float)
+    if film: v, rgb = _live(v), rgb / FILM_K + 16
+    return dict(v=round(v, 1), rgb=[round(float(x), 1) for x in rgb], share=round(share, 3))
+
+
+def sky_read(picture, film=False):
+    """A BOUND from the sky's light, for when neither sun nor moon is read. kind:
+        "day"      full blue: dusk not sooner than lo s (game s; any time of day but the last ~4 minutes and the first ~3)
+        "twilight" evening or morning: dusk not sooner than lo (often 0: night may come at once); if evening (`evening` True:
+                   red over green), night within at most hi s; night False only when the sky is still >= 60 (film)
+        "night"    a clear night sky: night; either begun <= SKY_EARLY s ago or dawn <= 540 - SKY_LATE s away (lo_dawn 0)
+        None       no sky to read: a cave, a roof, a black sky (midnight or a cave), rain-dark, or an odd colour."""
+    k = sky_level(picture, film)
+    out = dict(kind=None, lo=None, hi=None, night=None, evening=None, v=k["v"], rgb=k["rgb"], why="")
+    v = k["v"]
+    if v is None or k["share"] < .35: out["why"] = "no smooth sky"; return out
+    R, G, B = k["rgb"]
+    if B < max(R, G) - 2: out["why"] = f"not a sky colour {k['rgb']}"; return out
+    if v >= _live(235) and B - R >= 100 / FILM_K:
+        lo = SKY_LO[0][1]
+        out.update(kind="day", lo=lo, night=False, why=f"day sky {v:.0f}: dusk >= {lo} game s"); return out
+    if v >= _live(SKY_NIGHT[1]):
+        lo = next((l for lv, l in SKY_LO if v >= _live(lv)), 0)
+        hi = next((h for lv, h in SKY_HI if v <= _live(lv)), SKY_HI[-1][1])
+        ev = R - G >= 12 / FILM_K
+        out.update(kind="twilight", lo=lo, hi=hi, evening=ev, night=False if v >= _live(60) else None,
+                   why=f"twilight sky {v:.0f}{' (evening: red)' if ev else ' (evening or morning)'}: dusk in {lo}..{hi} game s if evening")
+        return out
+    if v >= _live(SKY_NIGHT[0]) and B - R >= 3 / FILM_K and B >= G:
+        out.update(kind="night", lo=0, night=True, why=f"night sky {v:.0f}" + (f": begun <= {SKY_EARLY} s ago or dawn <= {540 - SKY_LATE} s"
+                                                                              if v >= _live(12) else ""))
+        return out
+    out["why"] = f"dark sky {v:.0f}: night, a cave or rain"; return out
+
+
 class Clock:
     """Holds the last good reading and carries it on by game-running seconds.
 
@@ -199,6 +293,8 @@ class Clock:
         self.speed = speed; self.fixed = speed is not None      # given by the caller (ups.py) or measured
         self._first = None                                       # (t, g) of the first seen reading of a stretch
         self.run = 0.0                                           # running seconds carried since the last seen reading
+        self.sb = None                                           # the sky's bound (sky_read), carried: least/most real s to dusk
+        self.film = False                                        # pictures are film frames (levels stretched): sky_level(film=True)
 
     @staticmethod
     def _g(r):
@@ -207,7 +303,8 @@ class Clock:
 
     def look(self, picture, t=None):
         r = read(picture, 1.0); self.seen = False      # game seconds (speed 1): only x matters here
-        if r["tod"] is None: return r
+        if r["tod"] is None:
+            self._sky(sky_read(picture, self.film)); return r
         g, e = self._g(r), r["err"]
         if self.g is None:
             self.g, self.err, self.age, self.seen, self.jumped = g, e, 0.0, True, None
@@ -229,7 +326,27 @@ class Clock:
                 self._odd = g
         return r
 
+    def _sky(self, k):
+        """take a sky reading into the carried bound (real seconds: a game second takes 1 to 1/SPEED_MIN real s)."""
+        if k["kind"] is None: return
+        new = dict(kind=k["kind"], lo=float(k["lo"]), hi=None if k["hi"] is None else k["hi"] / SPEED_MIN, evening=k["evening"],
+                   night=k["night"], age=0.0, v=k["v"], why=k["why"])
+        o = self.sb
+        if o and o["kind"] in ("day", "twilight") and new["kind"] in ("day", "twilight"):
+            # the least time is the NEW reading's (a carried one may come from a wrong picture: a menu, a lit backdrop; the
+            # quiz film's title screen read 'day' and, kept by max(), would have said 144 s left 30 s before dusk)
+            if o["hi"] is not None and o.get("evening") is not False: new["hi"] = o["hi"] if new["hi"] is None else min(new["hi"], o["hi"])
+            if o.get("evening"): new["evening"] = True
+        self.sb = new
+
     def tick(self, dt_running):
+        if self.sb is not None and dt_running > 0:
+            b = self.sb; b["age"] += dt_running; b["lo"] = max(0.0, b["lo"] - dt_running)
+            if b["kind"] == "night" and b["age"] > NIGHT / SPEED_MIN: self.sb = b = None    # no night lasts longer: unknown again
+        if self.sb is not None and dt_running > 0:
+            if b["hi"] is not None:
+                b["hi"] = max(0.0, b["hi"] - dt_running)
+                if b["hi"] == 0 and b.get("evening"): b.update(kind="night", night=True, hi=None, age=0.0)   # the evening bound ran out
         if self.g is None or dt_running <= 0: return
         dg = dt_running * (self.speed or 1.0)
         grow = self.GROW if self.speed else self.GROW + UNSURE     # speed unknown: films ran 0.89-0.99
@@ -237,14 +354,28 @@ class Clock:
         if self._odd is not None: self._odd = (self._odd + dg) % 1440
 
     def now(self):
+        """least_dusk / least_dawn: the LEAST real seconds left (a body: the reading minus its error; else the sky's bound;
+        0 when it may already be so); most_dusk: the sky's 'night within at most' (only when the evening is told by colour)."""
+        b = self.sb
         if self.g is None:
-            return dict(dusk_in=None, dawn_in=None, night=None, err=None, sky="unknown", speed=self.speed, jumped=self.jumped)
+            out = dict(dusk_in=None, dawn_in=None, night=None, err=None, sky="unknown", speed=self.speed, jumped=self.jumped,
+                       least_dusk=None, least_dawn=None, most_dusk=None)
+            if b is not None:
+                night = b["night"]
+                out.update(sky="sky " + b["kind"], night=night, age=round(b["age"], 1), level=b["v"],
+                           least_dusk=0.0 if night else round(b["lo"], 1),
+                           least_dawn=0.0,                # by day 0; a night sky may be the late night: dawn may be near
+                           most_dusk=None if b["hi"] is None or not b.get("evening") else round(b["hi"], 1))
+            return out
         sp = self.speed or 1.0; g = self.g
         dusk = ((DAY - g) % 1440) / sp; dawn = ((1440 - g) % 1440) / sp
         # an unknown speed: 0.89-1.0 was seen on films, so up to 11 % of what is left
         err = self.err / sp + (0 if self.speed else UNSURE * (dawn if g >= DAY else dusk))
-        return dict(dusk_in=round(dusk, 1), dawn_in=round(dawn, 1), night=g >= DAY, err=round(err, 1),
-                    sky="seen" if self.seen else "carried", age=round(self.age, 1), speed=self.speed, jumped=self.jumped)
+        night = g >= DAY
+        return dict(dusk_in=round(dusk, 1), dawn_in=round(dawn, 1), night=night, err=round(err, 1),
+                    sky="seen" if self.seen else "carried", age=round(self.age, 1), speed=self.speed, jumped=self.jumped,
+                    least_dusk=0.0 if night else round(max(0.0, dusk - err), 1),
+                    least_dawn=0.0 if not night else round(max(0.0, dawn - err), 1), most_dusk=None)
 
 
 
@@ -257,6 +388,9 @@ class LoopSun:
     the body already holds, and set L.sun. The readings a sheet or an `until` can name (loop.value_of):
         dusk_in   the LEAST time left before night, in real seconds: the clock's dusk_in minus its error; 0 at night; unknown
                   (None) until the sky has been seen once. "when dusk_in<90" errs early, which is the recoverable side.
+                  With no sun or moon read, the sky's own light gives it (Clock.sb, sky_read): a full blue sky >= 200 s, a
+                  twilight sky often 0 (night may come at once), a night sky 0. L.sun also holds most_dusk (night within at
+                  most, when the evening is told by colour) and level.
         dawn_in   the same toward day; 0 by day.
         night_sky True / False / None
     Between loops the clock is kept in STATE with the wall time and the world's name. On the next loop it is carried by the wall
@@ -267,6 +401,7 @@ class LoopSun:
     def __init__(self, path=STATE, world=None, wall=None):
         import json, time
         self.c = Clock(); self.t = None; self.t_look = self.t_save = -9.0; self.path = path; self.world = world; self.said = None
+        self._said_least = None
         wall = time.time() if wall is None else wall
         try:
             d = json.load(open(path, encoding="utf-8")); gap = wall - d["wall"]
@@ -279,18 +414,19 @@ class LoopSun:
         import json, time
         if self.t is not None: self.c.tick(now - self.t)
         self.t = now; a = getattr(L.body, "a", None)
+        self.c.film = type(getattr(L.body, "eyes", None)).__name__ not in ("LiveEyes", "NoneType")   # a film: levels stretched
         if a is not None and now - self.t_look >= self.EVERY: self.c.look(a, now); self.t_look = now
-        s = self.c.now(); known = s["dusk_in"] is not None
-        s["least_dusk"] = None if not known else 0.0 if s["night"] else max(0.0, s["dusk_in"] - s["err"])
-        s["least_dawn"] = None if not known else 0.0 if not s["night"] else max(0.0, s["dawn_in"] - s["err"])
-        say = ("night" if s["night"] else "day") if known else None
-        if say != self.said and known:
-            L._emit("sun clock", sky=s["sky"], night=s["night"], dusk_in=s["dusk_in"], dawn_in=s["dawn_in"], err=s["err"], speed=s["speed"])
-            self.said = say
+        s = self.c.now(); known = s["least_dusk"] is not None
+        say = (("body" if s["sky"] in ("seen", "carried") else s["sky"]) + ":" + ("night" if s["night"] else "day" if s["night"] is False else "?")
+               + (":dusk<%d" % (s["most_dusk"] // 30 * 30 + 30) if s.get("most_dusk") is not None else "")) if known else None
+        if known and (say != self.said or s["sky"].startswith("sky") and s["least_dusk"] == 0 and self._said_least != 0):
+            L._emit("sun clock", sky=s["sky"], night=s["night"], dusk_in=s["dusk_in"], dawn_in=s["dawn_in"], err=s["err"], speed=s["speed"],
+                    least_dusk=s["least_dusk"], most_dusk=s.get("most_dusk"), level=s.get("level"))
+            self.said = say; self._said_least = s["least_dusk"]
         j = s.get("jumped")
         if j and getattr(self, "_j", None) != j.get("read"): self._j = j.get("read"); L._emit("clock jumped", **j)
         L.sun = s
-        if known and now - self.t_save >= self.SAVE:
+        if s["dusk_in"] is not None and now - self.t_save >= self.SAVE:
             self.t_save = now
             try: json.dump(dict(g=self.c.g, err=self.c.err, speed=self.c.speed, age=self.c.age, world=self.world,
                                 wall=time.time() if wall is None else wall), open(self.path, "w", encoding="utf-8"))

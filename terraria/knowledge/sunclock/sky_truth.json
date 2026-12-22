@@ -1,0 +1,29 @@
+{
+ "made": "22 Dec 2026 night, for sunclock.sky_read (the sky's light as a bound). Game time of each film second: an anchor (film t, game s since 4:30 AM) and the game's speed: 'ups' = integrate the film's own ups log (player_10 from 2199 s, player_11, player_12), else a constant measured from the sun's track.",
+ "how": "Anchors: eye-labelled sunset glow-out (truth.json events) is 31 game s before 7:30 PM (g 869); moon/sun readings of sunclock.read. Label error 'pm' in game s. Split: tuning films player_12 and player_10 (the same split as truth.json); held-out player_08 and player_11 (scored once), the quiz claude_67 apart.",
+ "stretches": [
+  {"film": "player_12", "part": "tuned", "t0": 1300, "t1": 1800, "anchor": [1630, 869], "speed": "ups", "pm": 3, "note": "evening on a high sky bridge, clear"},
+  {"film": "player_10", "part": "tuned", "t0": 1000, "t1": 1350, "anchor": [1176, 869], "speed": 0.95, "pm": 15, "note": "evening on the forest surface, clear; no ups log before 2199 s, speed .89-.99 elsewhere"},
+  {"film": "player_10", "part": "tuned", "t0": 1350, "t1": 1700, "anchor": [1240, 920], "speed": 0.95, "pm": 15, "note": "early night; moon readings 1240-1642"},
+  {"film": "player_10", "part": "tuned", "t0": 3150, "t1": 3450, "anchor": [3207, 1250], "speed": "ups", "pm": 4, "note": "late night (moon read 3207, 3257), then caves from 3389"},
+  {"film": "player_12", "part": "tuned", "t0": 646, "t1": 846, "kind": "underground", "note": "caves (truth.json)"},
+  {"film": "player_10", "part": "tuned", "t0": 2328, "t1": 3068, "kind": "underground", "note": "caves (truth.json)"},
+  {"film": "player_08", "part": "held", "t0": 5700, "t1": 6150, "anchor": [5949, 869], "speed": 0.89, "pm": 8, "note": "evening, clear (sun glow out 5949 by eye)"},
+  {"film": "player_11", "part": "held", "t0": 1850, "t1": 2250, "anchor": [2870, 128], "speed": "ups", "pm": 20, "note": "evening in RAIN; anchored on the next morning's sun (2870) through the ups log; the moon at 847 agrees within 18 s"},
+  {"film": "player_11", "part": "held", "t0": 2550, "t1": 3000, "anchor": [2870, 128], "speed": "ups", "pm": 6, "note": "late night and dawn (sun from 2866)"},
+  {"film": "player_11", "part": "held", "t0": 0, "t1": 700, "kind": "underground", "note": "caves (truth.json)"},
+  {"film": "player_08", "part": "held", "t0": 373, "t1": 1200, "kind": "underground", "note": "caves (truth.json)"},
+  {"film": "player_09", "part": "held", "t0": 131, "t1": 699, "kind": "hidden", "note": "rain clouds then night with no moon in view (truth.json)"}
+ ],
+ "quiz": {
+  "film": "claude_67",
+  "note": "22 Dec 21:23-21:41 quiz; the game was parked (frozen) between commands, so film time is not game time. 7:30 PM found by carrying the moon back: the moon read at film 768.9 (event 'sun clock' 21:36:29: dawn_in 441.6, i.e. 98 game s into the night) and at 791 (x 64.9: 118 s); game-running film seconds counted as frames present and not frozen (mean change of a 1/16 thumbnail >= .005; the settings menu 560-620 is frozen at .001). Running seconds from each look to 7:30 PM at speed .95 (.90-1.00 moves dusk by -21/+5 film s): pm 15.",
+  "looks": [
+   {"wall": "21:24:35", "png": "20261222_212435_look.png", "film_t": 54, "to_dusk": 79},
+   {"wall": "21:25:39", "png": "20261222_212539_look.png", "film_t": 118, "to_dusk": 58},
+   {"wall": "21:26:33", "png": "20261222_212633_look.png", "film_t": 172, "to_dusk": 32},
+   {"wall": "21:27:19", "png": "20261222_212719_look.png", "film_t": 218, "to_dusk": 10}
+  ],
+  "pm": 15
+ }
+}
