@@ -1,4 +1,5 @@
-"""core/gametext_test.py   Does gametext read what the game wrote? Real frames only (runs/cam/w02, w03; one full look; film 64).
+"""core/gametext_test.py   Does gametext read what the game wrote? Real frames only (runs/cam/w02, w03; one full look; film 64;
+the pickup truth of 22 Dec in runs/gametext/truth: c65 night, player_08, player_12, live stills).
 
     ../../.venv/Scripts/python.exe -X utf8 gametext_test.py            pickups, damage, hover, unread, ms (about 1 min)
     ../../.venv/Scripts/python.exe -X utf8 gametext_test.py --film     also the 720p film claude_64.mkv 250-330 s (no truth: a sheet)
@@ -143,7 +144,56 @@ def main(film=False):
     for r in rows: print('    ' + r)
     print('    ' + ('PASS' if ok else 'FAIL') + ' (no fragment or false pickup)')
 
+    print('\nPICKUP TRUTH (runs/gametext/truth/truth.json, 200 lines by eye; split by film before tuning: tuned = c65 1190-1230 s,')
+    print('player_08, stills to 21 Dec; held = c65 1232-1272 s, player_12, stills of 22 Dec). Marks on held, per source:')
+    print('found >= 9/10, wrong item 0, wrong count <= 1 in 20, false 0, no popup counted twice)')
+    truth_check()
+
+    print('\nWITHOUT THE GAME FILES (a fresh clone: gamefiles.py build not run)')
+    ok, rows = missing_files_check()
+    for r in rows: print('    ' + r)
+    print('    ' + ('PASS' if ok else 'FAIL'))
+
     if film: film_check()
+
+
+def missing_files_check():
+    """the three game files pointed at a missing folder: no crash, no pickup, the note said exactly once, damage numbers
+    still read (window w02 with the full store)."""
+    import io, contextlib
+    keep = gt.FONT, gt.NAMES, gt.PREFIXES, gt._FR, gt._FR_MISSING
+    gone = os.path.join(OUT, 'no_such_folder')
+    gt.FONT, gt.NAMES, gt.PREFIXES = (os.path.join(gone, os.path.basename(p)) for p in keep[:3])
+    gt._FR, gt._FR_MISSING = None, False
+    err = io.StringIO(); crash = None; evs = []
+    try:
+        with contextlib.redirect_stderr(err):
+            evs, _, _, _ = run_window('w02', gt._load())
+    except Exception as e: crash = repr(e)
+    finally:
+        gt.FONT, gt.NAMES, gt.PREFIXES, gt._FR, gt._FR_MISSING = keep
+    notes = err.getvalue().count('game font not built: run gamefiles.py build')
+    picks = [e for e in evs if e['kind'] == 'pickup']; dmg = [e for e in evs if e['kind'].startswith('damage')]
+    rows = ['crash: %s' % crash, 'pickups: %d (must be 0)' % len(picks), 'note "game font not built: run gamefiles.py build": %d time(s) (must be 1)' % notes,
+            'damage numbers read: %d (must be > 0)' % len(dmg)]
+    return crash is None and not picks and notes == 1 and len(dmg) > 0, rows
+
+
+def truth_check():
+    sys.path.insert(0, os.path.join(OUT))
+    import eval_truth as E
+    for split in ('tuned', 'held'):
+        res = E.run(split)
+        if split == 'held':
+            for (src, sp), k in sorted(res.items()):
+                f = k['found'] / max(1, k['lines'])
+                print('   %-5s %s: found %.0f%% %s, wrong item %d, wrong count %d %s' % (
+                    src, 'PASS' if f >= .9 and k['false'] == 0 and k['wrong_count'] <= k['found'] / 20 else 'FAIL', 100 * f,
+                    'ok' if f >= .9 else 'LOW', k['false'], k['wrong_count'], ''))
+    rows, false = E.popups()
+    more = [r for r in rows if r[4] > r[1]]
+    print('   c65 popups 1232-1264 s: %d of %d added up right, %d counted more than shown (double), false %d' % (
+        sum(r[4] == r[1] for r in rows), len(rows), len(more), len(false)))
 
 
 def film_check(t_from=250.0, t_to=330.0):

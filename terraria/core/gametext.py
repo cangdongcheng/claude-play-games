@@ -4,6 +4,8 @@
         Line: box (x0, y0, x1, y1) in a's pixels, colour class, glyphs (boxes + normalised shapes), gaps.
     Reader(): reads a Line with the learned store (terraria/knowledge/gametext/store.json). Unknown lines are saved under
         runs/gametext/unknown/ID.png (+ ID.json with the glyph shapes) and read as text=None.
+    read_pickups(a) -> [(text, box, mean, margin)]: pickup and coin lines read with the game's own font (since 22 Dec; at
+        1080 scale only). Damage numbers and hover names are still read by Reader.
     Events(): stateful, fed (picture, t) about 3 a second; returns only NEW things:
         pickup (item, count gained), damage_dealt / damage_taken (value), name (hover text "Slime: 11/14").
 
@@ -29,6 +31,18 @@ READING (proven on w02/w03 only, see gametext_test.py): per-glyph nearest neighb
 (saved for a label) rather than read as its nearest letter. A new item's popup is read only after its letters are labelled
 (vocabulary snapping fixes one lost letter: 'Coper' -> 'Copper'). Labels are made per line; when the glyph count differs
 from the letters, a clearly double-wide glyph is cut, the dust with fewest pixels dropped, else the whole line is kept.
+
+PICKUPS BY THE GAME'S FONT (22 Dec; section FONT): the learned store read 7 of 50 night pickup lines (c65) and 0 of 72 in
+player_08: silver coin text is filled at 100-135 (below MIN_FILL, never found), letters touch in blur, a new popup is small
+and tilted. Now: knowledge/gametext/font_mouse_text.npz is the game's Mouse_Text font (glyphs, kerning, from Content/Fonts),
+item_names_en.json / prefix_names_en.json the game's own names (Terraria.exe); all three are built on each machine by
+gamefiles.py build (not in git); without them pickups stay unread and a note says so once. A line start is a letter-sized
+part (lower contrast than lines()) with a like-coloured part after it and none before it; the line is read left to right by a beam over
+the grammar [prefix] name [(count)] | coin groups, each letter scored by its rendered template (fill minus its black border)
+within 1 px. A line is accepted only if its mean, weakest letter, evidence, margin over another meaning, digit lead and
+no-letter-before checks all pass; else it stays unread (a doubtful one only keeps its popup alive). Truth and tools:
+runs/gametext/truth (eval_truth.py, study.py, sweep.py, misses.py, bench.py). Known misses: popups tilted when new (first
+letter scores ~.25), letters covered by damage numbers at the start, a faint '7' read as '1' (p08 418 s, '74 Copper').
 
 CONSTANTS (and where their values came from; scale = picture width / 1920 multiplies the pixel ones):
     REACH = 4 px       stroke width of popup text in runs/cam/w02 (2-4 px at 1080, damage digits 4 px)
@@ -259,12 +273,13 @@ def _refill(v, ys, xs, x0, y0, x1, y1, rgb):
     return g
 
 
-def lines(a, scale=None):
-    """text lines in an RGB picture. scale: picture pixels per 1080p pixel (default: width/1920, or 1 for crops < 1000 wide)."""
+def lines(a, scale=None, st=None):
+    """text lines in an RGB picture. scale: picture pixels per 1080p pixel (default: width/1920, or 1 for crops < 1000 wide).
+    st: its stroke_strength at this scale's reach, when already made (Events shares it with the pickup reader)."""
     if scale is None: scale = a.shape[1] / 1920.0 if a.shape[1] >= 1000 else 1.0
     reach = max(2, int(round(REACH * scale)))
     v = a.max(axis=2)
-    st = stroke_strength(a, reach)
+    if st is None: st = stroke_strength(a, reach)
     strong = st >= CONTRAST
     pys, pxs, pbox = components(strong, boxes=True)
     hmin, hmax = GLYPH_H[0] * scale, GLYPH_H[1] * scale
@@ -527,6 +542,441 @@ def relearn():
     _save(st); return len(st['glyphs']), len(st['lines'])
 
 
+# ---------------------------------------------------------------- the game's own font: pickup lines read by rendering (22 Dec)
+# Pickup and coin popups are drawn with the game's Mouse_Text font (white or rarity colour, black border 2 px). Its glyphs and
+# advances were read from the game's content file (gamefiles.py build -> knowledge/gametext/font_mouse_text.npz) and every
+# item name from the game's English text (knowledge/gametext/item_names_en.json, prefix_names_en.json). A pickup line is read by
+# placing the font's own letters one after another where the game would draw them and keeping only strings the game can write:
+#   ITEM  = [PREFIX ' '] NAME [' (' DIGITS ')']           COIN = DIGITS ' ' COINWORD (' ' DIGITS ' ' COINWORD)*
+# No letter is cut out of the picture, so touching letters, a damage number over a letter or a broken outline cost score, not the
+# read. A line whose best string is not clearly better than the next different meaning stays unread.
+FONT = os.path.join(STORE_DIR, 'font_mouse_text.npz')
+NAMES = os.path.join(STORE_DIR, 'item_names_en.json')
+PREFIXES = os.path.join(STORE_DIR, 'prefix_names_en.json')
+BORDER = 2              # px at 1080: the game draws the text 4 times in black, 2 px left/right/up/down, then in colour on top
+COIN_ORDER = ['Platinum', 'Gold', 'Silver', 'Copper']
+F_HUE = 0.4             # hue distance (largest channel difference, channels / the brightest) at which a pixel stops being fill
+F_DARK = 40             # max-channel value counted as the black border
+BEAM = 8                # hypotheses kept while reading a line
+START_SCORE = 0.35      # a line is read only from a first letter scoring this much
+GIVE_UP = 0.35          # reading stops when the best string's mean letter score falls below this (after 3 letters)
+TAU = 0.3               # a letter adds (max(score, FLOOR) - TAU) to its string: good letters (.45-.6 on 720p film, .6-.9 at 1080)
+                        # lengthen it, wrong ones (< .25) shorten it
+FLOOR = 0.1             # one letter hidden under a damage number or a life bar costs at most this much (TAU - FLOOR): the
+                        # whole line then outscores its own cut-short start ('4 Silver' of '4 Silver 35 Copper', 1208.7 s)
+ACCEPT = 0.45           # mean letter score of an accepted line (tuned split, runs/gametext/sweep.py: .45-.5 equal there)
+MARGIN = 0.1            # the best string's sum of (score - TAU) must beat the best string with another meaning by this much
+DEBUG = False
+LEFT_MAX = 0.45         # a letter left of a line's start scoring this much makes the line a tail: unread
+DIGIT_LEAD = 0.05       # each count digit must beat every other digit at its own place by this much ('36 Copper' for '56', p08 634 s: .02)
+START_MIN = 0.0         # blank score just left of a line's first letter (1 empty, -1 full of fill): below this it is a tail
+EVIDENCE_MIN = 0.2      # sum of (letter score - TAU) of an accepted line: 'Gi' (an item; .15) read from 'Gel' with its 'e' hidden
+                        # (w02 27.4 s) had too few good letters to be sure; right reads in the tuned split: .22 and up
+MIN_LET = 0.25          # no letter of an accepted line may score below this ('Torch (1714)' for 'Torch (17)': its '14' .01-.07)
+
+
+class Font:
+    def __init__(self, path=None):
+        f = np.load(path or FONT)
+        self.atlas = f['atlas'].astype(np.float32) / 255.0
+        self.idx = {chr(c): i for i, c in enumerate(f['chars'])}
+        self.glyph, self.crop, self.kern = f['glyph'], f['crop'], f['kern']
+        self.cache = {}
+
+    def has(self, c): return c in self.idx
+
+    def adv(self, c, first=False):
+        kx, ky, kz = self.kern[self.idx[c]]
+        return (max(kx, 0.0) if first else kx) + ky + kz
+
+    def ink(self, c):
+        """(left, top, bottom) of the glyph's ink from the pen at scale 1 (alpha >= .5)."""
+        i = self.idx[c]; x, y, w, h = self.glyph[i]; a = self.atlas[y:y + h, x:x + w]
+        rows = np.flatnonzero(a.max(1) >= .5); cols = np.flatnonzero(a.max(0) >= .5)
+        if not len(rows): return None
+        kx = self.kern[i][0]
+        return kx + self.crop[i][0] + cols[0], self.crop[i][1] + rows[0], self.crop[i][1] + rows[-1] + 1
+
+    def tmpl(self, c, s, first=False):
+        """the letter's weights at text scale s: (ox, oy, W) placed at (pen x + ox, top + oy); W = fill / its sum - border-only
+        ring (inside the letter's own advance) / its sum. Score of a letter = sum(F * W) in [-1, 1]."""
+        key = (c, int(round(s * 50)), first)
+        if key in self.cache: return self.cache[key]
+        i = self.idx[c]; x, y, w, h = self.glyph[i]; kx, ky, kz = self.kern[i]
+        if first: kx = max(kx, 0.0)
+        a = self.atlas[y:y + h, x:x + w]
+        from PIL import Image
+        W, H = max(1, int(round(w * s))), max(1, int(round(h * s)))
+        A = np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((W, H), Image.BILINEAR), np.float32) / 255.0
+        b = BORDER; P = np.zeros((H + 2 * b, W + 2 * b), np.float32); P[b:b + H, b:b + W] = A
+        B = P.copy()
+        for dy, dx in ((0, b), (0, -b), (b, 0), (-b, 0)):
+            B = np.maximum(B, np.roll(np.roll(P, dy, 0), dx, 1))
+        ring = np.clip(B - P, 0, 1)
+        gx = (kx + self.crop[i][0]) * s; gy = self.crop[i][1] * s
+        ox, oy = int(round(gx)) - b, int(round(gy)) - b
+        # the ring is kept only inside this letter's advance (a neighbour's fill may lie in it)
+        a0 = 0 - ox; a1 = int(round((kx + ky + kz) * s)) - ox
+        cols = np.arange(P.shape[1]); ring[:, (cols < a0) | (cols >= a1)] = 0
+        Wt = P / max(P.sum(), 1e-6) - (ring / ring.sum() if ring.sum() > 0 else 0)
+        out = (ox, oy, Wt.astype(np.float32))
+        self.cache[key] = out
+        return out
+
+
+class Grammar:
+    """the strings the game writes in a pickup popup, as a walk over letter tries (see FONT section header)."""
+    def __init__(self, names, prefixes):
+        self.names = self._trie(names); self.prefixes = self._trie(prefixes)
+        self.coins = self._trie(COIN_ORDER)
+
+    @staticmethod
+    def _trie(words):
+        root = {}
+        for w in words:
+            n = root
+            for ch in w: n = n.setdefault(ch, {})
+            n['$'] = w
+        return root
+
+    def start(self): return [('N', self.names, self.prefixes), ('D', 0, 0)]
+
+    def nexts(self, st):
+        """-> [(char, new state)] for one state. States: ('N', name node, prefix node) a name (or a prefix) being written;
+        ('C', 'open'|digits) the count; ('D', ndigits, coin index) coin digits; ('W', coin node, coin index) a coin word;
+        ('F',) finished line that may still take ' (' / ' ' + more."""
+        k = st[0]; out = []
+        if k == 'N':
+            _, nn, pn = st
+            for ch in sorted(set(nn or ()) | set(pn or ())):      # sorted: set order changes with Python's string hashing
+                if ch == '$': continue
+                if ch == ' ' and pn is not None and '$' in pn:      # a prefix is done: a name starts after its space
+                    out.append((' ', ('N', self.names, None)))
+                nn2 = nn.get(ch) if nn is not None else None
+                pn2 = pn.get(ch) if pn is not None else None
+                if nn2 is not None or pn2 is not None: out.append((ch, ('N', nn2, pn2)))
+            if nn is not None and '$' in nn: out.append((' ', ('C', 'sp')))
+        elif k == 'C':
+            if st[1] == 'sp': out.append(('(', ('C', 0)))
+            else:
+                n = st[1]
+                if n < 4: out += [(d, ('C', n + 1)) for d in '0123456789' if not (n == 0 and d == '0')]
+                if n >= 1: out.append((')', ('E',)))
+        elif k == 'D':
+            n, ci = st[1], st[2]
+            if n < (3 if ci == 0 else 2): out += [(d, ('D', n + 1, ci)) for d in '0123456789' if not (n == 0 and d == '0')]
+            if n >= 1: out.append((' ', ('W', self.coins, ci)))
+        elif k == 'W':
+            node, ci = st[1], st[2]
+            for ch, n2 in node.items():
+                if ch == '$': continue
+                if node is self.coins and COIN_ORDER.index(self._first(n2)) < ci: continue
+                out.append((ch, ('W', n2, ci)))
+            if '$' in node and node['$'] != 'Copper':
+                out.append((' ', ('D', 0, COIN_ORDER.index(node['$']) + 1)))
+        return out
+
+    @staticmethod
+    def _first(n):
+        while '$' not in n: n = n[next(iter(n))]
+        return n['$']
+
+    @staticmethod
+    def final(st):
+        return (st[0] == 'N' and st[1] is not None and '$' in st[1]) or st[0] == 'E' or (st[0] == 'W' and '$' in st[1])
+
+
+class FontReader:
+    """reads pickup and coin popups with the game's font. All letters allowed at a place are scored at once (one matrix
+    product per place, each letter at 9 offsets within 1 px: a scale a little off, a tilted new popup)."""
+    def __init__(self):
+        self.font = Font()
+        with open(NAMES, encoding='utf-8') as f: names = {v for v in json.load(f).values() if v and '{' not in v}
+        with open(PREFIXES, encoding='utf-8') as f: prefixes = {v for v in json.load(f).values() if v and '{' not in v}
+        names = {n for n in names if all(self.font.has(c) for c in n)}
+        self.g = Grammar(sorted(names), sorted(prefixes))     # one order on every run (sets follow the string hash seed)
+        cs = sorted({c for n in names | prefixes for c in n} | set('0123456789()') - {' '})
+        self.chars = cs; self.ci = {c: i for i, c in enumerate(cs)}
+        self.first_chars = sorted({n[0] for n in names if n[0].isupper() or n[0].isdigit()} | set('123456789'))
+        groups = {}
+        for c in self.first_chars:
+            ink = self.font.ink(c)
+            if c not in self.ci or ink is None: continue
+            l, t, b = ink; groups.setdefault(int(b - t), []).append((c, l, t, b - t))
+        # letters of like ink height share one placement (left edge, top and height: their means; searched within 2 px)
+        self.first_groups = [([self.ci[c] for c, *_ in v], float(np.mean([x[1] for x in v])), float(np.mean([x[2] for x in v])),
+                              float(np.mean([x[3] for x in v]))) for v in groups.values()]
+        self.stacks = {}
+
+    def stack(self, s):
+        """all letters' weights at scale s in one canvas: (ox, oy, h, w, T (n letters, h*w))."""
+        k = int(round(s * 50))
+        if k in self.stacks: return self.stacks[k]
+        s = k / 50.0; ts = [self.font.tmpl(c, s) for c in self.chars]
+        x0 = min(t[0] for t in ts); y0 = min(t[1] for t in ts)
+        x1 = max(t[0] + t[2].shape[1] for t in ts); y1 = max(t[1] + t[2].shape[0] for t in ts)
+        T = np.zeros((len(ts), y1 - y0, x1 - x0), np.float32)
+        for i, (ox, oy, W) in enumerate(ts): T[i, oy - y0:oy - y0 + W.shape[0], ox - x0:ox - x0 + W.shape[1]] = W
+        out = (x0, y0, y1 - y0, x1 - x0, T.reshape(len(ts), -1))
+        self.stacks[k] = out
+        return out
+
+    def scores(self, F, idx, pen, top, s, r=1):
+        """scores of letters idx placed at (pen, top), each at its best offset within r px: -> (scores, dx, dy) arrays."""
+        ox, oy, h, w, T = self.stack(s)
+        x, y = int(round(pen)) + ox - r, int(round(top)) + oy - r; n = 2 * r + 1
+        if x < 0 or y < 0 or y + h + 2 * r > F.shape[0] or x + w + 2 * r > F.shape[1]:
+            k = len(idx); return np.full(k, -1.0), np.zeros(k, int), np.zeros(k, int)
+        R = np.ascontiguousarray(F[y:y + h + 2 * r, x:x + w + 2 * r])
+        st = R.strides
+        V = np.lib.stride_tricks.as_strided(R, (n, n, h, w), (st[0], st[1], st[0], st[1])).reshape(n * n, h * w)
+        S = V @ T[idx].T                                   # (offsets, letters)
+        k = S.argmax(0); dy, dx = np.divmod(k, n)
+        return S[k, np.arange(len(idx))], dx - r, dy - r
+
+    def blank(self, F, pen, top, s, width, strict=False):
+        """1 - 2 x mean fill in the letter band from pen over width (a space or the end of the line): 1 = empty. strict: the
+        fullest column counts (one letter stroke there is enough to say 'not empty': the tail 'Healing Potion' of 'Lesser
+        Healing Potion', p08 562 s, had a mean blank of .88 over the space and the end of 'r')."""
+        x0, x1 = int(round(pen)), int(round(pen + width)); y0, y1 = int(round(top + 3 * s)), int(round(top + 16 * s))
+        if x0 < 0 or x1 > F.shape[1] or y0 < 0 or y1 > F.shape[0] or x1 <= x0: return 0.0
+        w = F[y0:y1, x0:x1]
+        return 1.0 - 2.0 * float(w.mean(0).max() if strict else w.mean())
+
+    def starts(self, F, gx0, gy0, gh, k=6, base=None):
+        """where the line's first letter may be: possible first letters in groups of like ink (capitals, digits, the rest),
+        each group placed by its mean ink on the first glyph's box (left, top, height -> pen, top, scale) at 3 scales and
+        searched within 2 px -> best k (score, letter, pen, top, s). base: the box is not the letter's alone; place each group
+        by its left edge and this baseline instead, at scales .9-1.1 (popups at 1080 are drawn at 1, growing a little when new)."""
+        out = []
+        for idx, l, t, ih in self.first_groups:
+            s0 = gh / ih if base is None else 1.0
+            if not 0.5 <= s0 <= 1.6: continue
+            for f in ((0.95, 1.0, 1.05) if base is None else (0.92, 1.0, 1.08)):
+                s = round(s0 * f * 50) / 50.0
+                px, ty = gx0 - l * s, (gy0 - t * s if base is None else base - (t + ih) * s)
+                sc, dx, dy = self.scores(F, idx, px, ty, s, r=2)
+                for j in np.argsort(-sc)[:k]: out.append((float(sc[j]), self.chars[idx[j]], px + dx[j], ty + dy[j], s))
+        out.sort(key=lambda z: -z[0])
+        return out[:k]
+
+    def left_letter(self, F, pen, top, s):
+        """the best score of any letter written just left of pen (touching, or one space before): a line read from a tail
+        of a longer line ('Healing Potion' of 'Lesser Healing Potion') has one there."""
+        best = -1.0; groups = {}
+        for c in self.chars:
+            if c in '()': continue
+            for gap in (0.0, self.font.adv(' ')):
+                groups.setdefault(int(round(pen - (gap + self.font.adv(c)) * s)), []).append(self.ci[c])
+        for px, idx in groups.items():
+            sc, _, _ = self.scores(F, sorted(set(idx)), px, top, s)
+            best = max(best, float(sc.max()))
+        return best
+
+    def read(self, F, starts):
+        """F: fill likeness (0 dark .. 1 text fill), padded. starts: [(score, first letter, pen x, top, s)].
+        -> (text, mean, margin, min letter, pen end, blank before, pen0, top0, s, placements [(letter, x, top)]) or None."""
+        fnt = self.font; beam = []
+        for sc, c, pen, top, s in starts:
+            b0 = self.blank(F, pen - 11 * s, top, s, 10 * s, strict=True)   # the line starts here only if nothing is written just left
+            for st in self.g.start():
+                for ch, st2 in self.g.nexts(st):
+                    if ch == c: beam.append((sc + b0 - 2 * TAU, [b0, sc], ch, st2, pen + fnt.adv(ch, True) * s, top, s, (pen, top, s), [(ch, pen, top)]))
+        beam.sort(key=lambda b: -b[0]); beam = beam[:BEAM]
+        done = []
+        for step in range(60):
+            nb = []
+            for tot, scs, txt, st, pen, top, s, o, pl in beam:
+                if Grammar.final(st):
+                    e = self.blank(F, pen, top, s, 16 * s)     # past a space and the next letter: a ' (' after a name ends it here only if empty
+                    done.append((tot + e - TAU, scs + [e], txt, pen, o, pl))
+                nx = self.g.nexts(st)
+                let = [(ch, st2) for ch, st2 in nx if ch != ' ']
+                if let:
+                    sc, dx, dy = self.scores(F, [self.ci[ch] for ch, _ in let], pen, top, s)
+                    for (ch, st2), v, ddx, ddy in zip(let, sc, dx, dy):
+                        if v < -0.3: continue
+                        nb.append((tot + max(float(v), FLOOR) - TAU, scs + [float(v)], txt + ch, st2, pen + ddx + fnt.adv(ch) * s, top + ddy, s, o,
+                                   pl + [(ch, pen + ddx, top + ddy)]))
+                sp = [st2 for ch, st2 in nx if ch == ' ']
+                if sp:
+                    v = self.blank(F, pen, top, s, fnt.adv(' ') * s)
+                    for st2 in sp: nb.append((tot + max(v, FLOOR) - TAU, scs + [v], txt + ' ', st2, pen + fnt.adv(' ') * s, top, s, o, pl))
+            if not nb: break
+            nb.sort(key=lambda b: -b[0]); beam = nb[:BEAM]
+            if step >= 2 and float(np.mean(beam[0][1])) < GIVE_UP: break    # nothing like text here: stop early
+        if not done: return None
+        if DEBUG: print('   done', sorted([(round(float(np.mean(d[1])),2), d[2], [round(x,2) for x in d[1]]) for d in done], key=lambda z: -z[0])[:6])
+        best = {}           # text -> (sum of (score - TAU), mean, min, pen end, ...): a longer string that fits wins over its own start
+        for tot, scs, txt, pen, o, pl in done:
+            if len(txt) < 2: continue
+            if txt not in best or tot > best[txt][0]:      # the weakest letter (scs[1:-1] are txt's characters; spaces may be crossed by other text)
+                let = [v for v, ch in zip(scs[1:-1], txt) if ch != ' ']
+                best[txt] = (tot, float(np.mean(scs)), min(let), pen, scs[0], o, pl, float(sum(let)) - TAU * len(let))
+        if not best: return None
+        ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
+        txt, (tot, m, mn, pen, b0, (pen0, top0, s0), pl, evid) = ranked[0]
+        meaning = parse(txt, 'white', ())
+        other = [v[0] for t, v in ranked[1:] if parse(t, 'white', ()) != meaning]
+        margin = tot - (other[0] if other else 0.0)
+        return txt, m, margin, mn, pen, b0, pen0, top0, s0, pl, evid
+
+    def digit_lead(self, F, pl, s):
+        """the least lead of a count digit over the next best digit at the place it was read (9 if there is no digit): a
+        wrong digit read in blur ('36 Copper' for '56 Copper', p08 634 s) leads by little."""
+        lead = 9.0; dig = [self.ci[d] for d in '0123456789']
+        for ch, x, y in pl:
+            if not ch.isdigit(): continue
+            sc, _, _ = self.scores(F, dig, x, y, s, r=2)        # each other digit at its own best place nearby
+            i = '0123456789'.index(ch); lead = min(lead, float(sc[i] - np.delete(sc, i).max()))
+        return lead
+
+
+_FR = None
+_FR_MISSING = False
+
+
+def font_reader():
+    """the FontReader, or None when the game's files are not built (a fresh clone: they are the game's data, kept out of
+    git). Then pickups stay unread, said once; damage numbers and hover names still come from the learned store."""
+    global _FR, _FR_MISSING
+    if _FR is None and not _FR_MISSING:
+        if all(os.path.exists(p) for p in (FONT, NAMES, PREFIXES)): _FR = FontReader()
+        else:
+            _FR_MISSING = True
+            print('gametext: game font not built: run gamefiles.py build (pickups stay unread until then)', file=sys.stderr)
+    return _FR
+
+
+def fill_map(a, fill, colour=None, v=None):
+    """fill likeness of an RGB picture: 0 at the black border (<= F_DARK), 1 at the line's fill brightness. colour: the
+    fill's hue (each channel / the brightest); pixels of another hue count less, down to 0 at F_HUE away (a white line
+    over a bright day sky, still 20261221_183030: by brightness alone the sky was 'fill' all round the letters). v: a's max
+    channel when already made."""
+    v = (a.max(axis=2) if v is None else v).astype(np.float32)
+    F = np.clip((v - F_DARK) / max(30.0, fill - F_DARK), 0, 1)
+    if colour is None: return F
+    hue = a.astype(np.float32) / np.maximum(v, 1.0)[..., None]
+    return F * np.clip(1.0 - np.abs(hue - np.asarray(colour, np.float32)).max(axis=2) / F_HUE, 0, 1)
+
+
+RAWLOG = None           # a list: every line's best read is appended (threshold studies, runs/gametext/eval_truth.py)
+
+
+def accept(m, margin, mn, b0):
+    """is a line's best string a sure read? (mean letter score, margin over another meaning, weakest letter, blank before it)"""
+    return m >= ACCEPT and margin >= MARGIN and mn >= MIN_LET and b0 >= START_MIN
+
+
+P_CONTRAST = 40         # stroke contrast for popup letters (lines() uses 55): silver coin text in the 720p night film (claude_65
+                        # 1214 s) is filled at 100-135 only, below lines()' MIN_FILL 140, so lines() never saw '9 Silver 36 Copper'
+P_FILL = 80             # least fill (max channel) of a popup letter
+LINE_MAX = 450          # longest line from its start, px ('99 Platinum 99 Gold 99 Silver 99 Copper' at scale 1.1: ~375)
+P_COLOUR = 0.25         # parts of one line differ in colour (each channel / the brightest) by less than this
+
+
+def merge_stacked(bx):
+    """join parts lying one above the other within 3 px and overlapping in x by half the narrower one: one letter broken by
+    blur or by a dark crossing ('S' of 'Stone Block' as two arcs at p08 474 s) -> boxes [x0, y0, x1, y1, size]."""
+    n = len(bx)
+    if n < 2: return bx
+    x0, y0, x1, y1 = (bx[:, k][:, None] for k in range(4))
+    ov = np.minimum(x1, x1.T) - np.maximum(x0, x0.T); w = x1 - x0
+    gap = np.maximum(y0.T - y1, y0 - y1.T)                     # vertical gap between the two (negative: they overlap)
+    pair = (ov >= 0.5 * np.minimum(w, w.T)) & (gap <= 3)
+    np.fill_diagonal(pair, False)
+    ii, jj = np.nonzero(np.triu(pair))
+    if not len(ii): return bx
+    lab = np.arange(n)
+    for i, j in zip(ii, jj):
+        ri, rj = lab[i], lab[j]
+        while lab[ri] != ri: ri = lab[ri]
+        while lab[rj] != rj: rj = lab[rj]
+        if ri != rj: lab[max(ri, rj)] = min(ri, rj)
+    for i in range(n):
+        r = i
+        while lab[r] != r: r = lab[r]
+        lab[i] = r
+    out = []
+    for r in np.unique(lab):
+        g = bx[lab == r]
+        out.append([g[:, 0].min(), g[:, 1].min(), g[:, 2].max(), g[:, 3].max(), g[:, 4].sum()])
+    return np.array(out, dtype=bx.dtype)
+
+
+def line_starts(a, st=None):
+    """where pickup lines may begin: letter-sized parts of the stroke mask (contrast >= P_CONTRAST, fill >= P_FILL), as found
+    and with parts above or below joined (merge_stacked: a letter broken in two), that have a part of like colour right after
+    them on the same row (a line has at least two letters) and none of like colour just before them (not inside a word; a
+    damage number touching a line's first letter, claude_65 1209.7 s, is another colour) -> [(x0, y0, h, fill)] (1080 scale)."""
+    if st is None: st = stroke_strength(a, REACH)
+    v = a.max(axis=2)
+    ys, xs, bx = components((st >= P_CONTRAST) & (v >= P_FILL), boxes=True)
+    if len(bx) == 0: return []
+    bx = bx[bx[:, 4] >= 3]
+    bx = np.unique(np.concatenate([bx, merge_stacked(bx.copy())]), axis=0)
+    h = bx[:, 3] - bx[:, 1]; w = bx[:, 2] - bx[:, 0]
+    B = bx[(h >= 7) & (h <= 24) & (bx[:, 4] >= 8) & (w <= 3 * h)]
+    if len(B) == 0: return []
+    H = (B[:, 3] - B[:, 1]).astype(float)
+    col = np.zeros((len(B), 3)); fill = np.zeros(len(B))
+    for i, (x0, y0, x1, y1, _) in enumerate(B):
+        m = st[y0:y1, x0:x1] >= P_CONTRAST
+        if not m.any(): continue
+        px = a[y0:y1, x0:x1][m].astype(np.float32); vv = px.max(axis=1); k = len(vv)
+        q = np.partition(vv, (int(0.6 * (k - 1)), int(0.8 * (k - 1))))
+        c = px[vv >= q[int(0.6 * (k - 1))]].mean(axis=0)
+        fill[i] = float(q[int(0.8 * (k - 1))]); col[i] = c / max(1.0, c.max())
+    out = []
+    LIKE = np.abs(col[:, None, :] - col[None, :, :]).max(axis=2) < P_COLOUR; np.fill_diagonal(LIKE, False)
+    for i in range(len(B)):
+        x0, y0, x1, y1, _ = B[i]; hh = H[i]
+        like = LIKE[i]
+        row = like & (np.minimum(B[:, 3], y1) - np.maximum(B[:, 1], y0) > 0.4 * hh) & (H > 0.4 * hh) & (H < 1.8 * hh)
+        gap_r = B[:, 0] - x1; gap_l = x0 - B[:, 2]
+        nxt = row & (gap_r >= -1) & (gap_r <= 1.0 * hh)
+        if not nxt.any(): continue
+        if (row & (gap_l >= -1) & (gap_l <= 0.9 * hh)).any(): continue
+        # the line's baseline and letter height from what follows on the row (up to 3 h): a first part much taller than
+        # them took in something above or below it (the 'C' of 'Cobweb (12)' joined to a chandelier chain, p08 635.5 s)
+        on = row & (gap_r >= -1) & (gap_r <= 3 * hh)
+        out.append((int(x0), int(y0), int(y1 - y0), fill[i], float(np.median(B[on, 3])), float(np.median(H[on])), col[i]))
+    return out
+
+
+def read_pickups(a, st=None, seen=None):
+    """pickup lines in picture a (1080-scale pixels): -> [(text, box, mean, margin)]. Each line start (line_starts) is read
+    with the font; a start inside a line already read is skipped. seen: a list to get (text, box) of lines that look like
+    text but are not sure (count or meaning in doubt): enough to know a popup is still there, never to count it."""
+    fr = font_reader(); out = []; taken = []
+    if fr is None: return out
+    PAD = 40; V = a.max(axis=2)
+    for x0, y0, gh, fill, bl, nh, hue in sorted(line_starts(a, st), key=lambda z: (z[0], z[1])):   # leftmost first: a line before its tail
+        if any(t[1] - 4 <= y0 + gh / 2 <= t[3] + 4 and t[0] - 2 <= x0 <= t[2] for t in taken): continue
+        y0b, y1b = max(0, int(y0 - 20)), min(a.shape[0], int(y0 + gh + 20))
+        x0b, x1b = max(0, int(x0 - 30)), min(a.shape[1], int(x0 + LINE_MAX))
+        F = np.pad(fill_map(a[y0b:y1b, x0b:x1b], fill, hue, V[y0b:y1b, x0b:x1b]), PAD, constant_values=0.5)
+        gx, gy = x0 - x0b + PAD, y0 - y0b + PAD
+        s0 = fr.starts(F, gx, gy, gh)
+        if gh > 1.3 * nh:       # taller than a capital over lower-case letters (13 / 9 at most): maybe joined to something
+            s0 = sorted(s0 + fr.starts(F, gx, gy, gh, base=bl - y0b + PAD), key=lambda z: -z[0])[:6]
+        if not s0 or s0[0][0] < START_SCORE: continue
+        r = fr.read(F, s0)
+        if r is None: continue
+        txt, m, margin, mn, pen, b0 = r[:6]
+        box = (int(x0), int(y0), int(pen - PAD + x0b), int(y0 + gh))
+        sure = accept(m, margin, mn, b0) and r[10] >= EVIDENCE_MIN
+        looks = m >= ACCEPT and mn >= MIN_LET and r[10] >= EVIDENCE_MIN
+        if sure or looks or RAWLOG is not None:
+            el = fr.left_letter(F, r[6], r[7], r[8]); dl = fr.digit_lead(F, r[9], r[8])
+            if RAWLOG is not None: RAWLOG.append((txt, m, margin, mn, b0, box, el, dl, r[8], r[10]))
+        if sure and el < LEFT_MAX and dl >= DIGIT_LEAD:
+            taken.append(box); out.append((txt, box, m, margin))
+        elif looks and el < LEFT_MAX and seen is not None:
+            seen.append((txt, box))
+    return out
+
+
 # ---------------------------------------------------------------- events
 NAME_RE = re.compile(r'^(.+?):\s*(\d+)/(\d+)$')
 ITEM_RE = re.compile(r'^(.+?)(?:\s*\((\d+)\))?$')
@@ -654,18 +1104,24 @@ class Events:
         scale = W / 1920.0 if W >= 1000 else 1.0
         self.r.scale = scale
         out = []
-        lns = lines(a, scale)
-        for ln in lns:
+        st = stroke_strength(a, max(2, int(round(REACH * scale))))
+        lns = lines(a, scale, st)
+        seen = []
+        picks = read_pickups(a, st, seen) if abs(scale - 1.0) < 0.05 else []
+        def inside(ln):
+            return any(min(ln.box[2], bx[2]) - max(ln.box[0], bx[0]) > 0 and min(ln.box[3], bx[3] + 2) - max(ln.box[1], bx[1] - 2) > 0.5 * ln.height
+                       for _, bx, _, _ in picks)
+        for ln in lns:                      # damage numbers and hover names: the learned glyph store (not on a pickup line)
+            if picks and inside(ln): continue
             txt = self.r.read(ln, a, tag='%s@%.1f' % (self.tag, t))
             p = parse(txt, ln.colour, self.r.vocab)
-            if p is None: continue
-            if p[0] == 'pickup' and cut_off(ln, lns): continue
+            if p is None or p[0] == 'pickup': continue
             cx, cy = ox + (ln.box[0] + ln.box[2]) / 2, oy + (ln.box[1] + ln.box[3]) / 2
             if p[0] == 'name':
                 if p[1] != self.last_name[0] or t - self.last_name[1] > 1.5:
                     out.append({'t': t, 'kind': 'name', 'text': p[1]})
                 self.last_name = (p[1], t)
-            elif p[0] in ('dealt', 'taken'):
+            else:
                 kind = 'damage_' + p[0]
                 same = [n for n in self.nums if n[0] == kind and n[1] == p[1] and abs(n[2] - cx) < 40 * max(1, ln.height / 14)
                         and -80 <= cy - n[3] <= 10 and t - n[4] <= self.NUM_LIFE]
@@ -673,21 +1129,27 @@ class Events:
                     same[0][2:] = [cx, cy, t]
                 else:
                     self.nums.append([kind, p[1], cx, cy, t]); out.append({'t': t, 'kind': kind, 'value': p[1], 'box': [int(v) for v in (ln.box[0] + ox, ln.box[1] + oy, ln.box[2] + ox, ln.box[3] + oy)]})
+        # pickups and coins: the game's own font (FONT section); a popup's count only rises while it lives. A line seen but not
+        # sure (count in doubt) keeps its popup alive: w03 'Gel' 35.0 s, unsure 35.4-36.3 s, 'Gel (3)' 37.0 s is +2, not +3
+        for txt, box in seen:
+            p = parse(txt, 'white', ())
+            if p and p[0] == 'pickup' and p[1] in self.pops and t - self.pops[p[1]][1] <= self.POP_GONE: self.pops[p[1]][1] = t
+        for txt, box, m, mg in picks:
+            p = parse(txt, 'white', ())
+            if p is None or p[0] != 'pickup': continue
+            item, c = p[1], p[2]
+            old = self.pops.get(item)
+            if old is None or t - old[1] > self.POP_GONE:
+                gain = c
+            elif c > old[0]:
+                gain = c - old[0]
             else:
-                item, c = p[1], p[2]
-                old = self.pops.get(item)
-                if old is None or t - old[1] > self.POP_GONE:
-                    gain = c
-                elif c > old[0]:
-                    gain = c - old[0]
-                else:
-                    gain = 0
-                    c = max(c, old[0])     # a misread lower count does not lower what was shown
-                self.pops[item] = [c, t]
-                if gain > 0:
-                    ev = {'t': t, 'kind': 'pickup', 'text': txt, 'item': item, 'count': gain}
-                    if not p[3]: ev['new_word'] = True      # an item name never labelled: read from letters only
-                    out.append(ev)
+                gain = 0
+                c = max(c, old[0])     # a misread lower count does not lower what was shown
+            self.pops[item] = [c, t]
+            if gain > 0:
+                out.append({'t': t, 'kind': 'pickup', 'text': txt, 'item': item, 'count': gain,
+                            'box': [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], 'fit': round(m, 3)})
         return out
 
 
