@@ -96,6 +96,10 @@ def test_a():
     h = ev(L, "held")
     check(xs[0] - xs[14] >= 2.0, f"A3 while wet the hold already moves me toward the mark ({xs[0]:+.1f} -> {xs[14]:+.1f} tiles in the wet ticks)")
     check(h and abs(B.xx / holds.TILE) <= holds.Hold.AT and not L.frozen, f"A3 hold back started wet: swam and walked to the start, held ({h and h[0]['seen'][:80]})")
+    # A3b (night session of 22 Dec, 19:14:28): a loop that STARTS in water does not mark that place safe
+    B = Walker(); B.wet = True
+    L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")])); run(L, B, 6)
+    check(ev(L, "safe refused") and not ev(L, "safe place"), f"A3b a start in water is not a safe mark ({[e['event'] for e in L.events if 'safe' in e['event']]})")
     # A4: the rehearsal's own world (seed 9 of T1 in miniature): in a lake, the bank 4 tiles west
     R, S = sim(lake=(6, 12, 5), at=9.5)
     W = S["W"]; wet0 = bool(W.waist_wet() or W.head_under())

@@ -156,9 +156,7 @@ class Loop:
         # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
         # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
         if name == "go" and str(target.get("swim", "")).lower() == "out" and not _order:      # the way out of water is not a retry (preflight: way_out)
-            try:
-                import holds; w = holds.wet_now(self)[0]; u = self.body.reading("water"); _order = bool(w or (getattr(u, "known", False) and u.value and u.value[0]))
-            except Exception: pass
+            _order = self._in_water()
         was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
         if was: return self._emit(REFUSED, unit=name, owner=CALLER, why=("this missed before with the same target" if was == key else
                                   f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first")
@@ -298,8 +296,20 @@ class Loop:
         if r and r["event"] == REFUSED: return self._hold(f"sheet: {l['when']} -> {l['do']} refused ({r.get('why')})")
         return e
 
+    def _in_water(self):
+        """True when a reading of mine says water at my body (the minimap's wet) or my head is under (the breath meter)."""
+        try:
+            import holds
+            if holds.wet_now(self)[0]: return True
+            u = self.body.reading("water"); v = u.value if getattr(u, "known", False) else None
+            return bool(v and (v.get("under") if isinstance(v, dict) else v[0]))
+        except Exception: return False
+
     def mark_safe(self, why):
         """A look called the place I stand safe: kept for this run (the body's x) and in the world's memory when attached."""
+        # 22 Dec night session (19:14:28): a loop that started standing in the lake marked that place safe (the sheet's safe=start),
+        # the hold `back` had nowhere to go and froze. A place my own readings call water is never a safe mark, whoever calls it so.
+        if self._in_water(): return self._emit("safe refused", why=why, seen="my own readings say I stand in water here: not a safe mark")
         try: bx = float(self.body.x())
         except Exception: bx = None
         self.safe = dict(bx=bx, why=why, t=self.clock()); self.marks.add(bx, why, by="look")
