@@ -193,8 +193,12 @@ def found(G, why, now=None):
 def judge(G, verdict, text, now=None):
     if verdict not in ("on", "behind"): raise ValueError("judge on|behind \"what I saw\"")
     if not (text or "").strip(): raise ValueError("judge: say what I saw")
-    at = mmss((now or time.time()) - G["start"]); G["notes"].append(dict(at=at, judged=verdict, saw=text, ask=G.get("ask")))
+    el = (now or time.time()) - G["start"]; at = mmss(el); G["notes"].append(dict(at=at, judged=verdict, saw=text, ask=G.get("ask")))
     G["ask"] = None
+    # 22 Dec flight: I judged at 18:14, after the 18:00 checkpoint's time but before any call had tripped it, and it locked my next
+    # walk all the same at 19:41. A look I gave after a checkpoint's time answers that checkpoint.
+    lim = G.get("limit")
+    if lim: G["told"] = sorted(set(G.get("told", [])) | {i for i, c in enumerate(G.get("checks", [])) if el >= c * lim})
     if verdict == "behind": G["miss"] = f"judged behind by look at {at}: {text}"
 
 
@@ -304,12 +308,14 @@ class Tracker:
         self._save()
         for e in new:
             L._emit(e.pop("event"), **e)
-        if (self.G.get("ended") or self.G.get("miss")) and not L.frozen:
-            why = "goal " + ("ended" if self.G.get("ended") else "behind")
+        # 22 Dec flight: a by-look checkpoint fell 3 s into a 100 s guard loop; the goal refused both stances and the loop stood
+        # with nothing held, unfrozen, until its time ran out. A goal that asks a look stops the loop like one that ended.
+        if (self.G.get("ended") or self.G.get("miss") or self.G.get("ask")) and not L.frozen:
+            why = "goal " + ("ended" if self.G.get("ended") else "behind" if self.G.get("miss") else "asks a look")
             L.frozen, L.alarm, L.task = True, why, None
             try: L.body.freeze()
             except Exception: pass
-            L._emit("frozen", why=f"{why}: " + (self.G.get("ended") or self.G.get("miss")))
+            L._emit("frozen", why=f"{why}: " + (self.G.get("ended") or self.G.get("miss") or self.G.get("ask")))
 
 
 # ---------------------------------------------------------------- the gate at the live entry (live.py calls it)
@@ -411,6 +417,18 @@ def selftest():
     chk(not gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "look" and "look" in out[-1], "by look: the checkpoint asks a look, the call refused, no verdict of its own")
     G = load(p); judge(G, "on", "sand at the screen edge, west", T[0]); save(G, p, st)
     chk(gate("do", path=p, status=st, clock=clk, say=say), "judged on by look: the call goes")
+    # 22 Dec flight: a look given after the second checkpoint's time, before any call tripped it, answers it
+    T[0] += 200; G = load(p); judge(G, "on", "the dunes are in the picture", T[0]); save(G, p, st); T[0] += 20; ev.clear()
+    chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and not ev, "a look given after a checkpoint's time answers it: the next call goes, no second ask")
+    # 22 Dec flight: inside the loop a goal that asks a look freezes the loop (it stood idle for 100 s with every stance refused)
+    cli_goal(["set", "what=look round", "limit=600", "measure=by look: the lake", "predict=east 100 tiles"], p, st, clk, say, False)
+    class _L:
+        frozen = False; alarm = task = None
+        def __init__(s): s.ev = []; s.body = type("B", (), {"freeze": lambda b: s.ev.append(("freeze",))})()
+        def _emit(s, e, **k): s.ev.append((e, k))
+        def value_of(s, name, now): return None
+    L = _L(); K = Tracker(p, wall=clk, status=st); K.tick(L, 0.0); T[0] += 200; K.tick(L, 1.0)
+    chk(L.frozen and L.alarm == "goal asks a look" and ("freeze",) in L.ev, "in the loop: a by-look checkpoint freezes the loop at once")
     # no limit, asked: no checkpoints, nothing refused for pace
     cli_goal(["set", "what=collect wood", "limit=none:asked", "measure=count.Wood>=50", "predict=10/min"], p, st, clk, say, False)
     T[0] += 5000; chk(gate("do", path=p, status=st, clock=clk, say=say) and "no checkpoints" in line(load(p), T[0]), "no limit (asked): no checkpoint, the call goes")
