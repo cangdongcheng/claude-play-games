@@ -40,6 +40,25 @@ session starts late or short, the order of dropping is 5, then 2.
 Not tested tonight, and why: crossing a lake (no bridge task exists; in the quiz a lake means the other direction, or the bank);
 finding a heart inside a cave (rehearsal: 0 of 20 by the explore loop; in the quiz that part is flown by my own looks).
 
+## Rehearsed (18:54 to 18:57, `rehearse.py plan plans/flight_2026-12-22_night.json`, exit 0 on the third run)
+
+The simulator found two contradictions between my plan and my own system before the game was touched:
+
+1. **Every walk into the lake was refused** by "walks past the light": the picture shows where the lit floor ends, so a 30-tile walk
+   toward water 11 tiles off is not sent. My plan, not the system: each lake walk now carries the logged reason
+   `dark="test of the wet stop: god mode on, the lake itself is the target"`, and the 100-tile walk of experiment 2 is cut to the lit 50.
+2. **After a walk that ended in water, the way out was refused** by "missed before". Two parts. The system: while a reading says I am
+   in water, the way out now passes that lock (leaving water is not a second try at what missed; `travel_test.py` A2b). My plan: in
+   the rehearsed case I stood only ankle deep, so the cause was owed: the step is now `found why="..."` and then the way out.
+
+With these the three lake walks end "done back: at the safe mark, dry" in the simulator, and the start from the water ends on the
+bank. Not rehearsable: the `until` of experiment 2 (the plan runner does not simulate it; `sheet_test.py` covers it on stand-ins),
+and everything about seeing.
+
+The lines of experiments 1 and 2 are the `tasks` of that plan file, in order. The sheet for the session: `wet -> hold`,
+`hit -> stance guard item=sword side=auto`, hold `back`, safe `start`. For experiment 3 one line is added:
+`count.kill_slime_high>=4 -> call` (in the quiz: the target minus 3).
+
 ## Stop rules
 
 The clock, the player, or a reading I cannot explain twice in a row (then park and look once). Not: a failed experiment. God mode

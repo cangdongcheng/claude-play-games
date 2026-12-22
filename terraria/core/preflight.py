@@ -272,7 +272,11 @@ def check(unit, target=None, S=None):
         if S["lock"]: add("REFUSED", "never two loops", "loop.lock has a fresh beat: a loop runs", "`live.py send stop`, wait until loop.lock is gone")
         return out or [dict(verdict="go", lock=None, why="no fresh loop.lock", clears=None)]
     if via == "do" and S.get("alarm"): add("REFUSED", "ALARM", f"ALARM: {S['alarm']}", 'look, then `live.py found "why"`')
-    if unit in S["missed"]: add("REFUSED", "missed before", f"'{unit}' missed and no found(why) since (any target is the same unit)", 'find the cause, `live.py found "why"`')
+    # 22 Dec (rehearsal of the night plan, step 8): a walk ended in water with no outcome, and the one way out was then refused by
+    # 'missed before'. Leaving water is not a second try at what missed: while a reading says I am in water the way out passes
+    # this lock (as it passes 'walks past the light'). The cause is still owed: the lock holds for every other go.
+    way_out = unit == "go" and str(target.get("swim", "")).lower() == "out" and bool(S.get("wet"))
+    if unit in S["missed"] and not way_out: add("REFUSED", "missed before", f"'{unit}' missed and no found(why) since (any target is the same unit)", 'find the cause, `live.py found "why"`')
     # 22 Dec evening: in water a movement task does not start (holds.wet_gate refuses it in the loop and names the way out); only the
     # way out does. Predicted here as the refusal it is, with that cure. (Tried as a WARN on tuning seeds 0-19: the refused go was
     # sent, the loop ran 2.6 s of game in the water per step for nothing, and quiz_T1_surface drowned 6 times where it had not.)

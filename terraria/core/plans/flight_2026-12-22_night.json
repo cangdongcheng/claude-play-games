@@ -1,0 +1,114 @@
+{
+ "about": "Experiments 1 and 2 of the night session of 22 Dec (docs/flight_2026-12-22_night.md), as I will give them live: three walks into the desert lake under a sheet whose wet line is the holding state, a start standing in the water with the one way out, and an until with no line. World: flat ground, the lake 30 wide and 7 deep (a GUESS) beginning 12 tiles east of the start. The simulator cannot say whether the wet reading is right in the game: that is what the session checks. First rehearsal (18:54): every walk into the lake was refused by 'walks past the light' (the picture shows where the lit floor ends), so each carries the logged dark= reason; the 100-tile walk was cut to the lit 50. Second rehearsal: after the walk that ends in water the cause is owed (found) before any go; while a reading says wet the way out passes that lock by itself.",
+ "seed": 0,
+ "start": "day",
+ "world": "surface",
+ "flat": true,
+ "surprises": [
+  {
+   "kind": "lake",
+   "x": 12,
+   "w": 30,
+   "d": 7
+  }
+ ],
+ "first": "runs/flight_first.jsonl",
+ "steps": [
+  {
+   "think": 0,
+   "goal": "what=\"fly the six experiments of the night plan\" why=\"the afternoon's upgrades are rehearsed only; the game is the judge\" limit=1800 measure=\"by look: six experiments run, each judged against its pass mark\" predict=\"at=15m:3\" means=\"the walk under a sheet, the guard, the kill counter, the Journey powers\" ends=\"the clock at 30 min, or the player\"",
+   "sheet": {
+    "lines": [
+     {
+      "when": "wet",
+      "do": "hold",
+      "why": "water is not on tonight's route: back to dry ground by the way I came"
+     },
+     {
+      "when": "hit",
+      "do": "stance guard item=sword side=auto",
+      "why": "a hit means something is on me: sword out toward it"
+     }
+    ],
+    "hold": "back",
+    "safe": "start"
+   }
+  },
+  {
+   "think": 20,
+   "tasks": [
+    "go way=east tiles=30 dark=\"test of the wet stop: god mode on, the lake itself is the target\""
+   ]
+  },
+  {
+   "think": 15,
+   "tasks": [
+    "go way=west tiles=10"
+   ]
+  },
+  {
+   "think": 10,
+   "tasks": [
+    "go way=east tiles=40 dark=\"test of the wet stop: god mode on, the lake itself is the target\""
+   ]
+  },
+  {
+   "think": 15,
+   "tasks": [
+    "go way=west tiles=20"
+   ]
+  },
+  {
+   "think": 10,
+   "tasks": [
+    "go way=east tiles=50 dark=\"test of the wet stop: god mode on, the lake itself is the target\""
+   ]
+  },
+  {
+   "think": 20,
+   "sheet": {
+    "lines": [
+     {
+      "when": "hit",
+      "do": "stance guard item=sword side=auto",
+      "why": "a hit means something is on me: sword out toward it"
+     }
+    ],
+    "hold": "freeze"
+   },
+   "tasks": [
+    "go way=east tiles=30 dark=\"test of the wet stop: god mode on, the lake itself is the target\""
+   ]
+  },
+  {
+   "think": 25,
+   "tasks": [
+    "found why=\"the walk ended in the lake as the test meant it to: water at my waist, nothing wrong with the walk\"",
+    "go way=west tiles=6 swim=out"
+   ]
+  },
+  {
+   "think": 15,
+   "sheet": {
+    "lines": [
+     {
+      "when": "wet",
+      "do": "hold",
+      "why": "water is not on tonight's route: back to dry ground by the way I came"
+     },
+     {
+      "when": "hit",
+      "do": "stance guard item=sword side=auto",
+      "why": "a hit means something is on me: sword out toward it"
+     }
+    ],
+    "hold": "back",
+    "safe": "start"
+   },
+   "tasks": [
+    "until t>=4",
+    "go way=west tiles=50"
+   ]
+  }
+ ]
+}

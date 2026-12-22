@@ -155,6 +155,10 @@ class Loop:
         if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
         # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
         # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
+        if name == "go" and str(target.get("swim", "")).lower() == "out" and not _order:      # the way out of water is not a retry (preflight: way_out)
+            try:
+                import holds; w = holds.wet_now(self)[0]; u = self.body.reading("water"); _order = bool(w or (getattr(u, "known", False) and u.value and u.value[0]))
+            except Exception: pass
         was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
         if was: return self._emit(REFUSED, unit=name, owner=CALLER, why=("this missed before with the same target" if was == key else
                                   f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first")
