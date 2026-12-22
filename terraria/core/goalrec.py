@@ -417,6 +417,33 @@ class Tracker:
             L._emit("frozen", why=f"{why}: " + (self.G.get("ended") or self.G.get("miss") or self.G.get("ask")))
 
 
+# ---------------------------------------------------------------- attaching to a loop (live.py run_loop and rehearse.py, one code path)
+# 22 Dec: the rehearsal must take the goal and the sheet exactly as live does, and it cannot import live.py (its `world` is limbs/world,
+# the rehearsal's is core/world). So the three things live.py did inline are here, and both call them.
+def attach(L, goal):
+    """The goal (a Tracker, or None: as before) on the loop; its counters, not the run's, seed the loop's."""
+    L.goal = goal
+    if goal is not None: goal.seed(L)
+    return L
+
+
+def first_check(L, now):
+    """At the loop's start, before the first commands: a checkpoint that passed while I thought is judged now."""
+    if getattr(L, "goal", None) is None: return
+    try: L.goal.tick(L, now)
+    except Exception as e: L._emit("goal error", why=f"{type(e).__name__}: {str(e)[:80]}")
+
+
+def pilot_refused(L, c):
+    """A pilot's stance or task (a command line) under a goal that ended, missed its pace or asks a look: refused, said as an event.
+    Standing orders are not commands: they run. -> True when refused."""
+    g = getattr(L, "goal", None)
+    if g is None or c.get("cmd") not in ("set_stance", "set_task"): return False
+    r = g.refusal()
+    if r: L._emit("refused", unit=c.get("name"), why=r, owner="the goal"); return True
+    return False
+
+
 # ---------------------------------------------------------------- the gate at the live entry (live.py calls it)
 def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None, say=print, send=True):
     """Before a call (`what`): due checkpoints are judged and said (ONE event each, also when nothing is sent); then a call that sends

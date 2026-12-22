@@ -13,6 +13,15 @@ gamepad.check with win32 calls replaced by nothing, scenario.ScenarioWorld's sli
     rehearse.py selftest [N]             a scripted player (fixed policy, task lines only) plays N seeds (10) to the end; scores; the
                                          shortest path cost to the nearest heart per seed (test mode only: it reads the map)
     rehearse.py paths [N]                that cost alone (test mode)
+  22 Dec evening (self-consistency, debugging; a simulator cannot test seeing):
+    rehearse.py new SEED --goal "what=... why=... limit=... measure=... predict=..." [--sheet FILE] [--world surface]
+                                         the goal and its sheet exactly as `live.py goal set ... sheet=FILE` (goalrec), attached to each
+                                         step's loop as live.py run_loop attaches it (goalrec.attach / first_check / pilot_refused)
+    rehearse.py new SEED --swarm         that seed's swarm world, goal and sheet, to replay it alone step by step
+    rehearse.py goal ARGS                `live.py goal ARGS` on the rehearsal's record and clock (judge, sheet, show ...)
+    rehearse.py plan FILE                a whole plan without me in between; the self-consistency report; exit 1 on a refusal or idle
+    rehearse.py swarm [N] [--seed0 K] [--verbose]   N seeded day walks east 200 with surprises; endings counted, failing seeds named
+    rehearse.py calib [TILES]            one go on flat open ground (the flight: 45 tiles in 6.8 s)
 State: runs/rehearse_state.pkl (env REHEARSE_DIR moves it). The look's picture: runs/rehearse_last.png. The end's map: runs/rehearse_map.png.
 
 TASK lines, as step.py takes them:
@@ -64,9 +73,13 @@ def _offline(*a, **k): raise RuntimeError("rehearse.py is offline: no key, click
 
 
 for _n in ("keybd_event", "mouse_event", "SetCursorPos"): setattr(win32api, _n, _offline)
-import scenario, foes, holds
+import scenario, foes, holds, goalrec, readers
 from loop import Loop
 from spine import Board
+# 22 Dec: breath and drowning by the wiki (terraria.wiki.gg Breath_meter, Drowning; read 22 Dec): 200 breath, 1 lost every 7 ticks =
+# 23.33 s; refilled 3 a tick = 1.11 s from empty; at 0 breath 2 life every 7 ticks = 17.14 a second. world.py's own guesses (23 s,
+# refill 3 s, 10 a second) stay for its other users; the rehearsal's world uses these (set before any World, as X0..Y1 above).
+world.BREATH_S, world.DROWN = 200 * 7 / 60.0, 2 * 60 / 7.0
 
 NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "think_s":      (35.0, "measured", "my thinking and call time per step live (the brief; step.py cost: 30-45 s)"),
@@ -88,6 +101,14 @@ NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "graveyard":    (2.0, "GUESS", "night start: zombie rate times this, cap times 1.5 (scenario.py's placeholders 1/8 s, 6)"),
     "day_slime_cap": (2, "GUESS", "surface slimes near me by day (scenario.py has 3, a placeholder)"),
     "pot_loot":     ("torches 3-8 40%, rope 10-20 20%, potion 20%, nothing 20%", "GUESS", "what a pot gives"),
+    "breath_s":     (200 * 7 / 60.0, "wiki", "Breath_meter: 200 breath, 1 lost every 7 ticks = 23.33 s"),
+    "refill_s":     (1.11, "wiki", "Breath_meter: 3 breath a tick back, 1.11 s from empty to full"),
+    "drown_hp_s":   (2 * 60 / 7.0, "wiki", "Drowning: 2 life every 7 ticks = 17.14 a second at 0 breath"),
+    "waist_row":    (1.0, "GUESS", "the `wet` reading (minimap, waist deep or more): water in my body's second row (feet + 1); body 3 rows"),
+    "lake_w":       ((4, 60), "the brief", "surface lake width, tiles (the task: 4 to 60)"),
+    "lake_d":       ((2, 12), "GUESS", "surface lake depth, tiles; the flight's desert lake looked 6-8 deep (film claude_65, by eye)"),
+    "pit_d":        ((2, 6), "the brief", "surface pit depth (swarm); 2 wide"),
+    "wall_h":       ((3, 10), "GUESS", "a surface wall's height, 2 wide; a jump is 6.13 high (world_calib.json)"),
 }
 N = {k: v[0] for k, v in NUMBERS.items()}
 THINK_S, FOUND_S, RESPAWN_S = N["think_s"], N["found_s"], N["respawn_s"]
@@ -136,6 +157,9 @@ class RehearseWorld(scenario.ScenarioWorld):
             if n == "names": ok = self._fresh("names", 120.0) is not None
             elif n == "sight": ok = (not self.is_night()) or self._fresh("blind", 5.0) is False
             elif n == "enemy": ok = self._fresh("enemy", 2.0) is not None
+            # 22 Dec: a reading with no fast reader live (readers.LOOK_ONLY: ground, position, ...) is known only when a look told it
+            # within readers.FRESH; here it was always "known", so `walk` (units.Walk needs ground) could never be refused as live.
+            elif n in readers.LOOK_ONLY: ok = self._fresh(n, readers.FRESH.get(n, readers.FRESH_DEFAULT)) is not None
             else: ok = True
             if not ok: out.append(n)
         return out
@@ -168,6 +192,22 @@ class RehearseWorld(scenario.ScenarioWorld):
         return any(self.light_at(x, y) >= world.SEEN_L for x in (x0 + .1, (x0 + x1) / 2, x1 - .1) for y in (y0 + .1, (y0 + y1) / 2, y1 - .1))
     def all_seen(self): return False
     def torch_in_hand(self): return self.holding_torch()
+
+    # ---- water: the `wet` reading (live: the minimap beside my icon, waist deep or more) from the world's truth; breath by the wiki
+    def waist_wet(self):
+        a, b = self.feet(self.mx); r = int(math.floor(self.my + N["waist_row"]))
+        return any(world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1 and self.wet[c - world.X0, r - world.Y0] for c in (a, b))
+    def reading(self, name):
+        if name == "wet":
+            w = bool(self.waist_wet()); return world.Reading(True, {"wet": w, "depth": ("head" if self.head_under() else "waist") if w else None})
+        return super().reading(name)
+    def _water(self, dt):
+        if not self.wet.any(): return
+        if self.head_under():
+            self.head_under_t += dt; self.breath -= dt
+            if self.breath <= 0: self.life -= N["drown_hp_s"] * dt; self.drowned += dt
+        else: self.breath = min(N["breath_s"], self.breath + dt * N["breath_s"] / N["refill_s"])
+        self.breath_min = min(self.breath_min, self.breath)
     def lit_round_me(self): return self.light()[1] >= holds.LIT
     def blind(self):
         d, l = self.light(); return bool(gamepad.blind(d, l))
@@ -715,10 +755,17 @@ def save(S):
             time.sleep(.05)
 
 
-def new(seed, task="find a cave, find a heart", minutes=60.0, start=None, say=print):
-    W = gen(int(seed), start)
+def new(seed, task="find a cave, find a heart", minutes=60.0, start=None, say=print, W=None, goal=None, sheet=None, goal_on=None):
+    """goal: "what=... why=... limit=... measure=... predict=..." as `live.py goal set` takes it (and sheet: a FILE, as its sheet=);
+    with a goal the rehearsal runs under the goal record as live does (goalrec.Tracker on the rehearsal's clock; no goal = refused)."""
+    W = W if W is not None else gen(int(seed), start)
     S = dict(seed=int(seed), task=task, minutes=float(minutes), W=W, steps=0, over=0.0, missed=[], orders={}, deaths=[], refusals={},
-             kinds={}, notsent=0, log=[], last=None, used=None, ended=False)
+             kinds={}, notsent=0, log=[], last=None, used=None, ended=False, goal_on=bool(goal) if goal_on is None else goal_on)
+    if os.path.exists(goal_path()): os.remove(goal_path())                 # a goal belongs to one rehearsal
+    if goal:
+        rc = goalrec.cli_goal(["set"] + shlex.split(goal) + ([f"sheet={sheet}"] if sheet else []), goal_path(), None, clock=lambda: wall(S), say=say, extra=False)
+        if rc: raise SystemExit(f"--goal not set (exit {rc}): see above")
+    elif sheet: raise SystemExit("--sheet needs --goal (a sheet is one goal's, as live)")
     try:
         import goals
         buf = []; goals.show_take_in(goals.take_in(task, float(minutes)), say=buf.append); took = "\n".join(buf)
@@ -742,7 +789,7 @@ def parse(t):
 
 
 LOOP_TASKS = ("go", "explore", "descend", "place", "select", "dig", "tunnel", "ride")
-SIM_UNITS = ("use", "throw", "mount", "name", "heal", "wait", "found", "open")
+SIM_UNITS = ("use", "throw", "mount", "name", "heal", "wait", "found", "open", "walk")
 
 
 def read_first(path):
@@ -784,19 +831,25 @@ def predict(S, kind, name, kv, i, first, say):
     return F[0]
 
 
-def _tick_loop(W, L, seconds, until=None):
+def _tick_loop(W, L, seconds, until=None, acc=None):
+    """acc (a dict, optional): the seconds the loop stood idle (no task, nothing held, not frozen) are added to acc["idle"] as
+    [t0, t1, what the loop said] runs, for the plan's self-consistency report."""
     t0 = W.t
     while W.t - t0 < seconds - 1e-6 and not L.frozen and W.life > 0:
         if W.frozen: break                # 22 Dec (selftest hung on seed 7): the game parked while the loop is not frozen = no time passes
-        n = W.napply; L.tick()
+        n = W.napply; ta = W.t; L.tick()
         if W.napply == n and not L.frozen: W.apply(W.last_cmd or {})
+        if acc is not None and not L.frozen and L.task is None and not L.held and W.t > ta:
+            r = acc.setdefault("idle", [])
+            if r and abs(r[-1][1] - ta) < 1e-6: r[-1][1] = W.t
+            else: r.append([ta, W.t, "no task and nothing held" + (f" (holding '{L.holding['means']}': {L.holding.get('state')})" if L.holding else "")])
         if until and until(): return True
     if W.life <= 0 and not L.frozen: L.tick()
     return False
 
 
-def _stand(W, seconds, L=None, stances=False):
-    if L is not None and stances: return _tick_loop(W, L, seconds)
+def _stand(W, seconds, L=None, stances=False, acc=None):
+    if L is not None and stances: return _tick_loop(W, L, seconds, acc=acc)
     t0, life0 = W.t, W.life
     while W.t - t0 < seconds - 1e-6 and W.life > 0 and not W.frozen:
         W.apply({})
@@ -813,12 +866,25 @@ def sim_unit(S, L, name, kv, held, say):
     """Units this world answers itself (not units.py's code). -> (event, seen, seconds of game)."""
     W = S["W"]; t0 = W.t
     needs = dict(use=("names",), throw=("names",), mount=("sight",), name=(), heal=(), wait=(), found=(), open=("sight",))
+    try:                                                   # 22 Dec: what a `live.py do` unit needs is units.py's own declaration
+        import units
+        needs.update({u.name: tuple(u.needs) for u in units.UNITS if u.name in ("use", "throw", "mount", "open", "walk")})
+    except Exception: pass
     if name in S["missed_units"] and name not in ("found", "wait", "name"):
         return "refused", f"'{name}' missed before and no found(why) since [lock: missed before]", 0.0
     un = W.need(needs.get(name, ()))
     if un: return "refused", f"needs a look: {', '.join(un)} [lock: needs a look]", 0.0
+    if name == "walk":                                     # `live.py walk WAY --tiles N` (units.Walk): its needs above, then the loop's go walks it
+        way = str(kv.get("way", "east")); n = float(kv.get("tiles", kv.get("n", 3)))
+        e = L.set_task("go", way=way, tiles=n)
+        if e["event"] == "refused": return "refused", e.get("why", ""), 0.0
+        n0 = len(L.events)
+        _tick_loop(W, L, 8 + n / 2, until=lambda: any(x["event"] in ("done", "no outcome", "frozen") for x in L.events[n0:]), acc=S.get("acc"))
+        x = next((x for x in L.events[n0:] if x["event"] in ("done", "no outcome", "frozen")), None)
+        return ("done" if x and x["event"] == "done" else "no outcome"), "walk (by the loop's go here; units.Walk live): " + str((x or {}).get("seen") or (x or {}).get("why") or "no end"), W.t - t0
     if name == "wait":
-        s = float(kv.get("seconds", kv.get("s", 5))); hit = _stand(W, s, L, held)
+        # 22 Dec: as step.py live, a wait is a sleep WHILE THE LOOP RUNS (it ticks, its idle rule and goal checks act), held stances or not
+        s = float(kv.get("seconds", kv.get("s", 5))); hit = _stand(W, s, L, True, acc=S.get("acc"))
         return "done", f"waited {W.t - t0:.1f} s" + (f"; life fell to {W.life:.0f}" if hit else ""), W.t - t0
     if name == "found":
         L.found(str(kv.get("why", "found"))); S["missed"] = []; S["missed_units"] = []; S["over"] += FOUND_S
@@ -908,14 +974,70 @@ def sim_unit(S, L, name, kv, held, say):
     return "no outcome", f"{name}: not simulated; 1 s spent", W.t - t0
 
 
-def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
+def goal_path(): return _p("rehearse_goal.json")
+
+
+def wall(S):
+    """The rehearsal's wall clock (the goal's limit and checkpoints run on it): game seconds + my thinking (THINK_S a step)."""
+    return S["W"].t + S["over"]
+
+
+def tracker(S):
+    """goalrec.Tracker on the rehearsal's goal file and clock, as live.py's goal_tracker (None when no goal was given here)."""
+    if not S.get("goal_on"): return None
+    return goalrec.Tracker(goal_path(), wall=lambda: wall(S), status=None)
+
+
+def open_loop(S, first, say=print):
+    """The loop of one step, built as live.py run_loop builds it: holds.make(), the goal attached (goalrec.attach), a checkpoint that
+    passed while I thought judged before the first commands (goalrec.first_check), every --first command in order with the goal's
+    lock on stances and tasks (goalrec.pilot_refused, as live.dispatch). -> L."""
+    W = S["W"]
+    st, ts = holds.make(); L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=dict(S["orders"]))
+    goalrec.attach(L, tracker(S))
+    L.missed = set(S["missed"])
+    W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
+    goalrec.first_check(L, W.t)
+    # 22 Dec (seed 101): every command of --first, in order, as live.dispatch does at the first tick. Before this, set_stance /
+    # drop_stance / set_task lines were dropped silently: the guard of runs/q3.jsonl was never held and no sword swung.
+    for c in first:
+        cmd = c.get("cmd")
+        if goalrec.pilot_refused(L, c): say(f"--first {cmd} {c.get('name')}: REFUSED by the goal"); continue
+        if cmd == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
+        elif cmd == "tell": W.told[c["name"]] = (c.get("value"), W.t)
+        elif cmd == "found": L.found(c.get("why", "")); S["missed_units"] = []
+        elif cmd == "safe": L.mark_safe(c.get("why") or "a look called it safe")
+        elif cmd == "set_stance":
+            e = L.set_stance(c["name"], **dict(c.get("p", {})))
+            if e["event"] == "refused": say(f"--first set_stance {c['name']}: REFUSED {e.get('why', '')}")
+        elif cmd == "drop_stance": L.drop_stance(c["name"])
+        elif cmd == "set_task": L.set_task(c["name"], **dict(c.get("p", {})))
+        elif cmd == "stop": break
+        else: say(f"--first: unknown command {cmd} (live would emit 'command refused')")
+    _tick_loop(W, L, TO_TASK, acc=S.get("acc"))                          # loop started -> first task: the game runs AND the loop ticks (held stances act)
+    return L
+
+
+def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=None):
     S = S or load(); W = S["W"]
     if S.get("ended"): say("the rehearsal has ended: `rehearse.py new SEED`"); return S
     if W.t + S["over"] >= S["minutes"] * 60: say("TIME IS UP: `rehearse.py end`"); return S
-    t_real = time.time(); S["steps"] += 1; S["over"] += THINK_S; W.over = S["over"]
-    S.setdefault("missed_units", [])
+    t_real = time.time(); S["steps"] += 1; S["over"] += THINK_S if think is None else float(think); W.over = S["over"]
+    S.setdefault("missed_units", []); S["acc"] = {}; S["last_res"] = []; S["last_events"] = []
     first = read_first(first) if isinstance(first, str) else (first or [])
     parsed = [parse(t) for t in tasks]
+    # ---- the goal (live: step.before reads it, step.run sends a found first, `live.py loop` is gated by goalrec.gate)
+    if S.get("goal_on"):
+        G = goalrec.load(goal_path())
+        fw = next((kv.get("why", "found") for k, n, kv in parsed if n == "found"), None)
+        if G and G.get("miss") and fw: goalrec.found(G, str(fw), wall(S)); goalrec.save(G, goal_path(), None); say(f"found (goal miss): {fw}")
+        evs = []
+        if not goalrec.gate("loop", path=goal_path(), status=None, clock=lambda: wall(S), say=say, emit=evs.append):
+            S["refusals"]["NOT SENT: goal"] = S["refusals"].get("NOT SENT: goal", 0) + 1; S["notsent"] += 1
+            S["last_res"] = [("(the step)", dict(event="NOT SENT", why=next((e.get("why") for e in evs if e.get("event") == "refused"), "goal")), 0.0)]
+            S["last_events"] = evs
+            L = look(S); S["last"] = L["text"]; say(L["text"]); save(S); return S
+        S["last_events"] = [e for e in evs if e.get("event") != "refused"]
     # ---- preflight and rules (step.before)
     go = True; cleared = False; walked = {}
     for i, (kind, name, kv) in enumerate(parsed):
@@ -933,40 +1055,26 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
         finally: S["missed"] = keep; kv.pop("_before", None); kv.pop("_moved", None)
         if F["verdict"] not in ("go", "WARN"):
             go = False; k = ("predicted, sent --anyway: " if anyway else "NOT SENT: ") + str(F["lock"]); S["refusals"][k] = S["refusals"].get(k, 0) + 1
+            if not anyway: S["last_res"].append((f"{name}", dict(event="NOT SENT", why=f"preflight {F['verdict']} by '{F['lock']}': {F['why']}"), 0.0))
     if not go and not anyway:
         say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason.")
         S["notsent"] += 1; L = look(S); S["last"] = L["text"]; say(L["text"]); save(S); return S
     # ---- the loop (step.run), against the world
-    st, ts = holds.make(); L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=dict(S["orders"]))
-    L.missed = set(S["missed"])
-    W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
+    L = open_loop(S, first, say)
     t_step = W.t; life0 = W.life; nsw, nkill = len(W.sword_hits), len(W.kills); nref = len(W.refusals); nunlit = W.unlit_steps; ntorch = W.carry.get("torch", 0)
-    # 22 Dec (seed 101): every command of --first, in order, as live.dispatch does at the first tick. Before this, set_stance /
-    # drop_stance / set_task lines were dropped silently: the guard of runs/q3.jsonl was never held and no sword swung.
-    first_tasks = []
-    for c in first:
-        cmd = c.get("cmd")
-        if cmd == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
-        elif cmd == "tell": W.told[c["name"]] = (c.get("value"), W.t)
-        elif cmd == "found": L.found(c.get("why", "")); S["missed_units"] = []
-        elif cmd == "set_stance":
-            e = L.set_stance(c["name"], **dict(c.get("p", {}))); held_first = e["event"] != "refused"
-            if not held_first: say(f"--first set_stance {c['name']}: REFUSED {e.get('why', '')}")
-        elif cmd == "drop_stance": L.drop_stance(c["name"])
-        elif cmd == "set_task": L.set_task(c["name"], **dict(c.get("p", {}))); first_tasks.append(c["name"])
-        elif cmd == "stop": break
-        else: say(f"--first: unknown command {cmd} (live would emit 'command refused')")
-    _tick_loop(W, L, TO_TASK)                                              # loop started -> first task: the game runs AND the loop ticks (held stances act)
     res = []; held = bool(L.held); frozen_note = None
     for (kind, name, kv), t in zip(parsed, tasks):
         g0 = W.t
         if W.life <= 0: res.append((t, dict(event="dead"), 0.0)); break
         if kind == "stance":
+            if goalrec.pilot_refused(L, dict(cmd="set_stance", name=name)): res.append((t, L.events[-1], 0.0)); _count_lock(S, "goal"); break
             e = L.set_stance(name, **kv); held = held or e["event"] != "refused"
             res.append((t, e if e["event"] == "refused" else "STANCE", 0.0)); S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0)
             if e["event"] == "refused": break
             continue
         if name in SIM_UNITS or name not in LOOP_TASKS:
+            if name not in ("wait", "found", "name") and L.goal is not None and L.goal.refusal():      # live: `live.py do` passes goal_gate
+                why = L.goal.refusal(); L._emit("refused", unit=name, why=why, owner="the goal"); res.append((t, dict(event="refused", why=why), 0.0)); _count_lock(S, "goal"); break
             ev, seen, secs = sim_unit(S, L, name, kv, held, say)
             if ev == "no outcome" and name not in ("name", "wait", "found", "open"): S["missed_units"] = sorted(set(S["missed_units"]) | {name})
             res.append((t, dict(event=ev, seen=seen), round(W.t - g0, 1)))
@@ -974,7 +1082,8 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
             if ev == "refused": _count_lock(S, seen)
             if ev in ("refused", "no outcome") or W.life <= 0: break
             continue
-        if W.frozen and L.frozen: res.append((t, dict(event="refused", why="frozen"), 0.0)); break
+        if W.frozen and L.frozen: res.append((t, dict(event="refused", why="frozen" + (f" ({L.alarm})" if L.alarm else "")), 0.0)); break
+        if goalrec.pilot_refused(L, dict(cmd="set_task", name=name)): res.append((t, L.events[-1], 0.0)); _count_lock(S, "goal"); break
         e = L.set_task(name, **kv)
         if e["event"] == "refused":
             res.append((t, e, 0.0)); _count_lock(S, e.get("why", "")); break
@@ -982,14 +1091,16 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
         def ended():
             nonlocal end
             for x in L.events[n0:]:
-                if (x["event"] in ("done", "no outcome", "refused") and x.get("unit") == name) or x["event"] in ("frozen",):
+                # 22 Dec: a sheet line or the holding state replaces the task (no end event of its own): the hold's end, `held`,
+                # or a freeze ends the wait too
+                if (x["event"] in ("done", "no outcome", "refused") and x.get("unit") in (name, "hold")) or x["event"] in ("frozen", "held"):
                     end = x; return True
             return False
-        _tick_loop(W, L, budget, until=ended)
+        _tick_loop(W, L, budget, until=ended, acc=S["acc"])
         if end is None and W.life <= 0: end = dict(event="dead")
         res.append((t, end, round(W.t - g0, 1)))
         S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0) + (W.t - g0)
-        if end is None or end["event"] in ("frozen", "no outcome", "refused", "dead"): break
+        if end is None or end["event"] in ("frozen", "no outcome", "refused", "dead", "held"): break
     if not L.frozen and W.life > 0: L.stop()                               # step.py: send stop (no order for it = the freeze, as live)
     W.kheld = set(); gamepad._downs.clear(); W.look_since = None
     if W.item_back: W.item = W.item_back; W.item_back = None
@@ -1030,6 +1141,8 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None):
         say(f"YOU DIED: {W.cause} (the game's red line). Respawn in {RESPAWN_S:g} s at spawn.")
         _respawn(W)
     L2 = look(S); S["last"] = L2["text"]; say(L2["text"])
+    S["last_res"] = S["last_res"] + [(t, e if isinstance(e, dict) else dict(event="stance set") if e == "STANCE" else dict(event="no end event"), s_) for t, e, s_ in res]
+    S["last_events"] = S["last_events"] + [dict(x) for x in L.events]; S["last_frozen"] = L.alarm if L.frozen else None
     S["log"].append(dict(step=S["steps"], tasks=list(tasks), game=round(W.t - t_step, 1), clock=round(W.t + S["over"], 1), real=round(time.time() - t_real, 2)))
     save(S); return S
 
@@ -1191,13 +1304,332 @@ def selftest(n=10, say=print):
     say(f"rehearse selftest: OK ({n} seeds played to the end without an exception; hearts taken {got}; worlds with a path {sum(p is not None for p in P)} of {n})")
 
 
+# ======================================================================== a surface world, surprises, a plan, a swarm (22 Dec, evening)
+# The player: simulations "can still be used to verify for self consistency, its like asking yourself first for rehearsal, and its
+# cheap", and for debugging code. A simulator cannot test seeing; it CAN catch a plan of mine contradicting my own system (a lock that
+# refuses what the plan needs, a goal checkpoint that stops a loop, a sheet that cannot hold), and a seed makes a bug repeatable.
+def surface_world(seed, start="day", flat=False):
+    """The surface alone: gen()'s hills (+-8, steps of one tile every 3-9 columns) and trees, no openings, no caves, no water. -> W."""
+    rng = random.Random(seed * 2003 + 11)
+    lo, hi = N["torches"]; W = RehearseWorld(seed, rng.randint(lo, hi))
+    X0, X1, Y0 = world.X0, world.X1, world.Y0
+    prof = {}
+    for side in (1, -1):
+        cur, nxt = 0, 6
+        for k in range(X1 - X0):
+            c = k if side > 0 else -1 - k
+            if not (X0 <= c < X1): break
+            if k >= nxt and not flat: cur = max(-8, min(8, cur + rng.choice((-1, 1)))); nxt = k + rng.randint(3, 9)
+            prof[c] = cur
+    for c in list(range(X0, X0 + 4)) + list(range(X1 - 4, X1)): prof[c] = 45
+    W.prof = prof; W.solid[:] = False
+    for c in range(X0, X1): W.solid[c - X0, : prof[c] - Y0] = True
+    W.surface = dict(prof); W._top = None
+    if not flat:
+        c = -330
+        while c < 330:
+            c += rng.randint(4, 14)
+            if abs(c) > 3 and c in prof and W.s(c, prof[c] - 1) and not W.s(c, prof[c]): W.tree.add(c)
+    W.corrs, W.openings, W.links, W.waters = [], [], [], []; W.sync_things()
+    W.mx = W.spawn_x = 0.0; W.my = W.floor(0.0, 30.0); W.y0 = W.top_y = W.my; W.x0 = 0.0; W.vx = W.vy = 0.0; W.air = False
+    W.last_change = (0.0, W.mx, W.my, 0); W.start = start
+    W.t_off = rng.uniform(60.0, 300.0) if start == "day" else scenario.DAY_S - 240.0 if start == "dusk" else scenario.DAY_S + 60.0
+    W.spawn = dict(day_slimes=True, night_zombies=True)
+    return W
+
+
+def _clear_trees(W, a, b): W.tree -= set(range(a - 1, b + 2))
+
+
+def add_lake(W, x, w, d):
+    """A lake on the surface: columns x..x+w-1, water d deep, its top level with the ground at x (the banks raised to it)."""
+    X0, Y0 = world.X0, world.Y0; s = W.prof[x]
+    for c in range(x, x + w):
+        W.solid[c - X0, s - d - Y0:] = False; W.wet[c - X0, s - d - Y0:s - Y0] = True; W.prof[c] = W.surface[c] = s
+    for c in (x - 1, x + w):
+        if W.prof[c] < s: W.solid[c - X0, :s - Y0] = True; W.prof[c] = W.surface[c] = s
+    _clear_trees(W, x, x + w); W._top = None; W.waters.append((x, x + w - 1, s, "lake"))
+    return f"lake at +{x}, {w} wide, {d} deep"
+
+
+def add_pit(W, x, d, w=2):
+    X0, Y0 = world.X0, world.Y0
+    for c in range(x, x + w): W.solid[c - X0, W.prof[c] - d - Y0:W.prof[c] - Y0] = False
+    _clear_trees(W, x, x + w); W._top = None
+    return f"pit at +{x}, {w} wide, {d} deep"
+
+
+def add_wall(W, x, h, w=2):
+    X0, Y0 = world.X0, world.Y0
+    for c in range(x, x + w): W.solid[c - X0, W.prof[c] - Y0:W.prof[c] + h - Y0] = True; W.prof[c] += h; W.surface[c] = W.prof[c]
+    _clear_trees(W, x, x + w); W._top = None
+    return f"wall at +{x}, {w} wide, {h} high"
+
+
+def add_enemies(W, xs, night):
+    for x in xs:
+        if night: W.add_zombie(x + .5, W.prof[int(x)] + 1)
+        else: W.add_slime_at(x + .5, W.prof[int(x)] + 1, "Green Slime")
+    return f"{len(xs)} {'zombie' if night else 'slime'}(s) at " + ", ".join(f"+{x:.0f}" for x in xs)
+
+
+def add_dusk(W, s):
+    W.t_off = scenario.DAY_S - s; return f"dusk {s:.0f} s into the run"
+
+
+def surprise(W, d):
+    """One surprise from a plan's world list: {"kind": lake|pit|wall|enemies|dusk, ...}."""
+    k = d["kind"]
+    if k == "lake": return add_lake(W, int(d["x"]), int(d.get("w", 20)), int(d.get("d", 6)))
+    if k == "pit": return add_pit(W, int(d["x"]), int(d.get("d", 3)), int(d.get("w", 2)))
+    if k == "wall": return add_wall(W, int(d["x"]), int(d.get("h", 6)), int(d.get("w", 2)))
+    if k == "enemies": return add_enemies(W, [float(x) for x in d["xs"]], bool(d.get("night")))
+    if k == "dusk": return add_dusk(W, float(d.get("s", 10)))
+    raise ValueError(f"surprise kind {k}")
+
+
+def draw_surprises(seed, W, tiles=200):
+    """The swarm's surprises for a seed (its own random stream: the same seed, the same world). -> [text]."""
+    r = random.Random(seed * 7919 + 13); out = []; used = []
+    def spot(w):
+        for _ in range(200):
+            x = r.randint(12, tiles - 10)
+            if all(x + w + 6 < a or x > b + 6 for a, b in used): used.append((x, x + w)); return x
+        return None
+    if r.random() < .4:
+        w = r.randint(*N["lake_w"]); x = spot(w)
+        if x is not None: out.append(add_lake(W, x, w, r.randint(*N["lake_d"])))
+    if r.random() < .35:
+        x = spot(2)
+        if x is not None: out.append(add_pit(W, x, r.randint(*N["pit_d"])))
+    if r.random() < .3:
+        x = spot(2)
+        if x is not None: out.append(add_wall(W, x, r.randint(*N["wall_h"])))
+    dusk = r.random() < .25
+    if dusk: out.append(add_dusk(W, r.uniform(4.0, 16.0)))
+    if r.random() < .4:
+        xs = sorted(r.uniform(15, tiles) for _ in range(r.randint(1, 4)))
+        xs = [x for x in xs if not any(a - 1 <= x <= b + 1 for a, b in used)]
+        if xs: out.append(add_enemies(W, xs, dusk))
+    return out
+
+
+SWARM_SHEET = {"hold": "back", "safe": "start", "lines": [
+    {"when": "wet", "do": "hold", "why": "water is not ground: back to where the look called it safe"},
+    {"when": "hit", "do": "stance guard", "why": "something reaches me: the sword up, keep the walk"}]}
+SWARM_GOAL = ('what="walk east 200 tiles" why="the swarm: does my own system let the walk through?" limit=none:asked '
+              'measure="by look: 200 tiles east of the start" predict="one go of 200 at the run speed"')
+SWARM_FIRST = [{"cmd": "tell", "name": "names", "value": {"1": "Iron Shortsword", "2": "Iron Pickaxe", "3": "Iron Axe", "4": "Torch"}},
+               {"cmd": "tell", "name": "blind", "value": False}]
+
+
+def _sink(*a, **k): pass
+
+
+def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM_FIRST, cap_s=120.0, cap_wall=20.0, say=_sink):
+    """One run: the goal and the sheet set as `live.py goal set ... sheet=FILE`, the loop opened as a step opens it, `go way=east
+    tiles=N` set as a pilot's task, ticks until an ending. -> dict(end, why, x, t, wall, events)."""
+    S = dict(seed=seed, task="walk east", minutes=60.0, W=W, steps=1, over=0.0, missed=[], orders={}, deaths=[], refusals={}, kinds={},
+             notsent=0, log=[], last=None, used=None, ended=False, goal_on=bool(goal), missed_units=[], acc={})
+    if os.path.exists(goal_path()): os.remove(goal_path())
+    if goal:
+        sp = None
+        if sheet is not None: sp = _p("swarm_sheet.json"); json.dump(sheet, open(sp, "w", encoding="utf-8"))
+        rc = goalrec.cli_goal(["set"] + shlex.split(goal) + ([f"sheet={sp}"] if sp else []), goal_path(), None, clock=lambda: wall(S), say=say, extra=False)
+        if rc: raise SystemExit(f"goal not set ({rc})")
+    t_real = time.time(); x0 = W.mx; t0 = W.t
+    L = open_loop(S, first, say)
+    if goalrec.pilot_refused(L, dict(cmd="set_task", name="go")): return dict(end="refused", why=L.events[-1]["why"], x=0.0, t=0.0, wall=0.0, events=L.events)
+    e = L.set_task("go", way="east", tiles=tiles)
+    if e["event"] == "refused": return dict(end="refused", why=e.get("why"), x=0.0, t=0.0, wall=0.0, events=L.events)
+    end = why = None; k = 0
+    while end is None:
+        n = W.napply; L.tick()
+        if W.napply == n and not L.frozen and not W.frozen: W.apply(W.last_cmd or {})
+        for x in L.events[k:]:
+            if x["event"] == "held": end, why = "held safe", f"hold '{x.get('unit')}' after {(L.holding or {}).get('event', '?')}: {x.get('seen', '')}"
+            elif x["event"] == "done" and x.get("unit") == "go" and W.mx - x0 >= tiles - 2: end, why = "reached", x.get("seen", "")
+        k = len(L.events)
+        if end: break
+        if W.life <= 0: end, why = ("drowned" if W.cause == "drowning" else "dead"), str(W.cause)
+        elif L.frozen or W.frozen:
+            fz = [x for x in L.events if x["event"] == "frozen"]
+            end, why = "frozen", f"{L.alarm}: " + (str(fz[-1].get("why")) if fz else "")
+        elif W.t - t0 > cap_s: end, why = "stuck", f"sim cap {cap_s:g} s; last: " + "; ".join(f"{x['event']} {x.get('unit') or ''} {str(x.get('seen') or x.get('why') or '')[:60]}" for x in L.events[-2:])
+        elif time.time() - t_real > cap_wall: end, why = "stuck", f"wall cap {cap_wall:g} s at sim {W.t - t0:.0f} s"
+    return dict(end=end, why=why, x=round(W.mx - x0, 1), t=round(W.t - t0, 1), wall=round(time.time() - t_real, 2), events=L.events, hold=(L.holding or {}).get("means"), trigger=(L.holding or {}).get("event"))
+
+
+def swarm(n, seed0=0, verbose=False, say=print, tiles=200):
+    """N seeded day runs of walk_run with draw_surprises, in ONE process. -> the rows."""
+    os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_swarm"); os.makedirs(_dir(), exist_ok=True)
+    rows = []; T = time.time()
+    for seed in range(seed0, seed0 + n):
+        W = surface_world(seed, "day"); sur = draw_surprises(seed, W, tiles)
+        r = walk_run(seed, W, tiles); r["seed"] = seed; r["surprises"] = sur; rows.append(r)
+        if verbose:
+            say(f"seed {seed}: {'; '.join(sur) or 'no surprise'} -> {r['end']} ({r['why']}) at +{r['x']} in {r['t']} s sim, {r['wall']} s wall")
+            for x in r["events"]: say(f"   t {x['t']:6.1f} {x['event']} {x.get('unit') or ''} {str(x.get('seen') or x.get('why') or '')[:140]}")
+    cnt = {}
+    for r in rows:
+        k = r["end"] + (f" ({r.get('hold')} after {r.get('trigger')})" if r["end"] == "held safe" else
+                        f" ({r['why'].split(':')[0][:40]}{', after ' + str(r.get('trigger')) if r.get('trigger') else ''}"
+                        f"{', start out of reach' if 'more than the' in r['why'] else ', the same line again' if 'while holding' in r['why'] else ''})" if r["end"] == "frozen" else "")
+        cnt[k] = cnt.get(k, 0) + 1
+    say(f"SWARM {n} runs (seeds {seed0}..{seed0 + n - 1}), walk east {tiles}, sheet [wet -> hold, hit -> stance guard], hold=back, safe=start; "
+        f"{time.time() - T:.0f} s wall, slowest run {max(r['wall'] for r in rows):.1f} s")
+    for k, v in sorted(cnt.items(), key=lambda x: -x[1]): say(f"  {v:4d}  {k}")
+    bad = [r for r in rows if r["end"] not in ("reached", "held safe")]
+    for r in bad: say(f"  seed {r['seed']}: {r['end']}{' after ' + str(r.get('trigger')) if r.get('trigger') else ''}: {r['why'][:170]} | {'; '.join(r['surprises']) or 'no surprise'} | at +{r['x']}, {r['t']} s")
+    p = _p("swarm_rows.jsonl")
+    with open(p, "w", encoding="utf-8") as f:
+        for r in rows: f.write(json.dumps({k: v for k, v in r.items() if k != "events"}, default=str) + "\n")
+    say(f"  rows: {p}; replay one: rehearse.py swarm 1 --seed0 SEED --verbose")
+    return rows
+
+
+# ---------------------------------------------------------------- a plan run without me in between
+def _outcome(S, extra=None):
+    if extra: return extra
+    r = S.get("last_res") or []
+    if not r: return dict(event="nothing ran")
+    t, e, s = r[-1]; return dict(e, task=t, s=s)
+
+
+def _match(expect, out):
+    if not expect: return True
+    ev, _, sub = str(expect).partition(":")
+    if ev.strip().lower() != str(out.get("event", "")).lower(): return False
+    txt = str(out.get("seen") or "") + " " + str(out.get("why") or "")
+    return not sub.strip() or sub.strip().lower() in txt.lower()
+
+
+def plan(path, say=print):
+    """rehearse.py plan FILE: a whole plan, no look of mine in between. FILE: a JSON list of steps, or {"seed", "start", "world":
+    "surface"|"gen", "flat", "surprises": [...], "first": FILE, "steps": [...]}. A step: {"think": S (clock before it, default THINK_S),
+    "goal": "what=... limit=... measure=... predict=...", "sheet": FILE or {...}, "judge": "on|behind TEXT", "tasks": [lines as
+    step.py takes them], "first": FILE, "budget": S, "anyway": bool, "expect": "EVENT[: text in its seen/why]"}.
+    Under a plan the goal rule is live's: no goal = every key call refused. -> exit code (1: anything refused or idle)."""
+    P = json.load(open(path, encoding="utf-8"))
+    if isinstance(P, list): P = dict(steps=P)
+    os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_plan"); os.makedirs(_dir(), exist_ok=True)
+    seed = int(P.get("seed", 0)); start = P.get("start", "day")
+    W = surface_world(seed, start, flat=bool(P.get("flat"))) if P.get("world", "surface") == "surface" else gen(seed, start)
+    sur = [surprise(W, d) for d in P.get("surprises", ())]
+    log = []; S = new(seed, "plan " + os.path.basename(path), 60.0, start, say=log.append, W=W, goal_on=True)
+    trace = _p(time.strftime("plan_%Y%m%d_%H%M%S.jsonl")); tf = open(trace, "w", encoding="utf-8")
+    refusals, idles, frozen, wrong, startup = [], [], [], [], []
+    say(f"PLAN {path}: seed {seed}, {start}, world {P.get('world', 'surface')}" + (f"; {'; '.join(sur)}" if sur else ""))
+    for i, st in enumerate(P["steps"], 1):
+        S["over"] += float(st.get("think", THINK_S)); extra = None; buf = []
+        wl = lambda: wall(S)
+        if st.get("goal"):
+            sh = st.get("sheet")
+            if isinstance(sh, dict): sp = _p(f"plan_sheet_{i}.json"); json.dump(sh, open(sp, "w", encoding="utf-8")); sh = sp
+            rc = goalrec.cli_goal(["set"] + shlex.split(st["goal"]) + ([f"sheet={sh}"] if sh else []), goal_path(), None, clock=wl, say=buf.append, extra=False)
+            extra = dict(event="goal set" if rc == 0 else "goal NOT set", seen=" | ".join(buf)[:300])
+            if rc: refusals.append((i, "goal set", buf[-1] if buf else "?"))
+        elif st.get("sheet"):
+            sh = st["sheet"]
+            if isinstance(sh, dict): sp = _p(f"plan_sheet_{i}.json"); json.dump(sh, open(sp, "w", encoding="utf-8")); sh = sp
+            rc = goalrec.cli_goal(["sheet", sh], goal_path(), None, clock=wl, say=buf.append, extra=False); extra = dict(event="sheet set" if rc == 0 else "sheet NOT set", seen=" | ".join(buf)[:300])
+        if st.get("judge"):
+            v, _, txt = st["judge"].partition(" "); rc = goalrec.cli_goal(["judge", v, txt], goal_path(), None, clock=wl, say=buf.append, extra=False)
+            extra = dict(event="judged" if rc == 0 else "judge refused", seen=" | ".join(buf)[:300])
+        if st.get("tasks"):
+            extra = None; S = step(st["tasks"], first=st.get("first", P.get("first")), budget=float(st.get("budget", 25.0)), anyway=bool(st.get("anyway")),
+                                   say=buf.append, S=S, think=0.0)
+        out = _outcome(S, extra) if st.get("tasks") else (extra or dict(event="nothing"))
+        evs = (S.get("last_events") or []) if st.get("tasks") else []
+        fz = [e for e in evs if e.get("event") == "frozen" and e.get("why") != "stop"]
+        if fz and out.get("event") not in ("NOT SENT", "refused"): out = dict(event="frozen", why=str(fz[0].get("why")), after=out.get("event"))   # the loop froze in the step: that is its outcome
+        seen_why = set()
+        for e in evs:
+            if e.get("event") == "refused": refusals.append((i, e.get("unit") or "?", str(e.get("why")))); seen_why.add(str(e.get("why")))
+        for e in fz: frozen.append((i, str(e.get("why"))))
+        if st.get("tasks"):
+            for t, e, s in S.get("last_res") or []:
+                if e.get("event") in ("NOT SENT", "refused") and str(e.get("why") or e.get("seen")) not in seen_why:
+                    refusals.append((i, t, str(e.get("why") or e.get("seen"))))
+            t_open = None
+            for a, b, why in (S.get("acc") or {}).get("idle", []):
+                if b - a < 1.0: continue
+                # the gap between the loop's start and the first task (step.py's measured 2.4 s, TO_TASK): live it is there too
+                if t_open is None and abs((b - a) - TO_TASK) < .05: startup.append((i, round(b - a, 1))); t_open = a; continue
+                idles.append((i, round(a, 1), round(b - a, 1), why))
+        ok = _match(st.get("expect"), out)
+        if not ok: wrong.append((i, st.get("expect"), out))
+        Wn = S["W"]
+        say(f"step {i} [{_mmss(wall(S))}] {' | '.join(st.get('tasks') or []) or ('goal set' if st.get('goal') else 'judge' if st.get('judge') else 'sheet')}: "
+            f"{out.get('event')} {str(out.get('seen') or out.get('why') or '')[:150]}  (expected: {st.get('expect') or '-'}{'' if ok else '  <-- NOT AS EXPECTED'}) "
+            f"me +{Wn.mx - Wn.spawn_x:.1f}, life {max(0, Wn.life):.0f}")
+        tf.write(json.dumps(dict(step=i, clock=round(wall(S), 1), tasks=st.get("tasks"), expect=st.get("expect"), outcome=out, ok=ok, said=buf,
+                                 events=evs, idle=(S.get("acc") or {}).get("idle", []), x=round(Wn.mx - Wn.spawn_x, 1), y=round(Wn.my, 1)), default=str) + "\n")
+        tf.flush()
+    tf.close()
+    say("SELF-CONSISTENCY")
+    say(f"  refusals: {len(refusals)}"); [say(f"    step {i} {u}: {w[:200]}") for i, u, w in refusals]
+    say(f"  idle (no task, nothing held, not frozen, 1 s or more): {sum(d for _, _, d, _ in idles):.1f} s"); [say(f"    step {i} from game {a} s for {d} s: {w}") for i, a, d, w in idles]
+    say(f"  start-up gaps (loop started -> first task, nothing held, {TO_TASK:g} s as measured live; not counted as idle): {len(startup)} steps, {sum(d for _, d in startup):.1f} s")
+    say(f"  frozen: {len(frozen)}"); [say(f"    step {i}: {w[:200]}") for i, w in frozen]
+    say(f"  not as expected: {len(wrong)}"); [say(f"    step {i}: expected {e}, got {o.get('event')} {str(o.get('seen') or o.get('why') or '')[:120]}") for i, e, o in wrong]
+    say(f"  trace: {trace}")
+    return 1 if (refusals or idles) else 0
+
+
+def lakes(n, sheet=True, x0=8, x1=14, seed0=0, say=print, verbose=False):
+    """R2: N day walks east 200 into one lake (x in x0..x1 tiles from the start, width and depth by the swarm's ranges), with the
+    swarm's sheet or with none (the goal alone). -> rows."""
+    os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_swarm"); os.makedirs(_dir(), exist_ok=True)
+    rows = []
+    for seed in range(seed0, seed0 + n):
+        r = random.Random(seed * 31 + 5); W = surface_world(seed, "day")
+        sur = add_lake(W, r.randint(x0, x1), r.randint(*N["lake_w"]), r.randint(*N["lake_d"]))
+        R = walk_run(seed, W, 200, sheet=SWARM_SHEET if sheet else None); R["seed"] = seed; R["lake"] = sur; rows.append(R)
+        say(f"  seed {seed}: {sur}: {R['end']} at +{R['x']} ({str(R['why'])[:150]}), life {max(0, W.life):.0f}, breath min {W.breath_min:.1f} s")
+        if verbose:
+            for x in R["events"]: say(f"     t {x['t']:6.1f} {x['event']} {x.get('unit') or ''} {str(x.get('seen') or x.get('why') or '')[:140]}")
+    cnt = {}
+    for R in rows: cnt[R["end"]] = cnt.get(R["end"], 0) + 1
+    say(f"LAKES {n} ({'with the sheet' if sheet else 'NO sheet'}, lake {x0}-{x1} tiles east): " + ", ".join(f"{k} {v}" for k, v in cnt.items()))
+    return rows
+
+
+def calib_walk(tiles=45, say=print):
+    """R4: one `go` of N tiles on flat open ground by day, task set -> done, in game seconds (the flight: 6.8 s for 45)."""
+    os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_swarm"); os.makedirs(_dir(), exist_ok=True)
+    W = surface_world(0, "day", flat=True); r = walk_run(0, W, tiles, sheet=None, goal=None)
+    d = next((x for x in r["events"] if x["event"] == "done" and x.get("unit") == "go"), None)
+    say(f"calibration: go {tiles} on flat ground: {r['end']}, +{r['x']} tiles; the go's own seconds {d and d.get('seconds')}; ticks from set to done {r['t']} s sim")
+    return d and d.get("seconds")
+
+
 # ======================================================================== command line
 def main(argv):
     if not argv or argv[0] in ("-h", "--help"): print(__doc__); return
     cmd = argv[0]
     if cmd == "new":
-        a = argv[1:]; seed = a[0] if a else "0"; o = dict(zip(a[1::2], a[2::2]))
-        new(seed, o.get("--task", "find a cave, find a heart"), float(o.get("--minutes", 60)), o.get("--start")); return
+        a = [x for x in argv[1:] if x != "--swarm"]; seed = a[0] if a else "0"; o = dict(zip(a[1::2], a[2::2]))
+        W = None; goal, sheet = o.get("--goal"), o.get("--sheet")
+        if "--swarm" in argv:                  # the swarm's world, surprises, goal and sheet for this seed: replay one alone, step by step
+            W = surface_world(int(seed), "day"); print("swarm world: " + ("; ".join(draw_surprises(int(seed), W)) or "no surprise"))
+            if not goal:
+                goal = SWARM_GOAL; sheet = _p("swarm_sheet.json"); json.dump(SWARM_SHEET, open(sheet, "w", encoding="utf-8"))
+            print("first lines as the swarm's: " + _p("swarm_first.jsonl")); open(_p("swarm_first.jsonl"), "w", encoding="utf-8").write("".join(json.dumps(c) + "\n" for c in SWARM_FIRST))
+        elif o.get("--world") == "surface": W = surface_world(int(seed), o.get("--start") or "day")
+        new(seed, o.get("--task", "find a cave, find a heart"), float(o.get("--minutes", 60)), o.get("--start"), W=W, goal=goal, sheet=sheet); return
+    if cmd == "goal":                          # live.py goal ... on the rehearsal's record and clock (set, sheet, judge, add, end, show)
+        S = load(); sys.exit(goalrec.cli_goal(argv[1:], goal_path(), None, clock=lambda: wall(S), extra=False))
+    if cmd == "plan": sys.exit(plan(argv[1]))
+    if cmd == "swarm":
+        a = argv[1:]; n = int(a[0]) if a and not a[0].startswith("--") else 200
+        s0 = int(a[a.index("--seed0") + 1]) if "--seed0" in a else 0
+        swarm(n, s0, verbose="--verbose" in a); return
+    if cmd == "lakes":
+        a = argv[1:]; n = int(a[0]) if a and not a[0].startswith("--") else 20
+        g = lambda k, d: int(a[a.index(k) + 1]) if k in a else d
+        lakes(n, "--nosheet" not in a, g("--x0", 8), g("--x1", 14), g("--seed0", 0), verbose="--verbose" in a); return
+    if cmd == "calib": calib_walk(int(argv[1]) if len(argv) > 1 else 45); return
     if cmd == "step":
         tasks, first, budget, anyway, quiet, i = [], None, 20.0, False, False, 1
         while i < len(argv):

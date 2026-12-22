@@ -64,3 +64,7 @@ terraria/core/goal.json.tmp
 terraria/knowledge/named/crops/
 terraria/knowledge/named/text/
 terraria/knowledge/named/hover_ocr.json
+# the game's own font and name tables, read from the owner's install: not ours to publish
+terraria/knowledge/gametext/font_mouse_text.npz
+terraria/knowledge/gametext/item_names_en.json
+terraria/knowledge/gametext/prefix_names_en.json

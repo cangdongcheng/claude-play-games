@@ -748,10 +748,8 @@ def dispatch(L, c, orders=ORDERS):
     if cmd == "stop": return True
     # 22 Dec, rule 7: a pilot's stance or task under a goal that ended, missed its pace or asks a look is refused (standing orders
     # are not commands: they run, as they run under `missed before`). No goal attached (tests, film): as before.
-    g = getattr(L, "goal", None)
-    if g is not None and cmd in ("set_stance", "set_task"):
-        r = g.refusal()
-        if r: L._emit("refused", unit=c.get("name"), why=r, owner="the goal"); return False
+    import goalrec
+    if goalrec.pilot_refused(L, c): return False     # shared with rehearse.py (goalrec.pilot_refused)
     if cmd == "set_stance": L.set_stance(c["name"], **c.get("p", {}))
     elif cmd == "drop_stance": L.drop_stance(c["name"]); L._emit("stance dropped", unit=c["name"])
     elif cmd == "set_task": L.set_task(c["name"], **c.get("p", {}))
@@ -797,7 +795,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
     key is let go and the game frozen. A run never ends with a key down. -> the Loop (L.cmds: (t, merged commands) when keep)."""
-    import loop, holds
+    import loop, holds, goalrec
     emit = emit or event_writer()
     if causes:                                   # a miss arrives with what stopped that unit before (the likeness step, at the moment of the miss)
         emit0 = emit
@@ -820,8 +818,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
         pend.clear()
     L = loop.Loop(body, S, T, mode=mode, clock=body.now, emit=emit, orders=load_orders() if orders is None else orders, board=board, trace=tr, max_dt=max_dt)
     L.places = places                             # 22 Dec: core/places.py (the live command attaches the world's memory; None: as before)
-    L.goal = goal                                 # 22 Dec: core/goalrec.Tracker (the live command attaches the goal; None: as before)
-    if goal is not None: goal.seed(L)             # the goal's counters, not this run's: they carry across runs and pauses
+    goalrec.attach(L, goal)                       # 22 Dec: core/goalrec.Tracker (None: as before); its counters carry across runs (shared with rehearse.py)
     L.cmds = []; pos = os.path.getsize(inbox) if os.path.exists(inbox) else 0; t_start = body.now(); seen_ref = 0
     # 21 Dec: every new loop began with an empty missed set, so five misses in a row (15:01-15:04) each started clean. With `state`
     # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
@@ -856,9 +853,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     kb = getattr(body, "keys", {}); kb = {k: kb.get(k) for k in ("Left", "Right", "Jump", "MouseLeft", "SmartSelect", "_profile")}
     L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb,
                                       gap=None if front_at is None else round(time.time() - front_at, 2)))   # seconds the game ran before my first tick
-    if goal is not None:                          # a checkpoint that passed while I thought is judged BEFORE the first commands
-        try: goal.tick(L, body.now())
-        except Exception as e: L._emit("goal error", why=f"{type(e).__name__}: {str(e)[:80]}")
+    goalrec.first_check(L, body.now())            # a checkpoint that passed while I thought is judged BEFORE the first commands
     for c in first: dispatch(L, c)                # the first commands are there at the first tick: no gap in which I stand with nothing held
     try:
         while True:
