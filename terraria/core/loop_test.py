@@ -370,14 +370,22 @@ def stand():
           "go on a body that runs 12 tiles/s and coasts: ends standing, at or up to 3 tiles past what was asked (a crude body: the live stills are the measure) (" + ", ".join(f"{n}: {x:.1f} after {st[2]} s, {st[1]} press(es)" for n, (x, st) in ends.items()) + ")")
     Gg.turned = False; Gg.on_hit(Lx, 2.0); check(Gg.turned is False, "guard on the move does not turn round on a hit")
     Lx.task = None; Gg.on_hit(Lx, 2.0); check(Gg.turned is True, "guard standing turns round on a hit")
-    Gf = holds.Guard(); f0 = Gf.want(Lx, 20.0, item="sword", side="east"); f1 = Gf.want(Lx, 20.2, item="sword", side="east"); f2 = Gf.want(Lx, 20.3, item="sword", side="east")
-    check(f0["hand"]["use"] is False and f0.get("legs") == {"move": "east", "jump": False} and f1["hand"]["use"] is False and "legs" not in f1
+    # 22 Dec night (holds.Guard, the turn as the frames show it: player_10 1806 s, player_12 856 and 858 s): no use running, one tick of
+    # the walk key with use up faces me; with a use running, use stays held and the walk key is held across that use's end
+    Gf = holds.Guard(); seq = {}
+    def tick_g(t, **kw):
+        w = Gf.want(Lx, t, item="sword", **kw); Lx.body.last_cmd = w; seq[round(t, 1)] = w; return w
+    f0 = tick_g(20.0, side="east"); f1 = tick_g(20.1, side="east"); f2 = tick_g(20.2, side="east")
+    check(f0["hand"]["use"] is False and f0.get("legs") == {"move": "east", "jump": False} and f1["hand"]["use"] is True and "legs" not in f1
           and f2["hand"]["use"] is True and "legs" not in f2,
-          "guard, first swing of a hold: use let go and the walk key tapped toward the side (.12 s), then the swing; no walk key after (" + str((f0.get("legs"), f1["hand"]["use"], f2["hand"]["use"])) + ")")
-    Gf.on_hit(Lx, 21.0); t0 = Gf.want(Lx, 21.0, item="sword", side="east"); t1 = Gf.want(Lx, 21.4, item="sword", side="east"); t2 = Gf.want(Lx, 21.7, item="sword", side="east")
-    check(t0["hand"]["use"] is False and "legs" not in t0 and t1["hand"]["use"] is False and t1.get("legs") == {"move": "west", "jump": False}
-          and t2["hand"]["use"] is True and t2["pointer"]["toward"] == "west" and "legs" not in t2,
-          "guard turned round by a hit: let go until the swing has ended (.35 s), walk key tapped the new way, then the swing that way (" + str((t0.get("legs"), t1.get("legs"), t2["pointer"]["toward"])) + ")")
+          "guard, first swing of a hold (no use running): one tick of the walk key toward the side with use up, then the swing; no walk key after (" + str((f0.get("legs"), f1["hand"]["use"], f2["hand"]["use"])) + ")")
+    for t in (20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9): tick_g(t, side="east")
+    Gf.on_hit(Lx, 21.0); T = [tick_g(21.0 + i / 10, side="east") for i in range(8)]
+    legs_ = [w.get("legs", {}).get("move") for w in T]
+    k = legs_.index(None) if None in legs_ else len(legs_)
+    check(all(w["hand"]["use"] is True for w in T) and all(w["pointer"]["toward"] == "west" for w in T) and k >= 1 and set(legs_[:k]) == {"west"}
+          and legs_.count("east") <= 1 and legs_[-1] is None,
+          "guard turned round by a hit: use kept held (no release), pointer west, the walk key west across the running use's end, then one tick away (east: away after the hit), then none (" + str(legs_) + ")")
     w1 = Gg.want(Lx, 9.0, item="sword", side="east"); w2 = Gg.want(Lx, 9.1, item="sword", side="east", sure=True)
     check(w1["pointer"]["toward"] == "west" and w2["pointer"]["toward"] == "east",
           "after a hit a named side is turned round, unless the caller is sure of it (a wall at my back): then it stays (" + w1["pointer"]["toward"] + ", " + w2["pointer"]["toward"] + ")")

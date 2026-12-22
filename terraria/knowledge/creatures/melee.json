@@ -1,0 +1,32 @@
+{
+"_what": "How a creature moves and hurts, for a melee fight: KNOWLEDGE, not code (the player's rule: no creature named in code). Keyed by the name the game prints for it (hover line / death line). Read by core/holds.py (Guard, creature_facts) and core/melee_test.py. A name not listed uses _default (errs safe) and the guard says so.",
+"_made": "22 Dec night (Opus 5.5 subagent). Wiki pages read 22 Dec on terraria.wiki.gg: Zombie, Demon_Eye, Knockback, Invincibility_frames, Movement_speed (via knowledge/travel.json).",
+"_units": "speed tiles/s; 1 mph = 0.757 tiles/s (Movement_speed: 15 mph = 11.36 tiles/s); 1 px/tick = 3.75 tiles/s (16 px a tile, 60 ticks a second)",
+"Zombie": {
+  "flying": {"value": false, "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie: Fighter AI, walks towards the player, damage on contact"},
+  "speed": {"value": 3.73, "unit": "tiles/s", "status": "measured n 4 (lower bound in game seconds)", "source": "knowledge/travel.json zombie_speed (core/zombie_calib.json, films claude_14, claude_19); the wiki gives no number ('may move slowly')"},
+  "damage": {"value": 14, "unit": "life", "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie: damage 14 (Classic); mine 9-16, median 13 (zombie_calib n 25)"},
+  "life": {"value": 45, "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie"},
+  "defense": {"value": 6, "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie"},
+  "kb_resist": {"value": 0.5, "status": "wiki", "source": "terraria.wiki.gg/wiki/Zombie: knockback resistance 50%"}
+},
+"Demon Eye": {
+  "flying": {"value": true, "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye: Demon Eye AI, 'attempt to fly straight towards the player', slow turn rate, bounces off blocks"},
+  "speed": {"value": 15.0, "unit": "tiles/s", "status": "GUESS", "source": "knowledge/travel.json demon_eye_speed: not on the wiki; the player: the eyes are faster than I am"},
+  "damage": {"value": 18, "unit": "life", "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye: damage 18 pre-Hardmode"},
+  "life": {"value": 60, "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye"},
+  "defense": {"value": 2, "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye"},
+  "kb_resist": {"value": 0.2, "status": "wiki", "source": "terraria.wiki.gg/wiki/Demon_Eye: knockback resistance 20% pre-Hardmode"}
+},
+"_default": {
+  "flying": {"value": null, "status": "unknown", "source": "an unknown name: the reading's height decides"},
+  "speed": {"value": null, "unit": "tiles/s", "status": "unknown (errs safe)", "source": "not known slower than my run: never left behind on that ground; fought when it is in reach"},
+  "damage": {"value": 18, "status": "rule", "source": "the larger of the two known (Demon Eye)"},
+  "kb_resist": {"value": 0.0, "status": "rule", "source": "no knockback counted on"}
+},
+"_me": {
+  "knocked": {"value": [17.4, 13.6], "unit": "tiles/s away, up", "status": "wiki", "source": "terraria.wiki.gg/wiki/Knockback: on a hit the player's velocity is set to 23 mph away and 18 mph up"},
+  "immune_s": {"value": 0.67, "unit": "s", "status": "wiki", "source": "terraria.wiki.gg/wiki/Invincibility_frames: 'an invincibility frame of 0.67 seconds by default'"},
+  "enemy_knock": {"value": "v = kb x (1 - resist), x (1 - resist) again for a hit under 1/10 of its life", "unit": "px/tick", "status": "wiki", "source": "terraria.wiki.gg/wiki/Knockback (1.4.3.6 source): a hit over 1/10 of max life adds 2 x kb; else velocity = kb x (1 - resist), resistance counted twice"}
+}
+}

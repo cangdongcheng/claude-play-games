@@ -6,6 +6,10 @@ allows torch temporarily").
     stance guard        hand: the weapon the caller names (item=WORD), use held; pointer toward side=WAY; side=auto (the default):
                         the nearest enemy when the reading "enemy" is known, else the side the last
                         hit came from (the land threw me the other way). guards = True: a hit while held is guard's miss.
+                        22 Dec night: melee at the weapon's reach (knowledge/weapons.json, knowledge/creatures/melee.json): faces
+                        the harm, keeps it in the weapon's band by taps, away after a hit, light first in the dark, pauses a walk
+                        for harm ahead, yields every channel a task names while no harm is near (quiet_yield); events: guard
+                        (its state), outmatched, harm unknown, no torch, stance yields / retakes. Tested on core/melee_test.py.
     stance light_pulse  hand: the look (the auto-select key) for `lasts` s every `every` s (caller; default 3 s, .4 s).
     task explore        legs+hand: way=east|west tiles=N: walks only on lit floor, the torch in hand in the dark, a torch placed every
                         trail tiles; ends standing on water / pit / wall / unlit ground / a thing ahead, with the reason (21 Dec night)
@@ -24,7 +28,7 @@ allows torch temporarily").
 Every check reads a reading that holds (lit, life, night by readers.py) or the picture (brightness round me, the patch ahead,
 the sliding land); none knows a creature or an item beyond the word the caller gives. Each says in `weak` what it cannot tell apart.
 The body is bodies.LoopBody (or a stand-in with the same methods)."""
-import os, sys
+import math, os, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
 from loop import Stance, Task
 
@@ -142,71 +146,366 @@ def scene_side(L, within=8):
     import scene; return scene.nearest_side(s, within)
 
 
+# ---- melee at the weapon's reach (22 Dec night, after the ocean quiz: 19 hits, 14 standing, my swing faced the attacker in 5;
+# core/runs/ocean/hits_table.md and melee_spec_data.md). What a weapon reaches and how a creature moves are KNOWLEDGE in stores
+# (knowledge/weapons.json, knowledge/creatures/melee.json, each number with its source); no weapon or creature is named here.
+KNOW = os.path.join(os.path.dirname(HERE), "knowledge")
+
+
+def _store(rel):
+    S = _store.__dict__.setdefault("c", {})
+    if rel not in S:
+        import json
+        try: S[rel] = json.load(open(os.path.join(KNOW, rel), encoding="utf-8"))
+        except Exception: S[rel] = {}
+    return S[rel]
+
+
+def _facts(store, key):
+    """{field: value} of `key` in a knowledge store over the store's _default -> (facts, listed: bool)."""
+    val = lambda d: {k: (v.get("value") if isinstance(v, dict) else v) for k, v in (d or {}).items()}
+    E = store.get(key) if key and not str(key).startswith("_") else None
+    out = val(store.get("_default")); out.update(val(E) if isinstance(E, dict) else {})
+    return out, isinstance(E, dict)
+
+
+def weapon_name(L, item):
+    """The bar's name of the slot the hand's word names (the caller's 'sword' -> the name the bar shows), by the names reading."""
+    try:
+        s = L.body.slot_for(item)
+        if s is None: return None
+        bar = getattr(L.body, "bar", None)
+        if callable(bar): bar = bar()
+        if not bar:
+            r = L.body.reading("names"); bar = r.value if getattr(r, "known", False) and isinstance(r.value, dict) else {}
+        return bar.get(str(s)) or bar.get(s)
+    except Exception: return None
+
+
+def weapon_facts(L, item):
+    """-> (facts, name, how): band [lo, hi] tiles, swing_s, contact (knowledge/weapons.json by the bar's name). An unlisted or
+    unread name gets the store's _default, which errs safe (keep the harm just outside contact, a long use), said in `how`."""
+    n = weapon_name(L, item); f, listed = _facts(_store("weapons.json"), n)
+    how = (f"{n}: band {f.get('band')} tiles, one use {f.get('swing_s')} s (knowledge/weapons.json)" if listed else
+           f"'{n or item}' not in knowledge/weapons.json: the default rule, band {f.get('band')} tiles, one use {f.get('swing_s')} s (errs safe)")
+    return f, n, how
+
+
+def creature_facts(name): return _facts(_store(os.path.join("creatures", "melee.json")), name)
+
+
+def _harm_entry(e):
+    sd = None
+    if isinstance(e, dict):
+        dx, sd = e.get("east"), e.get("side")
+        if dx is None and e.get("tiles") is not None: dx = float(e["tiles"]) * (1 if sd == "east" else -1)
+        up, name, fly = float(e.get("up") or 0.0), e.get("name"), e.get("flying")
+    else: dx, up, name, fly = e[0], float(e[1]) if len(e) > 1 else 0.0, None, None
+    dx = float("nan") if dx is None else float(dx)            # a side with no distance: faced, but no band and no walk pause (nan compares False)
+    if fly is None:
+        cf, listed = creature_facts(name)
+        fly = cf.get("flying") if listed else None
+    if fly is None: fly = up >= Guard.FLY_UP
+    side = sd if sd in OPP and (dx != dx or dx == 0) else ("east" if dx >= 0 else "west")
+    return dict(side=side, dx=dx, dist=abs(dx), up=up, flying=bool(fly), name=name, known=True)
+
+
+def harm_now(L):
+    """The nearest harm by the reading "enemy" (readers.py; today enemy.py's entries {side, tiles, up, east, moving}, nearest first,
+    or [east, up] tiles; an entry may also carry name and flying). -> None: the reading is unknown; {}: known, nothing near; else
+    dict(side, dx (tiles east, signed), dist (|dx|: the blade reaches sideways), up, flying, name, known, sides) where sides holds
+    the nearest entry on each side. flying: the entry's own word, else the creature store's by its name, else up >= Guard.FLY_UP."""
+    try: r = L.body.reading("enemy")
+    except Exception: return None
+    if not getattr(r, "known", False): return None
+    if not r.value: return {}
+    E = [_harm_entry(e) for e in r.value]
+    sides = {}
+    for e in E:
+        if e["side"] not in sides or e["dist"] < sides[e["side"]]["dist"]: sides[e["side"]] = e
+    h = dict(min(E, key=lambda e: math.hypot(e["dx"], e["up"]) if e["dx"] == e["dx"] else 1e9)); h["sides"] = sides
+    return h
+
+
+def side_dark(L, side):
+    """-> (True | False | None, how): the harm's side too dark to read. The body's luminance on that side when it has the reader
+    (body.light_side(side): mean 0-255 of the tiles there; another agent's, 22 Dec night) under Guard.DARK_SIDE; else at night (the
+    reading) the bright share round me under LIT. Day by the reading: False. Unknown: None (no light first on no evidence)."""
+    try: n = L.body.reading("night"); night = n.value if n.known else None
+    except Exception: night = None
+    if night is False: return False, "day"
+    f = getattr(L.body, "light_side", None)
+    if f and side in OPP:
+        try:
+            v = f(side)
+            if v is not None: return v < Guard.DARK_SIDE, f"{side} side luminance {v:.1f} (dark under {Guard.DARK_SIDE:g})"
+        except Exception: pass
+    if night:
+        try: b = L.body.light()[1]
+        except Exception: return None, "night, brightness unread"
+        return b < LIT, f"night, bright share round me {b:.0%} (dark under {LIT:.0%})"
+    return None, "night unknown"
+
+
+def quiet_yield(st, L, w, quiet, why=""):
+    """Any stance that guards (22 Dec night, rehearse ocean seed 202: a hit at 57.4 s raised `stance guard`, the harm was gone, and at
+    90.3 s the tunnel the sheet set ended "'pick' never came to hand ... never got the hand (held by guard)"). The loop gives a channel
+    to the highest priority that claims it, every tick, for as long as it is held; a guard is held for the run. So: while `quiet` (no
+    harm near by my readings, no hit for a while) the stance does not claim a channel the running task names: the task has it. The
+    stance retakes it the tick harm returns (a hit, the reading near). -> the claims to make. Said once each way: 'stance yields' with
+    the channels and the task, 'stance retakes' with why."""
+    k = getattr(L, "task", None); T = getattr(L, "T", {}).get(k["name"]) if k else None
+    need = tuple(c for c in (getattr(T, "channels", ()) or ()) if c in w) if T is not None else ()
+    was = getattr(st, "yielded", None); e = getattr(L, "_emit", None)
+    if quiet and need:
+        if was != (T.name, need):
+            st.yielded = (T.name, need)
+            if e: e("stance yields", unit=st.name, seen=f"{', '.join(need)} to {T.name}", why=why or "no harm near")
+        return {c: v for c, v in w.items() if c not in need}
+    if was:
+        st.yielded = None
+        if e: e("stance retakes", unit=st.name, seen=", ".join(was[1]), why=("harm returned: " + why) if not quiet else f"{was[0]} no longer runs")
+    return w
+
+
 class Guard(Stance):
     name, channels, priority, guards, needs, parts = "guard", ("hand", "pointer", "legs"), 1, True, ("names",), ("select",)
-    holds = "the named weapon is in hand with use held, pointed at the side named (or the side of the last hit); nothing reaches me unanswered"
+    holds = ("the named weapon in hand, use held, FACING the harm (or the side named / of the last hit); the nearest harm kept inside the "
+             "weapon's band (knowledge/weapons.json) by taps toward and away; after a hit, away first; in the dark, light first (a torch "
+             "by Smart Select), then the fight; a harm ahead of a walk within the band pauses the walk, the legs given back when it is gone; "
+             "one behind a walk that the creature store says is slower than my run is left behind; a flyer: faced only")
     weak = ("'in hand' is the lit slot against the bar's names, kept from one telling for the run (the player may move things); "
             "sure=True is the caller's word, not checked: wrong, and I swing at a wall while the thing is behind me; "
-            "the side of the last hit is read from the land's slide, which my own walking also makes")
+            "the side of the last hit is read from the land's slide, which my own walking also makes; "
+            "my FACING is not seen: it is inferred from the keys sent (a move key held across a use's end turns me: frames of 3 turns, "
+            "a spear and the Starfury, not yet the Wooden Sword); the swing's phase (when a short tap does not turn me) is my count "
+            "from use going down, not seen; the band needs the enemy reading's distance (it held in 3 of 19 hits of the quiz); "
+            "the torch's light is judged by brightness only; a flyer gets no band (the data: one fight, n 1); "
+            "the creature store has two names, every other is 'speed unknown' and never left behind")
     GRACE = 1.0                      # seconds the hand may take to bring the weapon out (the key loop is one step per tick)
-    RELEASE = .25                    # seconds use is let go before the swing starts on a new side (3 ticks; not tuned)
-    SWING_END = .35                  # seconds of let-go after which a swing has surely ended (one swing .33 s on film, n 4)
-    FACE = .12                       # seconds of walk key that way while use is let go: turns the body (about a third of a tile; not tuned)
-    TURN_GAP = 3.0                   # seconds after a turn in which further hits do not turn me again (one bout; not tuned)
+    TICK = .1                        # s: the loop's tick (validated live 0.10 s, sim.DT): no key can be shorter
+    # The turn (22 Dec night, frames of player_10 1806.1-1806.7 s, player_12 856.7 and 858.4 s; scratch sheets t1806*.jpg, t856.jpg,
+    # t858.jpg): use held throughout, the pointer and the move key to the new side together; the running use finished on its OLD side
+    # and the NEXT use faced the new side, 0.40 s after the move key went down, with no release of use. Weapons there: a spear and
+    # the Starfury (on a mount); a sword's side is the body's facing (21 Dec live: the pointer alone did not turn it). So: no release;
+    # the move key is HELD toward the new side for one use + TURN_EXTRA (0.333 + .07 = the .40 s seen), pointer that way too.
+    TURN_EXTRA = .07
+    TAP_S = .1                       # s: a tap toward the harm (the player's median .13 s, n 18, F1; one loop tick is the nearest)
+    GAP_S = .2                       # s between taps (the player's median gap .20 s, F1)
+    AWAY_S = .1                      # s: the tap away after a hit (the player: .16 s at +.1 s, F1 1588.7); one tick, ended inside a use
+    PHASE_MARGIN = .1                # s: my count of a use's start is from the key sent, and the game may start it a tick later (the lane:
+                                     # 1 tick off after the hand came back from the torch): a short tap keeps a tick clear of a use's ends
+    AHEAD = 4.0                      # tiles past the band's far edge: a harm ahead of a walk this near pauses the walk: my coast from a run
+                                     # (3 tiles, memory body-step-table; the live odometer's scale, checked on film within 3 %) + one tick at
+                                     # 11 t/s; once paused, held while it is ahead within LEAVE
+    LEAVE = 8.0                      # tiles: farther than this the harm is "knocked far" (the player left when dead or knocked far; the
+                                     # Wooden Sword's one throw was 4.8 tiles in F1 at the wrong film scale = 6.3 at 10.67 px a tile):
+                                     # not chosen from more data
+    SWITCH = 1.0                     # tiles: the harm on the other side must be this much nearer before I turn to it (one turn ~ .4 s)
+    LEAVE_S = 1.0                    # s the harm stays gone (none near, or beyond LEAVE) before the legs go back
+    QUIET_S = 3.0                    # s with no hit and no harm read near: the bout is over (the reading unknown is not 'near')
+    FLY_UP = 2.5                     # tiles above me: a harm this high is a flyer when neither the reading nor the store says (a walker is
+                                     # about 2.5 tall, its centre near mine: zombie_calib body_height 2.4-2.6)
+    DARK_SIDE = 5.0                  # 0-255 mean luminance on the harm's side under which it is too dark to read (a PARAMETER until the
+                                     # enemy agent gives its threshold): the player's night fights 9.1-35.4 there, mine 0.1-0.9 (melee_spec_data 9)
+    LIGHT_MAX, LIGHT_AGAIN = 2, 4.0  # torches a bout at most, and s between two (the player: 0-2 torches in the 30 s before a fight)
+    LIGHT_SEE = 2.0                  # s after the light: the harm still unknown -> "harm unknown" (the sheet's to choose)
+    OUT_N, OUT_S = 3, 6.0            # hits taken while FACING their side, this many in this many s -> "outmatched" (30 a minute: 4x
+                                     # the player's pooled 7.5 a minute in their fights; my quiz: 5 in 3.6 s)
+    LEND_STEP = 2.0                  # s added at a time to a walk's budget (and its stall clock) while the guard has its legs
+    TURN_GAP = 3.0                   # s after a turn by a hit (harm unread) in which further hits do not turn me again (one bout)
 
-    def __init__(self): self.off = None; self.said = False
+    def __init__(self):
+        self.off = None; self.said = False; self.face = self.mv = self.use_t0 = self._pt = None; self.mv_s = 0.0
+        self.bout = False; self.far_t = None; self.hit_t = -9.0; self.hits = []; self.state = None; self.lending = None
+        self.tap_till = -9.0; self.tap_end = -9.0; self.tap_way = None; self.away_due = False; self.light_n = 0; self.light_t = None
+        self.seq = None; self.torches = 0; self.told = set(); self.w_said = False; self.turn_side = None
+
+    # -- what the stance says: a state on change ("guard" events), a named outcome once a bout (its own event, for the sheet)
+    def _state(self, L, state, why=""):
+        if state == self.state: return
+        self.state = state; e = getattr(L, "_emit", None)
+        if e: e("guard", unit=self.name, seen=state, why=why)
+
+    def _tell(self, L, event, why):
+        if event in self.told: return
+        self.told.add(event); e = getattr(L, "_emit", None)
+        if e: e(event, unit=self.name, why=why)
+        has = getattr(L, "_has", None)
+        if has and has(event): L._apply(event)                   # a line or an order for it acts; else it is only told (not frozen for)
+
+    def _track(self, L, now, turn_s):
+        """My facing and the use's start, from the keys sent last tick (body.last_cmd: what the loop applied). A move key held while no
+        use runs turns me at once (a walk); with use held only one held for turn_s (across a use's end) does (the frames above)."""
+        c = getattr(L.body, "last_cmd", None) or {}
+        lg, hd = c.get("legs") or {}, c.get("hand") or {}
+        m = {"right": "east", "left": "west"}.get(lg.get("move"), lg.get("move"))
+        use = bool(hd.get("use")) and not hd.get("look")
+        dt = (now - self._pt) if self._pt is not None else 0.0; self._pt = now
+        if use and self.use_t0 is None: self.use_t0 = now - dt
+        if not use: self.use_t0 = None
+        if m in OPP:
+            if self.mv != m: self.mv, self.mv_s = m, 0.0
+            self.mv_s += dt
+            if dt and (not use or self.mv_s >= turn_s - 1e-6): self.face = m
+        else: self.mv, self.mv_s = None, 0.0
+
+    def _phase_ok(self, now, swing, tap):
+        """A short tap now ends inside the running use (so it moves me without turning me)."""
+        if self.use_t0 is None: return True
+        ph = (now - self.use_t0) % swing
+        return ph >= self.PHASE_MARGIN and swing - ph >= tap + self.PHASE_MARGIN     # not at a use's start (a key then turns me) nor across its end
+
+    def _lend(self, L, now, T, k, why):
+        if self.lending is None or self.lending[1] is not T:
+            self.lending = (now, T, 0.0); self._state(L, "walk paused", f"{T.name} {getattr(T, 'way', '')}: {why}; the legs are the guard's until the harm is gone")
+        t0, _, added = self.lending
+        if now - t0 + self.LEND_STEP > added:                     # the task's own deadline and its stall clock (loop._stalled) do not count the lend
+            T.budget = float(getattr(T, "budget", 0.0)) + self.LEND_STEP; added += self.LEND_STEP
+            T.budget_why = f"the legs lent to the guard ({why}): {self.LEND_STEP:g} s more"
+            if isinstance(k, dict) and "best_t" in k: k["best_t"] += self.LEND_STEP
+            self.lending = (t0, T, added)
+
+    def _lend_end(self, L, now, why):
+        if self.lending is None: return
+        t0, T, _ = self.lending; self.lending = None
+        self._state(L, "legs back", f"to {T.name} after {now - t0:.1f} s: {why}")
 
     def want(self, L, now, item="sword", side=None, sure=False):
+        W, wname, whow = weapon_facts(L, item)
+        lo, hi = (W.get("band") or (1.5, 2.0))[:2]; swing = float(W.get("swing_s") or .5); turn_s = swing + self.TURN_EXTRA
+        if self.w_said != (wname or item): self.w_said = wname or item; self._state(L, "weapon", whow)       # said aloud: known or the default
+        self._track(L, now, turn_s)
+        named = side not in (None, "auto", "ahead")
         if side in (None, "auto"):                                   # auto (the default): the nearest enemy, when the reading is known
             side = enemy_side(L) or scene_side(L)                  # else the nearest thing the last lit look showed within 8 tiles
         # 20 Dec, films claude_18 and claude_23 (deaths 76, 78), the frame before each of 14 hits: 11 times the thing was AHEAD of
         # me, in touch, while I held the move key into it and pointed the sword behind (walkers behind are slower than I am). With no
         # reading, the guard of a body on the move points the way it goes: side="ahead", and the default when a task has a way.
-        k = getattr(L, "task", None); way = getattr(getattr(L, "T", {}).get(k["name"]), "way", None) if k else None
+        k = getattr(L, "task", None); T = getattr(L, "T", {}).get(k["name"]) if k else None
+        way = getattr(T, "way", None) if T is not None else None
         if side in (None, "ahead"): side = way if way in OPP else (None if side == "ahead" else side)
         side = side or last_hit_side(L) or getattr(self, "side", None) or "east"
-        # 20 Dec, death 78: told "west", I was hit 5 times in 7 s from the other side and kept pointing west. A hit while I guard one
-        # side says the thing is not there: each hit turns the guard round (until the caller names a side again or a reading knows).
-        # 21 Dec, film claude_59 1430-1444 s and death 82 (claude_60 305 s), the pointer in the key log: named "east" under a lean-to
-        # whose only opening is east, the first hit (0.3 s into the loop) turned the pointer west and it stayed west 13 s; a zombie
-        # walked in at the opening and hit me. A hit says "maybe behind me" only where a behind exists. sure=True (the caller KNOWS
-        # the other side is closed: a wall at my back, or the thing was seen on that side and nothing else is near): never turned.
+        # 20 Dec, death 78: told "west", hit 5 times in 7 s from the other side. With the harm unread a hit while I guard one side
+        # turns the guard round (on_hit), unless the caller is sure (a wall at my back: 21 Dec, death 82, the lean-to).
         if getattr(self, "turned", False) and enemy_side(L) is None and not sure: side = OPP[side]
+        h = harm_now(L)
+        # the bout: a harm read near, or a hit within QUIET_S. It ends when the harm is gone (none near / beyond LEAVE) for LEAVE_S.
+        near = bool(h) and h["dist"] <= self.LEAVE
+        # raised (set or set again: the sheet's line, an order) is the mind's word that harm is about: a bout for QUIET_S as a hit is
+        held = (getattr(L, "held", {}) or {}).get(self.name) or {}
+        if near or now - self.hit_t < self.QUIET_S or now - held.get("since", -9.0) < self.QUIET_S:
+            if not self.bout: self.bout, self.torches, self.light_t, self.hits = True, 0, None, []; self.told -= {"outmatched", "harm unknown", "no torch"}
+            self.far_t = None
+        elif self.bout:
+            self.far_t = now if self.far_t is None else self.far_t
+            if now - self.far_t >= self.LEAVE_S - 1e-6:
+                self.bout = False
+                gone = "dead or out of the reading" if h == {} else (f"{h['dist']:.1f} tiles, beyond {self.LEAVE:g}" if h else "unread, and no hit")
+                self._lend_end(L, now, f"the harm gone ({gone}) for {self.LEAVE_S:g} s"); self._state(L, "harm gone", gone)
+        # who has the legs. Standing (no task with a way, or one above me): mine. Under a walk below me (go: priority 0) only for a
+        # fight: a harm AHEAD within the band (+AHEAD) pauses the walk (I would run into it: deaths 76, 78); one BEHIND that the
+        # creature store says is slower than my run is left behind (the player runs on; travel.json run_speed); one behind of unknown
+        # speed is fought only once it is within the band. Explore, hold, heal, place are above me: they keep the legs anyway.
+        walk = way in OPP and T is not None and getattr(T, "priority", 0) < self.priority and getattr(T, "name", "") != "ride"
+        fight, why = not walk, ""
+        if walk and h and not h["flying"] and (h["dist"] <= hi + self.AHEAD or (self.lending is not None and h["side"] == way and near)):
+            if h["side"] == way: fight, why = True, f"harm AHEAD {h['dist']:.1f} tiles, inside the band {lo:g}-{hi:g} (+{self.AHEAD:g})"
+            else:
+                v = creature_facts(h.get("name"))[0].get("speed"); run = travel("run_speed", 11.36)
+                if v is not None and float(v) < run: self._state(L, "left behind", f"{h.get('name')} {h['dist']:.1f} tiles behind, {float(v):g} t/s against my run {run:g} t/s (knowledge): the walk goes on")
+                elif h["dist"] <= hi: fight, why = True, f"harm BEHIND {h['dist']:.1f} tiles of unknown speed ({h.get('name') or 'unnamed'}), inside the band"
+        # a harm on me (under half a tile across) has no side worth a turn: the side I had is kept (both_sides lane: turns flapped)
+        if fight and h and not named and not (h["dist"] < .5 and getattr(self, "side", None) in OPP): side = h["side"]
+        # one on each side (the both_sides lane: a turn each time the other came a little nearer, .4 s each, and hits from behind): the
+        # side I face is kept while a harm there is within LEAVE and the other is not nearer by SWITCH tiles; the band is kept on it
+        prev = getattr(self, "side", None); other = (h or {}).get("sides", {}).get(prev) if h and prev in OPP else None
+        if fight and h and not named and prev in OPP and side != prev and other and other["dist"] <= self.LEAVE and other["dist"] <= h["dist"] + self.SWITCH:
+            side, h = prev, dict(other, sides=h["sides"])
+        if h: self.read_t = now
         self.side = side
-        # 21 Dec, the player, watching two holds fail (film claude_53): "just pointing the mouse east will not help you attack east,
-        # if you were auto swinging attach west before that. game mechanics. at least for wooden sword". While use is held the swing
-        # keeps the side it started on: my "turn round on a hit" moved the pointer only. A new side = let go, THEN press again
-        # (split test live, 21 Dec 12:10: pointer east with use held = damage numbers still west, 2 hits on me from the east; let go
-        # and pressed pointing east = the sword drawn east, that zombie dead in about a second, no hit after).
-        # 21 Dec 22:00, film strips of 9 hits that came from the side my pointer was on (docs/through_the_swing_2026-12-21.md, and my
-        # own eyes on runs/through_swing_back_claude59_1398.jpg): in 6 of them I FACED THE OTHER WAY the whole time. Letting go and
-        # pressing with the pointer on the new side did not turn me (pointer west since 1386 s, body and blade east at 1398 s). The
-        # pointer does not choose the side of a sword swing; in 3 of the 6 a walk key had been the last thing to face me. So a new
-        # side, and the first swing of a hold (I do not know which way I stand), = let go, TAP THE WALK KEY that way for FACE s, then
-        # press. Not on the move: a task with a way has the legs and faces me its way. NOT YET SEEN LIVE: the tap's turn is my reading
-        # of the films and of how I was left facing after walks; the first safe minute of the next run checks it on film.
-        # A swing in progress may hold my facing until it ends (one swing measured .33 s, n 4): after a swing the tap comes AFTER
-        # SWING_END s of let-go; before the first swing of a hold nothing is in progress and the tap comes at once.
-        if getattr(self, "swing", None) != side and getattr(self, "let_go", None) is None:
-            self.wait = self.SWING_END if getattr(self, "swing", None) else 0.0; self.swing, self.let_go = None, now
-        if getattr(self, "let_go", None) is not None and now - self.let_go < self.wait + self.RELEASE:
-            w = {"hand": {"item": item, "use": False}, "pointer": {"toward": side, "far": False}}
-            if way not in OPP and self.wait <= now - self.let_go < self.wait + self.FACE: w["legs"] = {"move": side, "jump": False}
-            return w
-        self.swing, self.let_go = side, None
-        return {"hand": {"item": item, "use": True}, "pointer": {"toward": side, "far": False}}
+        if walk and fight and self.bout: self._lend(L, now, T, k, why)
+        elif walk and fight: fight = False                           # no bout (nothing near, no hit): the walk keeps its legs
+        elif self.lending is not None: self._lend_end(L, now, why or "no fight for the guard here")
+        hand = {"item": item, "use": True}; ptr = {"toward": side, "far": False}; legs = None
+        # LIGHT FIRST (the player in every night fight: a torch placed beside the zombies (F2), a torch held, flares; I fought 10-40x
+        # darker): in a bout, dark by side_dark and the harm unread or its side dark. The hand: Smart Select (the look) brings the torch
+        # out (tick 1, pointer toward the harm's side, near), use pressed while it is held places it (ticks 2-3; the dark guard lets
+        # that click through: bodies.apply, gamepad), then the look key comes up and the hand is the weapon's slot again. Cost: 3 ticks
+        # (.3 s) with no swing, and up to bodies.SETTLE_SEL (.6 s) before the slot reads lit and the weapon swings: about .4-.9 s.
+        dark, dhow = side_dark(L, side)
+        if self.seq is None and self.bout and dark and (not h or not h.get("known")) and self.torches < self.LIGHT_MAX \
+                and (self.light_t is None or now - self.light_t >= self.LIGHT_AGAIN):
+            sf = getattr(L.body, "slot_for", None)
+            if sf is not None and sf("torch") is None: self._tell(L, "no torch", f"dark ({dhow}) and the harm unread, but no torch on the bar: fighting blind")
+            else: self.seq = 0; self._state(L, "light first", f"{dhow}; the harm {'unread' if not h else 'on a dark side'}: a torch toward {side}, then the weapon")
+        if self.seq is not None:
+            self.seq += 1
+            hand = {"look": True, "use": self.seq >= 2}
+            if self.seq >= 3: self.seq = None; self.torches += 1; self.light_t = now
+        if self.bout and self.light_t is not None and not h and now - self.light_t >= self.LIGHT_SEE and getattr(self, "read_t", -9.0) < self.light_t:
+            self._tell(L, "harm unknown", f"{now - self.light_t:.1f} s after the light ({self.torches} torch(es)) the enemy reading still places nothing")
+        # FACE: the harm's side (or the named / last hit's), use kept held (below). Under a walk that keeps its legs the walk's key
+        # faces me its way; nothing to do.
+        if fight and self.face != side:
+            # the move key toward the new side ACROSS the running use's end (the frames: the next use faces the key's side), use kept
+            # held; only the tick before the end and the one after it, not the whole .40 s the player held (that walks 2.6 tiles in:
+            # the step table). No use running (the first swing of a hold): one tick of the key with use up turns me at once.
+            if self.turn_side != side: self.turn_side, self.turn_till = side, None; self._state(L, f"facing {side}", f"turning: the move key across the end of the running use, use held")
+            if self.use_t0 is None: hand = dict(hand, use=False); legs = {"move": side, "jump": False}
+            else:
+                left = swing - (now - self.use_t0) % swing
+                if self.turn_till is None and left <= self.TICK + self.PHASE_MARGIN: self.turn_till = now + left + self.TICK + self.PHASE_MARGIN
+                if self.turn_till is not None and now < self.turn_till - 1e-6: legs = {"move": side, "jump": False}
+                elif self.turn_till is not None: self.turn_till = None; self.face = side           # held across the end (+- a tick): turned
+        elif fight and h and h["flying"]:
+            # a flyer (the player, Y1 n 1: stood, use held, the pointer on the eye): faced, pointer up toward it when high; no band
+            if h["up"] >= self.FLY_UP: ptr = {"toward": "up_" + side, "far": False}
+            self._state(L, "flyer", f"{h.get('name') or 'a flyer'} {h['dist']:.1f} tiles {side}, {h['up']:+.1f} up: faced only (no band: one fight of data)")
+        elif fight:
+            if self.turn_side == side: self._state(L, f"facing {side}", "turned (by the keys sent)")
+            self.turn_side = self.turn_till = None
+            if now < self.tap_till: legs = {"move": self.tap_way, "jump": False}
+            elif self.away_due and self._phase_ok(now, swing, self.AWAY_S):
+                self.away_due = False; legs = self._tap(now, OPP[side], self.AWAY_S); self._state(L, "away after a hit", f"a tap {OPP[side]} {self.AWAY_S:g} s inside the use")
+            elif h and not h["flying"] and h["dist"] <= self.LEAVE and now - self.tap_end >= self.GAP_S:
+                # within LEAVE only: a standing guard does not walk to a harm far off. "Too far" past the middle of the hits' upper half
+                # (Wooden Sword: 3.4 + .5 = 3.9): the player's hits at 2.5-4.4 came from taps that kept it nearer than the edge
+                d = h["dist"]; med = float(W.get("hit_median") or (lo + hi) / 2); far = med + .5 * (hi - med)
+                if d > far: legs = self._tap(now, side, self.TAP_S); self._state(L, "too far", f"{d:.1f} tiles > {far:.2f}: taps {side}")
+                elif d < lo:
+                    if self._phase_ok(now, swing, self.TAP_S): legs = self._tap(now, OPP[side], self.TAP_S)
+                    self._state(L, "too near", f"{d:.1f} tiles < {lo:g}: taps {OPP[side]} inside the use")
+                else: self._state(L, "in band", f"{d:.1f} tiles in {lo:g}-{hi:g}: standing, swinging")
+        w = {"hand": hand, "pointer": ptr}
+        if legs is not None and (fight or not walk): w["legs"] = legs
+        quiet = not self.bout and self.seq is None
+        return quiet_yield(self, L, w, quiet, why=(f"no harm read within {self.LEAVE:g} tiles, no hit for {self.QUIET_S:g} s" if quiet else
+                                                   (f"a hit {now - self.hit_t:.1f} s ago" if now - self.hit_t < self.QUIET_S else "the enemy reading near")))
+
+    def _tap(self, now, way, s):
+        self.tap_way, self.tap_till, self.tap_end = way, now + s - 1e-6, now + s
+        return {"move": way, "jump": False}
 
     def on_hit(self, L, now):
-        # standing: the thing may be behind me, so each hit turns me round. On the move it is ahead (film claude_32, 3 hits of 3:
-        # the turn pointed the sword BEHIND while I walked into a slime): no turn while a task has a way.
+        self.hit_t = now; self.away_due = True
         k = getattr(L, "task", None); way = getattr(getattr(L, "T", {}).get(k["name"]), "way", None) if k else None
-        # 21 Dec, film claude_53, the hold with the real turn: ONE zombie stood on me and I turned on each of its 3 hits in 1.5 s.
-        # On me, my sword reached it facing either way (6 facing east, then 5 and 7 facing west), and each turn cost about .3 s
-        # with no swing. So: one turn for a bout of hits (it got past my swing, it may be behind me), then keep swinging; the
-        # next turn only after TURN_GAP without one. No sense tells me its side there: body.knock read nothing at all 10 hits
-        # of that film (underground, dark: the land's slide is not seen).
+        # standing with the harm unread: the thing may be behind me, so a hit turns me round, once a bout (TURN_GAP); on the move it
+        # is ahead (film claude_32, 3 hits of 3), no turn (21 Dec, claude_53: turning on each of one zombie's hits cost .3 s each).
         if way not in OPP and now - getattr(self, "turn_at", -1e9) >= self.TURN_GAP:
             self.turned = not getattr(self, "turned", False); self.turn_at = now
+        # outmatched: hits keep coming while I FACE their side (the reading's side, else the throw): the weapon does not hold this off
+        h = harm_now(L); hs = (h or {}).get("side")
+        if hs is None:
+            try: th = L.body.knock(now); hs = OPP.get(th)
+            except Exception: hs = None
+        if hs is not None and self.side == hs and self.turn_side is None:
+            # I am not seen facing: a hit from the side I believe I face may be a wrong belief (a tap that crossed a use's end): the
+            # belief is dropped, the next ticks turn me again toward it (one use at most). Counted for "outmatched" all the same.
+            self.face = None
+            self.hits = [t for t in self.hits if now - t <= self.OUT_S] + [now]
+            if len(self.hits) >= self.OUT_N:
+                self._tell(L, "outmatched", f"{len(self.hits)} hits in {now - self.hits[0]:.1f} s while facing {hs} with use held: the weapon does not hold this off")
 
     def broken(self, L, now, item="sword", side=None, sure=False):
         mine = (L.body.last_cmd.get("hand") or {}).get("item") == item          # the hand was mine last tick (not lent to the pulse)
@@ -352,6 +651,7 @@ class Go(Task):
         self.jumped = 0              # every jump I started (blocked, ahead of a step, the hop after a hit); `jumps` is only the blocked streak
         self.back_till, self.hop, self.jumpmode = -9.0, False, jump
         self.ahead, self.pre = None, 0; self.expect_seen = None
+        self.rise_pre, self.rise_blocked, self.rise_last = 0, 0, None     # jumps before a rise (seen) / after being blocked (the fallback)
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
         self.wet_run, self._wq, self.refused, self.gate_done, self.wet_by, self.wet_depth = 0, None, None, False, None, None
         self.obst = None             # (kind, cap: tiles from the start I may walk, at: tiles from the start where it begins, detail)
@@ -545,7 +845,46 @@ class Go(Task):
         if getattr(self, "ran_on", 0): out.append(f"ran on after {self.ran_on} hit(s) whose side was not ahead (no stand)")
         if getattr(self, "drops_ok", 0): out.append(f"walked on over {self.drops_ok} drop(s) with the floor in the picture (under {travel('fall_free', 25)} tiles: no harm, wiki Fall_damage)")
         if getattr(self, "gaps", 0): out.append(f"jumped {self.gaps} gap(s) with no floor at a run, the far lip in view")
+        if getattr(self, "rise_pre", 0) or getattr(self, "rise_blocked", 0):
+            out.append(f"{getattr(self, 'rise_pre', 0)} jump(s) before the rise, {getattr(self, 'rise_blocked', 0)} after being blocked")
         return ("; " + "; ".join(out)) if out else ""
+
+    RISE_MIN = 2                     # tiles: a step of 1 the game walks up by itself (no jump, no speed lost); 2 or more stops the body
+    TICK = .1                        # s: my loop's tick, between the reading and the key
+
+    def _rise(self, L, s, side, x):
+        """The nearest rise ahead that needs a jump: (tiles from my front edge to its face, its height over my feet) or None.
+        Read from both the remembered scene and the newest view, columns in order outward; a rise is a column 2 or more above the one
+        before it (a stair of ones is walked) and its top lit. Nothing past a dark, water or drop column (unknown: no jump into the
+        dark), and nothing for a rise above my jump (the named WALL stop stays its own)."""
+        top = travel("jump_height", 6.12) - 1.0              # my head must clear the edge: a rise to 5 at most
+        best = None
+        def scan(cols):
+            prev = 0
+            for d, h in cols:
+                if not isinstance(h, int) or isinstance(h, bool) or h <= -9: return None
+                if h - prev >= self.RISE_MIN: return (d, max(h, h - prev)) if h <= top else None
+                prev = h
+            return None
+        if s is not None:                                    # scene: dx 2 is the first column ahead (view.FIRST)
+            g = s.get("ground", {})
+            r = scan([(max(0.0, k - 1.5), g.get(k * side)) for k in range(1, 10)])
+            if r: best = r
+        v = view_now(L)
+        if v:
+            import view
+            A = view.ahead(v, self.way, (x - v.get("x", x)) * side / TILE)
+            r = scan([(i + .5, c) for i, c in enumerate(A or [])])
+            if r and (best is None or r[0] < best[0]): best = r
+        return best
+
+    def _lead(self, h):
+        """Tiles before a rise of h to press jump: the top of the jump over its face. Time from the key to the top: my tick + the legs'
+        response + half the air time (knowledge/travel.json), at my speed now; never under the distance covered before I am h up."""
+        air = travel("jump_air_s", .892); jh = travel("jump_height", 6.12); lag = self.TICK + travel("legs_response", .16)
+        v0, g = 4 * jh / air, 8 * jh / air ** 2
+        up = (v0 - math.sqrt(max(0.0, v0 * v0 - 2 * g * (h + .3)))) / g        # s from leaving the ground to h (+ a margin) up
+        return max(getattr(self, "vnow", 0.0) * (lag + air / 2), getattr(self, "vnow", 0.0) * (lag + up)) + .5
 
     def _pit(self, L, now, s, a, side):
         """The remembered scene's pit ahead on a travel walk: None when it is no stop (its floor is in the picture and shallower than
@@ -671,8 +1010,13 @@ class Go(Task):
             if a and a[0] in ("wall", "pit") and not self.leap:
                 if not to: self.ahead = a; self.budget = 0.0; return {}
                 self._mark(L, before, a[0], abs(a[2]), f"the last lit look shows a {a[0]} of {a[1]:+d} tiles")
-            if a and a[0] == "step" and abs(a[2]) <= self.PRE and now > self.jump_till + .3:
-                self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
+        # 23 Dec (the ocean quiz, walk 2: twice stopped dead against a rise with the key held, then a jump, ~1 s to regain speed; the
+        # player: "jump over it at a run"): a rise of 2 or more seen ahead is jumped BEFORE the body meets it, timed from my speed.
+        r = self._rise(L, s, side, x) if jump != "never" else None
+        face = x * side / TILE + r[0] if r else None                              # where its face is (tiles along my way): one jump a rise
+        if r and now > self.jump_till + .3 and r[0] <= self._lead(r[1]) and (self.rise_last is None or abs(face - self.rise_last) > 2):
+            self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
+            self.rise_pre = getattr(self, "rise_pre", 0) + 1; self.rise_last = face
         if self.last is not None:
             dt = max(1e-3, now - self.last[0]); moved = abs(x - self.last[1]) / TILE / dt          # tiles a second (agent.walk)
             # not while I am still getting up to speed (20 Dec, films claude_16/17: every start began with a needless jump, and 3 of my
@@ -680,7 +1024,9 @@ class Go(Task):
             ok = jump != "never" and now - self.t0 > self.START
             self.still = self.still + dt if ok and moved < 1.0 and now > self.jump_till else 0.0
             if (x - before["best"]) * side > 1.5 * TILE: before["best"] = x; self.jumps = 0
-            if self.still > .25 and self.jumps < 3: self.jump_till = now + .4; self.jumps += 1; self.still = 0.0; self.jumped = getattr(self, "jumped", 0) + 1
+            if self.still > .25 and self.jumps < 3:
+                self.jump_till = now + .4; self.jumps += 1; self.still = 0.0; self.jumped = getattr(self, "jumped", 0) + 1
+                self.rise_blocked = getattr(self, "rise_blocked", 0) + 1         # the fallback: the eyes did not see it, or the timing failed
             # 21 Dec: 3 jumps under a sand overhang gained nothing and I pressed on for 6 s more. Blocked is an outcome: say it now.
             if self.jumps >= 3 and self.still > 1.0: self.budget = 0.0; return {}
         self.last = (now, x)

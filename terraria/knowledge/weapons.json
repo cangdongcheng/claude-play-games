@@ -1,0 +1,21 @@
+{
+"_what": "What a held weapon reaches and how long one use lasts: KNOWLEDGE, not code (the player's rule: no weapon named in code). Keyed by the item's name as the bar shows it (the 'names' reading). Read by core/holds.py (Guard, weapon_facts). Each number with its source and status. A name not listed uses _default and the guard says so aloud.",
+"_made": "22 Dec night (Opus 5.5 subagent), from core/runs/ocean/melee_spec_data.md (the player's films player_10, player_12; claude_67) and terraria.wiki.gg pages read 22 Dec.",
+"Wooden Sword": {
+  "band": {"value": [2.5, 4.4], "unit": "tiles, body centre to the creature's centre", "status": "measured by eye, n 26, rescaled", "source": "melee_spec_data.md summary 1 (the player's hits at 1.9-3.3, median 2.6; fights F1, F2, player_10 1588-1654 s) read at 14.07 film px a tile; the player's film is 10.67 px a tile (checked 22 Dec night on player_10 1648.0 s: the player's body 30.5 px tall for its 2.9-tile sprite = 10.5 px a tile; the coordinator's correction: 16 px tiles of a 1920 window filmed at 1280), so x 14.07/10.67 = 1.32"},
+  "hit_median": {"value": 3.4, "unit": "tiles", "status": "measured by eye, n 26, rescaled x 1.32", "source": "melee_spec_data.md summary 1 (2.6 at the wrong scale); one check by me at the corrected scale: player_10 1648.0 s, the front zombie 37 px = 3.5 tiles from the player"},
+  "contact": {"value": 2.0, "unit": "tiles: nearer than this the walker's body touches mine", "status": "measured by eye, n 4, rescaled x 1.32", "source": "melee_spec_data.md summary 2: the player is hit at 0-1.5 tiles at the wrong scale = 0-2.0"},
+  "swing_s": {"value": 0.333, "unit": "s of one use", "status": "wiki + my film", "source": "terraria.wiki.gg/wiki/Wooden_Sword: use time 20 (Desktop 1.4.4: reduced from 25 to 20) = 20/60 s; my own film: one swing .33 s, n 4 (holds.Guard SWING_END note)"},
+  "knockback": {"value": 5, "unit": "the game's knockback number", "status": "wiki", "source": "terraria.wiki.gg/wiki/Wooden_Sword: knockback 5 (Average) since Desktop 1.4.4"},
+  "damage": {"value": 7, "unit": "life before defense", "status": "wiki", "source": "terraria.wiki.gg/wiki/Wooden_Sword: damage 7 (Melee)"},
+  "turn": {"value": "next_use", "status": "film, 3 turns, NOT this weapon", "source": "player_10 1806.1-1806.7 s (a spear) and player_12 856.7, 858.4 s (Starfury on a mount): use held throughout, pointer and move key to the new side together; the running use finished on its old side and the NEXT use faced the new side, 0.40 s after the move key went down, no release. For a sword the side is the body's facing (my 21 Dec live note: the pointer alone did not turn it); not yet seen with the Wooden Sword."}
+},
+"_default": {
+  "band": {"value": [2.0, 2.6], "unit": "tiles", "status": "rule (errs safe)", "source": "an unknown weapon: assume it reaches no further than just outside contact (melee_spec_data.md summary 2, rescaled: hit at 0-2.0): keep the harm just outside contact; never walk in further for a reach I do not know"},
+  "hit_median": {"value": 2.3, "unit": "tiles", "status": "rule", "source": "the middle of the default band"},
+  "contact": {"value": 2.0, "unit": "tiles", "status": "measured by eye, n 4, rescaled", "source": "melee_spec_data.md summary 2 x 1.32"},
+  "swing_s": {"value": 0.5, "unit": "s", "status": "rule (errs safe)", "source": "longer than the Wooden Sword's .333: a turn waits a whole use of an unknown weapon"},
+  "knockback": {"value": 0, "unit": "", "status": "rule", "source": "unknown: no knockback counted on"},
+  "turn": {"value": "next_use", "status": "as the Wooden Sword's entry", "source": "see Wooden Sword.turn"}
+}
+}

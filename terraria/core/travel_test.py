@@ -419,8 +419,59 @@ def test_k():
     check(turned is not None and all(RK not in h for h in held[turned:turned + 5]), f"K4 the bubbles fell to half under water: turned back west (tick {turned})")
 
 
+class _Spy:
+    """The sim body's step, watched: where it was stopped dead on the ground with the key held, and when it passed +110 (picklable)."""
+    def __init__(self, W): self.W, self.orig, self.blocks, self.t110 = W, W._step, [], []
+    def __call__(self, dt, way, jump, dig):
+        W = self.W; v0, a0 = abs(W.vx), W.air; self.orig(dt, way, jump, dig)
+        if W.mx - W.spawn_x >= 110 and not self.t110: self.t110.append(W.t)
+        if v0 > 3 and W.vx == 0 and not a0: self.blocks.append(round(W.mx - W.spawn_x, 1))
+
+
+def rise_walk(rises, tiles=120, off=False):
+    """A sim walk east on flat ground over rises [(tiles from the start, height)], each 200 long: -> (outcome text, tiles where the
+    body was stopped dead with the key held, s to +110 tiles, the world). off=True: the eyes do not see rises (Go._rise -> None)."""
+    import rehearse
+    R, S = sim(); W = S["W"]; W.scene_on = True
+    for x, h in rises: rehearse.add_ledge(W, int(W.spawn_x) + x, h, 200)
+    spy = W._step = _Spy(W); blocks, t110 = spy.blocks, spy.t110
+    keep = holds.Go._rise
+    if off: holds.Go._rise = lambda *a: None
+    try: S, out = step(R, S, [f'go way=east tiles={tiles} dark="a test walk over rises"'], budget=40)
+    finally: holds.Go._rise = keep
+    e = S["last_res"][-1][1]
+    return str(e.get("seen") or e.get("why")), blocks, (t110 or [99.0])[0], W
+
+
+def test_l():
+    # L (the quiz's walk 2, claude_67 160.3 s and 167.3 s: stopped dead against a rise with the key held, ~1 s to speed again): a rise
+    # of 2-4 seen ahead is jumped before the body meets it, timed from my speed; the outcome counts jumps before and after a block.
+    _, _, t_flat, _ = rise_walk([])
+    txt, blocks, t, W = rise_walk([(30, 2), (60, 3), (90, 4)])
+    check(not blocks and t <= t_flat + .15 and "3 jump(s) before the rise, 0 after being blocked" in txt,
+          f"L1 rises of 2, 3 and 4 at a run: never stopped dead ({blocks}), +110 in {t:.2f} s against {t_flat:.2f} flat ({txt[-90:]})")
+    txt, blocks, t, W = rise_walk([(30, 1)])
+    check(not blocks and t <= t_flat + .05 and "jump(s) before the rise" not in txt and " 0 jumps" in txt,
+          f"L2 a step of 1: the game walks it, no jump, no speed lost ({t:.2f} s; {txt[-60:]})")
+    txt, blocks, t, W = rise_walk([(30, 3)], off=True)
+    check(len(blocks) == 1 and "0 jump(s) before the rise, 1 after being blocked" in txt and t > t_flat + .5,
+          f"L3 the eyes miss it: blocked, the fallback jump, counted as such, the cost shown ({t - t_flat:+.2f} s; {txt[-60:]})")
+    # L4 what the eyes may jump at (Go._rise on the view's codes, no scene): dark before it, a stair of ones, above my jump = no jump
+    class B_:
+        def __init__(self, E): self.E = E
+        def view(self): return dict(t=0.0, x=0.0, E=self.E, W=[0] * 9)
+    class L_:
+        def __init__(self, E): self.body = B_(E)
+    g = holds.Go(); g.way = "east"
+    got = {k: g._rise(L_(E), None, 1, 0.0) for k, E in
+           (("lit 3", [0, 0, 3, 3, 3]), ("dark first", [0, "dark", 3, 3]), ("stair", [0, 1, 2, 3, 4]), ("over the jump", [0, 0, 7, 7]),
+            ("drop first", [0, "drop", 3]), ("from a dip", [0, -2, 0, 0]))}
+    check(got["lit 3"] == (2.5, 3) and all(got[k] is None for k in ("dark first", "stair", "over the jump", "drop first")) and got["from a dip"] == (2.5, 2),
+          f"L4 a lit rise of 3 is seen 2.5 tiles ahead; none past the dark or a drop, none for a stair or above my jump ({got})")
+
+
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k):
+    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

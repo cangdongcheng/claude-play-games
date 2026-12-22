@@ -1579,6 +1579,11 @@ OCEAN = {
     "dip_d":       ((7, 8), "GUESS", "deeper than scene.step_ahead's pit (6), within the picture (scene.BOTTOM 9) and far under the wiki's 25 free"),
     "gap_per_k":   (0.7, "GUESS", "a narrow chasm with no floor in the picture (a real stop, or a jump at a run)"),
     "gap_w":       ((2, 4), "GUESS", "chasm width; the jump at full speed is 10.24 tiles long (world_calib)"),
+    # 23 Dec (runs/ocean/speed_question.md): in walk 2 of claude_67 the body stopped dead twice against a rise in 165 tiles, the run
+    # key held, and jumped only after it was blocked. A step of one tile the game walks up by itself; 2 or more needs a jump.
+    "rise_per_k":  (12.0, "measured n=2", "rises of 2+ that blocked me: 2 in walk 2's 165 tiles (claude_67 160.3 s, 167.3 s)"),
+    "rise_h":      ((2, 4), "GUESS", "a rise's height; under my jump (6.12, knowledge/travel.json)"),
+    "rise_w":      ((8, 30), "GUESS", "how long the raised ground lasts before it slopes back down, one tile every 3 columns"),
 }
 O = {k: v[0] for k, v in OCEAN.items()}
 
@@ -1593,6 +1598,16 @@ def add_dip(W, x, d):
     return f"dip at +{x}, {d} down"
 
 
+def add_ledge(W, x, h, w):
+    """Ground raised h tiles from x for w columns (a rise of h to meet), then back down one tile every 3 columns."""
+    X0, Y0 = world.X0, world.Y0
+    for c in range(x, x + w + 3 * h + 1):
+        dh = h if c < x + w else max(0, h - (c - x - w) // 3)
+        if dh: W.solid[c - X0, W.prof[c] - Y0:W.prof[c] + dh - Y0] = True; W.prof[c] += dh; W.surface[c] = W.prof[c]
+    _clear_trees(W, x, x + w + 3 * h); W._top = None
+    return f"rise at +{x}, {h} up"
+
+
 def ocean_world(seed, start="day"):
     """The surface 3,000 tiles east of spawn, the quiz's surprises seeded along it, the ocean from OCEAN_X. The grid is widened for
     the whole process (world.X0/X1): call it only from the ocean commands. -> (W, [surprises])."""
@@ -1600,6 +1615,11 @@ def ocean_world(seed, start="day"):
     W = surface_world(seed, start); W.scene_on = W.eyes_on = True; W.eyes = []
     r = random.Random(seed * 4241 + 7); out = []; x = 40
     rates = [(k, O[k + "_per_k"] / 1000.0) for k in ("pond", "trunk", "dip", "gap")]; tot = sum(v for _, v in rates)
+    rr = random.Random(seed * 6151 + 3); x2 = 40; rises = []                       # the rises: their own stream (older seeds keep their other features)
+    while True:
+        x2 += max(12, int(rr.expovariate(O["rise_per_k"] / 1000.0)))
+        if x2 > OCEAN_X - 120: break
+        rises.append((x2, rr.randint(*O["rise_h"]), rr.randint(*O["rise_w"])))
     while True:
         x += max(30, int(r.expovariate(tot)))
         if x > OCEAN_X - 80: break
@@ -1608,6 +1628,9 @@ def ocean_world(seed, start="day"):
         elif k == "trunk": w = r.randint(*O["trunk_w"]); out.append(add_wall(W, x, O["trunk_h"], w).replace("wall", "trunk")); x += w
         elif k == "dip": d = r.randint(*O["dip_d"]); out.append(add_dip(W, x, d)); x += 3 * d
         else: w = r.randint(*O["gap_w"]); out.append(add_pit(W, x, 30, w).replace("pit", "chasm")); x += w
+    used = [(int(t.split("+")[1].split(",")[0]), int(t.split("+")[1].split(",")[0]) + 40) for t in out]
+    for x2, h, w in rises:                                                       # not on top of another feature (40 tiles after its start)
+        if all(x2 + w + 3 * h + 6 < a or x2 > b + 6 for a, b in used): out.append(add_ledge(W, x2, h, w)); used.append((x2, x2 + w + 3 * h))
     add_lake(W, OCEAN_X, world.X1 - 6 - OCEAN_X, 25)
     return W, out
 
@@ -1666,8 +1689,11 @@ def ocean(path, seeds, start="day", say=print, verbose=False):
     for R in rows:
         for k, v in R["kinds"].items(): K[k] = K.get(k, 0) + v
     b = sorted(R["best"] for R in rows)
+    mins = sorted(R["clock"] / 60.0 for R in rows if R["reached"])
+    reach_min = (" in " + ", ".join(f"{m:.1f}" for m in mins) + " min") if mins else ""
     say(f"OCEAN {start} seeds {seeds[0]}..{seeds[-1]} (Go has cross=: {rows[0]['cross'] if rows else '?'}): tiles in {P.get('minutes', 20)} min median {b[len(b) // 2]}, "
-        f"mean {sum(b) / len(b):.0f}, min {b[0]}, max {b[-1]}; reached {sum(R['reached'] for R in rows)}/{len(rows)}; deaths {sum(R['deaths'] for R in rows)}; "
+        f"mean {sum(b) / len(b):.0f}, min {b[0]}, max {b[-1]}; reached {sum(R['reached'] for R in rows)}/{len(rows)}"
+        f"{reach_min}; deaths {sum(R['deaths'] for R in rows)}; "
         f"time by line (s, all seeds) {dict(sorted(K.items(), key=lambda x: -x[1]))}")
     with open(_p(f"ocean_{start}_{seeds[0]}_{len(seeds)}{'_cross' if rows and rows[0]['cross'] else ''}.jsonl"), "w", encoding="utf-8") as f:
         for R in rows: f.write(json.dumps(R, default=str) + "\n")

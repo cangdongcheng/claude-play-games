@@ -175,13 +175,15 @@ def unplanned(G, now, world=None, state=None):
 #   hold_budget   seconds: the cap on the way back (default holds.Hold.CAP; the budget itself follows the distance at the measured
 #                 speed); safe   "start": the place the run starts at is a safe mark (the look that wrote the sheet calls it so).
 #                 Besides it the body marks safe places from its own reads as it goes (places.RunMarks), and `live.py send safe "WHY"`
-SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned")       # respawned: 23 Dec, the loop's respawn wait
+SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned", "outmatched", "harm unknown")       # respawned: 23 Dec, the loop's respawn wait
 # 23 Dec (the ocean quiz rehearsed: 11-18 of the 20 minutes went to my own rounds between steps, each answering a stop the walk had
 # NAMED, the same way every time: water with its far bank in view -> cross; blocked -> tunnel; then walk on). An answer I would give
 # the same way every time is a decision made before the body moves: rule 11, a line. `when` = "ended [UNIT]: WORDS": the line fires
 # when a task (of that unit, or any) ends and every word is in its ending (the event's name, what it saw, why), any case. The loop
 # then goes on by itself; an answer that keeps firing without changing the outcome is the unforeseen (loop.REFIRE): the holding state.
 OUTCOME = re.compile(r"^ended(?:\s+([a-z_]+))?\s*:\s*(.*)$", re.I)
+# outmatched, harm unknown: 23 Dec, the guard's own endings (holds.Guard): the weapon does not hold this thing off; I am hit and cannot
+# tell from where even after making light. What to do then (leave, dig in, call) is the mind's line.
 NOT_ON_SHEET = {"dead": "death always freezes at once", "stop": "the pilot's or the player's stop always freezes",
                 "senses lost": "a body that cannot feel may not act: freeze", "too slow": "a body that is not fast may not act: freeze"}
 
