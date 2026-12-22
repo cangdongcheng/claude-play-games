@@ -213,3 +213,41 @@ Each step ends in a fixed test from section 7, offline first, then one live flig
 
 Steps 1 and 2 are flesh on accepted rules. What stays weak after today's swarm (health bars in a crowd, real walls by day, approach at
 half) is no longer on the main path: layer A leans on the game's instruments, and those scene readers only propose to layer B.
+
+## 10. Steering from the one-day question (22 Dec, late afternoon)
+
+The player asked what my plan would be if the game had to be cleared by tomorrow, and then: "ok review and i hope this gives good
+steering. but no hardcoding". The one-day plan was hardcoding from top to bottom (a script per boss, a rule per menu). What it
+steers is the order of work and the shape of each ability. No rule of the skeleton changes.
+
+### 10.1 Six points, each in its general form
+
+| Point | The hardcoded form (rejected) | The general ability | Where it lives | Test that ends it |
+|---|---|---|---|---|
+| Required before optional | a boss route written in code | Requirements are derived: a store of gates (what opens what, with its wiki page) and readiness arithmetic (my damage a second, the hits I can take, against the enemy's life and blow). The next goal is the cheapest unmet requirement. | mind (goal record), world model (knowledge) | given a bag and a gate, the unmet requirements and the next goal; scored against what the player did next in their two Eye runs, and why |
+| Fights are won in preparation | a script per boss | A fight is a sheet (rule 11) over a few body patterns with numbers (hold a line, keep a distance, circle, stand behind cover). Pattern and arena are chosen from the enemy's facts in the store (speed, reach, through walls or not). | mind writes the sheet; body holds the pattern | the same pattern code against two different enemies, in rehearsal and in Journey |
+| Rehearse in Journey before the real attempt | none: it is a practice | Three tiers: simulator (does my plan contradict my system), Journey with god mode (the game's truth at no cost; hits taken are the deaths I would have had), the real world (validation). | outside play | to move from Journey to real: hits taken times the blow stays under my life, three runs in a row |
+| Preparation first: bag, crafting, chests | fixed screen positions per menu | A menu is read by the game's own text (the name under the pointer, the font already built); slots are found by their look; a menu's layout is data, as the Journey powers already are; recipes come from the list the game itself shows. | senses (layer A and B), world model | a bag never seen is read right; a known recipe crafted in 30 s |
+| Cheapest means | "buy first" as a rule | For a need (light, life, damage, reach) the means are listed with their cost in time: carried, here, bought, crafted, found. Have and could-have. | mind | a choice explained by its costs, checked against the player's answers on their own choices |
+| A death has a price | "deaths are cheap" as a rule | The price is computed: coins on me, the walk back, the hour at the respawn. Coins go in a chest before a priced risk. | mind (goal record) | the price said before the risk; after a death, said and real compared |
+
+### 10.2 What changes in the order of work (replaces the order in 9.4 after tonight)
+
+1. Tonight: travel that ends dry, shelter before dusk, an exact count (the plan of `docs/flight_2026-12-22_night.md`).
+2. Bag and crafting read by the game's text. It was step 4; it is the gap that stops everything above it.
+3. Requirements derived from a gate, and readiness arithmetic. First gate: the Eye.
+4. Building in a line (platforms): the arena, and the bridge over a lake, are one ability.
+5. Fight patterns under a sheet, flown in Journey against the first boss until the mark of 10.1 holds, then once for real.
+
+The pointer ask in the loop (was step 2) leaves the main path: its proposer names about half of what approaches, and a blind
+patrol added almost nothing. It stays as built, off.
+
+### 10.3 Today's work reviewed for hardcoding
+
+| Where | What I found | What happens |
+|---|---|---|
+| `core/kills.py` | the drops of three creatures stand in code (Gel, Lens, Zombie items); only slimes can be counted exactly | moved to a store of drops with wiki pages; bounds derived per kind; a new creature is a new line of data |
+| `holds.py`, `swim=out` | a flag for one case | stays as a stopgap until swimming is a task of its own; named as such |
+| sheet lines that recur in every rehearsed task (way out of water, guard when hit, torch first when blind) | by rule 11 a line right for every run is an ability, not a sheet line | the first is being made an ability now; the others follow |
+| "dig in before dusk" | right for me today, wrong once I have armour: not a reflex and not a fixed line | the goal record offers it when readiness arithmetic says a night on the surface is beyond me; until that exists it is a sheet line with its reason written |
+| `knowledge/creatures/hostile.json`, the Journey menu points, the plans in `core/plans/` | data, or decisions of one run | fine as they are |
