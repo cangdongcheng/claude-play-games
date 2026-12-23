@@ -484,7 +484,7 @@ class Throw(Part):
 
 class Open(Part):
     """Open a chest at (dx, dy) tiles from my middle: a right click held about .2 s (CLAUDE.md: chests open so; the right click needs
-    light: the dark guard refuses it in the dark, so this unit refuses first and says so)."""
+    light: the dark guard refuses it in the dark, in its own words)."""
     name, level, needs, made_of, budget, settle = "open", 2, ("sight",), (), .3, .3
     expect = "the bag opens with the chest's panel under it: the reading 'menu' (copilot.bag_shows) turns true and the area under the bag changes"
     weak = ("any open bag counts (opened by another key), the panel's place under the bag is not measured on a picture of an open chest "
@@ -494,12 +494,8 @@ class Open(Part):
     def shows(self):
         r = self.body.read("menu"); return bool(r.known and r.value)       # readers "menu": copilot.bag_shows on the bag's corner, or no hearts
     def before(self, run, dx=1, dy=0, seconds=.2):
-        d, l = light(self.body)
-        import gamepad
-        self.dark = bool(gamepad.blind(d, l)); self.light = (d, l)
         return dict(bag=self.shows(), panel=patch(self.body, 200, 330, 90))
     def act(self, run, dx=1, dy=0, seconds=.2):
-        if self.dark: raise NotThere(f"too dark to open (dark {self.light[0]:.0%}, light on me {self.light[1]:.0%}): the dark guard refuses a right click here; light first (a torch), then open")
         if self.shows(): raise NotThere("the bag is already open: close it first (right click on the chest, or the bag key), never Escape")
         self.body.right(ME[0] + float(dx) * TILE, FEET - 1.5 * TILE + float(dy) * TILE, float(seconds))
     def seen(self, run, before, dx=1, dy=0, seconds=.2):
@@ -649,8 +645,6 @@ def selftest():
     # 21 Dec night: mount, throw, open (stand-in only, not live)
     B = StandIn(clock, mount=False); r = run(B, Board(path=None)).do("mount", way="east")
     check(r.got == NO_OUTCOME and "not riding" in r.seen and ("press", "QuickMount") in B.log, f"mount with no track: the key pressed, a walk's gain, not riding ({r.seen[:90]})")
-    B = StandIn(clock); r = run(B, Board(path=None)).do("open", dx=2, dy=0)
-    check(r.got == NO_OUTCOME and "too dark" in r.seen and not any(k == "right" for k, *_ in B.log), f"open in the dark: no right click, says why (the dark guard) ({r.seen[:80]})")
     B = StandIn(clock, night=False); B.bag = True; r = run(B, Board(path=None)).do("open", dx=2, dy=0)
     check(r.got == NO_OUTCOME and "already open" in r.seen and not any(k == "right" for k, *_ in B.log), f"open with the bag open: no click, close it first ({r.seen[:70]})")
     B = StandIn(clock); B.names = {"1": "Copper Shortsword"}; r = run(B, holding("key")).do("throw", where="down")

@@ -66,7 +66,7 @@ def goal(d, now=None, **kw):
     G.update(kw); goalrec.save(G, os.path.join(d, "goal.json"), None); return G
 
 
-def step_on_paper(tasks, case=None, missed=(), goal_age=0.0, **kw):
+def step_on_paper(tasks, case=None, missed=(), goal_age=0.0, pre=None, **kw):
     """step.run, whole, with live.py's main on paper. -> (what it printed, its results, seconds, the directory, the day's events)."""
     import step, preflight, goalrec, live, readers
     d = kw.pop("d", None) or tempfile.mkdtemp(); os.environ["CLOCK_DIR"] = d
@@ -77,7 +77,7 @@ def step_on_paper(tasks, case=None, missed=(), goal_age=0.0, **kw):
     step.LIVE = [sys.executable, "-X", "utf8", os.path.abspath(__file__), "stub"]
     step.RUNS = live.RUNS = d; step.LOOP_OUT = os.path.join(d, "step_loop.out"); live.INBOX, live.ORDERS = os.path.join(d, "inbox.jsonl"), os.path.join(d, "orders.json")
     goalrec.GOAL, goalrec.STATUS = os.path.join(d, "goal.json"), os.path.join(d, "status.txt")
-    real = keep[-1]; preflight.state = lambda facts=None: real(dict(dark=.1, lit=.6, night=0, missed="", lock=0, alarm="", told_names=1, told_blind=1))
+    real = keep[-1]; preflight.state = lambda facts=None: real({**dict(dark=.1, lit=.6, night=0, missed="", lock=0, alarm="", told_names=1, told_blind=1), **(pre or {})})
     out = []; t0 = time.time()
     try: res = step.run(tasks, budget=8.0, say=out.append, **kw)
     finally:
@@ -97,6 +97,11 @@ def t1():
     txt, res, s, d, evs = step_on_paper([GO], missed=[("go", '{"tiles": 9, "way": "east"}')])
     check("DID NOT START" in txt and "missed before" in txt and "found why=" in txt and not os.path.exists(os.path.join(d, "raised")) and not [e for e in evs if e["event"] == "loop started"],
           "1 the first task locked by 'missed before' (10:06:59): the loop does not start, the game stays frozen; the lock and the line that clears it are printed")
+    # 23 Dec: preflight held its own copies of the loop's rules (here: missed, blind told 60 s ago) and said NOT SENT, with no event
+    txt, res, s, d, evs = step_on_paper(["tunnel way=east tiles=3 override=paper"], dict(no_sight=True), pre=dict(night=1, told_blind=60, missed="tunnel"))
+    no = [e for e in evs if e["event"] == "refused"]
+    check("NOT SENT" not in txt and "DID NOT START" in txt and len(no) == 1 and "needs a look" in no[0]["why"] and no[0]["why"][:200] in txt and not os.path.exists(os.path.join(d, "raised")),
+          f"1 a task the loop's own lock refuses: refused before the game is raised, in the loop's words, with an event ({no and no[0]['why'][:90]})")
     txt, res, s, d, evs = step_on_paper(["found why=the_ridge_was_a_wall", GO], missed=[("go", '{"tiles": 9, "way": "east"}')])
     first = [e["event"] for e in evs if e["event"] in ("loop started", "found", "task set", "idle")]
     a, b = (next(e["t"] for e in evs if e["event"] == k) for k in ("loop started", "task set"))

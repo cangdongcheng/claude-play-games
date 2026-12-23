@@ -169,6 +169,7 @@ class Loop:
         """Why this set_stance / set_task would be refused now -> (why, owner), or None. Changes nothing, says nothing: the start of a
         run asks it while the game still stands (live.start_check); set_stance and set_task refuse by it, so the two cannot differ."""
         units = self.S if cmd == "set_stance" else self.T
+        if cmd == "set_task": _order = self._way_out(name, target, _order)
         if name not in units: return f"no {cmd[4:]} called '{name}' ({', '.join(sorted(units))})", CALLER
         u = units[name]
         if self.frozen: return f"frozen after '{self.alarm}': look, find out, then found(why)", CALLER
@@ -197,11 +198,15 @@ class Loop:
         h = self.held.pop(name, None)
         if h and self.clock() - h["win"] >= self.window: self.board.count(name, self.mode, True)
 
+    def _way_out(self, name, target, _order):
+        """The way out of water is not a retry: `go swim=out` while I stand in water passes a 'missed before' as a standing order does.
+        Asked by why_not, so the start of a run (live.start_check) and set_task cannot differ (23 Dec: they did, and the start refused it)."""
+        return _order or (name == "go" and str(target.get("swim", "")).lower() == "out" and self._in_water())
+
     def set_task(self, name, _order=False, **target):
         """_order: set by a standing order. A hit is new information, so the order's task runs even if the same call missed
         before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
-        if name == "go" and str(target.get("swim", "")).lower() == "out" and not _order:      # the way out of water is not a retry (preflight: way_out)
-            _order = self._in_water()
+        _order = self._way_out(name, target, _order)
         r = self.why_not("set_task", name, _order=_order, **target)
         if r: return self._emit(REFUSED, unit=name, why=r[0], owner=r[1])
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)

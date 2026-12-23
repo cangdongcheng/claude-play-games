@@ -81,13 +81,6 @@ def test_a():
     D = pre_state(wet=False, lit_ahead=0.0, src=dict(wet="fact"))
     F = preflight.check("go", dict(way="west", tiles=6, swim="out"), D)
     check(F[0]["lock"] == "walks past the light", f"A2 dry: swim=out is an ordinary walk, the light rule holds ({F[0]['lock']})")
-    # 22 Dec, rehearsal of the night plan: the way out is not a second try at the go that missed; every other go still owes its cause
-    M = pre_state(wet=True, lit_ahead=0.0, missed=["go"], src=dict(wet="fact", missed="fact"))
-    locks = lambda S, t: [x["lock"] for x in preflight.check("go", t, S) if x["verdict"] == "REFUSED"]
-    check("missed before" not in locks(M, dict(way="west", tiles=6, swim="out")), "A2b wet and a go missed: the way out passes 'missed before'")
-    check("missed before" in locks(M, dict(way="west", tiles=6)), "A2b wet and a go missed: a plain go is still refused 'missed before'")
-    M2 = pre_state(wet=False, lit_ahead=30.0, missed=["go"], src=dict(wet="fact", missed="fact"))
-    check("missed before" in locks(M2, dict(way="west", tiles=6, swim="out")), "A2b dry and a go missed: swim=out does not open the lock")
     # the loop's own refusal while wet names it too
     B = Walker(); B.wet = True; L = make_loop(B); L.set_task("explore", way="east", tiles=60); run(L, B, 5)
     no = [x for x in ev(L, "no outcome") if x["unit"] == "explore"]
@@ -181,17 +174,13 @@ def test_c():
 
 
 def test_d():
-    S = pre_state(night=True, told_blind=None, told_blind_value=None)
-    F = preflight.check("tunnel", dict(way="east", tiles=10), S)
-    r = [x for x in F if x["lock"] == "needs a look"]
-    check(r and "place item=torch" in r[0]["clears"] and "look" in r[0]["clears"], f"D1 preflight: blind at night, the refusal names the cure ({r and r[0]['clears'][:90]})")
     w = loop.needs_said(["sight"])
     check("place item=torch" in w and w.startswith("needs a look: sight"), f"D2 the loop's refusal names it too ({w[:100]})")
     R, S = sim(night=True)
     out = []; S = R.step(["tunnel way=east tiles=10"], first=[{"cmd": "tell", "name": "names", "value": dict(S["W"].bar())}], budget=10, say=out.append, S=S, think=0.0)
     ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]
     txt = " ".join(out)
-    check(ns and "needs a look" in ns[0][1]["why"] and "place item=torch" in txt, f"D3 sim at night, blind not told: NOT SENT, and the printed refusal names the cure")
+    check(ns and "needs a look" in ns[0][1]["why"] and "place item=torch" in txt, f"D3 sim at night, blind not told: refused by the loop, and the printed refusal names the cure")
 
 
 def obst_run(lake=None, wall=None, tiles=30, budget=30):

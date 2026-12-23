@@ -1,4 +1,6 @@
 """core/preflight.py   Before a call: would it go, or would one of MY OWN locks refuse, freeze or stall it? No input to the game.
+23 Dec: no rule is written twice. What the loop refuses by itself before the game is raised (live.start_check -> loop.why_not: missed
+before, needs a look, parts) is not judged here; in water, the dark guard and loop.lock ask the real function.
 
 Why (quiz of 21 Dec 2026): about 9 of 50 minutes went to my own interlocks, and I met each one by being stopped by it. The locks
 are mine; I should be able to say before a call whether it will be refused, by which lock, and the one act that clears it.
@@ -14,7 +16,7 @@ Facts (any may be left out; then they come from the state files and the newest p
     via=loop|do         how the call is sent (default loop: `live.py send set_task` / step.py)
     dark=0.95 lit=0.0   the dark guard's reading round me (default: the newest picture in runs/, read the guard's own way)
     night=1|0           the night reader (default: the same picture's upper band, live.NIGHT)
-    told_blind=AGE      seconds since `blind` was told false (default: readers_told.json against now=)
+    told_blind=AGE      seconds since `blind` was told false (default: readers_told.json against now=); judged by the loop, not here
     told_names=AGE      seconds since `names` was told (default: readers_told.json)
     now=EPOCH           the moment of the call (default: now)
     water=1             I stand in water (a torch cannot be placed or burn there)
@@ -23,17 +25,15 @@ Facts (any may be left out; then they come from the state files and the newest p
                         newest picture read by water.in_water and water.under_water; unknown when it cannot be read)
     lit_ahead=N         tiles of lit floor the last picture shows the way I go (a walk or dig longer than this leaves the light)
     life=N low_at=N     life now, and the loop order low_at in force
-    missed=UNIT,...     units missed and not yet found (default: live_state.json)
+    missed=UNIT,...     units missed and not yet found (default: live_state.json); judged by the loop, not here
     alarm=WHY           the spine's ALARM (default: live_state.json)
-    lock=1              a loop holds loop.lock now (default: the file and its beat)
-State files read (never written): live_state.json, readers_told.json, loop.lock, scoreboard.json, orders.json, runs/*.png.
-The dark guard's free keys are read from gamepad.py's own source text (FREE_VK; Jump and SmartSelect when free_keys() exists, their
-keys from the game's bindings as the last loop logged them), and its openings (under water; a torch tried and still blind) likewise."""
-import glob, json, os, re, sys, time
+    lock=1              a loop holds loop.lock now (default: live.lock_fresh)
+State files read (never written): live_state.json, readers_told.json, loop.lock, orders.json, runs/*.png.
+The dark guard is gamepad.py's own (blind, the free keys); which keys a unit sends and which bring their own light is said here."""
+import glob, inspect, json, os, re, sys, time, types
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
 sys.path[:0] = [p for p in (HERE,) if p not in sys.path]
 RUNS = os.path.join(HERE, "runs")
-GAMEPAD = os.path.join(UP, "gamepad.py")
 WAY_OUT = "go way=<the bank I came from> swim=out"        # holds.WAY_OUT: while wet, the one way out (the same words everywhere)
 
 # ---------------------------------------------------------------- the lock table (what, when, what clears it, why, how to count it)
@@ -108,45 +108,13 @@ UNIT_KEYS = {"bridge": ["slot", "L", 0x44, 0x41], "explore": [0xA0, "L", 0x44, 0
              "shelter": ["slot", "L"], "menu": ["Inventory", "L"], "look": [], "loop": []}
 # 23 Dec (quiz 22 Dec 21:37: `heal` predicted refused at life 11): a key named by its GAME ACTION is judged by what that action declares
 # in knowledge/actions.json (the guard reads the same file: gamepad.sightless), never by a key listed here by hand.
-DARK_CUT, DARK_SHARE, LIT_CUT, LIT_SHARE, NIGHT = 18, .5, 24, .10, 40.0
+NIGHT = 40.0
 
 
-def guard_source():
-    """The dark guard as gamepad.py is written NOW (read as text, not imported): constants, free keys, and which openings exist."""
-    g = dict(free=set(FREE_DEFAULT), dark_cut=DARK_CUT, dark_share=DARK_SHARE, lit_cut=LIT_CUT, lit_share=LIT_SHARE, water=False, tried=False, text="")
-    try: src = open(GAMEPAD, encoding="utf-8").read()
-    except Exception: return g
-    g["text"] = src
-    m = re.search(r"^FREE_VK\s*=\s*(.+?)(#|$)", src, re.M)
-    if m:
-        try: g["free"] = set(eval(m.group(1), {"__builtins__": {}}, {"set": set, "range": range}))
-        except Exception: pass
-    for k, n in (("dark_cut", "DARK_CUT"), ("dark_share", "DARK_SHARE")):
-        m = re.search(rf"^{n}\s*=\s*([\d.]+)", src, re.M); g[k] = float(m.group(1)) if m else g[k]
-    m = re.search(r"^LIT_CUT,\s*LIT_SHARE\s*=\s*([\d.]+),\s*([\d.]+)", src, re.M)
-    if m: g["lit_cut"], g["lit_share"] = float(m.group(1)), float(m.group(2))
-    if "def free_keys" in src:                  # 21 Dec night: the game's own Jump and SmartSelect keys are free (read from its bindings)
-        keys = {}
-        try:
-            for l in open(os.path.join(RUNS, time.strftime("%Y%m%d") + ".events.jsonl"), encoding="utf-8"):
-                if '"loop started"' in l: keys = json.loads(l).get("seen", {}).get("keys", {}) or keys
-        except Exception: pass
-        if not keys:
-            for f in sorted(glob.glob(os.path.join(RUNS, "*.events.jsonl")))[-3:]:
-                for l in open(f, encoding="utf-8"):
-                    if '"loop started"' in l: keys = json.loads(l).get("seen", {}).get("keys", {}) or keys
-        for act in ("Jump", "SmartSelect"):
-            if isinstance(keys.get(act), int): g["free"].add(keys[act])
-    low = src.lower()
-    g["water"] = bool(re.search(r"water", low) and re.search(r"breath|under water|underwater", low) and "def check" in src and "water" in src[src.find("def check"):src.find("def check") + 3000].lower())
-    g["tried"] = "torch_tried" in src or "tried a torch" in low or "torch was tried" in low
-    g["actions"] = {}                           # 23 Dec: the guard frees keys whose actions declare they need no sight (gamepad.sightless)
-    if "def sightless" in src:
-        try:
-            d = json.load(open(os.path.join(UP, "knowledge", "actions.json"), encoding="utf-8"))
-            g["actions"] = {k: bool(v.get("sight", True)) for k, v in d.items() if not k.startswith("_") and isinstance(v, dict)}
-        except Exception: pass
-    return g
+def guard():
+    """The dark guard itself (gamepad.py), imported when first asked."""
+    if UP not in sys.path: sys.path.append(UP)
+    import gamepad; return gamepad
 
 
 # ---------------------------------------------------------------- reading the state files (never writing)
@@ -221,18 +189,15 @@ def pic_dead(path):
 LOOK_COST = "about 1-2 s"        # `live.py look --park` (step.py cost 22 Dec 19:12-19:37: loop ended -> its picture, median 1.1 s, mean 1.9 s), the cheapest cure
 
 
-def light_of(path, g=None):
+def light_of(path):
     """(dark, lit, night) of a 1920 x 1080 game picture, the guard's way (gamepad.light_reading on 21 x 15 tiles round my body;
     my body at reference (728, 405) = pixel (960, 534)), and the night reader's upper band (live.NIGHT)."""
     import numpy as np
     from PIL import Image
-    g = g or guard_source()
     a = np.asarray(Image.open(path).convert("RGB")).astype(np.float32); H, W = a.shape[:2]; k = W / 1456.0; t = W / 120.0
     cx, cy = 728 * k, 405 * k
     crop = a[int(cy - 7.5 * t):int(cy + 7.5 * t), int(cx - 10.5 * t):int(cx + 10.5 * t)]
-    m = crop.max(2); h2, w2 = m.shape; tw, th = w2 / 21, h2 / 15; ccx, ccy = w2 / 2, h2 / 2
-    box = lambda nx, ny: m[max(0, int(ccy - ny * th)):int(ccy + ny * th), max(0, int(ccx - nx * tw)):int(ccx + nx * tw)]
-    dark, lit = float((box(10, 7) < g["dark_cut"]).mean()), float((box(3, 3) > g["lit_cut"]).mean())
+    dark, lit = guard().light_reading(crop, tile_w=crop.shape[1] / 21, tile_h=crop.shape[0] / 15)
     up = a[int(68 * k):int(228 * k), int(341 * k):int(1138 * k)].mean()
     return round(dark, 3), round(lit, 3), bool(up < NIGHT)
 
@@ -252,22 +217,17 @@ def state(facts=None):
         elif name in told: S[k] = now - float(told[name][1]); src[k] = f"readers_told.json ({told[name][2]})"
         else: S[k] = None; src[k] = "never told"
     S["told_blind_value"] = (told.get("blind") or [None])[0] if "told_blind" not in f else False
-    if "lock" in f: S["lock"] = bool(int(f["lock"])); src["lock"] = "fact"
-    else:
-        d = _json(os.path.join(HERE, "loop.lock"), None)
-        S["lock"] = bool(d) and now - float(d.get("beat", d.get("t", 0)) or 0) <= (30.0 if not d.get("ticking") else 5.0); src["lock"] = "loop.lock"
-    S["board"] = _json(os.path.join(HERE, "scoreboard.json"), {})
+    S["lock"] = bool(int(f["lock"])) if "lock" in f else None       # None: check("loop") asks live.lock_fresh
     orders = _json(os.path.join(HERE, "orders.json"), {})
     S["low_at"] = float(f["low_at"]) if "low_at" in f else orders.get("low_at"); src["low_at"] = "fact" if "low_at" in f else "orders.json"
     S["life"] = float(f["life"]) if "life" in f else None
-    g = guard_source(); S["guard"] = g
     if "dark" in f and "lit" in f:
         S["dark"], S["lit"] = float(f["dark"]), float(f["lit"]); src["dark"] = "fact"
         S["night"] = bool(int(f.get("night", 0))) if "night" in f else None; src["night"] = "fact" if "night" in f else "unknown"
     else:
         p = newest_picture(before=now if "now" in f else None)
         if p:
-            d, l, n = light_of(p, g); S["dark"], S["lit"] = d, l; S["night"] = bool(int(f["night"])) if "night" in f else n
+            d, l, n = light_of(p); S["dark"], S["lit"] = d, l; S["night"] = bool(int(f["night"])) if "night" in f else n
             src["dark"] = src["night"] = f"picture {os.path.basename(p)} ({now - os.path.getmtime(p):.0f} s old)" if "now" not in f else f"picture {os.path.basename(p)}"
         else: S["dark"] = S["lit"] = S["night"] = None; src["dark"] = src["night"] = "no picture"
         # 22 Dec rehearsal: live the lit floor was only ever a fact I typed, so 'leaves the light' never fired from a picture.
@@ -308,32 +268,12 @@ def state(facts=None):
     return S
 
 
-def _needs_and_parts(unit):
-    """(needs, parts) of a loop task/stance (holds.py) or a `do` unit (units.py), read from the code itself."""
-    try:
-        import holds
-        S, T = holds.make()
-        for u in list(S) + list(T):
-            if u.name == unit: return tuple(u.needs), tuple(getattr(u, "parts", ()))
-    except Exception: pass
-    try:
-        import units
-        for U in units.UNITS:
-            if U.name == unit: return tuple(U.needs), tuple(U.made_of)
-    except Exception: pass
-    return (), ()
-
-
 def _defends(unit):
     """Is this unit defence by its own declaration (holds.py `defends`)? The dark guard lets defence pass (gamepad.Defence)."""
     try:
         import holds
         return any(getattr(u, "defends", False) for u in holds.STANCES + holds.TASKS if u.name == unit)
     except Exception: return False
-
-
-def _holds_live(board, part):
-    g, n = (board.get(part, {}) or {}).get("live", (0, 0)); return n >= 10 and g >= .9 * n, g, n
 
 
 NEAR = .05      # a picture is not the guard's own grab (it grabs at the key-down, up to seconds later): light within this of the cut is "maybe"
@@ -343,9 +283,8 @@ NEAR = .05      # a picture is not the guard's own grab (it grabs at the key-dow
 def blind(S):
     """True / "near" (within NEAR above the light cut: the guard may refuse) / False / None (no reading)."""
     if S.get("dark") is None: return None
-    g = S["guard"]
-    if S["dark"] < g["dark_share"]: return False
-    return True if S["lit"] < g["lit_share"] else ("near" if S["lit"] < g["lit_share"] + NEAR else False)
+    g = guard()
+    return True if g.blind(S["dark"], S["lit"]) else ("near" if g.blind(S["dark"], S["lit"] - NEAR) else False)
 
 
 def check(unit, target=None, S=None):
@@ -353,47 +292,34 @@ def check(unit, target=None, S=None):
     target = dict(target or {}); S = S or state(); out = []; via = target.pop("via", "loop")
     def add(v, lock, why, clears): out.append(dict(verdict=v, lock=lock, why=why, clears=clears))
     if unit == "loop":
-        if S["lock"]: add("REFUSED", "never two loops", "loop.lock has a fresh beat: a loop runs", "`live.py send stop`, wait until loop.lock is gone")
+        lock = S["lock"]
+        if lock is None: import live; lock = live.lock_fresh(now=S["now"])
+        if lock: add("REFUSED", "never two loops", "loop.lock has a fresh beat: a loop runs", "`live.py send stop`, wait until loop.lock is gone")
         return out or [dict(verdict="go", lock=None, why="no fresh loop.lock", clears=None)]
     if via == "do" and S.get("alarm"): add("REFUSED", "ALARM", f"ALARM: {S['alarm']}", 'look, then `live.py found "why"`')
-    # 22 Dec (rehearsal of the night plan, step 8): a walk ended in water with no outcome, and the one way out was then refused by
-    # 'missed before'. Leaving water is not a second try at what missed: while a reading says I am in water the way out passes
-    # this lock (as it passes 'walks past the light'). The cause is still owed: the lock holds for every other go.
-    way_out = unit == "go" and str(target.get("swim", "")).lower() == "out" and bool(S.get("wet"))
-    if unit in S["missed"] and not way_out: add("REFUSED", "missed before", f"'{unit}' missed and no found(why) since (any target is the same unit)", 'find the cause, `live.py found "why"`')
     # 22 Dec evening: in water a movement task does not start (holds.wet_gate refuses it in the loop and names the way out); only the
     # way out does. Predicted here as the refusal it is, with that cure. (Tried as a WARN on tuning seeds 0-19: the refused go was
     # sent, the loop ran 2.6 s of game in the water per step for nothing, and quiz_T1_surface drowned 6 times where it had not.)
-    if S.get("wet_deep", S.get("wet")) and unit in ("go", "walk", "explore", "ride", "tunnel", "bridge") and not (unit == "go" and str(target.get("swim", "")).lower() == "out"):
-        add("REFUSED", "in water", f"I stand in water ({S['src'].get('wet', 'fact')}): '{unit}' does not start in water (holds.wet_gate)", WAY_OUT + " (the only way out)")
-    needs, parts = _needs_and_parts(unit)
-    if via == "loop" or via == "do":
-        for p in parts:
-            ok, g, n = _holds_live(S["board"], p)
-            if not ok: add("REFUSED", "parts hold live", f"part '{p}' has {g} of {n} live", f"practise '{p}' alone to 9 of 10 live")
-    for n in needs:
-        if n == "names" and (S["told_names"] is None or S["told_names"] > 120):
-            add("REFUSED", "needs a look", f"names told {S['told_names'] and round(S['told_names'])} s ago (fresh 120 s)", "tell names with the call")
-        if n == "sight" and S.get("night") is not False:
-            tb = S["told_blind"]
-            if S.get("night") is None: add("REFUSED", "needs a look", "day or night unknown", "look")
-            elif tb is None or tb > 5.0 or S.get("told_blind_value") is not False:
-                add("REFUSED", "needs a look", f"night: sight needs blind told false within 5 s (told {'never' if tb is None else f'{tb:.0f} s ago'})",
-                    "make light first (place item=torch at=beside), then look; tell blind false from that lit look IN the call "
-                    "(--tell / the loop's --first). Night and no light: nothing can be judged, so light comes before any move")
-    g = S["guard"]; b = blind(S); keys = UNIT_KEYS.get(unit, ["L"])
-    if b:
+    if S.get("wet_deep", S.get("wet")):
+        import holds
+        T = next((t for t in holds.TASKS if t.name == unit), None); u = types.SimpleNamespace()
+        if T and "wet_gate(" in inspect.getsource(T):              # the tasks that ask the gate; only go hands it swim=
+            holds.wet_gate(u, dict(wet=True, agreed=True, depth=None), f"'{unit}'", target.get("swim") if unit == "go" else None)
+        if getattr(u, "refused", None): add("REFUSED", "in water", f"{u.refused} (read from: {S['src'].get('wet', 'fact')})", WAY_OUT + " (the only way out)")
+    b = blind(S); keys = UNIT_KEYS.get(unit, ["L"])
+    if b is True:
+        g = guard(); free = g.FREE_VK | g._free_vks(); sight = g.action_sight()
         torch = unit == "torch" or (unit == "place" and str(target.get("item", "")).lower().startswith("torch"))
         stuck = []
         for k in keys:
             if k == "slot": continue
             if k in ("Ltorch",) or (k == "L?" and torch): continue           # a click with the torch lit passes (placing it)
             if k == "L?": k = "L"
-            if isinstance(k, str) and k in g.get("actions", {}) and not g["actions"][k]: continue     # an action that needs no sight
-            if isinstance(k, int) and k in g["free"]: continue
+            if isinstance(k, str) and k in sight and not sight[k][0]: continue     # an action that needs no sight
+            if isinstance(k, int) and k in free: continue
             stuck.append(k)
-        if S.get("water") and g.get("water"): stuck = []
-        if stuck and S.get("torch_tried") and g.get("tried"):
+        if S.get("water"): stuck = []
+        if stuck and S.get("torch_tried"):
             add("WARN", "dark guard (self-opening)", "a torch was tried and I am still blind: the guard refuses 3 acts within 6 s, then opens for 10 s", "nothing: it opens; the first acts are lost")
             stuck = []
         if target.get("dark") and unit != "menu": stuck = []       # 23 Dec: the mind's reason clears it the same way for every task and stance (holds._told_dark)
@@ -401,12 +327,11 @@ def check(unit, target=None, S=None):
         if unit == "go" and str(target.get("swim", "")).lower() == "out" and S.get("wet"): stuck = []   # holds.Go.before opens the same 5 s hatch for the way out of water
         if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:
-            add("REFUSED", "dark guard", ("probably (light near the cut) " if b == "near" else "") + f"dark {S['dark']:.0%} round me, light on me {S['lit']:.0%}: the body refuses " + ", ".join(KEYNAME.get(k, hex(k) if isinstance(k, int) else k) for k in stuck)
+            add("REFUSED", "dark guard", f"dark {S['dark']:.0%} round me, light on me {S['lit']:.0%}: the body refuses " + ", ".join(KEYNAME.get(k, hex(k) if isinstance(k, int) else k) for k in stuck)
                 + (" (the task then ends with no outcome, and `missed before` locks it)" if unit not in ("menu",) else ""),
                 ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: " + WAY_OUT if S.get("wet") or S.get("water") else "")))
     if unit in ("place", "torch") and str(target.get("item", "torch")).lower().startswith("torch"):
-        if S.get("water"): add("NO OUTCOME", "place: water", "under water a torch cannot be placed or burn", "get out of the water first: " + WAY_OUT)
-        elif S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30) and not target.get("_moved"): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
+        if S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30) and not target.get("_moved"): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")
     la = S.get("lit_ahead")
     if la is None and S.get("floor") and target.get("way") in ("east", "west") and unit in ("go", "walk"): la = float(S["floor"]["E" if target["way"] == "east" else "W"])
     if unit in ("go", "walk", "descend", "dig", "tunnel") and la is not None:
@@ -456,7 +381,7 @@ def after(unit, target, S, F=None):
     target = dict(target or {}); out, said = {}, []
     torch = unit == "torch" or (unit == "place" and str(target.get("item", "torch" if unit == "torch" else "")).lower().startswith("torch"))
     if torch and not S.get("water"):
-        g = S.get("guard") or {}; lit = float(g.get("lit_share", LIT_SHARE)) + NEAR + .05
+        lit = guard().LIT_SHARE + NEAR + .05
         if S.get("lit") is None or S["lit"] < lit:
             out["lit"] = lit
             said.append(f"the torch of '{unit}' lights me: light on me {lit:.0%} (its own outcome: the bright share round me is up), so the dark guard lets what follows pass")
@@ -474,7 +399,7 @@ def show(unit, target, S, say=print):
         + (f" by '{F[0]['lock']}': {F[0]['why']}. Clears: {F[0]['clears']}" if F[0]["lock"] else ""))
     for x in F[1:]:
         if x["lock"]: say(f"   also {x['verdict']} by '{x['lock']}': {x['why']}. Clears: {x['clears']}")
-    say("   from: " + "; ".join(f"{k} {v}" for k, v in S["src"].items() if k in ("dark", "night", "told_blind", "missed", "alarm")))
+    say("   from: " + "; ".join(f"{k} {v}" for k, v in S["src"].items() if k in ("dark", "night", "alarm")))
     return F
 
 
@@ -518,15 +443,6 @@ def cases():
     dark/lit from the newest picture in runs/ before the call (as a look would give it); told ages from the `told` events."""
     def pic(hms): return dict(now=_ep(hms))
     C = [
-        # needs a look: blind told 6 s before the call (22:35:17 told, 22:35:23 refused; 23:07:41 told, 23:07:47 refused)
-        ("22:35:23 descend refused, needs a look", "descend", dict(tiles=6, item="pick"), dict(pic("22:35:23"), told_blind=6, told_names=6, night=1, missed=""), "REFUSED", "needs a look"),
-        ("23:07:47 descend refused, needs a look", "descend", dict(tiles=30, item="pick"), dict(pic("23:07:47"), told_blind=6, told_names=6, night=1, missed=""), "REFUSED", "needs a look"),
-        # missed before (place roof missed 22:35:27; place torch missed 22:50:06; go missed 22:51:40; place and descend 23:04:53 / 23:05:07)
-        ("22:36:42 place refused, missed before", "place", dict(item="Dirt", at="roof"), dict(pic("22:36:42"), told_names=3, missed="place,descend"), "REFUSED", "missed before"),
-        ("22:50:37 place refused, missed before", "place", dict(item="torch", at="beside"), dict(pic("22:50:37"), told_names=3, missed="place"), "REFUSED", "missed before"),
-        ("22:53:36 go refused, another target", "go", dict(way="west", tiles=4), dict(pic("22:53:36"), missed="go"), "REFUSED", "missed before"),
-        ("23:05:09 place refused, missed before", "place", dict(item="torch", at="beside"), dict(pic("23:05:09"), told_names=3, missed="place,descend"), "REFUSED", "missed before"),
-        ("23:05:11 descend refused, missed before", "descend", dict(tiles=24, item="pick"), dict(pic("23:05:11"), told_names=3, told_blind=2, missed="place,descend"), "REFUSED", "missed before"),
         # the dark guard at the start of a descend (34, 33, 34 refusals): the picture before shows black round me
         ("23:04:14 descend: 34 keys refused in the dark", "descend", dict(tiles=40, item="pick"), dict(pic("23:04:13"), told_blind=3, told_names=3, missed=""), "REFUSED", "dark guard"),
         ("23:07:13 descend: 33 keys refused in the dark", "descend", dict(tiles=30, item="pick"), dict(pic("23:07:12"), told_blind=3, told_names=3, missed=""), "REFUSED", "dark guard"),
@@ -538,8 +454,6 @@ def cases():
         # a torch where it was already lit (no outcome, then the lock): 22:50:06, 23:04:53 (13%), 23:07:50
         ("22:50:05 place torch: already lit", "place", dict(item="torch", at="beside"), dict(pic("22:50:04"), told_names=3, missed=""), "NO OUTCOME", "place: already lit"),
         ("23:07:49 place torch: already lit", "place", dict(item="torch", at="beside"), dict(pic("23:07:48"), told_names=3, missed=""), "NO OUTCOME", "place: already lit"),
-        # under water: the torch found no wall (23:11:53)
-        ("23:11:51 place torch under water", "place", dict(item="torch", at="beside"), dict(pic("23:11:50"), told_names=3, missed="", water=1), "NO OUTCOME", "place: water"),
         # calls that WENT (each must be predicted go): torches placed in the dark, descends from a lit spot, a day walk
         ("23:07:43 place torch in the dark: done", "place", dict(item="torch", at="beside"), dict(pic("23:07:42"), told_names=3, missed=""), "go", None),
         ("23:10:54 place torch in the dark: done", "place", dict(item="torch", at="beside"), dict(pic("23:10:53"), told_names=3, missed=""), "go", None),
@@ -595,7 +509,7 @@ def stale(date=None, say=print):
 
 
 def selftest():
-    g = guard_source(); assert 0x30 in g["free"], g["free"]
+    assert 0x30 in guard().FREE_VK
     S = state(dict(dark=1.0, lit=0.0, night=1, now=time.time(), told_blind=1, told_names=1, missed="", lock=0, alarm=""))
     S["alarm"] = None
     AS_ON_21_DEC["on"] = True
@@ -604,8 +518,6 @@ def selftest():
     assert not [x for x in check("descend", dict(tiles=5), S) if x.get("lock") == "dark guard"], "descend brings its own light now"
     assert verdict(check("place", dict(item="torch", at="beside"), S)) == "go"
     S2 = dict(S, dark=0.1, lit=0.6); assert check("place", dict(item="torch"), S2)[0]["lock"] == "place: already lit"
-    S3 = dict(S2, missed=["go"]); assert check("go", dict(tiles=3), S3)[0]["lock"] == "missed before"
-    S4 = dict(S2, told_blind=6.0); assert check("descend", dict(tiles=3), S4)[0]["lock"] == "needs a look"
     S5 = dict(S2, lock=True); assert verdict(check("loop", {}, S5)) == "REFUSED"
     print("preflight selftest: ALL OK")
 
