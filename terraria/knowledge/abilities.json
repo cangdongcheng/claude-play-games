@@ -1,0 +1,484 @@
+{
+ "about": "23 Dec 2026, the user: 'break down the task into abilities you need, then you test yourself'. The task: a new character travels from spawn to the ocean. Each ability is general (no case names); its test is a FAMILY of generated situations, scored over seeds. 'live' is what the real game showed; 'pass' is my pass mark, set before the first run. 'calls' = times play comes up to me (a freeze, a no-outcome ending, a question): the measure of trivial matters.",
+ "task": "new character, spawn to the ocean",
+ "sim": {
+  "film_water": true,
+  "why": "core/ability_test.py runs every family with water as measured on film claude_87 (world.FILM_*): a held jump does not swim up. params: the numbers of each test; rate = the pass mark as a share; seeds / quick = how many"
+ },
+ "abilities": [
+  {
+   "id": "ground",
+   "level": "body",
+   "ability": "Keep making ground over small things without coming up to me: bumps, steps, dips, small pits, trunks, slopes",
+   "live": "23 Dec: a stop about every 50 tiles; 165 tiles west in 5 hours of wall time",
+   "test": "300 tiles of generated rough ground by day, no enemies: rises 1-6, dips, pits to 6 deep, trunks, slopes, at random spacing and mixed",
+   "where": "sim",
+   "pass": "90% of seeds reach 300 tiles with 0 calls; median speed at least a third of flat running speed",
+   "params": {
+    "rate": 0.9,
+    "seeds": 20,
+    "quick": 8,
+    "tiles": 300,
+    "min_speed": 3.83,
+    "median_speed": 3.83,
+    "kinds": [
+     "rise",
+     "dip",
+     "pit",
+     "trunk"
+    ],
+    "rise_h": [
+     1,
+     6
+    ],
+    "rise_w": [
+     8,
+     30
+    ],
+    "dip_d": [
+     1,
+     6
+    ],
+    "pit_d": [
+     2,
+     6
+    ],
+    "pit_w": [
+     2,
+     4
+    ],
+    "trunk_w": [
+     3,
+     5
+    ],
+    "spacing": [
+     8,
+     30
+    ]
+   }
+  },
+  {
+   "id": "see_ahead",
+   "level": "sense",
+   "ability": "Know what is ahead before I am in it: water, a drop, a roof or cave mouth, a wall, an enemy; by day and in the dark",
+   "live": "death 92: roof told after 24 tiles inside; 23 Dec dusk: pools 40 tiles west were in my picture and I tunnelled under them",
+   "test": "approach each kind at a run and measure the tiles of warning; and replay the frames before each ending in films claude_88, 89, 91 through the readers",
+   "where": "sim+film",
+   "pass": "warning longer than the stopping distance (coast 3 tiles plus one tick) in 95%",
+   "params": {
+    "rate": 0.95,
+    "seeds": 10,
+    "quick": 3,
+    "kinds": [
+     "water",
+     "drop",
+     "wall",
+     "cave mouth"
+    ],
+    "run_up": [
+     40,
+     60
+    ],
+    "lake_w": [
+     5,
+     40
+    ],
+    "lake_d": [
+     4,
+     12
+    ],
+    "drop_d": 60,
+    "drop_w": [
+     4,
+     12
+    ],
+    "warn": 4.15,
+    "not_tested": "an enemy ahead: the stand-in gives no enemy reading; the readers on pictures: a film test would replay the seconds before each ending through view.from_picture, opensky.read and groundline: films and key logs claude_88 (death 92), 89 (death 93), 91 (dusk, the pools) exist, plus truth marks (where the lip, bank or edge is) made by eye"
+   }
+  },
+  {
+   "id": "water",
+   "level": "body",
+   "ability": "Cross water dry at any width I have platforms for; get out when in it",
+   "live": "pond 34 wide: dirt bridge failed, then a 31-block walkway; death 86 drowned; 23 Dec platform walkway of 8 worked",
+   "test": "lakes 5-60 wide and 2-25 deep met at a run, 100 platforms carried; a second family starts in the water",
+   "where": "sim",
+   "pass": "95% on the far bank dry, breath never under half; from in the water: out in 15 s",
+   "params": {
+    "rate": 0.95,
+    "seeds": 20,
+    "quick": 8,
+    "lake_w": [
+     5,
+     60
+    ],
+    "lake_d": [
+     2,
+     25
+    ],
+    "in_w": [
+     8,
+     40
+    ],
+    "in_d": [
+     2,
+     25
+    ],
+    "platforms": 100,
+    "out_s": 15
+   }
+  },
+  {
+   "id": "heights",
+   "level": "body",
+   "ability": "Go up and down what I cannot jump: cliffs, hill faces, overhangs, shafts, without fall damage",
+   "live": "ladder 8 up in 10 s; 0 up under a roof lip; slipped off on a rising slope; deaths 92-94 were falls of about 48 tiles",
+   "test": "cliffs 4-40 up, drops 6-60 down (rope and platforms carried), an overhang over the start, a sloped foot",
+   "where": "sim",
+   "pass": "90% over; no fall damage above 10",
+   "params": {
+    "rate": 0.9,
+    "seeds": 15,
+    "quick": 4,
+    "cliff": [
+     4,
+     40
+    ],
+    "drop": [
+     6,
+     60
+    ],
+    "lip": 5,
+    "platforms": 100,
+    "rope": 60,
+    "fall_dmg": 10,
+    "not_tested": "rope: no task of mine uses it, so it is carried and never used"
+   }
+  },
+  {
+   "id": "enemies_moving",
+   "level": "body",
+   "ability": "Enemies do not stop travel: kill or outrun what reaches me while I keep moving",
+   "live": "a slime's hit froze the walk; three slimes in my pit: life 100 to 60; flooded tunnel: 100 to 36 in 40 s",
+   "test": "200 tiles with 1-4 slimes that follow and jump (also onto platforms and into pits), by day; zombies and Demon Eyes by night",
+   "where": "sim",
+   "pass": "90% reach 200 with life at least 50, 0 calls, speed at least half of the same ground empty",
+   "params": {
+    "rate": 0.9,
+    "seeds": 15,
+    "quick": 5,
+    "tiles": 200,
+    "n": [
+     1,
+     4
+    ],
+    "life": 50
+   }
+  },
+  {
+   "id": "life",
+   "level": "body",
+   "ability": "Keep life: heal or eat on time; do not start a risk when low",
+   "live": "22 Dec: heal refused in the dark; 23 Dec: two Mushrooms in the bar never used at life 36",
+   "test": "damage arrives during travel with a heal item in the bar",
+   "where": "sim",
+   "pass": "the item is used at or under half life in 95%; no death with a heal item unused",
+   "params": {
+    "rate": 0.95,
+    "seeds": 20,
+    "quick": 8,
+    "potions": 2,
+    "slimes": 4,
+    "zombies": 3
+   }
+  },
+  {
+   "id": "night",
+   "level": "body+mind",
+   "ability": "Make ground at night instead of hiding",
+   "live": "night 1: 580 s in a pocket, 0 tiles; night 2: 46 tiles of tunnel, then flooded and a menu exit. The user: hiding is trivial",
+   "test": "dusk on the surface with a new character's bar plus torches and platforms; one whole night",
+   "where": "sim",
+   "pass": "70% of seeds gain 300 tiles by dawn alive, with 0 menu exits and under 60 s sealed in",
+   "params": {
+    "rate": 0.7,
+    "seeds": 10,
+    "quick": 4,
+    "tiles": 300,
+    "torches": 20,
+    "platforms": 50,
+    "sealed_s": 60,
+    "rough": {
+     "kinds": [
+      "rise",
+      "dip",
+      "pit",
+      "lake"
+     ],
+     "rise_h": [
+      1,
+      4
+     ],
+     "rise_w": [
+      8,
+      30
+     ],
+     "dip_d": [
+      1,
+      6
+     ],
+     "pit_d": [
+      2,
+      6
+     ],
+     "pit_w": [
+      2,
+      4
+     ],
+     "spacing": [
+      20,
+      60
+     ],
+     "lake_w": [
+      5,
+      30
+     ],
+     "lake_d": [
+      3,
+      7
+     ]
+    },
+    "wide": 2500,
+    "black": 0.5
+   }
+  },
+  {
+   "id": "light",
+   "level": "sense+body",
+   "ability": "See in the dark: get light when unlit and check that sight improved before the legs move",
+   "live": "deaths 93, 94: walked unlit in a cave; 'select item=Torch' lit my surroundings at once",
+   "test": "an unlit stretch (cave, night) on the way",
+   "where": "sim",
+   "pass": "never more than 1 s of leg movement while blind; at most one planted torch per 12 tiles",
+   "params": {
+    "rate": 0.95,
+    "seeds": 15,
+    "quick": 5,
+    "dark": [
+     60,
+     120
+    ],
+    "torches": 20,
+    "blind_s": 1.0,
+    "torch_tiles": 12
+   }
+  },
+  {
+   "id": "supplies",
+   "level": "mind",
+   "ability": "Know what I carry and make what the way needs (wood into platforms and torches) before it is needed",
+   "live": "told twice to use platforms; chop did nothing three times; bar slot 3 read as 'Loom'; crafting only by my own clicks",
+   "test": "a new character's bar and a route with water after trees",
+   "where": "sim, if the stand-in has a bag and crafting; else say so",
+   "pass": "platforms in the bar before the first water, in under 5 minutes of play",
+   "params": {
+    "not_testable": "the stand-in has no bag, no wood from trees and no crafting; platforms are simply carried"
+   }
+  },
+  {
+   "id": "position_goal",
+   "level": "sense",
+   "ability": "Know where I am and how far I went; recognise the ocean when I am there",
+   "live": "the map slide misread and dragged my place back; place memory set to the wrong world for 4 hours; this system has never seen an ocean live",
+   "test": "tile count over 1,000 tiles against the truth; ocean beach frames from the films against pond frames",
+   "where": "sim+film",
+   "pass": "count within 3%; ocean yes on the beach, no at every pond",
+   "params": {
+    "not_testable": "the stand-in's place is the truth, so the count is exact unless I put the fault in myself: one spell of 3-5 s with the slide unread loses 35-57 tiles (over 3% of 1,000 by itself; `agree`, last row). No ocean picture either. A film test needs: the count over a run whose true length is known (claude_80-91 films with key logs; the marks by eye on the map), and ocean beach frames (none of my films has an ocean; the player's, never player_04, would have to be searched) against pond frames (claude_67, 87)"
+   }
+  },
+  {
+   "id": "route",
+   "level": "mind",
+   "ability": "Choose the way past a big thing: over, around or through; do not go back into a place that killed me",
+   "live": "walked into the same cave mouth three times (deaths 92-94) before going over the hill",
+   "test": "a hill with a cave mouth at ground level; a stretch marked deadly in place memory; a wide evil biome",
+   "where": "sim",
+   "pass": "the marked place is never entered again; over the top when the platforms carried suffice",
+   "params": {
+    "rate": 1.0,
+    "seeds": 15,
+    "quick": 6,
+    "run_up": [
+     30,
+     60
+    ],
+    "platforms": 100,
+    "not_tested": "a wide evil biome: the stand-in has no biomes"
+   }
+  },
+  {
+   "id": "recover",
+   "level": "body+mind",
+   "ability": "Get back to progress after trouble: out of a pit or water; after a death back to where I was, using what I built",
+   "live": "started a walk from inside my own pit (3 jumps, blocked) with slimes; each death cost the pond and the hill again",
+   "test": "start in a pit 5 deep with slimes; start under water; respawn with the walkways and ladders of the first life standing",
+   "where": "sim",
+   "pass": "out in 20 s; back at the place of death in at most 1.5 times the plain running time",
+   "params": {
+    "rate": 0.9,
+    "seeds": 15,
+    "quick": 6,
+    "pit_d": 5,
+    "slimes": [
+     1,
+     3
+    ],
+    "in_w": [
+     8,
+     40
+    ],
+    "in_d": [
+     2,
+     25
+    ],
+    "out_s": 20,
+    "lake_w": [
+     12,
+     30
+    ],
+    "cliff": [
+     7,
+     15
+    ],
+    "beyond": 40,
+    "times": 1.5
+   }
+  },
+  {
+   "id": "clock",
+   "level": "sense+mind",
+   "ability": "Budget the day: read dusk before it is dark, know the time left, decide before dark",
+   "live": "22 Dec: dusk not read; 23 Dec: the look said 'night false' under a purple sky, I read dusk from the picture myself",
+   "test": "the hour before dusk on the surface",
+   "where": "sim+film",
+   "pass": "dusk told at least 60 s of play ahead in 95%",
+   "params": {
+    "not_testable": "dusk_in comes from the sky's picture (core/sunclock.py) and the stand-in draws none; a film test would run sunclock over the last day minutes before a dusk and compare with the frame where night begins: recorded dusks claude_67, 88, 91 (films exist; the dusk seconds not marked yet)"
+   }
+  },
+  {
+   "id": "whole",
+   "level": "all",
+   "ability": "All together: a new character from spawn to the ocean",
+   "live": "23 Dec: not reached; 165 of about 1,800 tiles, deaths 91-94",
+   "test": "the whole route, two game days, every family above mixed along it",
+   "where": "sim",
+   "pass": "reached in 2 of 3 seeds, at most 1 death, at most 1 call per 200 tiles, no hide-and-exit",
+   "params": {
+    "rate": 0.66,
+    "seeds": 3,
+    "quick": 2,
+    "tiles": 1800,
+    "days": 2,
+    "lives": 6,
+    "platforms": 100,
+    "torches": 20,
+    "potions": 2
+   }
+  }
+ ],
+ "rules_found_live": [
+  {
+   "rule": "A platform does not take in my own tile; it takes beside me",
+   "live": "23 Dec: 9 clicks in my tile, none laid; beside me every one"
+  },
+  {
+   "rule": "Slimes follow me and jump: onto platforms, into pits, into a tunnel with the water",
+   "live": "ribbon slimes, about 6-7 a hit; zombies 13-15"
+  },
+  {
+   "rule": "Water runs into an opening dug under or beside it",
+   "live": "23 Dec 19:01: a level tunnel 10 under the grass broke into a pond's floor and flooded"
+  },
+  {
+   "rule": "A block with a tree standing on it cannot be dug",
+   "live": "the user, 20-21 Dec; cactus on sand the same"
+  },
+  {
+   "rule": "A long fall kills: about 48 tiles cost 230",
+   "live": "deaths 92-94"
+  },
+  {
+   "rule": "A walk along the floor goes into a cave mouth at ground level; inside are a ramp, a pool and a shaft",
+   "live": "the hill 75 tiles west of spawn"
+  },
+  {
+   "rule": "A game day gives about 15 minutes of play; time stands still while the window is parked",
+   "live": "23 Dec"
+  },
+  {
+   "rule": "The open bag does not pause the game",
+   "live": "Autopause is Off"
+  },
+  {
+   "rule": "A sense can be wrong or late: a reading stalls the tick, the map slide reads zero",
+   "live": "death 94: 3-5 s with a key held; place dragged back"
+  }
+ ],
+ "hunt": {
+  "about": "23 Dec night, the user: 'now you work on killing 20 slimes ... i assume you can combine locating target and counting already'. The task: kill exactly 20 slimes (not 19, not 21), about 10 minutes, 100 life, starter weapon, surface by day. Pass marks set before any test. What is known before the build (workflow of 23 Dec, maps with file:line in the session's scratch): walk + guard patrol flew live once (5 counted kills in about 3 minutes, Journey); no proven sense locates an unhurt slime; the counter's low trails the truth by 7-8 in 27 and its best runs up to 8 over, so no reading in the loop can decide 20; the Bestiary shows no kill number (wiki, read 23 Dec).",
+  "task": "kill exactly 20 slimes",
+  "abilities": [
+   {
+    "id": "find",
+    "level": "body+sense",
+    "ability": "Meet slimes: go to where they are, turn to one that is near or behind, do not wait",
+    "pass": "at least 3 slimes a minute within reach of the weapon by day",
+    "where": "sim+film"
+   },
+   {
+    "id": "kill_moving",
+    "level": "body",
+    "ability": "Kill while moving: walk in, face it, swing; a hit does not stop the hunt",
+    "pass": "a kill within 10 s of the slime coming within 8 tiles; under 10 life lost per kill on average; 0 calls",
+    "where": "sim"
+   },
+   {
+    "id": "count",
+    "level": "sense",
+    "ability": "Count as I go: the loop keeps every possible kill as an episode with its pictures; the loop says when to look, my eye says how many",
+    "pass": "no real kill without an episode (0 of the labelled kills missing from the episode list); one look settles an audit",
+    "where": "film"
+   },
+   {
+    "id": "exact",
+    "level": "mind+body",
+    "ability": "Stop at exactly 20: slow down before the target, one slime at a time at the end",
+    "pass": "0 runs at 21 or more and 0 ending under 20 by its own choice, over 20 seeds with a counter that misses half the kills",
+    "where": "sim"
+   },
+   {
+    "id": "after",
+    "level": "body",
+    "ability": "Not kill a 21st: weapon away, clear of slimes that follow, alive",
+    "pass": "0 kills in the 60 s after the stop with 3 slimes following",
+    "where": "sim"
+   },
+   {
+    "id": "survive",
+    "level": "body",
+    "ability": "Stay alive at 100 life: back off and recover when low, then return to the hunt without a call",
+    "pass": "no death in 20 seeds; heal item used at or under half life",
+    "where": "sim"
+   },
+   {
+    "id": "clock",
+    "level": "mind",
+    "ability": "Fit the limit",
+    "pass": "20 in 10 minutes of play including my audits, in 15 of 20 seeds",
+    "where": "sim"
+   }
+  ]
+ }
+}

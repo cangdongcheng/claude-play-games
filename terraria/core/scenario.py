@@ -111,6 +111,7 @@ def _lookup():
 
 
 V, SRC, PLACEHOLDERS = _lookup()
+BODY_HALF = 10 / 16.0                      # tiles: my body in the game is 20 px wide, a tile 16 (world.World.footing); the physics here uses 2 columns
 DAY_S, NIGHT_S = V["day_s"], V["night_s"]
 X0C = 60                                   # my start column (the grid is world.X0..X1 = -80..200: room for caves both ways)
 SNAP_KEEP = __import__("scene").KEEP          # seconds the last lit look is kept (the live body's own number)
@@ -232,7 +233,8 @@ class ScenarioWorld(foes.FoeWorld):
         if item == "torch":
             return None if (self.s(c - 1, r) or self.s(c + 1, r) or self.s(c, r - 1)) else "no solid tile left, right or below it"
         if not any(self.s(*q) or q in self.plat for q in ((c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1))): return "no solid neighbour"
-        if "platform" in item: return None                             # laid where I stand
+        if "platform" in item:                                         # not in a tile I am in (live 23 Dec: 9 clicks there, none laid); beside me it is
+            return "I stand there" if foes.overlap((self.mx - BODY_HALF, self.mx + BODY_HALF, self.my, self.my + 3), (c, c + 1, r, r + 1)) else None
         box = (c, c + 1, r, r + 1)
         if foes.overlap(self.mebox(), box): return "I stand there"
         if any(foes.overlap(e.box(self.N), box) for e in self.enemies()): return "an enemy is there"

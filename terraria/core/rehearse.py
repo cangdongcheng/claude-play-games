@@ -115,6 +115,10 @@ NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "wall_h":       ((3, 10), "GUESS", "a surface wall's height, 2 wide; a jump is 6.13 high (world_calib.json)"),
     # 22 Dec evening (rehearsal of the slime quiz, plans/quiz_T3_*.json): the loop counts pickups from body.text_events(); this world
     # had none, so `count.Gel` never moved. A slime killed by my sword = one pickup event of 1-2 Gel, picked up at once.
+    # 23 Dec (knowledge/abilities.json rules_found_live 6 and 9; deaths 92-94)
+    "roof_seen":    (1 / 3.0, "measured n=3 (few)", "deaths.md 94: 'the roof warning held once in three approaches' to one hill: the share of cave mouths the ahead sense sees"),
+    "fault_per_s":  (1 / 120.0, "GUESS", "sense faults a second of play where a world has faults on; live 23 Dec: several in about an hour of play, not counted"),
+    "fault_s":      ((3.0, 5.0), "measured n=1", "how long a fault lasts: death 94, a reading stalled 3-5 s with a key held"),
     "gel_per_kill": ((1, 2), "GUESS", "Gel a slime drops (my memory of the wiki's Green Slime: 1-2, NOT read 22 Dec); picked up at once (GUESS: the sword kills within its reach)"),
 }
 N = {k: v[0] for k, v in NUMBERS.items()}
@@ -160,7 +164,7 @@ class RehearseWorld(scenario.ScenarioWorld):
         self.told = {}; self.prof = {}; self.track = {}; self.crystals = []; self.pots = []; self.grave = False
         self.items = dict(rope=0, potion=0, crystal=0); self.sick_until = -1e9; self.over = 0.0
         self.first_cave = None; self.cavem = np.zeros_like(self.solid); self.spawn_x = 0.0; self._ptr_at = False
-        self._nbroken = 0; self._nplace = 0; self.dmg = []
+        self._nbroken = 0; self._nplace = 0; self.dmg = []; self.mouths = []; self.faults = None; self.xoff = 0.0
 
     # ---- the bar: what I carry (the game's names are not modelled: a word per slot)
     def bar(self):
@@ -169,10 +173,24 @@ class RehearseWorld(scenario.ScenarioWorld):
         if c.get("dirt", 0) > 0: b["5"] = "dirt"
         if c.get("platform", 0) > 0: b["6"] = "wood platform"
         it = getattr(self, "items", {})
-        if it.get("rope"): b["6"] = "rope"
+        if it.get("rope"): b["9" if "6" in b else "6"] = "rope"
         if it.get("potion"): b["7"] = "Lesser Healing Potion"
         if it.get("crystal"): b["8"] = "Life Crystal"
         return b
+
+    # ---- sense faults (off unless add_faults): one at a time, seeded. stall: the tick waits, the world runs on under the last keys; slide:
+    # the land's slide reads zero, so the tiles walked meanwhile are never counted; blank: every named reading unknown, the view the old one
+    def x(self): return self._slid if self.fault("slide") else (self.mx - self.xoff) * world.TILE
+    def fault(self, kind): f = getattr(self, "faults", None); return bool(f and f["kind"] == kind and self.t < f["until"])
+    def _fault_tick(self, c):
+        f = self.faults
+        if self.t < f["until"] or self._smart_busy: return
+        if f["kind"] == "slide": self.xoff = self.mx - self._slid / world.TILE
+        f["kind"] = None
+        if f["rng"].random() >= f["per_s"] * world.DT: return
+        n, k = f["rng"].uniform(*N["fault_s"]), f["rng"].choice(("stall", "slide", "blank"))
+        self._slid = self.x(); f.update(kind=k, until=self.t + n); f["log"].append((round(self.t, 1), k, round(n, 1)))
+        while self.fault("stall") and self.life > 0: self.apply(c)
 
     # ---- the told readings (readers.FRESH), the loop's needs
     def need(self, names):
@@ -212,7 +230,12 @@ class RehearseWorld(scenario.ScenarioWorld):
             s = next((v for a, b, v in getattr(self, "night_dim", ()) if a <= c <= b), s)
         if y >= p: return s
         if y >= self.top_of(c): return s * max(0.0, 1.0 - (p - y) / N["shaft_fall"])
-        return s * max(0.0, 1.0 - (p - y) / world.SKY_FALL)
+        r = int(math.floor(y)); best = max(0.0, 1.0 - (p - y) / world.SKY_FALL)                 # in at a cave's mouth too, as far as down a shaft
+        for k in (1, -1):
+            for d in range(1, int(N["shaft_fall"])):
+                if self.s(c + k * d, r): break
+                if r >= self.top_of(c + k * d): best = max(best, 1.0 - d / N["shaft_fall"]); break
+        return s * best
     def light_at(self, x, y, sky_y=None):
         lit = 0.0; R = self.torch_r
         for lx, ly in self.lamps:
@@ -228,11 +251,14 @@ class RehearseWorld(scenario.ScenarioWorld):
     def all_seen(self): return False
     def torch_in_hand(self): return self.holding_torch()
 
+    def roofed(self): return not self.on_surface()
+
     # ---- water: the `wet` reading (live: the minimap beside my icon, waist deep or more) from the world's truth; breath by the wiki
     def waist_wet(self):
         a, b = self.feet(self.mx); r = int(math.floor(self.my + N["waist_row"]))
         return any(world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1 and self.wet[c - world.X0, r - world.Y0] for c in (a, b))
     def reading(self, name):
+        if self.fault("blank"): return world.Reading(False, None, "no reading (a sense fault)")
         if name == "wet":
             w = bool(self.waist_wet()); return world.Reading(True, {"wet": w, "depth": ("head" if self.head_under() else "waist") if w else None})
         if name == "scene" and getattr(self, "scene_on", False): return world.Reading(True, self.scene_truth())
@@ -255,7 +281,7 @@ class RehearseWorld(scenario.ScenarioWorld):
                 g[dx] = 9 if k > scene.JUMP else k; continue
             h = -9
             for k in range(1, scene.BOTTOM + 1):
-                if self.s(c, ft - k) or (self.wet[c - world.X0, ft - k - world.Y0] if world.Y0 <= ft - k < world.Y1 else False):
+                if self.holds_me(c, ft - k) or (self.wet[c - world.X0, ft - k - world.Y0] if world.Y0 <= ft - k < world.Y1 else False):
                     h = -(k - 1) if self.seen_tile(c, ft - k + 1) or self.seen_tile(c, ft - k) else -9; break
             g[dx] = 0 if dx == 0 and h is not None and abs(h) <= 1 else h
         return dict(ground=g, things=[])
@@ -316,21 +342,25 @@ class RehearseWorld(scenario.ScenarioWorld):
     # the first column is my icon (blind). Sight's water bodies ("wet") stay absent: the sim's sight is not modelled for water.
     MM_SPAN = 40
     def view(self):
-        v = super().view()
+        if self.fault("blank"): return getattr(self, "_seen", None)
+        v = self._seen = super().view()
         if v is None or "mm" in v: return v
-        x = v["x"] / world.TILE; a, b = self.feet(x); ft = int(round(self.y0 - v["y"]))
+        x = v["mx"]; a, b = self.feet(x); ft = int(round(self.y0 - v["y"]))
         def code(c):
             # from the top down, the first tile that is something (23 Dec, live: three blocks laid over the lake's edge read as ground on
             # the minimap, its water began three columns further on: 45 -> 42 wide, runs/20261223_013403_loop, 013552_look)
             for r in range(ft + 1, ft - 4, -1):
                 if not (world.X0 <= c < world.X1 and world.Y0 <= r < world.Y1): continue
-                if self.s(c, r): return 0
+                if self.holds_me(c, r): return 0
                 if self.wet[c - world.X0, r - world.Y0]: return "water"
             return 0
         import opensky                              # am I under the open sky (23 Dec), from the world's tiles
         v["sky"] = opensky.from_world(self.s, self.sky, a, b, ft, x0=world.X0, x1=world.X1, day=not self.is_night())
+        for w, s in (("west", -1), ("east", 1)):     # a cave mouth this world's draw left unseen ahead (roof_seen)
+            h = v["sky"]["ahead"][w]
+            if h and any(not seen and abs(x + s * h["d"] - m) < 6 for m, seen in self.mouths): v["sky"]["ahead"][w] = None
         import groundline                           # the far ground line, as the live view carries it (23 Dec)
-        v["far"] = groundline.from_world(self.s, lambda c, r: world.Y0 <= r < world.Y1 and bool(self.wet[c - world.X0, r - world.Y0]), a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1)
+        v["far"] = groundline.from_world(lambda c, r: self.s(c, r) or r < ft and (c, r) in self.plat, lambda c, r: self.is_wet(c, r) and (c, r) not in self.plat, a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1)
         v["mm"] = {"E": ["icon"] + [code(b + d) for d in range(2, self.MM_SPAN + 1)], "W": ["icon"] + [code(a - d) for d in range(2, self.MM_SPAN + 1)]}
         return v
     def _water(self, dt):
@@ -400,6 +430,7 @@ class RehearseWorld(scenario.ScenarioWorld):
         self._ptr_at = (c.get("pointer") or {}).get("at") is not None and not (c.get("pointer") or {}).get("ask")   # an ask's pointer (core/ask.py) places nothing
         life0, nf, nh = self.life, len(self.falls), len(self.hit_log)
         super().apply(c)
+        if (c.get("hand") or {}).get("press") == "QuickHeal": self.quick_heal()
         if len(self.broken) != self._nbroken: self._nbroken = len(self.broken); self._top = None
         if self.life < life0 - 1e-9:
             if len(self.falls) > nf: why = f"fall of {self.falls[-1][1]:.0f} tiles"
@@ -412,6 +443,12 @@ class RehearseWorld(scenario.ScenarioWorld):
             cc, rr = int(math.floor(self.mx)), int(math.floor(self.my + 1))
             if 0 <= cc - world.X0 < self.cavem.shape[0] and 0 <= rr - world.Y0 < self.cavem.shape[1] and self.cavem[cc - world.X0, rr - world.Y0]:
                 self.first_cave = round(self.t + self.over, 1)
+        if self.faults: self._fault_tick(c)
+
+    def quick_heal(self):
+        """The Quick Heal key: a potion carried and no sickness -> life up, else nothing."""
+        if self.items["potion"] <= 0 or self.t < self.sick_until or self.life <= 0 or self.life >= self.life_max: return False
+        self.life = min(self.life_max, self.life + N["potion_heal"]); self.items["potion"] -= 1; self.sick_until = self.t + 60; return True
 
     def _ename(self, uid, kind):
         for s in self.slimes:
@@ -446,7 +483,7 @@ class RehearseWorld(scenario.ScenarioWorld):
         r = self.srng
         for z in self.zombies:
             if z.alive and abs(z.x - self.mx) > 110: z.alive = False                          # far enemies go (the game despawns them)
-        if not self.near_surface() or self.life <= 0: return
+        if not self.near_surface() or self.life <= 0 or not self.spawn.get("night_zombies" if self.is_night() else "day_slimes"): return
         def where():
             x = self.mx + r.choice((-1, 1)) * r.uniform(32.0, 40.0); c = int(math.floor(x))
             return (x, self.surface_y(c)) if world.X0 + 6 <= c < world.X1 - 6 else None
@@ -1132,7 +1169,7 @@ def sim_unit(S, L, name, kv, held, say):
             if k == "torch": W.carry["torch"] += n
             elif k: W.items[k] += n
             return "done", f"use {word}: the pot broke" + (f"; got {n} {k}" if k else "; nothing in it"), W.t - t0
-        if W.s(c, r) and word.startswith("pick"):
+        if W.s(c, r) and word.startswith("pick") and not W.rooted(c, r):
             _stand(W, min(sec, world.DIG_S)); W.solid[c - world.X0, r - world.Y0] = False; W.broken.append((round(W.t, 2), (c, r))); W._top = None; W.carry["dirt"] += 1
             return "done", f"use pick: the tile at ({dx:+g}, {dy:+g}) mined", W.t - t0
         _stand(W, sec)
@@ -1192,7 +1229,8 @@ def open_loop(S, first, say=print):
 HARD_S = 600.0                  # s of game: no task's own deadline is waited past this in one step (never reached in the rehearsal)
 
 
-def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=None):
+def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=None, stop=None):
+    """stop(W, L), optional: asked after every tick of a task; True ends the step (a test's own finish line, or its measuring)."""
     S = S or load(); W = S["W"]
     if S.get("ended"): say("the rehearsal has ended: `rehearse.py new SEED`"); return S
     if W.t + S["over"] >= S["minutes"] * 60: say("TIME IS UP: `rehearse.py end`"); return S
@@ -1257,6 +1295,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         end = None; n0 = len(L.events); names = {name, "hold"}
         def ended():
             nonlocal end
+            if stop and stop(W, L): end = dict(event="done", unit=name, seen="the caller's finish line"); return True
             for x in L.events[n0:]:
                 if x["event"] == "task set" and x.get("unit"): names.add(x["unit"])       # 23 Dec, as step.follow: what replaced mine is followed
                 if x.get("then"): continue                                                # the sheet answers this ending: the loop goes on
@@ -1629,6 +1668,7 @@ OCEAN = {
     "wide_w":      ((41, 90), "GUESS", "their width; 42-45 the one seen; my sight ahead is 40 here: most have no far bank in view"),
     "wide_d":      ((8, 14), "GUESS", "their depth; the one seen about 10 by the picture"),
     "blocks":      (329, "read on screen", "blocks I carry: Dirt Block 329 on Claude 5's bar (runs/20261223_013403_loop.png)"),
+    "hill_per_k":  (3.0, "measured n=3 (few)", "cave mouths in a hillside: 23 Dec, 75 W and 220 E of one spawn and about 600 E in the Journey world: 3 in about 900 tiles"),
     "rise_w":      ((8, 30), "GUESS", "how long the raised ground lasts before it slopes back down, one tile every 3 columns"),
 }
 O = {k: v[0] for k, v in OCEAN.items()}
@@ -1652,6 +1692,41 @@ def add_ledge(W, x, h, w):
         if dh: W.solid[c - X0, W.prof[c] - Y0:W.prof[c] + dh - Y0] = True; W.prof[c] += dh; W.surface[c] = W.prof[c]
     _clear_trees(W, x, x + w + 3 * h); W._top = None
     return f"rise at +{x}, {h} up"
+
+
+def add_cave_hill(W, x, lip, h, level, down, pool, gap, shaft, seen=True):
+    """A hill whose cave mouth lies level with the ground at x (live 23 Dec, 75 tiles west of spawn; three more that day): the face over the
+    mouth rises to `lip`, then 1 a column to h; inside: `level` tiles flat, a ramp 1 down in 2 to `down`, a pool (width, depth), a shaft
+    `gap` wide and `shaft` deep, its end. seen: does the ahead sense see this mouth. -> text; the hill's length W.hill_len."""
+    X0, Y0 = world.X0, world.Y0; base = W.prof[x]; inside = level + 2 * down + pool[0] + gap + 6
+    n = max(2 * (h - lip) + 8, inside + (h - lip) + 6); _clear_trees(W, x, x + n)
+    for c in range(x, x + n):
+        top = base + max(1, min(lip + c - x, h, x + n - c)); W.solid[c - X0, :top - Y0] = True; W.prof[c] = W.surface[c] = top
+    for k in range(inside - 1):
+        f = base - min(down, max(0, k - level + 1) // 2); _air(W, x + k, f, f + 4)
+        p = k - (level + 2 * down + 1)
+        if 0 <= p < pool[0]: W.solid[x + k - X0, f - pool[1] - Y0:f - Y0] = False; W.wet[x + k - X0, f - pool[1] - Y0:f - Y0] = True
+        elif pool[0] + 1 <= p <= pool[0] + gap: _air(W, x + k, f - shaft, f)
+    W.mouths = W.mouths + [(x, bool(seen))]; W._top = None; W.hill_len = n
+    return f"cave hill at +{x}, {n} long, {h} high, lip {lip}, shaft {shaft} deep {level + 2 * down + pool[0] + 2} in, mouth {'seen' if seen else 'NOT seen'} ahead"
+
+
+def draw_cave_hill(W, x, r):
+    """add_cave_hill with HILL's ranges."""
+    q = lambda k: r.randint(*HILL[k][0]); lip = q("lip")
+    return add_cave_hill(W, x, lip, lip + q("over"), q("level"), q("down"), (q("pool_w"), q("pool_d")), q("gap"), q("shaft"), r.random() < N["roof_seen"])
+
+
+HILL = {   # the hill of deaths 92-94 is in the middle of each range (deaths.md; causes.jsonl 23 Dec 16:59-18:48)
+    "lip": ((5, 9), "live 7: a ladder 7 up stood beside the roof lip"), "over": ((4, 12), "GUESS: up the face and over the peak in 7 s"),
+    "level": ((2, 8), "GUESS"), "down": ((9, 13), "live: 13 below the mouth, 28 tiles in"), "pool_w": ((3, 5), "GUESS: 'a pool'"), "pool_d": ((2, 4), "GUESS"),
+    "gap": ((2, 4), "GUESS: the shaft's width"), "shaft": ((42, 50), "live: a fall of about 48 cost 230"),
+}
+
+
+def add_faults(W, seed, per_s=None):
+    """Sense faults from now on (RehearseWorld._fault_tick), their own random stream."""
+    W.faults = dict(kind=None, until=-9.0, per_s=N["fault_per_s"] if per_s is None else per_s, rng=random.Random(seed * 9173 + 41), log=[]); return "sense faults on"
 
 
 def ocean_world(seed, start="day", wide=False):
@@ -1682,6 +1757,12 @@ def ocean_world(seed, start="day", wide=False):
             while any(x3 < b + 6 and x3 + w + 6 > a for a, b in used): x3 += 10
             if x3 + w > OCEAN_X - 80: break
             out.append(add_lake(W, x3, w, rw.randint(*O["wide_d"])).replace("lake", "WIDE lake")); used.append((x3, x3 + w)); x3 += w
+    rh = random.Random(seed * 2741 + 5); x4 = 60                                  # hills with a cave mouth at ground level: their own stream too
+    while True:
+        x4 += max(60, int(rh.expovariate(O["hill_per_k"] / 1000.0)))
+        while any(x4 < b + 8 and x4 + 90 > a for a, b in used): x4 += 10
+        if x4 + 90 > OCEAN_X - 60: break
+        out.append(draw_cave_hill(W, x4, rh)); used.append((x4, x4 + W.hill_len)); x4 += W.hill_len
     for x2, h, w in rises:                                                       # not on top of another feature (40 tiles after its start)
         if all(x2 + w + 3 * h + 6 < a or x2 > b + 6 for a, b in used): out.append(add_ledge(W, x2, h, w)); used.append((x2, x2 + w + 3 * h))
     add_lake(W, OCEAN_X, world.X1 - 6 - OCEAN_X, 25)

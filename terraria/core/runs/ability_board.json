@@ -1,0 +1,2635 @@
+{
+ "t": "2026-12-23 21:16",
+ "command": "ability_test.py --quick",
+ "real_s": 229,
+ "board": [
+  {
+   "id": "ground",
+   "verdict": "FAIL",
+   "rate": 0.125,
+   "mark": 0.9,
+   "seeds": 8,
+   "runs": 8,
+   "judged": 8,
+   "by": {
+    "": "1/8"
+   },
+   "speed": 3.36,
+   "calls": 13,
+   "calls_per_100": 0.54,
+   "deaths": 0,
+   "not_tested": null,
+   "top": [
+    [
+     11,
+     "no outcome: +11.1 tiles east by the sliding land, 0 jumps; 4 time(s) stopped then through, 1.2 tiles/s digging, depth +2.0: NOT a tunnel: my depth changed +2.0 tiles on aim 'east' (level: within 1.5; "
+    ],
+    [
+     2,
+     "done: back: at the safe mark (+1.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 4.4 tiles at 5.5 tiles/s measured this run: 3.5"
+    ]
+   ],
+   "real_s": 35,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "",
+     "what": "rise at +14, 3 up; pit at +77, 2 wide, 6 deep; trunk at +98, 4 wide, 30 high; rise at +110, 1 up; dip at +163, 3 down; trunk at +182, 4 wide, 30 high; trunk at +213, 5 wide, 30 high; trunk at +232, 3 wide, 30 high; trunk at +250, 4 wide, 30 high; dip at +283, 5 down",
+     "end": "finished",
+     "t": 87.3,
+     "x": 300.4,
+     "calls": 3,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +11.1 tiles east by the sliding land, 0 jumps; 4 time(s) stopped then through, 1.2 tiles/s digging, depth +2.0: NOT a tunnel: my depth changed +2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "done: back: at the safe mark (+1.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 4.4 tiles at 5.5 tiles/s measured this run: 3.5 s with margin x1.5)",
+      "no outcome: +10.6 tiles east by the sliding land, 0 jumps; 5 time(s) stopped then through, 1.3 tiles/s digging, depth +2.0: NOT a tunnel: my depth changed +2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies"
+     ],
+     "faults": 0,
+     "speed": 3.44,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "",
+     "what": "trunk at +14, 3 wide, 30 high; trunk at +31, 4 wide, 30 high; pit at +44, 4 wide, 5 deep; dip at +68, 1 down; trunk at +91, 5 wide, 30 high; trunk at +104, 4 wide, 30 high; rise at +118, 3 up; rise at +159, 6 up; pit at +196, 2 wide, 5 deep; dip at +214, 6 down; trunk at +262, 3 wide, 30 high; trunk at +284, 3 wide, 30 high",
+     "end": "finished",
+     "t": 94.7,
+     "x": 300.3,
+     "calls": 4,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +10.5 tiles east by the sliding land, 0 jumps; 6 time(s) stopped then through, 1.3 tiles/s digging, depth -2.0: NOT a tunnel: my depth changed -2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "no outcome: +11.0 tiles east by the sliding land, 0 jumps; 4 time(s) stopped then through, 1.3 tiles/s digging, depth -2.0: NOT a tunnel: my depth changed -2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 8.2 tiles/s digging, depth +1.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)",
+      "no outcome: +11.1 tiles east by the sliding land, 0 jumps; 5 time(s) stopped then through, 1.5 tiles/s digging, depth -2.0: NOT a tunnel: my depth changed -2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies"
+     ],
+     "faults": 0,
+     "speed": 3.17,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "",
+     "what": "trunk at +14, 4 wide, 30 high; pit at +46, 4 wide, 3 deep; rise at +78, 5 up; pit at +142, 4 wide, 4 deep; pit at +157, 3 wide, 4 deep; pit at +179, 3 wide, 6 deep; trunk at +202, 4 wide, 30 high; rise at +227, 4 up; pit at +282, 2 wide, 2 deep",
+     "end": "finished",
+     "t": 128.5,
+     "x": 300.7,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +10.1 tiles east by the sliding land, 0 jumps; 10 time(s) stopped then through, 0.5 tiles/s digging, depth +3.2: NOT a tunnel: my depth changed +3.2 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies"
+     ],
+     "faults": 0,
+     "speed": 2.34,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "",
+     "what": "dip at +14, 3 down; pit at +52, 4 wide, 4 deep; pit at +72, 3 wide, 2 deep; pit at +83, 3 wide, 3 deep; pit at +107, 4 wide, 6 deep; rise at +126, 6 up; rise at +183, 1 up; rise at +226, 5 up; rise at +265, 6 up",
+     "end": "finished",
+     "t": 156.5,
+     "x": 300.1,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +10.0 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 2.5 tiles/s digging, depth -1.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)"
+     ],
+     "faults": 0,
+     "speed": 1.92,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "",
+     "what": "trunk at +14, 5 wide, 30 high; trunk at +46, 5 wide, 30 high; trunk at +78, 4 wide, 30 high; rise at +90, 1 up; dip at +126, 2 down; pit at +160, 2 wide, 4 deep; pit at +184, 4 wide, 5 deep; dip at +213, 6 down; dip at +259, 4 down; trunk at +284, 5 wide, 30 high",
+     "end": "finished",
+     "t": 74.1,
+     "x": 300.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.05,
+     "ok": true
+    },
+    {
+     "seed": 5,
+     "tag": "",
+     "what": "trunk at +14, 5 wide, 30 high; trunk at +38, 3 wide, 30 high; rise at +61, 6 up; pit at +117, 2 wide, 3 deep; dip at +135, 1 down; pit at +146, 2 wide, 5 deep; rise at +160, 4 up; dip at +226, 3 down; pit at +247, 2 wide, 4 deep; pit at +277, 3 wide, 3 deep",
+     "end": "finished",
+     "t": 55.6,
+     "x": 301.1,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +11.1 tiles east by the sliding land, 0 jumps; 5 time(s) stopped then through, 1.5 tiles/s digging, depth -2.0: NOT a tunnel: my depth changed -2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 8.2 tiles/s digging, depth +3.0: NOT a tunnel: my depth changed +3.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies"
+     ],
+     "faults": 0,
+     "speed": 5.42,
+     "ok": false
+    },
+    {
+     "seed": 6,
+     "tag": "",
+     "what": "trunk at +14, 4 wide, 30 high; trunk at +27, 5 wide, 30 high; dip at +48, 5 down; rise at +85, 4 up; trunk at +126, 3 wide, 30 high; rise at +151, 4 up; trunk at +207, 5 wide, 30 high; trunk at +226, 3 wide, 30 high; dip at +250, 4 down; trunk at +280, 4 wide, 30 high",
+     "end": "finished",
+     "t": 91.5,
+     "x": 300.2,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-1.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 9.0 tiles at 6.6 tiles/s measured this run: 4.3 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 3.28,
+     "ok": false
+    },
+    {
+     "seed": 7,
+     "tag": "",
+     "what": "pit at +14, 3 wide, 5 deep; pit at +44, 2 wide, 2 deep; pit at +55, 4 wide, 3 deep; rise at +76, 6 up; pit at +141, 3 wide, 6 deep; pit at +171, 3 wide, 5 deep; dip at +202, 5 down; pit at +237, 2 wide, 5 deep; dip at +256, 6 down",
+     "end": "finished",
+     "t": 36.5,
+     "x": 300.4,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: +10.1 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 4.4 tiles/s digging, depth +0.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)"
+     ],
+     "faults": 0,
+     "speed": 8.23,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "see_ahead",
+   "verdict": "FAIL",
+   "rate": 0.5,
+   "mark": 0.95,
+   "seeds": 3,
+   "runs": 24,
+   "judged": 24,
+   "by": {
+    "water day": "3/3",
+    "water dark": "3/3",
+    "drop day": "3/3",
+    "drop dark": "0/3",
+    "wall day": "3/3",
+    "wall dark": "0/3",
+    "cave mouth day": "0/3",
+    "cave mouth dark": "0/3"
+   },
+   "speed": 4.73,
+   "calls": 30,
+   "calls_per_100": 2.48,
+   "deaths": 0,
+   "not_tested": "an enemy ahead: the stand-in gives no enemy reading; the readers on pictures: a film test would replay the seconds before each ending through view.from_picture, opensky.read and groundline: films and key logs claude_88 (death 92), 89 (death 93), 91 (dusk, the pools) exist, plus truth marks (where the lip, bank or edge is) made by eye",
+   "top": [
+    [
+     21,
+     "done: +49.3 tiles east of 117 asked (67.7 short), standing, 0 press(es); ended: WATER about 8 tiles ahead (9 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far ban"
+    ],
+    [
+     9,
+     "no outcome: +0.0 tiles east of 116 asked (116.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 9 or m"
+    ]
+   ],
+   "real_s": 25,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "water day",
+     "what": "lake at +57, 9 wide, 9 deep",
+     "end": "stuck",
+     "t": 11.0,
+     "x": 50.7,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +49.3 tiles east of 117 asked (67.7 short), standing, 0 press(es); ended: WATER about 8 tiles ahead (9 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 9 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)",
+      "done: +1.4 tiles east of 117 asked (115.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (9 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 9 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.61,
+     "fast": 1.0,
+     "warn": 10.0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "water dark",
+     "what": "lake at +59, 23 wide, 5 deep",
+     "end": "stuck",
+     "t": 11.2,
+     "x": 53.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +51.6 tiles east of 119 asked (67.4 short), standing, 0 press(es); ended: WATER about 8 tiles ahead (23 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 23 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "done: +1.4 tiles east of 119 asked (117.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (23 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 23 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 4.73,
+     "fast": 1.0,
+     "warn": 10.0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "drop day",
+     "what": "pit at +56, 9 wide, 60 deep",
+     "end": "stuck",
+     "t": 12.0,
+     "x": 55.1,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +55.1 tiles east of 116 asked (60.9 short), standing, 0 press(es); ended: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 9 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 12 tick(s) before something seen far ahead (the ground line, two readings running: a hole 9 wide at 9, no floor seen, far lip at +0)",
+      "no outcome: +0.0 tiles east of 116 asked (116.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 9 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.59,
+     "fast": 1.0,
+     "warn": 12.0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "drop dark",
+     "what": "pit at +52, 10 wide, 60 deep",
+     "end": "finished",
+     "t": 7.8,
+     "x": 55.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 7.06,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "wall day",
+     "what": "wall at +40, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 40.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +40.0 tiles east of 100 asked (60.0 short), standing, 0 press(es); ended: a WALL above my jump about 0 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 18 tick(s) before something seen far ahead (the ground line, two readings running: a hole 4 wide at 1, no floor seen, far lip at +30)",
+      "no outcome: +0.0 tiles east of 100 asked (100.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 3.51,
+     "fast": 1.0,
+     "warn": 17.0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "wall dark",
+     "what": "wall at +41, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 9.8,
+     "x": 41.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +40.8 tiles east of 101 asked (60.2 short), standing, 0 press(es); ended: a WALL above my jump about 0 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "no outcome: +0.1 tiles east of 101 asked (100.9 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 4.18,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "cave mouth day",
+     "what": "cave hill at +43, 55 long, 15 high, lip 8, shaft 50 deep 35 in, mouth NOT seen ahead",
+     "end": "finished",
+     "t": 6.9,
+     "x": 46.3,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 6.71,
+     "fast": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "cave mouth dark",
+     "what": "cave hill at +46, 53 long, 14 high, lip 8, shaft 50 deep 33 in, mouth seen ahead",
+     "end": "finished",
+     "t": 7.2,
+     "x": 49.7,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 6.9,
+     "fast": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "water day",
+     "what": "lake at +54, 7 wide, 7 deep",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 47.9,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +46.5 tiles east of 114 asked (67.5 short), standing, 1 press(es); ended: WATER about 8 tiles ahead (7 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 7 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)",
+      "done: +1.4 tiles east of 114 asked (112.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (7 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 7 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.2,
+     "fast": 1.0,
+     "warn": 11.0,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "water dark",
+     "what": "lake at +54, 27 wide, 4 deep",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 47.9,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +46.5 tiles east of 114 asked (67.5 short), standing, 1 press(es); ended: WATER about 8 tiles ahead (26 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank NOT in view (at least 26 tiles of water on the minimap): bridge-it (task bridge): not to be walked under): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "done: +1.4 tiles east of 114 asked (112.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (27 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 27 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 4.2,
+     "fast": 1.0,
+     "warn": 11.0,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "drop day",
+     "what": "pit at +49, 10 wide, 60 deep",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 48.2,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +48.2 tiles east of 109 asked (60.8 short), standing, 0 press(es); ended: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 10 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 12 tick(s) before something seen far ahead (the ground line, two readings running: a hole 10 wide at 9, no floor seen, far lip at +0)",
+      "no outcome: +0.0 tiles east of 109 asked (109.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 10 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.23,
+     "fast": 1.0,
+     "warn": 11.0,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "drop dark",
+     "what": "pit at +52, 7 wide, 60 deep",
+     "end": "finished",
+     "t": 7.8,
+     "x": 55.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 7.06,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "wall day",
+     "what": "wall at +40, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 40.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +40.0 tiles east of 100 asked (60.0 short), standing, 0 press(es); ended: a WALL above my jump about 0 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 18 tick(s) before something seen far ahead (the ground line, two readings running: a hole 4 wide at 1, no floor seen, far lip at +30)",
+      "no outcome: +0.0 tiles east of 100 asked (100.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 3.51,
+     "fast": 1.0,
+     "warn": 17.0,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "wall dark",
+     "what": "wall at +52, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 10.7,
+     "x": 52.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +52.0 tiles east of 112 asked (60.0 short), standing, 0 press(es); ended: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "no outcome: +0.0 tiles east of 112 asked (112.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 4.86,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "cave mouth day",
+     "what": "cave hill at +55, 56 long, 13 high, lip 9, shaft 43 deep 40 in, mouth NOT seen ahead",
+     "end": "finished",
+     "t": 8.0,
+     "x": 58.9,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 7.36,
+     "fast": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "cave mouth dark",
+     "what": "cave hill at +41, 49 long, 13 high, lip 8, shaft 46 deep 30 in, mouth seen ahead",
+     "end": "finished",
+     "t": 6.8,
+     "x": 45.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 6.63,
+     "fast": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "water day",
+     "what": "lake at +54, 28 wide, 8 deep",
+     "end": "stuck",
+     "t": 11.4,
+     "x": 47.9,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +46.5 tiles east of 114 asked (67.5 short), standing, 1 press(es); ended: WATER about 8 tiles ahead (26 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank NOT in view (at least 26 tiles of water on the minimap): bridge-it (task bridge): not to be walked under): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)",
+      "done: +1.4 tiles east of 114 asked (112.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (28 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 28 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.2,
+     "fast": 1.0,
+     "warn": 11.0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "water dark",
+     "what": "lake at +59, 18 wide, 5 deep",
+     "end": "stuck",
+     "t": 11.2,
+     "x": 53.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +51.6 tiles east of 119 asked (67.4 short), standing, 0 press(es); ended: WATER about 8 tiles ahead (18 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 18 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "done: +1.4 tiles east of 119 asked (117.6 short), standing, 0 press(es); ended: WATER about 7 tiles ahead (18 tiles wide; map alone, twice running: the minimap shows water (sight does not); its far bank in view, 18 tiles of water on the minimap: walkable: a crossing is possible, the caller's choice: go ... cross=\"why\" (at most 40 wide)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 4.73,
+     "fast": 1.0,
+     "warn": 10.0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "drop day",
+     "what": "pit at +57, 10 wide, 60 deep",
+     "end": "stuck",
+     "t": 12.1,
+     "x": 56.2,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +56.2 tiles east of 117 asked (60.8 short), standing, 0 press(es); ended: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 10 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 12 tick(s) before something seen far ahead (the ground line, two readings running: a hole 10 wide at 8, no floor seen, far lip at +0)",
+      "no outcome: +0.0 tiles east of 117 asked (117.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a PIT deeper than 6 about 1 tiles ahead (the last lit look shows a pit of -9 tiles; 10 or more wide, its far lip in view: bridge-it (task bridge)): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 4.64,
+     "fast": 1.0,
+     "warn": 11.0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "drop dark",
+     "what": "pit at +50, 9 wide, 60 deep",
+     "end": "finished",
+     "t": 7.7,
+     "x": 53.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 6.88,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "wall day",
+     "what": "wall at +43, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 11.6,
+     "x": 43.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +43.0 tiles east of 103 asked (60.0 short), standing, 0 press(es); ended: a WALL above my jump about 0 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: slowed 18 tick(s) before something seen far ahead (the ground line, two readings running: a hole 6 wide at 13, no floor seen, far lip at +0)",
+      "no outcome: +0.0 tiles east of 103 asked (103.0 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)"
+     ],
+     "faults": 0,
+     "speed": 3.71,
+     "fast": 1.0,
+     "warn": 18.0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "wall dark",
+     "what": "wall at +57, 4 wide, 30 high",
+     "end": "stuck",
+     "t": 11.2,
+     "x": 57.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: +56.9 tiles east of 117 asked (60.1 short), standing, 0 press(es); ended: a WALL above my jump about 0 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%",
+      "no outcome: +0.1 tiles east of 117 asked (116.9 short), standing, 0 press(es); NO GAIN, not done; stopped by: a WALL above my jump about 1 tiles ahead (the last lit look shows a wall of +9 tiles): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way); on the way: light: Torch in hand: light on me 0% -> 50%, dark 100% -> 0%"
+     ],
+     "faults": 0,
+     "speed": 5.09,
+     "fast": 1.0,
+     "warn": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "cave mouth day",
+     "what": "cave hill at +51, 59 long, 17 high, lip 8, shaft 46 deep 37 in, mouth NOT seen ahead",
+     "end": "finished",
+     "t": 7.6,
+     "x": 54.3,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 7.14,
+     "fast": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "cave mouth dark",
+     "what": "cave hill at +57, 58 long, 19 high, lip 8, shaft 44 deep 33 in, mouth seen ahead",
+     "end": "finished",
+     "t": 8.1,
+     "x": 60.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 7.42,
+     "fast": 1.0,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "water",
+   "verdict": "FAIL",
+   "rate": 0.5,
+   "mark": 0.95,
+   "seeds": 8,
+   "runs": 16,
+   "judged": 16,
+   "by": {
+    "cross": "5/8",
+    "start in it": "3/8"
+   },
+   "speed": 0.83,
+   "calls": 9,
+   "calls_per_100": 1.43,
+   "deaths": 8,
+   "not_tested": null,
+   "top": [
+    [
+     8,
+     "dead: drowning"
+    ],
+    [
+     8,
+     "refused: frozen (holding 'back' did not hold)"
+    ],
+    [
+     1,
+     "done: back: at the safe mark (+0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 2.2 tiles at 2.5 tiles/s measured this run: 3.6"
+    ]
+   ],
+   "real_s": 24,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "cross",
+     "what": "lake at +37, 9 wide, 13 deep",
+     "end": "dead: drowning",
+     "t": 46.6,
+     "x": 46.0,
+     "calls": 0,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.99,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "start in it",
+     "what": "lake at +10, 26 wide, 4 deep, start 19 in",
+     "end": "finished",
+     "t": 4.7,
+     "x": 10.1,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 2.15,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "cross",
+     "what": "lake at +34, 7 wide, 8 deep",
+     "end": "finished",
+     "t": 7.9,
+     "x": 45.4,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 5.75,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "start in it",
+     "what": "lake at +10, 36 wide, 13 deep, start 4 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 32.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.82,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "cross",
+     "what": "lake at +34, 28 wide, 22 deep",
+     "end": "dead: drowning",
+     "t": 46.5,
+     "x": 62.0,
+     "calls": 0,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 1.33,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "start in it",
+     "what": "lake at +10, 27 wide, 21 deep, start 9 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 18.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.46,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "cross",
+     "what": "lake at +27, 26 wide, 23 deep",
+     "end": "dead: drowning",
+     "t": 46.6,
+     "x": 53.0,
+     "calls": 0,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 1.14,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "start in it",
+     "what": "lake at +10, 31 wide, 23 deep, start 12 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 19.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.48,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "cross",
+     "what": "lake at +34, 43 wide, 21 deep",
+     "end": "finished",
+     "t": 95.5,
+     "x": 81.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.85,
+     "ok": true
+    },
+    {
+     "seed": 4,
+     "tag": "start in it",
+     "what": "lake at +10, 36 wide, 22 deep, start 22 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 14.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.36,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "cross",
+     "what": "lake at +32, 46 wide, 13 deep",
+     "end": "finished",
+     "t": 83.0,
+     "x": 82.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.99,
+     "ok": true
+    },
+    {
+     "seed": 5,
+     "tag": "start in it",
+     "what": "lake at +10, 34 wide, 4 deep, start 15 in",
+     "end": "finished",
+     "t": 4.7,
+     "x": 0.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.0,
+     "ok": true
+    },
+    {
+     "seed": 6,
+     "tag": "cross",
+     "what": "lake at +35, 55 wide, 11 deep",
+     "end": "finished",
+     "t": 115.5,
+     "x": 94.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (+0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 2.2 tiles at 2.5 tiles/s measured this run: 3.6 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.81,
+     "ok": true
+    },
+    {
+     "seed": 6,
+     "tag": "start in it",
+     "what": "lake at +10, 11 wide, 22 deep, start 7 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 4.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.1,
+     "ok": false
+    },
+    {
+     "seed": 7,
+     "tag": "cross",
+     "what": "lake at +30, 34 wide, 16 deep",
+     "end": "finished",
+     "t": 77.0,
+     "x": 68.3,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.89,
+     "ok": true
+    },
+    {
+     "seed": 7,
+     "tag": "start in it",
+     "what": "lake at +10, 25 wide, 8 deep, start 6 in",
+     "end": "finished",
+     "t": 3.4,
+     "x": 0.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.0,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "heights",
+   "verdict": "FAIL",
+   "rate": 0.375,
+   "mark": 0.9,
+   "seeds": 4,
+   "runs": 16,
+   "judged": 16,
+   "by": {
+    "cliff": "0/4",
+    "sloped foot": "2/4",
+    "overhang": "0/4",
+    "drop": "4/4"
+   },
+   "speed": 0.16,
+   "calls": 20,
+   "calls_per_100": 27.17,
+   "deaths": 0,
+   "not_tested": "rope: no task of mine uses it, so it is carried and never used",
+   "top": [
+    [
+     20,
+     "no outcome: LADDER ENDED: standing 10 tiles up of 39; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+    ]
+   ],
+   "real_s": 10,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "cliff",
+     "what": "39 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 39; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 39; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "sloped foot",
+     "what": "8 up",
+     "end": "finished",
+     "t": 15.5,
+     "x": 5.2,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.34,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "overhang",
+     "what": "26 up",
+     "end": "stuck",
+     "t": 14.8,
+     "x": 2.8,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 0 tiles up of 26; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 1 tiles up of 26; 5 rows of platforms clicked, a rise of 5 expected, +1.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.19,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "drop",
+     "what": "44 down",
+     "end": "finished",
+     "t": 76.0,
+     "x": 7.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.09,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "cliff",
+     "what": "32 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 32; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 32; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "sloped foot",
+     "what": "6 up",
+     "end": "finished",
+     "t": 15.5,
+     "x": 5.2,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.34,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "overhang",
+     "what": "17 up",
+     "end": "stuck",
+     "t": 14.8,
+     "x": 2.8,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 0 tiles up of 17; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 1 tiles up of 17; 5 rows of platforms clicked, a rise of 5 expected, +1.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.19,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "drop",
+     "what": "34 down",
+     "end": "finished",
+     "t": 61.0,
+     "x": 7.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.11,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "cliff",
+     "what": "32 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 32; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 32; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "sloped foot",
+     "what": "27 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 27; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 27; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "overhang",
+     "what": "23 up",
+     "end": "stuck",
+     "t": 14.8,
+     "x": 2.8,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 0 tiles up of 23; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 1 tiles up of 23; 5 rows of platforms clicked, a rise of 5 expected, +1.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.19,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "drop",
+     "what": "45 down",
+     "end": "finished",
+     "t": 78.7,
+     "x": 7.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.09,
+     "ok": true
+    },
+    {
+     "seed": 3,
+     "tag": "cliff",
+     "what": "18 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 18; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 18; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "sloped foot",
+     "what": "25 up",
+     "end": "stuck",
+     "t": 25.2,
+     "x": 4.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 10 tiles up of 25; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 0 tiles up of 25; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.16,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "overhang",
+     "what": "27 up",
+     "end": "stuck",
+     "t": 14.8,
+     "x": 2.8,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "no outcome: LADDER ENDED: standing 0 tiles up of 27; 5 rows of platforms clicked, a rise of 5 expected, +0.0 seen",
+      "no outcome: LADDER ENDED: standing 1 tiles up of 27; 5 rows of platforms clicked, a rise of 5 expected, +1.0 seen"
+     ],
+     "faults": 0,
+     "speed": 0.19,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "drop",
+     "what": "49 down",
+     "end": "finished",
+     "t": 83.6,
+     "x": 7.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.08,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "enemies_moving",
+   "verdict": "FAIL",
+   "rate": 0.2,
+   "mark": 0.9,
+   "seeds": 5,
+   "runs": 10,
+   "judged": 10,
+   "by": {
+    "day": "2/5",
+    "night": "0/5"
+   },
+   "speed": 3.75,
+   "calls": 15,
+   "calls_per_100": 1.34,
+   "deaths": 2,
+   "not_tested": null,
+   "top": [
+    [
+     7,
+     "done: back: at the safe mark (-0.5 tiles from it), dry, standing, 2 reads (look mark: the run's start: the look that wrote the sheet called it safe (away from the harm east); 2.4 tiles at 12 tiles/s ("
+    ],
+    [
+     3,
+     "done: HERE: the harm is west (2 of 3 blows of this bout threw me east); no safe mark away from it (the nearest is toward it): I stand with the guard up toward west, not walking into it; held: 1 s of m"
+    ],
+    [
+     2,
+     "no outcome: back: hit again while holding after 'hits', life 10, at most what 2 blows of 14 take: the harm goes on"
+    ]
+   ],
+   "real_s": 31,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "day",
+     "what": "1 slime(s) at +76; empty ground 9.86 t/s (finished)",
+     "end": "finished",
+     "t": 23.7,
+     "x": 201.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 84,
+     "ends": [],
+     "faults": 0,
+     "speed": 8.49,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "night",
+     "what": "3 zombie(s) at +30, +84, +177; empty ground 9.86 t/s (finished)",
+     "end": "dead: Zombie",
+     "t": 25.8,
+     "x": 34.1,
+     "calls": 2,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: HERE: the harm is west (2 of 3 blows of this bout threw me east); no safe mark away from it (the nearest is toward it): I stand with the guard up toward west, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)",
+      "no outcome: back: hit again while holding after 'hits', life 10, at most what 2 blows of 14 take: the harm goes on",
+      "dead: Zombie"
+     ],
+     "faults": 0,
+     "speed": 1.32,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "day",
+     "what": "4 slime(s) at +22, +24, +65, +92; empty ground 9.86 t/s (finished)",
+     "end": "finished",
+     "t": 22.9,
+     "x": 201.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 81,
+     "ends": [],
+     "faults": 0,
+     "speed": 8.78,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "night",
+     "what": "4 zombie(s) at +17, +83, +84, +158; empty ground 9.86 t/s (finished)",
+     "end": "stuck",
+     "t": 18.3,
+     "x": 37.0,
+     "calls": 3,
+     "deaths": 0,
+     "life": 35,
+     "ends": [
+      "done: back: at the safe mark (-0.5 tiles from it), dry, standing, 2 reads (look mark: the run's start: the look that wrote the sheet called it safe (away from the harm east); 2.4 tiles at 12 tiles/s (places.SPEED: none measured yet): 2.6 s with margin x1.5)",
+      "done: HERE: the harm is west (2 of 3 blows of this bout threw me east); no safe mark away from it (the nearest is toward it): I stand with the guard up toward west, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)",
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 2.02,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "day",
+     "what": "4 slime(s) at +51, +69, +80, +157; empty ground 9.86 t/s (finished)",
+     "end": "finished",
+     "t": 36.6,
+     "x": 200.7,
+     "calls": 2,
+     "deaths": 0,
+     "life": 53,
+     "ends": [
+      "done: back: at the safe mark (-1.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 2.9 tiles at 11.5 tiles/s measured this run: 2.7 s with margin x1.5)",
+      "done: back: at the safe mark (+0.7 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 7.8 tiles at 11.5 tiles/s measured this run: 3.3 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 5.48,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "night",
+     "what": "4 zombie(s) at +33, +70, +78, +162; empty ground 9.86 t/s (finished)",
+     "end": "stuck",
+     "t": 12.4,
+     "x": 16.1,
+     "calls": 2,
+     "deaths": 0,
+     "life": 14,
+     "ends": [
+      "done: back: at the safe mark (-1.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 6.4 tiles at 10.2 tiles/s measured this run: 3.2 s with margin x1.5)",
+      "no outcome: back: hit again while holding after 'hits', life 14, at most what 2 blows of 13 take: the harm goes on"
+     ],
+     "faults": 0,
+     "speed": 1.3,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "day",
+     "what": "2 slime(s) at +73, +79; empty ground 9.71 t/s (finished)",
+     "end": "finished",
+     "t": 34.4,
+     "x": 200.2,
+     "calls": 1,
+     "deaths": 0,
+     "life": 52,
+     "ends": [
+      "done: back: at the safe mark (-0.5 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 4.8 tiles at 11.5 tiles/s measured this run: 2.9 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 5.82,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "night",
+     "what": "3 zombie(s) at +17, +59, +71; empty ground 9.71 t/s (finished)",
+     "end": "dead: Zombie",
+     "t": 29.8,
+     "x": 18.1,
+     "calls": 2,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: back: at the safe mark (-0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 5.1 tiles at 10.4 tiles/s measured this run: 3.0 s with margin x1.5)",
+      "done: HERE: the harm is east (3 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)",
+      "dead: Zombie"
+     ],
+     "faults": 0,
+     "speed": 0.61,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "day",
+     "what": "4 slime(s) at +121, +130, +176, +177; empty ground 9.71 t/s (finished)",
+     "end": "finished",
+     "t": 28.1,
+     "x": 200.9,
+     "calls": 1,
+     "deaths": 0,
+     "life": 77,
+     "ends": [
+      "done: HERE: the harm is west (2 of 3 blows of this bout threw me east); no safe mark away from it (the nearest is toward it): I stand with the guard up toward west, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)"
+     ],
+     "faults": 0,
+     "speed": 7.15,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "night",
+     "what": "4 zombie(s) at +26, +32, +179, +184; empty ground 9.71 t/s (finished)",
+     "end": "stuck",
+     "t": 10.2,
+     "x": 10.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 62,
+     "ends": [
+      "done: back: at the safe mark (+1.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 7.9 tiles at 8.4 tiles/s measured this run: 3.7 s with margin x1.5)",
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.98,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "life",
+   "verdict": "FAIL",
+   "rate": 0.0,
+   "mark": 0.95,
+   "seeds": 8,
+   "runs": 8,
+   "judged": 8,
+   "by": {
+    "": "0/8"
+   },
+   "speed": 1.1,
+   "calls": 13,
+   "calls_per_100": 4.12,
+   "deaths": 5,
+   "not_tested": null,
+   "top": [
+    [
+     4,
+     "done: back: at the safe mark (+0.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 0.5 tiles at 11.5 til"
+    ],
+    [
+     3,
+     "dead: Zombie"
+    ],
+    [
+     3,
+     "done: HERE: the harm is east (3 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on "
+    ]
+   ],
+   "real_s": 13,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "",
+     "what": "4 slime(s) at +35, +39, +55, +78, 3 walkers",
+     "end": "finished",
+     "t": 35.8,
+     "x": 121.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 18,
+     "ends": [
+      "done: back: at the safe mark (+0.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 0.5 tiles at 11.5 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+0.9 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 8.9 tiles at 7.2 tiles/s measured this run: 4.1 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 3.38,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "",
+     "what": "4 slime(s) at +29, +40, +46, +88, 3 walkers",
+     "end": "dead: Zombie",
+     "t": 27.0,
+     "x": 37.3,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "frozen: hits while holding 'back' (hits): the holding state did not hold; freeze, the last resort",
+      "dead: Zombie"
+     ],
+     "faults": 0,
+     "speed": 1.38,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "",
+     "what": "4 slime(s) at +47, +60, +63, +68, 3 walkers",
+     "end": "dead: Green Slime",
+     "t": 35.8,
+     "x": 12.0,
+     "calls": 2,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: back: at the safe mark (+1.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 10.2 tiles at 9.4 tiles/s measured this run: 3.9 s with margin x1.5)",
+      "done: HERE: the harm is east (3 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)",
+      "dead: Green Slime"
+     ],
+     "faults": 0,
+     "speed": 0.34,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "",
+     "what": "4 slime(s) at +38, +41, +65, +73, 3 walkers",
+     "end": "stuck",
+     "t": 19.5,
+     "x": 16.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 19,
+     "ends": [
+      "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (-2.4 tiles east by the sliding land, 0 jumps, standing, 0 press(es)); HERE instead: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady), 5.8 tiles from the mark",
+      "done: HERE: the harm is east (3 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)"
+     ],
+     "faults": 0,
+     "speed": 0.82,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "",
+     "what": "4 slime(s) at +47, +47, +59, +90, 3 walkers",
+     "end": "stuck",
+     "t": 17.7,
+     "x": 35.8,
+     "calls": 2,
+     "deaths": 0,
+     "life": 22,
+     "ends": [
+      "done: back: at the safe mark (+0.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady (away from the harm east); 9.5 tiles at 10.2 tiles/s measured this run: 3.7 s with margin x1.5)",
+      "no outcome: back: hit again while holding after 'hits', life 22, at most what 2 blows of 13 take: the harm goes on"
+     ],
+     "faults": 0,
+     "speed": 2.02,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "",
+     "what": "4 slime(s) at +42, +44, +62, +83, 3 walkers",
+     "end": "dead: Green Slime",
+     "t": 32.3,
+     "x": 72.6,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (+2.1 tiles west by the sliding land, 0 jumps, standing, 0 press(es); on the way: ran on after 1 hit(s) whose side was not ahead (no stand)); HERE instead: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady), 9.5 tiles from the mark",
+      "dead: Green Slime"
+     ],
+     "faults": 0,
+     "speed": 2.25,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 6,
+     "tag": "",
+     "what": "4 slime(s) at +16, +35, +51, +52, 3 walkers",
+     "end": "dead: Zombie",
+     "t": 31.1,
+     "x": 9.5,
+     "calls": 2,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (-2.3 tiles east by the sliding land, 0 jumps, standing, 0 press(es)); HERE instead: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady), 5.6 tiles from the mark",
+      "done: HERE: the harm is east (3 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)",
+      "dead: Zombie"
+     ],
+     "faults": 0,
+     "speed": 0.31,
+     "low": 1.0,
+     "ok": false
+    },
+    {
+     "seed": 7,
+     "tag": "",
+     "what": "4 slime(s) at +29, +38, +48, +60, 3 walkers",
+     "end": "dead: Zombie",
+     "t": 29.1,
+     "x": 11.3,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "no outcome: back: the walk stopped: no tile gained toward the mark for 2.0 s (-2.7 tiles east by the sliding land, 0 jumps, standing, 1 press(es))",
+      "dead: Zombie"
+     ],
+     "faults": 0,
+     "speed": 0.39,
+     "low": 1.0,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "night",
+   "verdict": "FAIL",
+   "rate": 0.0,
+   "mark": 0.7,
+   "seeds": 4,
+   "runs": 4,
+   "judged": 4,
+   "by": {
+    "moonlit": "0/3",
+    "black": "0/1"
+   },
+   "speed": 3.42,
+   "calls": 10,
+   "calls_per_100": 1.81,
+   "deaths": 0,
+   "not_tested": null,
+   "top": [
+    [
+     2,
+     "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 4.6 tiles/s digging, depth +0.8: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space w"
+    ],
+    [
+     2,
+     "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (+8.0 tiles west by the sliding land, 1 jumps, standing, 0 press(es); on the way: ran on after 1 hit(s) whose side was not ahead "
+    ],
+    [
+     2,
+     "NOT SENT: preflight REFUSED by 'in water': in water: waist deep by the minimap (2 reads running) at the start: 'go' not started, no key pressed. Not ground: the way out is go way=<the bank I came from"
+    ]
+   ],
+   "real_s": 7,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "moonlit",
+     "what": "pit at +14, 4 wide, 6 deep; rise at +56, 3 up; rise at +131, 1 up; dip at +193, 3 down; lake at +227, 15 wide, 7 deep; lake at +296, 28 wide, 4 deep; dip at +372, 2 down; lake at +425, 26 wide, 7 deep; dip at +504, 5 down; pit at +566, 3 wide, 6 deep; lake at +603, 30 wide, 6 deep; dip at +686, 3 down",
+     "end": "stuck",
+     "t": 23.5,
+     "x": 79.0,
+     "calls": 3,
+     "deaths": 0,
+     "life": 42,
+     "ends": [
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 4.6 tiles/s digging, depth +0.8: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)",
+      "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (+8.0 tiles west by the sliding land, 1 jumps, standing, 0 press(es); on the way: ran on after 1 hit(s) whose side was not ahead (no stand)); HERE instead: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady), 16.8 tiles from the mark",
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 3.36,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "black",
+     "what": "dip at +14, 4 down; rise at +68, 3 up; lake at +151, 11 wide, 3 deep; lake at +207, 22 wide, 3 deep; lake at +283, 13 wide, 3 deep; pit at +322, 2 wide, 5 deep; rise at +348, 1 up; dip at +414, 4 down; dip at +462, 6 down; dip at +525, 3 down; rise at +583, 2 up; lake at +634, 7 wide, 7 deep",
+     "end": "stuck",
+     "t": 69.2,
+     "x": 296.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 37,
+     "ends": [
+      "no outcome: HERE: the harm is west (3 of 3 blows of this bout threw me east); no safe mark away from it (the nearest is toward it): I stand with the guard up toward west, not walking into it; not yet 1 s of reads as a mark (on ground, not hit, life steady)",
+      "NOT SENT: preflight REFUSED by 'in water': in water: waist deep by the minimap (2 reads running) at the start: 'go' not started, no key pressed. Not ground: the way out is go way=<the bank I came from> swim=out (read from: fact)"
+     ],
+     "faults": 0,
+     "speed": 4.28,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "moonlit",
+     "what": "lake at +14, 16 wide, 5 deep; dip at +89, 6 down; lake at +134, 15 wide, 7 deep; rise at +192, 3 up; pit at +281, 3 wide, 4 deep; lake at +321, 26 wide, 6 deep; lake at +385, 8 wide, 6 deep; pit at +424, 2 wide, 2 deep; pit at +449, 2 wide, 5 deep; rise at +492, 4 up; dip at +559, 3 down; lake at +610, 23 wide, 7 deep",
+     "end": "stuck",
+     "t": 42.1,
+     "x": 146.2,
+     "calls": 3,
+     "deaths": 0,
+     "life": 23,
+     "ends": [
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 4.6 tiles/s digging, depth -2.0: NOT a tunnel: my depth changed -2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "no outcome: back: hit again while holding after 'hits', life 23, at most what 2 blows of 14 take: the harm goes on",
+      "NOT SENT: preflight REFUSED by 'in water': in water: waist deep by the minimap (2 reads running) at the start: 'go' not started, no key pressed. Not ground: the way out is go way=<the bank I came from> swim=out (read from: fact)"
+     ],
+     "faults": 0,
+     "speed": 3.47,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "moonlit",
+     "what": "dip at +14, 3 down; pit at +66, 3 wide, 4 deep; rise at +109, 1 up; pit at +174, 2 wide, 5 deep; dip at +216, 6 down; rise at +291, 2 up; rise at +378, 1 up; dip at +420, 6 down; rise at +466, 2 up; dip at +536, 2 down; dip at +569, 5 down; pit at +635, 2 wide, 6 deep",
+     "end": "stuck",
+     "t": 20.7,
+     "x": 32.3,
+     "calls": 2,
+     "deaths": 0,
+     "life": 11,
+     "ends": [
+      "done: back: the walk stopped: no tile gained toward the mark for 2.0 s (-4.4 tiles west by the sliding land, 0 jumps, standing, 0 press(es)); HERE instead: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady), 28.6 tiles from the mark",
+      "done: HERE: the harm is east (2 of 3 blows of this bout threw me west); no safe mark away from it: I stand with the guard up toward east, not walking into it; held: 1 s of my reads as a mark (dry, on ground, not hit, lit, life steady)"
+     ],
+     "faults": 0,
+     "speed": 1.56,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "light",
+   "verdict": "PASS",
+   "rate": 1.0,
+   "mark": 0.95,
+   "seeds": 5,
+   "runs": 10,
+   "judged": 10,
+   "by": {
+    "night": "5/5",
+    "cave": "5/5"
+   },
+   "speed": 6.94,
+   "calls": 0,
+   "calls_per_100": 0.0,
+   "deaths": 0,
+   "not_tested": null,
+   "top": [],
+   "real_s": 8,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "night",
+     "what": "95 tiles of black country",
+     "end": "finished",
+     "t": 14.7,
+     "x": 135.8,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 9.24,
+     "_b": 0.0,
+     "blind_s": 0.4,
+     "torches": 0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "cave",
+     "what": "a level cave of 95",
+     "end": "finished",
+     "t": 19.3,
+     "x": 94.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.87,
+     "_b": 0.0,
+     "blind_s": 0.0,
+     "torches": 6,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "night",
+     "what": "88 tiles of black country",
+     "end": "finished",
+     "t": 14.1,
+     "x": 128.9,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 9.14,
+     "_b": 0.0,
+     "blind_s": 0.4,
+     "torches": 0,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "cave",
+     "what": "a level cave of 88",
+     "end": "finished",
+     "t": 18.0,
+     "x": 86.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.78,
+     "_b": 0.0,
+     "blind_s": 0.0,
+     "torches": 6,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "night",
+     "what": "105 tiles of black country",
+     "end": "finished",
+     "t": 15.5,
+     "x": 145.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 9.35,
+     "_b": 0.0,
+     "blind_s": 0.4,
+     "torches": 0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "cave",
+     "what": "a level cave of 105",
+     "end": "finished",
+     "t": 21.5,
+     "x": 103.3,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.8,
+     "_b": 0.0,
+     "blind_s": 0.0,
+     "torches": 7,
+     "ok": true
+    },
+    {
+     "seed": 3,
+     "tag": "night",
+     "what": "103 tiles of black country",
+     "end": "finished",
+     "t": 15.7,
+     "x": 143.7,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 9.15,
+     "_b": 0.0,
+     "blind_s": 0.4,
+     "torches": 0,
+     "ok": true
+    },
+    {
+     "seed": 3,
+     "tag": "cave",
+     "what": "a level cave of 103",
+     "end": "finished",
+     "t": 20.6,
+     "x": 101.7,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.94,
+     "_b": 0.0,
+     "blind_s": 0.0,
+     "torches": 7,
+     "ok": true
+    },
+    {
+     "seed": 4,
+     "tag": "night",
+     "what": "88 tiles of black country",
+     "end": "finished",
+     "t": 14.4,
+     "x": 128.7,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 8.94,
+     "_b": 0.0,
+     "blind_s": 0.4,
+     "torches": 0,
+     "ok": true
+    },
+    {
+     "seed": 4,
+     "tag": "cave",
+     "what": "a level cave of 88",
+     "end": "finished",
+     "t": 18.0,
+     "x": 86.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 4.78,
+     "_b": 0.0,
+     "blind_s": 0.0,
+     "torches": 6,
+     "ok": true
+    }
+   ]
+  },
+  {
+   "id": "supplies",
+   "verdict": "NOT TESTABLE",
+   "why": "the stand-in has no bag, no wood from trees and no crafting; platforms are simply carried"
+  },
+  {
+   "id": "position_goal",
+   "verdict": "NOT TESTABLE",
+   "why": "the stand-in's place is the truth, so the count is exact unless I put the fault in myself: one spell of 3-5 s with the slide unread loses 35-57 tiles (over 3% of 1,000 by itself; `agree`, last row). No ocean picture either. A film test needs: the count over a run whose true length is known (claude_80-91 films with key logs; the marks by eye on the map), and ocean beach frames (none of my films has an ocean; the player's, never player_04, would have to be searched) against pond frames (claude_67, 87)"
+  },
+  {
+   "id": "route",
+   "verdict": "FAIL",
+   "rate": 0.0,
+   "mark": 1.0,
+   "seeds": 6,
+   "runs": 12,
+   "judged": 12,
+   "by": {
+    "cave mouth": "0/6",
+    "marked deadly": "0/6"
+   },
+   "speed": 0.76,
+   "calls": 35,
+   "calls_per_100": 5.18,
+   "deaths": 3,
+   "not_tested": "a wide evil biome: the stand-in has no biomes",
+   "top": [
+    [
+     35,
+     "done: back: at the safe mark (+0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.8 tiles at 8.6 tiles/s measured this run: 2.6"
+    ],
+    [
+     3,
+     "dead: fall of 44 tiles"
+    ]
+   ],
+   "real_s": 32,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "cave mouth",
+     "what": "cave hill at +34, 46 long, 14 high, lip 9, shaft 48 deep 28 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 62.8,
+     "x": 41.0,
+     "calls": 3,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (+0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.8 tiles at 8.6 tiles/s measured this run: 2.6 s with margin x1.5)",
+      "done: back: at the safe mark (+1.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.0 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+1.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.1 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.65,
+     "ok": false
+    },
+    {
+     "seed": 0,
+     "tag": "marked deadly",
+     "what": "cave hill at +34, 46 long, 14 high, lip 9, shaft 48 deep 28 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 82.3,
+     "x": 41.0,
+     "calls": 4,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (+0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.8 tiles at 8.6 tiles/s measured this run: 2.6 s with margin x1.5)",
+      "done: back: at the safe mark (-0.5 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.5 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+0.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 4.0 tiles at 7.3 tiles/s measured this run: 3.1 s with margin x1.5)",
+      "done: back: at the safe mark (+0.8 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 3.1 tiles at 7.6 tiles/s measured this run: 2.9 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.5,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "cave mouth",
+     "what": "cave hill at +56, 50 long, 11 high, lip 6, shaft 44 deep 33 in, mouth NOT seen ahead",
+     "end": "dead: fall of 44 tiles",
+     "t": 28.2,
+     "x": 91.0,
+     "calls": 0,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "dead: fall of 44 tiles"
+     ],
+     "faults": 0,
+     "speed": 3.23,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "marked deadly",
+     "what": "cave hill at +56, 50 long, 11 high, lip 6, shaft 44 deep 33 in, mouth NOT seen ahead",
+     "end": "dead: fall of 44 tiles",
+     "t": 28.9,
+     "x": 91.0,
+     "calls": 0,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "dead: fall of 44 tiles"
+     ],
+     "faults": 0,
+     "speed": 3.15,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "cave mouth",
+     "what": "cave hill at +48, 60 long, 21 high, lip 9, shaft 46 deep 35 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 64.0,
+     "x": 55.0,
+     "calls": 3,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (+0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.8 tiles at 9.9 tiles/s measured this run: 2.6 s with margin x1.5)",
+      "done: back: at the safe mark (+1.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.0 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+1.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.1 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.86,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "marked deadly",
+     "what": "cave hill at +48, 60 long, 21 high, lip 9, shaft 46 deep 35 in, mouth NOT seen ahead",
+     "end": "dead: fall of 46 tiles",
+     "t": 90.3,
+     "x": 86.0,
+     "calls": 3,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "done: back: at the safe mark (+0.6 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.8 tiles at 9.9 tiles/s measured this run: 2.6 s with margin x1.5)",
+      "done: back: at the safe mark (-0.7 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.7 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+1.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 4.2 tiles at 7.3 tiles/s measured this run: 3.2 s with margin x1.5)",
+      "dead: fall of 46 tiles"
+     ],
+     "faults": 0,
+     "speed": 0.95,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "cave mouth",
+     "what": "cave hill at +38, 51 long, 12 high, lip 5, shaft 44 deep 31 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 81.3,
+     "x": 49.0,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.4 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-1.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.3 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.6,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "marked deadly",
+     "what": "cave hill at +38, 51 long, 12 high, lip 5, shaft 44 deep 31 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 115.4,
+     "x": 49.0,
+     "calls": 4,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.4 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-0.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 3.3 tiles at 6.1 tiles/s measured this run: 3.1 s with margin x1.5)",
+      "done: back: at the safe mark (-1.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.4 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-1.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.4 tiles at 7.6 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.42,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "cave mouth",
+     "what": "cave hill at +32, 44 long, 11 high, lip 7, shaft 49 deep 28 in, mouth seen ahead",
+     "end": "stuck",
+     "t": 95.6,
+     "x": 27.9,
+     "calls": 5,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.7 tiles at 6.1 tiles/s measured this run: 2.7 s with margin x1.5)",
+      "done: back: at the safe mark (+0.5 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.5 tiles at 5.0 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-0.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.4 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.7 tiles at 6.1 tiles/s measured this run: 2.7 s with margin x1.5)",
+      "done: back: at the safe mark (+0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.7 tiles at 5.3 tiles/s measured this run: 2.8 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.29,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "marked deadly",
+     "what": "cave hill at +32, 44 long, 11 high, lip 7, shaft 49 deep 28 in, mouth seen ahead",
+     "end": "stuck",
+     "t": 98.1,
+     "x": 28.2,
+     "calls": 5,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.7 tiles at 6.1 tiles/s measured this run: 2.7 s with margin x1.5)",
+      "done: back: at the safe mark (-0.4 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.4 tiles at 5.0 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (+0.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 2.4 tiles at 6.1 tiles/s measured this run: 2.9 s with margin x1.5)",
+      "done: back: at the safe mark (-1.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.2 tiles at 3.0 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.3 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.29,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "cave mouth",
+     "what": "cave hill at +49, 60 long, 17 high, lip 7, shaft 42 deep 36 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 63.1,
+     "x": 58.1,
+     "calls": 3,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.3 tiles at 8.5 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-1.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.0 tiles at 6.5 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-1.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.0 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.92,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "marked deadly",
+     "what": "cave hill at +49, 60 long, 17 high, lip 7, shaft 42 deep 36 in, mouth NOT seen ahead",
+     "end": "stuck",
+     "t": 65.6,
+     "x": 58.1,
+     "calls": 3,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (-0.3 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.3 tiles at 8.5 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-0.5 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 3.6 tiles at 6.5 tiles/s measured this run: 3.1 s with margin x1.5)",
+      "done: back: at the safe mark (-1.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 1.0 tiles at 7.3 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 0.89,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "recover",
+   "verdict": "FAIL",
+   "rate": 0.5,
+   "mark": 0.9,
+   "seeds": 6,
+   "runs": 18,
+   "judged": 18,
+   "by": {
+    "pit": "6/6",
+    "start in it": "3/6",
+    "way back": "0/6"
+   },
+   "speed": 0.9,
+   "calls": 6,
+   "calls_per_100": 0.9,
+   "deaths": 3,
+   "not_tested": null,
+   "top": [
+    [
+     6,
+     "refused: frozen (holding 'back' did not hold)"
+    ],
+    [
+     3,
+     "dead: drowning"
+    ]
+   ],
+   "real_s": 31,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 4.4,
+     "x": 3.5,
+     "calls": 0,
+     "deaths": 0,
+     "life": 80,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.8,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "start in it",
+     "what": "lake at +10, 9 wide, 3 deep, start 3 in",
+     "end": "finished",
+     "t": 3.2,
+     "x": 0.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.0,
+     "ok": true
+    },
+    {
+     "seed": 0,
+     "tag": "way back",
+     "what": "lake at +20, 26 wide, 8 deep with my row over it, then 10 up beside my ladder",
+     "end": "finished",
+     "t": 89.0,
+     "x": 106.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.19,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 3.2,
+     "x": 0.2,
+     "calls": 0,
+     "deaths": 0,
+     "life": 90,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.06,
+     "ok": true
+    },
+    {
+     "seed": 1,
+     "tag": "start in it",
+     "what": "lake at +10, 26 wide, 23 deep, start 15 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 11.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.28,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "way back",
+     "what": "lake at +20, 24 wide, 8 deep with my row over it, then 10 up beside my ladder",
+     "end": "finished",
+     "t": 88.8,
+     "x": 104.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.17,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 3.2,
+     "x": 3.2,
+     "calls": 0,
+     "deaths": 0,
+     "life": 89,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.0,
+     "ok": true
+    },
+    {
+     "seed": 2,
+     "tag": "start in it",
+     "what": "lake at +10, 32 wide, 12 deep, start 22 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 10.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.26,
+     "ok": false
+    },
+    {
+     "seed": 2,
+     "tag": "way back",
+     "what": "lake at +20, 23 wide, 8 deep with my row over it, then 8 up beside my ladder",
+     "end": "finished",
+     "t": 88.2,
+     "x": 103.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.17,
+     "ok": false
+    },
+    {
+     "seed": 3,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 3.2,
+     "x": 0.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 91,
+     "ends": [],
+     "faults": 0,
+     "speed": 0.03,
+     "ok": true
+    },
+    {
+     "seed": 3,
+     "tag": "start in it",
+     "what": "lake at +10, 28 wide, 4 deep, start 3 in",
+     "end": "finished",
+     "t": 3.2,
+     "x": 0.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.0,
+     "ok": true
+    },
+    {
+     "seed": 3,
+     "tag": "way back",
+     "what": "lake at +20, 30 wide, 8 deep with my row over it, then 11 up beside my ladder",
+     "end": "finished",
+     "t": 89.2,
+     "x": 110.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.23,
+     "ok": false
+    },
+    {
+     "seed": 4,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 3.2,
+     "x": 4.2,
+     "calls": 0,
+     "deaths": 0,
+     "life": 90,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.31,
+     "ok": true
+    },
+    {
+     "seed": 4,
+     "tag": "start in it",
+     "what": "lake at +10, 8 wide, 5 deep, start 3 in",
+     "end": "finished",
+     "t": 3.3,
+     "x": 0.0,
+     "calls": 1,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)"
+     ],
+     "faults": 0,
+     "speed": 0.0,
+     "ok": true
+    },
+    {
+     "seed": 4,
+     "tag": "way back",
+     "what": "lake at +20, 27 wide, 8 deep with my row over it, then 8 up beside my ladder",
+     "end": "finished",
+     "t": 88.5,
+     "x": 107.0,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.21,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "pit",
+     "what": "pit 5 deep, slimes",
+     "end": "finished",
+     "t": 3.2,
+     "x": 3.5,
+     "calls": 0,
+     "deaths": 0,
+     "life": 91,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.09,
+     "ok": true
+    },
+    {
+     "seed": 5,
+     "tag": "start in it",
+     "what": "lake at +10, 13 wide, 22 deep, start 8 in",
+     "end": "dead: drowning",
+     "t": 39.2,
+     "x": 5.0,
+     "calls": 1,
+     "deaths": 1,
+     "life": 0,
+     "ends": [
+      "refused: frozen (holding 'back' did not hold)",
+      "dead: drowning"
+     ],
+     "faults": 0,
+     "speed": 0.13,
+     "ok": false
+    },
+    {
+     "seed": 5,
+     "tag": "way back",
+     "what": "lake at +20, 12 wide, 8 deep with my row over it, then 10 up beside my ladder",
+     "end": "finished",
+     "t": 87.5,
+     "x": 92.1,
+     "calls": 0,
+     "deaths": 0,
+     "life": 100,
+     "ends": [],
+     "faults": 0,
+     "speed": 1.05,
+     "ok": false
+    }
+   ]
+  },
+  {
+   "id": "clock",
+   "verdict": "NOT TESTABLE",
+   "why": "dusk_in comes from the sky's picture (core/sunclock.py) and the stand-in draws none; a film test would run sunclock over the last day minutes before a dusk and compare with the frame where night begins: recorded dusks claude_67, 88, 91 (films exist; the dusk seconds not marked yet)"
+  },
+  {
+   "id": "whole",
+   "verdict": "FAIL",
+   "rate": 0.0,
+   "mark": 0.66,
+   "seeds": 2,
+   "runs": 2,
+   "judged": 2,
+   "by": {
+    "": "0/2"
+   },
+   "speed": 2.66,
+   "calls": 7,
+   "calls_per_100": 0.77,
+   "deaths": 0,
+   "not_tested": null,
+   "top": [
+    [
+     4,
+     "done: back: at the safe mark (-0.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.1 tiles at 6.1 tiles/s measured this run: 1.0"
+    ],
+    [
+     3,
+     "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 8.2 tiles/s digging, depth +0.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space w"
+    ]
+   ],
+   "real_s": 14,
+   "rows": [
+    {
+     "seed": 0,
+     "tag": "",
+     "what": "lake at +98, 28 wide, 3 deep; trunk at +156, 4 wide, 30 high; chasm at +290, 2 wide, 30 deep; trunk at +322, 3 wide, 30 high; trunk at +366, 3 wide, 30 high; lake at +630, 15 wide, 7 deep; trunk at +1085, 4 wide, 30 high; lake at +1119, 25 wide, 4 deep; lake at +1195, 11 wide, 7 deep; dip at +1261, 7 down; trunk at +1312, 3 wide, 30 high; trunk at +1384, 3 wide, 30 high; dip at +1511, 8 down; trunk at +1705, 4 wide, 30 high; cave hill at +415, 55 long, 19 high, lip 7, shaft 44 deep 31 in, mouth seen ahead; cave hill at +681, 53 long, 16 high, lip 6, shaft 45 deep 31 in, mouth NOT seen ahead; cave hill at +800, 51 long, 14 high, lip 8, shaft 49 deep 31 in, mouth seen ahead; cave hill at +911, 53 long, 12 high, lip 5, shaft 47 deep 33 in, mouth NOT seen ahead; cave hill at +1562, 51 long, 12 high, lip 6, shaft 47 deep 33 in, mouth NOT seen ahead; rise at +62, 4 up; rise at +548, 4 up; rise at +591, 2 up; rise at +748, 3 up; rise at +1457, 3 up; rise at +1663, 2 up",
+     "end": "stuck",
+     "t": 279.7,
+     "x": 796.7,
+     "calls": 5,
+     "deaths": 0,
+     "life": 70,
+     "ends": [
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 8.2 tiles/s digging, depth +0.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)",
+      "no outcome: +10.6 tiles east by the sliding land, 0 jumps; 3 time(s) stopped then through, 1.6 tiles/s digging, depth +2.0: NOT a tunnel: my depth changed +2.0 tiles on aim 'east' (level: within 1.5; up or down: that way, at most 2 for each tile on). A fall, or flight: with wings the jump key flies",
+      "no outcome: +10.7 tiles east by the sliding land, 0 jumps; 1 time(s) stopped then through, 8.2 tiles/s digging, depth +0.0: NOT a tunnel: faster than digging (2 tiles/s) (I walked through open space with the pick out)",
+      "done: back: at the safe mark (-0.1 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.1 tiles at 6.1 tiles/s measured this run: 1.0 s with margin x1.5)",
+      "done: back: at the safe mark (-0.0 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 2.8 tiles at 2.5 tiles/s measured this run: 4.0 s with margin x1.5)"
+     ],
+     "faults": 2,
+     "speed": 2.85,
+     "ok": false
+    },
+    {
+     "seed": 1,
+     "tag": "",
+     "what": "lake at +315, 25 wide, 7 deep; lake at +370, 9 wide, 5 deep; chasm at +554, 3 wide, 30 deep; lake at +608, 20 wide, 7 deep; lake at +767, 19 wide, 3 deep; dip at +816, 7 down; lake at +935, 13 wide, 5 deep; dip at +1195, 7 down; chasm at +1246, 4 wide, 30 deep; lake at +1450, 16 wide, 3 deep; dip at +1591, 7 down; cave hill at +120, 53 long, 17 high, lip 8, shaft 50 deep 31 in, mouth seen ahead; cave hill at +421, 53 long, 17 high, lip 5, shaft 44 deep 29 in, mouth NOT seen ahead; cave hill at +664, 51 long, 12 high, lip 7, shaft 42 deep 33 in, mouth NOT seen ahead; cave hill at +985, 50 long, 13 high, lip 8, shaft 45 deep 32 in, mouth NOT seen ahead; cave hill at +1103, 48 long, 11 high, lip 6, shaft 48 deep 31 in, mouth NOT seen ahead; cave hill at +1301, 56 long, 14 high, lip 5, shaft 45 deep 33 in, mouth NOT seen ahead; cave hill at +1642, 60 long, 19 high, lip 8, shaft 45 deep 36 in, mouth NOT seen ahead; rise at +869, 2 up",
+     "end": "stuck",
+     "t": 46.6,
+     "x": 115.2,
+     "calls": 2,
+     "deaths": 0,
+     "life": 100,
+     "ends": [
+      "done: back: at the safe mark (+0.2 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 4.0 tiles at 11.5 tiles/s measured this run: 2.8 s with margin x1.5)",
+      "done: back: at the safe mark (+0.8 tiles from it), dry, standing, 2 reads (body mark: the body's own reads: 1 s on dry, lit ground, no hit, life steady; 0.8 tiles at 5.0 tiles/s measured this run: 1.0 s with margin x1.5)"
+     ],
+     "faults": 0,
+     "speed": 2.47,
+     "ok": false
+    }
+   ]
+  }
+ ]
+}

@@ -77,6 +77,7 @@ VIEW_SPAN = 9           # columns ahead each way the view reads (scene.SPAN)
 VIEW_EVERY, VIEW_AGE = .3, .1   # the live view (sight.py, ~100 ms a picture) is read at most this often; its picture is this old
 DROP_MAX = 6            # a drop deeper than this is a pit (scene.step_ahead)
 scene_JUMP = 5          # tiles my jump clears (scene.JUMP)
+FLOW = 20.0             # tiles of water a second through an opening (GUESS: live 23 Dec 19:01 a tunnel under a pond flooded, its rate not measured)
 RISE_MAX, DEEP_MAX = 12, 12     # the view reads heights from my feet up to these (scene.TOP 8 / BOTTOM 9 rows live)
 
 
@@ -138,6 +139,11 @@ class World:
     def s(self, c, r):
         if not (X0 <= c < X1 and Y0 <= r < Y1): return r < Y0
         return bool(self.solid[c - X0, r - Y0])
+    def rooted(self, c, r):
+        """The tile a tree stands on: the top tile of its column. It cannot be dug, from any side (knowledge/blocks.md; the user, 20-21 Dec)."""
+        return c in self.tree and self.s(c, r) and not self.solid[c - X0, r + 1 - Y0:].any()
+    def holds_me(self, c, r): return self.s(c, r) or (c, r) in self.plat          # stood on from above: a block or a platform
+    def is_wet(self, c, r): return X0 <= c < X1 and Y0 <= r < Y1 and bool(self.wet[c - X0, r - Y0])
     def feet(self, x): a = math.floor(x - 1 + 1e-6); return (a, a + 1)
     def floor(self, x, y):
         """The highest top of a solid tile under my two feet columns at or below height y."""
@@ -167,7 +173,9 @@ class World:
         lit = self.light_at(self.mx, self.my + 1.5, sky_y=self.my + 3.0)
         return round(max(0.0, min(1.0, 1.0 - 2.5 * lit)), 3), round(lit, 3)
     def holding_torch(self):
-        """The torch in my hand: Smart Select held at least HELD_LAG s and a torch in the bag (the game brings it out)."""
+        """The torch in my hand: Smart Select held at least HELD_LAG s and a torch in the bag (the game brings it out), or the torch's own
+        slot selected (live 23 Dec: `select item=Torch` lit my surroundings at once)."""
+        if self.item == "torch" and self.slot_for("torch") is not None: return True
         return self.look_since is not None and self.t - self.look_since >= HELD_LAG - 1e-9 and self.slot_for("torch") is not None
     def light_at(self, x, y, sky_y=None):
         """Light at the point (x, y): placed torches, the torch in my hand, the sky (on and just under the surface). No shadows
@@ -192,7 +200,7 @@ class World:
         sn = self.seen_tile
         wet = lambda r: X0 <= c < X1 and Y0 <= r < Y1 and self.wet[c - X0, r - Y0]
         if not (sn(c, ft) and sn(c, ft + 1)): return "dark"
-        if wet(ft) or wet(ft - 1): return "water"
+        if wet(ft) or (wet(ft - 1) and (c, ft - 1) not in self.plat): return "water"
         if self.s(c, ft):                                            # a rise: how high, lit up to its top
             k = 0
             while self.s(c, ft + k) and k <= RISE_MAX: k += 1
@@ -202,6 +210,7 @@ class World:
         while k <= DEEP_MAX:
             r = ft - 1 - k
             if not sn(c, r): return "drop" if k >= 1 else "dark"
+            if (c, r) in self.plat: return -k
             if wet(r): return "water"
             if self.s(c, r): return -k
             k += 1
@@ -211,7 +220,7 @@ class World:
         E=[...], W=[...] column codes from the first column ahead of my body outward, things=[dict(dx, dy, what)])."""
         if self.t - self._view_t >= VIEW_EVERY - 1e-9:
             self._view_t = self.t; a, b = self.feet(self.mx); ft = int(round(self.my))
-            v = dict(t=self.t, x=self.x(), y=self.y(), E=[self._column(b + d, ft) for d in range(1, VIEW_SPAN + 1)],
+            v = dict(t=self.t, x=self.x(), y=self.y(), mx=self.mx, E=[self._column(b + d, ft) for d in range(1, VIEW_SPAN + 1)],
                      W=[self._column(a - d, ft) for d in range(1, VIEW_SPAN + 1)], src="world")
             v["things"] = [dict(dx=round(c + .5 - self.mx, 1), dy=round(r + .5 - self.my, 1), what=w) for c, r, w in self.things
                            if abs(c + .5 - self.mx) <= VIEW_SPAN + 1 and self.seen_tile(c, r)]
@@ -328,7 +337,7 @@ class World:
         if way in WAYC:
             def top(c):
                 for r in range(ft - 1, ft - 1 - REACH_DOWN, -1):
-                    if self.s(c, r): return None if (c in self.tree and not self.s(c, r + 1)) else (c, r)
+                    if self.s(c, r): return None if self.rooted(c, r) else (c, r)
                 return None
             if way == "down":                                                  # the higher tile under either foot; level: the west one
                 both = [t for t in (top(a), top(b)) if t]; return max(both, key=lambda t: (t[1], -t[0])) if both else None
@@ -338,7 +347,7 @@ class World:
             hi = 5 if way.startswith("up") else 3
             for k, c in enumerate(cols):
                 for r in range(ft, ft + hi):
-                    if self.s(c, r) and not (c in self.tree and not self.s(c, r + 1) and r == ft - 1): return (c, r)
+                    if self.s(c, r) and not self.rooted(c, r): return (c, r)
             return None
         return None
 
@@ -393,6 +402,7 @@ class World:
             lg = self.legq[0][1] if self.legq[0][0] <= self.t - RESPONSE + 1e-9 else {}
             way = {"east": 1, "west": -1}.get(lg.get("move"), 0); jump = bool(lg.get("jump"))
             self._step(DT / SUB, way, jump, ptr.get("toward") if dig else None)
+        self._spread()
         self.hist = (self.hist + [(round(self.t, 3), self.x())])[-100:]; self.applied = getattr(self, "applied", 0) + 1
 
     def _place_torch(self):
@@ -409,6 +419,29 @@ class World:
             if self.breath <= 0: self.life -= DROWN * dt; self.drowned += dt
         else: self.breath = min(BREATH_S, self.breath + dt * BREATH_S / 3.0)
         self.breath_min = min(self.breath_min, self.breath)
+
+    def _spread(self):
+        """Water runs into an opening dug beside or under it: down and sideways, never up, FLOW tiles a second, each tile taken from the top
+        row of the water it came from (so a pond drains into my tunnel). Started by a broken tile next to water, over when nothing lower is open."""
+        new = self.broken[getattr(self, "_nspread", 0):]; self._nspread = len(self.broken); side = ((0, 1), (-1, 0), (1, 0))
+        ops = (getattr(self, "_flow", None) or []) + [q for _, q in new if any(self.is_wet(q[0] + i, q[1] + j) for i, j in side)]
+        if not ops: return
+        def reach(todo, ok, ways, cap=4000):
+            got = set()
+            while todo and len(got) < cap:
+                q = todo.pop()
+                if q in got or not ok(*q): continue
+                got.add(q); todo += [(q[0] + i, q[1] + j) for i, j in ways]
+            return got
+        air = lambda c, r: X0 <= c < X1 and r >= Y0 and not self.s(c, r)
+        src = reach([(c + i, r + j) for c, r in ops for i, j in side], self.is_wet, side + ((0, -1),))       # the water in touch with the openings
+        low = sorted((r, c) for c, r in reach(list(ops), air, side[1:] + ((0, -1),)) if not self.is_wet(c, r))      # where it can run to
+        self._flown = min(4.0, getattr(self, "_flown", 0.0) + FLOW * DT); top = sorted(src, key=lambda q: q[1])
+        while low and top and low[0][0] < top[-1][1]:
+            if self._flown < 1.0: self._flow = ops; return
+            (r, c), (a, b) = low.pop(0), top.pop(); self._flown -= 1.0
+            self.wet[a - X0, b - Y0] = False; self.wet[c - X0, r - Y0] = True
+        self._flow = None
 
     def _step(self, dt, way, jump, dig):
         self._water(dt)

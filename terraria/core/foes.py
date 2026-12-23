@@ -281,9 +281,17 @@ class FoeWorld(world.World):
         best = world.Y0
         for c in self.scols(x, w):
             r = int(math.floor(y + 1e-6)) - 1
-            while r >= world.Y0 and not self.s(c, r): r -= 1
+            while r >= world.Y0 and not self.holds_me(c, r): r -= 1            # 23 Dec, live: slimes followed me up onto my platforms
             best = max(best, r + 1)
         return float(best)
+    def afloat(self, s, f):
+        """The height a slime rests at: the floor under it, or half out of the water it is in or over (it comes with the water: live 23 Dec 19:01)."""
+        c, r = math.floor(s.x), math.floor(s.y + .5)
+        if not self.wet.any(): return f
+        if not self.is_wet(c, r): r = math.floor(s.y + 1e-6) - 1
+        if not self.is_wet(c, r): return f
+        while self.is_wet(c, r + 1): r += 1
+        return max(f, r + 1 - s.h / 2)
     def sfree(self, x, y, w=None, h=None):
         h = h or self.N.ph["slime_height"]
         return not any(self.s(c, r) for c in self.scols(x, w) for r in range(int(math.floor(y + 1e-6)), int(math.floor(y + h - 1e-6)) + 1))
@@ -330,14 +338,15 @@ class FoeWorld(world.World):
             if not s.alive: continue
             if s.air:
                 s.vy -= SG * dt; nx = s.x + s.vx * dt
-                if not self.sfree(nx, s.y, s.w, s.h): nx = s.x; s.vx = 0.0
-                s.x = nx; f = self.sfloor(s.x, s.y, s.w); ny = s.y + s.vy * dt
+                if not self.sfree(nx, s.y, s.w, s.h): nx = s.x           # pressed against it, still going: over it when the hop is high enough
+                s.x = nx; f = self.afloat(s, self.sfloor(s.x, s.y, s.w)); ny = s.y + s.vy * dt
                 if s.vy > 0 and not self.sfree(s.x, ny, s.w, s.h): s.vy = 0.0; ny = s.y
                 if ny <= f and s.vy <= 0: s.y, s.vy, s.vx, s.air, s.wait = f, 0.0, 0.0, False, N.draw(N.ground, self.rng)
                 else: s.y = ny
             else:
-                f = self.sfloor(s.x, s.y, s.w)
+                f = self.afloat(s, self.sfloor(s.x, s.y, s.w))
                 if s.y > f + 1e-6: s.air, s.vy = True, 0.0; continue
+                if s.y < f - 1e-6: s.y = min(f, s.y + world.SWIM_UP * dt) if self.sfree(s.x, s.y + world.SWIM_UP * dt, s.w, s.h) else s.y      # under water: up
                 s.wait -= dt
                 if s.wait <= 0:
                     d = 1 if self.mx > s.x else (-1 if self.mx < s.x else self.rng.choice((-1, 1)))
