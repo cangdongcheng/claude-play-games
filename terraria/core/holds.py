@@ -1866,7 +1866,7 @@ class Tunnel(Go):
     # work itself. Go's other walker stops (a remembered drop or a '-9' in the view ahead, a wall or pit in the remembered scene) are
     # "floor ends / wall ahead": a digger goes through what is ahead, so none of them apply here (19:25:18, my own sand shaft's wall read
     # as a drop stopped a stair at 0.0 tiles). The digger's own stops: nothing gives where I dig (TURN / STALL), water ahead, a hit.
-    TURN = 5.0                       # s on an up aim with no tile gained and no rise: nothing changes where I dig: the next aim (aims())
+    TURN = 5.0                       # s DUG on an up aim (_digging) with no tile gained and no rise: nothing changes where I dig: the next try
     RISE = .5                        # tiles up that count as the stair's progress (a riser climbed)
     JUMP_AFTER = 1.0                 # s standing on the aim straight UP before a short jump (the hole over my head); never "blocked".
     # On a sideways-up aim no jump: a riser of 1 is climbed by the legs alone (the game's auto-step), and a jump moves the box and starts
@@ -1874,11 +1874,10 @@ class Tunnel(Go):
     OPEN_S, OUT_RISE = .6, 1.0       # out: after rising OUT_RISE, OPEN_S s at walking pace (> FREE) = open ground, nothing in my way
     OPEN_TILES = 2.5                 # ... and at least this far in that time: a riser climbed gives 1 tile, never this
 
-    def aims(self, aim, way):
-        """The aims a stair tries in turn when nothing changes where it digs: the asked one, straight up, the other side."""
-        if not aim.startswith("up"): return [(aim, way)]
-        other = OPP.get(way)
-        return [(aim, way), ("up", way)] + ([("up_" + other, other)] if other and aim != "up" else [])
+    def aims(self, aim):
+        """The aims a stair tries in turn when nothing changes where it digs: the asked one, then straight up. Never the other side
+        (23 Dec 15:09, film claude_85: sent east, the third aim walked me 41 tiles west out of the cave): that is the caller's choice."""
+        return [aim, "up"] if aim.startswith("up_") else [aim]
 
     def progress(self, L, before, **kw):
         if not self.smart: return None
@@ -1892,21 +1891,32 @@ class Tunnel(Go):
         # (jump="always-blocked" is not a setting: pass jump="blocked" with an up aim, the default there)
         self.jmode = jump if self.aim.startswith("up") else "never"
         b = Go.before(self, L, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
-        self.plan = self.aims(self.aim, self.way); self.ai, self.turned = 0, []
+        self.plan = self.aims(self.aim); self.ai, self.turned = 0, []
         self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles) + self.TURN * (len(self.plan) - 1)
         self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
-        self.stalled = self.unsure = self.toggled = False
+        self.stalled = self.unsure = self.toggled = self.tapped = False       # toggled: the smart cursor is not as I found it; tapped: on this aim
         self.ytop, self.trail, self.out, self.jump_till = None, [], None, -9.0
         return b
 
-    def _turn(self, L, now, x):
-        """Nothing changed where I dug for TURN s: the next aim of the plan (and its side). False when none is left."""
-        if self.ai + 1 >= len(self.plan): return False
-        old = self.aim; self.ai += 1; self.aim, way = self.plan[self.ai]
-        self.turned.append(f"{old} gave nothing for {self.TURN:g} s at {x * (1 if self.way == 'east' else -1):+.1f}, {L.body.y() - self.y0:+.1f} down -> {self.aim}")
+    def _digging(self, L):
+        """Was I digging on this aim since the last tick: use asked for with the pointer on the aim (what the loop applied), and its button
+        down? (The time counts from when that command was given, t_seen in want(), not from its tick's start.)"""
+        c = getattr(L.body, "last_cmd", None)
+        if c is None: return True                                              # a stand-in that does not keep it
+        if not (c.get("hand") or {}).get("use") or (c.get("pointer") or {}).get("toward") != self.aim: return False
+        k, held = (getattr(L.body, "keys", None) or {}).get("MouseLeft"), getattr(L.body, "held", None)
+        return k is None or held is None or k in held                          # refused (the dark guard, a slot not lit): not digging
+
+    def _next_try(self, L, lim):
+        """Nothing changed where I dug for `lim` s: the smart cursor's other state on this same aim (only while its state is not confirmed
+        and nothing has broken), then the next aim. False when none is left."""
+        x = L.body.x() * (1 if self.way == "east" else -1) / TILE - self.x_dig; old = self.aim
+        if self.unsure and not self.tapped and not self.through and L.body.smart_tap("tunnel: nothing broke with the box unconfirmed"):
+            self.tapped, self.toggled = True, not self.toggled; self.budget += lim; to = "the smart cursor's toggle tapped, the same aim"
+        elif self.ai + 1 < len(self.plan): self.ai += 1; self.aim = to = self.plan[self.ai]; self.tapped = False
+        else: return False
+        self.turned.append(f"{old} gave nothing for {lim:g} s at {x:+.1f} {self.way}, {L.body.y() - self.y0:+.1f} down -> {to}")
         L._emit("tunnel turned", unit="tunnel", why=self.turned[-1], owner="tunnel")
-        if way != self.way:
-            self.way = way; xs = L.body.x() * (1 if way == "east" else -1) / TILE; self.mark = xs; self.x_dig = xs
         self.stood, self.trail = 0.0, []; return True
 
     def _evidence(self, L, now):
@@ -1921,19 +1931,16 @@ class Tunnel(Go):
             self.mark, self.stood = x, 0.0
         elif up and y < self.ytop - self.RISE and abs(getattr(L, "vy", 0.0)) < 1.0:     # landed higher (a jump's top is not a rise)
             self.ytop, self.stood = y, 0.0
-        elif now >= getattr(self, "fight_till", -9): self.stood += dt          # backing off or standing to fight is not digging
+        elif now >= getattr(self, "fight_till", -9) and self._digging(L): self.stood += dt      # backing off or standing to fight is not digging
         if up:
             self.trail = [p for p in self.trail if now - p[0] <= self.OPEN_S] + [(now, x, y)]
             t0, x0, y0 = self.trail[0]
             if self.y0 - y >= self.OUT_RISE and now - t0 >= self.OPEN_S - .15 and x - x0 >= self.OPEN_TILES and (x - x0) / max(.1, now - t0) > self.FREE and abs(y - y0) <= self.RISE:
                 self.out = (self.y0 - y, x - self.x_dig, (x - x0) / max(.1, now - t0)); self.budget = 0.0; return
-        if up and self.stood >= self.TURN and self._turn(L, now, L.body.x() / TILE): return
-        if self.stood >= (self.TURN if up else self.STALL):
-            if self.unsure and not self.toggled and not self.through and L.body.smart_tap("tunnel: nothing broke with the box unconfirmed"):
-                self.toggled, self.stood = True, 0.0; self.budget += self.STALL
-            else:
-                self.stalled = True; self.budget = 0.0                         # say so now, not after the whole budget
-                if self.toggled: L.body.smart_tap("tunnel: nothing broke after the tap either: tapped back")        # the state as I found it
+        lim = self.TURN if up else self.STALL
+        if self.stood >= lim and not self._next_try(L, lim):
+            self.stalled = True; self.budget = 0.0                             # say so now, not after the whole budget
+            if self.toggled: L.body.smart_tap("tunnel: nothing broke after the tap either: tapped back")            # the state as I found it
 
     def _legs(self, L, now):
         """A digger's legs: on along the way, a short jump after JUMP_AFTER s standing on the aim straight up; after a hit Go's back-off and
@@ -1964,6 +1971,8 @@ class Tunnel(Go):
         if self.way: self._evidence(L, now)
         if getattr(self, "out", None) or self.budget <= 0: return {"hand": {"item": item, "use": False}}
         w = self._legs(L, now) if self.way else {}
+        # 23 Dec 15:09: the smart cursor's check blocks 2.9 s inside this tick and was counted as digging: the asked aim got 2.3 s of its 5
+        if self.way: self.t_seen = max(now, L.clock())
         w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
 
     def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
@@ -1977,7 +1986,7 @@ class Tunnel(Go):
         ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
         if getattr(self, "stalled", False) and not ok:
             lim = self.TURN if self.aim.startswith("up") else self.STALL
-            return False, saw + (f"; stopped at {L.body.y() - self.y0:+.1f} tiles down: nothing changed where I dug (no tile gained, no rise) for {lim:g} s "
+            return False, saw + (f"; stopped at {L.body.x() * (1 if self.way == 'east' else -1) / TILE - self.x_dig:+.1f} tiles {self.way}, {L.body.y() - self.y0:+.1f} down: nothing changed where I dug (no tile gained, no rise) for {lim:g} s "
                                  f"on the last aim '{self.aim}' ({self.through} time(s) through before that){tn}: a block here does not break "
                                  "(a tree or a cactus stands on it: knowledge/blocks.md; or it needs a better pick); not told apart: look at the picture")
         if not ok or self.t_dig is None: return ok and self.t_dig is not None, saw

@@ -353,6 +353,39 @@ def stand():
     check(okf is False and "depth" in sawf and "NOT a tunnel" in sawf, f"leaving my depth (6 tiles up: the wings) is not a level tunnel ({sawf})")
     oku, sawu, _ = tunnel_walk(lambda t: (int(t / .8) * 1.0, -int(t / .8) * 1.0), aim="up_east")
     check(oku is True, f"a stair dug up_east that rises as far as it goes is done ({sawu})")
+    # 23 Dec 15:09 (film claude_85): a stair sent east got 2.3 s of its 5 on the asked aim (the smart cursor's check, 2.9 s, counted as
+    # digging), its one tap of the toggle came only after every aim, and the third aim walked 41 tiles west
+    def stair_try(on_after=None, idle=()):
+        """A wall that breaks only with the toggle tapped `on_after` times (None: never); use not down in the `idle` (from, to) seconds.
+        -> (done, seen text, [(what, seconds dug on the asked aim before it)], move keys asked, taps)."""
+        class Bs(Bx):
+            last_cmd = {}; taps = 0; keys = {"MouseLeft": "L"}; held = set(); lit = False
+            def lit_is(self, item): return True
+            def smart(self, way): clk[0] += 2.9; return False                 # blocks, box not confirmed
+            def smart_tap(self, why=""): self.taps += 1; turns.append(("tap", round(dug[0], 1))); return True
+            def smart_proved(self, how=""): pass
+        class Ls: pass
+        clk, turns, dug, moves = [60.0], [], [0.0], set(); Ly = Ls(); Ly.body = B3 = Bs(); Ly.T, Ly.task, Ly.events, Ly.held = {}, {"name": "tunnel"}, [], {}
+        Ly.clock = lambda: clk[0]; Ly._emit = lambda ev, **k: turns.append((k["why"].split("-> ")[-1], round(dug[0], 1))) if ev == "tunnel turned" else None
+        T3 = holds.Tunnel(); q = dict(way="east", tiles=4, aim="up_east"); bb = T3.before(Ly, **q); t0 = clk[0]; n = 0.0
+        while clk[0] - t0 < T3.budget and clk[0] - t0 < 60:
+            w = T3.want(Ly, clk[0], bb, **q); B3.last_cmd = w; moves.add((w.get("legs") or {}).get("move"))
+            use = bool((w.get("hand") or {}).get("use")) and not any(a <= clk[0] - t0 < b for a, b in idle); B3.held = {"L"} if use else set()
+            r = T3.seen(Ly, bb, **q)
+            if r[0] or T3.budget == 0.0: break
+            clk[0] += .1
+            if use and w["pointer"]["toward"] == "up_east": dug[0] += .1
+            if use and on_after is not None and B3.taps == on_after: n += .1; B3.px, B3.py = int(n / .8) * holds.TILE, -int(n / .8) * 1.0
+        return r[0], r[1], turns, moves - {None}, B3.taps
+    okn, sawn, tn_, mv, tp = stair_try()
+    check(okn is False and mv == {"east"} and "up_west" not in sawn and "nothing changed where I dug" in sawn and "tiles east" in sawn and tp % 2 == 0,
+          f"a stair sent east where nothing breaks never walks west: it ends, says what it tried and where, the toggle as found ({tp} taps; keys {mv}; {sawn[-420:]})")
+    check(tn_[0][0] == "tap" and abs(tn_[0][1] - 5.0) <= .25 and [d for w_, d in tn_ if w_ == "up"] and abs([d for w_, d in tn_ if w_ == "up"][0] - 10.0) <= .4,
+          f"the asked aim gets its 5 s of digging (the cursor's check does not count), the toggle's tap and 5 s more, before straight up ({tn_})")
+    tn2 = stair_try(idle=((4.0, 7.0),))[2]
+    check(tn2[0][0] == "tap" and abs(tn2[0][1] - 5.0) <= .3, f"3 s with the button not down do not count as digging ({tn2[:1]})")
+    okt3, sawt3, tn3, _, _ = stair_try(on_after=1)
+    check(okt3 is True and "found OFF" in sawt3 and not [1 for w_, _d in tn3 if w_ == "up"], f"the smart cursor off, box not confirmed: the tap comes on the asked aim and the stair is dug there ({sawt3[-200:]})")
     Gj = holds.Go(); Lx.clock = lambda: 40.0; bj = Gj.before(Lx, way="east", tiles=8)
     for i in range(30): Bx.px = (0.0 if i < 15 else (i - 15) * .5 * holds.TILE); Gj.want(Lx, 40.0 + i * .1, bj, way="east", tiles=8)
     sj = Gj.seen(Lx, bj, way="east", tiles=8)[1]; Bx.px = 0.0
