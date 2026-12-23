@@ -279,18 +279,28 @@ class World:
         if not self.guard: return c
         import gamepad, win32con
         legs, hand = dict(c.get("legs") or {}), dict(c.get("hand") or {})
+        # as bodies.LoopBody.apply (23 Dec): keys that are defence pass the guard by the same rule (gamepad.Defence), and are let go when it ends
+        D = self.known = getattr(self, "known", None) or gamepad.Defence(); mine_was = getattr(self, "defended", set())
+        D.walked(self.mx, self.y(), blind=self.blind(), by_me=bool({self.VK["Left"], self.VK["Right"]} & self.kheld - mine_was))
+        vw = self._views[-1][1] if self._views and legs.get("for") else None; seen = (vw or {}).get("E" if legs.get("move") == "east" else "W") or ()
+        why_l, why_h = D.why(c, "legs", seen), D.why(c, "hand")
+        mine = {self.VK[k]: why_l for k in ("Right", "Left", "Jump")} if why_l else {}
+        if why_h: mine["L"] = why_h
         want = set()
         if legs.get("move") in ("east", "west"): want.add(self.VK["Right" if legs["move"] == "east" else "Left"])
         if legs.get("jump"): want.add(self.VK["Jump"])
         if hand.get("look"): want.add(self.VK["SmartSelect"])
         if hand.get("use"): want.add("L")
-        for k in sorted(self.kheld - want, key=str):
+        self.defended = {k for k in mine_was if k in want and k in mine}
+        for k in sorted((self.kheld - want) | (mine_was & self.kheld & want) - set(mine), key=str):
             if self.guard == "new": gamepad._me(win32con.MOUSEEVENTF_LEFTUP) if k == "L" else gamepad._kb(k, 0, win32con.KEYEVENTF_KEYUP, 0)
             self.kheld.discard(k)
         for k in sorted(want - self.kheld, key=str):
             try:
                 if self.guard == "new":
-                    gamepad._me(win32con.MOUSEEVENTF_LEFTDOWN) if k == "L" else gamepad._kb(k, 0, 0, 0)
+                    with gamepad.defending(mine.get(k)):
+                        gamepad._me(win32con.MOUSEEVENTF_LEFTDOWN) if k == "L" else gamepad._kb(k, 0, 0, 0)
+                    if k in mine: self.defended.add(k)
                 elif old_guard_refuses(self, k): raise gamepad.Dark("old guard")
                 self.kheld.add(k)
             except gamepad.Dark as e:

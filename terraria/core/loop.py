@@ -43,7 +43,28 @@ NEVER_HELD = ("dead", "stop", "senses lost", "too slow")   # rule 12's exception
 # 23 Dec (quiz 22 Dec 21:32-21:35): dead, the loop froze (the game parked: Pause When Unfocused stopped the respawn timer) and a new loop
 # would not start while slain: three minutes of wall time. Dead is now a state of the loop: the task is dropped at once, every key let
 # go, the game stays IN FRONT and nothing is sent until the life reader reads me alive ("respawned"), then the sheet's line for
-# "respawned", else the holding state (else the orders, else freeze). Longer than DEAD_MAX with no life read: freeze.
+# "respawned", else the orders, else under a goal whose clock runs its last task (_carry_on), else the holding state (no sheet: freeze). Longer than DEAD_MAX with no life read: freeze.
+# 23 Dec (the sea quiz): a sheet had a line for "hit", the loop raised "hits", nobody had said that no line answered it. The events that
+# ask for an answer (they go through _apply, or a guard's own ending), what raises each, and what happens with no line (default_for):
+# the sheet's intake prints those a sheet leaves open (goalrec.unanswered). clock_test.py checks this list against the code.
+EVENTS = {"hit": "life fell", "hits": f"{HITS[0]} hits within {HITS[1]:g} s", "low": "life at or under the orders' low_at",
+          "idle": f"no task for {IDLE:g} s", "slow": f"a task under {SLOW:.0%} of its expected rate", "stance failed": "a stance broke twice the same way",
+          "respawned": "alive again after a death", "outmatched": "the guard's own ending: the weapon does not hold it off",
+          "harm unknown": "the guard's own ending: hit, and no reading places it", "no torch": "the guard's own ending: light is needed and none is on the bar"}
+TOLD_ONLY = ("slow", "outmatched", "harm unknown", "no torch")          # with no line and no order these are said, nothing is applied (_slow, holds.Guard._tell)
+
+
+def default_for(event, hold, orders=None, timed=True):
+    """What the loop does on `event` when the sheet has no line for it (the order of _apply)."""
+    o = (orders or {}).get(event); held = f"the holding state '{hold}'"
+    if event == "low" and (orders or {}).get("low_at") is None: return "never raised: orders.json sets no low_at"
+    if event == "idle": return (f"orders.json {json.dumps(o)}, but when my reads say NOT safe: " if o else "after a task ended, or when my reads say NOT safe: ") + held
+    if o: return f"orders.json {json.dumps(o)}"
+    if event in TOLD_ONLY: return "only told: the task goes on"
+    if event == "respawned" and timed: return f"the goal's last task goes on from the new place (none known: {held})"
+    return held
+
+
 REFIRE, REFIRE_S = 3, 45.0   # a line for a task's ending may fire this often in this many seconds; more = its answer does not work
 DEAD_MAX = 60.0   # s: the respawn wait with no life read; then freeze
 
@@ -131,24 +152,44 @@ class Loop:
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
 
     def _gate(self, u, override=None):
-        """In live mode a unit runs only when each part it names holds live. -> a refused event, or None.
+        """In live mode a unit runs only when each part it names holds live. -> (why it is refused, the part), or None.
         The layer that looks may override for ONE call with its reason (evidence needed scales with what a wrong call costs:
         standing unarmed beside a zombie costs more than a guard whose part has 1 of 1). The override is an event; the outcome
         is counted as always."""
         for p in (u.parts if self.mode == "live" else ()):
+            if not self.board.holds(p, "live") and not override:
+                g, n = self.board.score(p, "live"); return f"its part '{p}' does not hold live ({g} of {n}): validate that first, alone", p
+
+    def _overridden(self, u, override):
+        for p in (u.parts if self.mode == "live" and override else ()):
             if not self.board.holds(p, "live"):
-                g, n = self.board.score(p, "live")
-                if override: self._emit("gate overridden", unit=u.name, why=f"part '{p}' has {g} of {n} live; reason: {override}", owner=CALLER); continue
-                return self._emit(REFUSED, unit=u.name, why=f"its part '{p}' does not hold live ({g} of {n}): validate that first, alone", owner=p)
+                g, n = self.board.score(p, "live"); self._emit("gate overridden", unit=u.name, why=f"part '{p}' has {g} of {n} live; reason: {override}", owner=CALLER)
+
+    def why_not(self, cmd, name, _order=False, **target):
+        """Why this set_stance / set_task would be refused now -> (why, owner), or None. Changes nothing, says nothing: the start of a
+        run asks it while the game still stands (live.start_check); set_stance and set_task refuse by it, so the two cannot differ."""
+        units = self.S if cmd == "set_stance" else self.T
+        if name not in units: return f"no {cmd[4:]} called '{name}' ({', '.join(sorted(units))})", CALLER
+        u = units[name]
+        if self.frozen: return f"frozen after '{self.alarm}': look, find out, then found(why)", CALLER
+        if self.dead_since is not None: return "dead: the respawn wait sends nothing until I read alive", CALLER
+        if cmd == "set_stance":
+            if name in self.failed: return f"it broke twice the same way ({self.failed[name]}): found(why) first", CALLER
+        else:
+            # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
+            # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
+            key = name + " " + json.dumps({k: v for k, v in target.items()}, sort_keys=True, default=str)
+            was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
+            if was: return ("this missed before with the same target" if was == key else f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first", CALLER
+        g = self._gate(u, target.get("override"))
+        if g: return g
+        unknown = self.body.need(u.needs) if u.needs else []
+        return (needs_said(unknown), CALLER) if unknown else None
 
     def set_stance(self, name, **p):
-        st = self.S[name]; unknown = self.body.need(st.needs) if st.needs else []
-        if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
-        if self.dead_since is not None: return self._emit(REFUSED, unit=name, why="dead: the respawn wait sends nothing until I read alive", owner=CALLER)
-        if name in self.failed: return self._emit(REFUSED, unit=name, why=f"it broke twice the same way ({self.failed[name]}): found(why) first", owner=CALLER)
-        g = self._gate(st, p.pop("override", None))
-        if g: return g
-        if unknown: return self._emit(REFUSED, unit=name, why=needs_said(unknown), owner=CALLER)
+        r = self.why_not("set_stance", name, **p)
+        if r: return self._emit(REFUSED, unit=name, why=r[0], owner=r[1])
+        self._overridden(self.S[name], p.pop("override", None))
         now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
         return self._emit("stance set", unit=name, score=self.board.score(name, self.mode))
 
@@ -159,24 +200,61 @@ class Loop:
     def set_task(self, name, _order=False, **target):
         """_order: set by a standing order. A hit is new information, so the order's task runs even if the same call missed
         before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
-        t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
-        if self.frozen: return self._emit(REFUSED, unit=name, why=f"frozen after '{self.alarm}': look, find out, then found(why)", owner=CALLER)
-        if self.dead_since is not None: return self._emit(REFUSED, unit=name, why="dead: the respawn wait sends nothing until I read alive", owner=CALLER)
-        # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
-        # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
         if name == "go" and str(target.get("swim", "")).lower() == "out" and not _order:      # the way out of water is not a retry (preflight: way_out)
             _order = self._in_water()
-        was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
-        if was: return self._emit(REFUSED, unit=name, owner=CALLER, why=("this missed before with the same target" if was == key else
-                                  f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first")
-        g = self._gate(t, target.pop("override", None))
-        if g: return g
-        unknown = self.body.need(t.needs) if t.needs else []
-        if unknown: return self._emit(REFUSED, unit=name, why=needs_said(unknown), owner=CALLER)
+        r = self.why_not("set_task", name, _order=_order, **target)
+        if r: return self._emit(REFUSED, unit=name, why=r[0], owner=r[1])
+        t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
+        self._overridden(t, target.pop("override", None))
         if not _order: self.holding = None                       # the pilot's own task: the holding state is over
         self.task = dict(name=name, target=target, key=key, t0=self.clock(), before=t.before(self, **target), got=set(), lost={})
         self.task["b"] = float(t.budget)
+        if not _order and "legs" in t.channels:                  # what moves me toward the goal: a respawn carries on with it (_carry_on)
+            self.last_task = dict(name=name, p=dict(target))
+            if self.goal is not None:
+                try: self.goal.keep_task(name, target)
+                except Exception as e: self._emit("goal not kept", why=f"{type(e).__name__}: {str(e)[:80]}")
         return self._emit("task set", unit=name, expected=t.expect, score=self.board.score(name, self.mode), budget=round(float(t.budget), 2))
+
+    last_task = None
+
+    def _carry_on(self):
+        """23 Dec (10:04:17, the clock running): respawned at spawn, no line for it: the hold walked `back` to a mark of before the death,
+        160 tiles away, failed and froze. A respawn is a new place, not a new goal: under a goal whose clock runs its last task goes on
+        from here. -> True when it runs."""
+        g = self.goal; k = self.last_task or (g.last_task() if g is not None else None)
+        if g is None or not g.timed() or not k: return False
+        self.task = self.holding = None; r = self.set_task(k["name"], _order=True, **dict(k["p"]))
+        ok = bool(r) and r["event"] != REFUSED
+        if ok: self._emit("carried on", unit=k["name"], why="respawned, the goal's clock runs: its last task goes on from the new place")
+        return ok
+
+    def unsafe(self, now):
+        """What my own reads say AGAINST standing here, as places.RunMarks judges a place (wet, dark, hit), with what stands near: a list of
+        reasons. Unknown is not a reason (it says nothing); [] = nothing says so."""
+        out = []
+        if self.last_hit_t is not None and now - self.last_hit_t <= HITS[1]: out.append(f"hit {now - self.last_hit_t:.0f} s ago")
+        try: import holds; e = holds.enemy_side(self); out += [f"an enemy {e}"] if e else []
+        except Exception: pass
+        if self._in_water(): out.append("in water")
+        try:
+            import places; d, l = self.body.light()
+            if d >= places.RunMarks.DARK and l < places.RunMarks.LIT: out.append("dark round me")
+        except Exception: pass
+        if (self.vit or {}).get("night"):                         # night over an open sky; under a roof the hour is no harm
+            sky = (getattr(self.body, "last_view", None) or {}).get("sky") or {}
+            if sky.get("state") != "under": out.append("night, no roof read over me")
+        return out
+
+    def _idle_unsafe(self, now):
+        """23 Dec (death 90): the standing order for `idle` was "nothing", the loop had no task, and I stood on the surface at night for 20 s
+        until the zombies came. No task, and my reads say NOT safe: the sheet's holding state, at IDLE, whatever the empty order says. What the
+        mind did decide stands: the sheet's own `idle` line; a guard held in a run that was set up to stand (no task has ended)."""
+        if not self.sheet or self.task is not None or self.holding is not None or self.frozen: return
+        if self.idle_at is None or now - self.idle_at < IDLE or self._line_for("idle"): return
+        if not self.task_ended and any(self.S[n].guards for n in self.held): return
+        why = self.unsafe(now)
+        if why: self._hold("idle: not safe here (" + ", ".join(why) + ")")
 
     FALL = 8.0                       # tiles/s down that no walk or jump of mine makes for FALL_S s (a jump peaks near 5; terminal speed is 37)
     FALL_S = .25
@@ -423,6 +501,7 @@ class Loop:
         now = self.clock()
         try: v, verr = self.body.vitals(), ""
         except Exception as e: v, verr = None, f"{type(e).__name__}: {e}"
+        self.vit = v
         dt, self.last_tick = (None if self.last_tick is None else now - self.last_tick), now
         self.doing = doing_now(self.body)                         # 22 Dec, rule 9: what I am doing (core/doing.py), for every sense and the trace
         if self.ask is not None and self.doing is not None:       # the pointer ask is mine too: its pointer and its line (rule 9)
@@ -504,6 +583,8 @@ class Loop:
                 # no guard up and no order for "idle", is the mind's turn: freeze (the default of every event without an order),
                 # do not stand there. (A run that never had a task, stances only, was set up to stand: it is only told.)
                 elif self.task_ended and not any(self.S[n].guards for n in self.held): self._apply("idle")
+            self._idle_unsafe(now)
+            if self.frozen: return {}
         if self.task is not None: self.idle_at, self.idle_said = None, False
         # 20 Dec, first live run of the loop: I died twice in 60 s and the loop raised neither a hit nor a death, and it ticked about
         # once a second where ten were meant. A fast layer that cannot feel or is not fast may not act: unknown is not clear.
@@ -634,7 +715,7 @@ class Loop:
 
     def _miss(self, name, h, now): self.board.count(name, self.mode, False); h["win"] = now
 
-    dead_since = None
+    dead_since = vit = None
 
     def _watch(self, v, now):
         if v.get("slain"):                                        # what I feel always goes up; while frozen it starts nothing (_apply)
@@ -691,7 +772,7 @@ class Loop:
         # the run's marks and a look's safe place were in the sliding land of the life before: a respawn moves me (to my spawn)
         if self.sheet:
             import places; self.marks = places.RunMarks()
-        self.safe = None
+        self.safe = None; self.task_ended, self.idle_at, self.idle_said = False, None, False; self.last_hit_t = None     # a new life: nothing of the last one's bout
         self._emit("respawned", seen=f"life {v['life']:.0f}", why="my life reads again: the run's marks of before the death are dropped (a respawn moves me)")
         self._apply("respawned")
         return False
@@ -713,7 +794,10 @@ class Loop:
             if l:
                 if self.orders.get(event): self._emit("sheet over orders", unit=event, why=f"the sheet's line ({l['do']}) wins over orders.json ({json.dumps(self.orders[event])[:80]})")
                 return self._fire(l, event)
-            if not self.orders.get(event): return self._hold(event)
+            if not self.orders.get(event):
+                if event == "respawned" and self._carry_on(): return None
+                return self._hold(event)
+        if event == "respawned" and not self.orders.get(event) and self._carry_on(): return None       # a timed goal with no sheet
         o = FREEZE if event == "dead" else self.orders.get(event) or FREEZE
         if o.get("freeze"):
             self.frozen, self.alarm, self.task = True, event, None

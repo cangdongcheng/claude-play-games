@@ -22,7 +22,7 @@ drowned in a lake my notes already named, and fell into my own open shaft whose 
     places.py add WORLD KIND X0 X1 Y "what" [--how told] [--u U] [--looks water|drop]
     places.py list WORLD | near WORLD X [--n N] | pose WORLD | lean WORLD
 Offline; sends nothing; imports nothing of the game."""
-import os, sys, json, time, math, argparse
+import os, sys, re, json, time, math, argparse
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.join(os.path.dirname(HERE), "knowledge", "worlds")
@@ -44,6 +44,12 @@ VIEW_X, VIEW_Y = 60, 34                        # half the picture in tiles: 120 
 LEVEL = 3.0        # tiles: a place is at my level within my body's height (3 tiles, minimap.ME_DY) plus both uncertainties
 FALL_MIN = 6.0     # tiles: a fall deeper than this is a place (view.DROP_MAX / scene.step_ahead: a pit deeper than 6 is not walked into)
 WIDEN = 2.0        # "not found where expected": the uncertainty doubled (a guess; each miss grows it; nothing is deleted)
+ASSOC = 15.0       # tiles: a place does not move: a finding further than this from a remembered one is ANOTHER place, however unsure I am.
+                   # 23 Dec quiz: "pit at spawn +2" had been widened to ±266 by five "not found" in a minute (each doubling put me back in its
+                   # range), then a fall 279 tiles east "matched" it and moved it there; the next day I walked into the pit at spawn, and
+                   # nothing remembered it. 15 = the largest uncertainty I wrote by hand (the notes' shafts, ±15).
+SURE_U = 6.0       # tiles (both uncertainties together) within which a remembered hole is acted on (jumped, stopped before), not only looked for
+FALL_FREE = 25.0   # tiles a fall does no harm (knowledge/travel.json fall_free): a hole this deep or more is a danger, a felt step down is not
 SAVE_EVERY = 5.0   # s between two saves of the pose during a run (a crash loses at most this much)
 
 
@@ -96,10 +102,36 @@ def read(world, root=None):
             try: r = json.loads(line)
             except ValueError: continue
             if "id" not in r: continue
+            # lines written before 23 Dec: a "not found" that names no ground seen there proves nothing, and a finding far off moved a
+            # place that never moved (ASSOC): read as what they were, an empty line and another place. The file is not rewritten.
+            was = out.get(r["id"])
+            if was is not None and r.get("state") == MISSED and not r.get("ground"): continue
+            if was is not None and "x0" in r and not same_place(was, r["x0"], r["x1"], r.get("what"), r.get("how")):
+                kind = was.get("looks") or was["kind"]; what = str(r.get("what") or "").split("; ")[-1]
+                r = dict(r, id=f"{kind} {round((r['x0'] + r['x1']) / 2):+d},{round(float(r.get('y', was['y'])))}", kind=kind, looks=was.get("looks"), y=r.get("y", was["y"]), what=what)
             out[r["id"]] = dict(out.get(r["id"], {"first": r.get("t"), "state": "there"}), **r)
     except OSError: pass
     for p in out.values(): p["x0"], p["x1"] = min(p["x0"], p["x1"]), max(p["x0"], p["x1"])
     return out
+
+
+MISSED = "not found where expected"
+
+
+def depth(p):
+    """How deep a remembered hole is by its own words ("79 tiles down", "10 tiles deep", "a free fall of 59 tiles", "fall 6 tiles": the first
+    number of tiles; a place may carry it as `deep`), or None."""
+    if p.get("deep") is not None: return float(p["deep"])
+    m = re.search(r"(\d+)\+? tiles|fall (\d+)", str(p.get("what") or "")); return float(m.group(1) or m.group(2)) if m else None
+
+
+def same_place(p, x0, x1, what=None, how=None):
+    """May a finding at x0..x1 be the remembered place p? The ground between them is at most ASSOC wide; and a fall felt to its floor that
+    was under half as deep as the hole I remember is not that hole (a step down a slope beside a 79-tile shaft)."""
+    a, b = sorted((float(x0), float(x1)))
+    if max(a - p["x1"], p["x0"] - b) > ASSOC: return False
+    m = re.findall(r"fall (\d+) tiles(?! at least)", str(what or "")); d = depth(p)
+    return not (m and d and str(how or "").startswith("felt") and p.get("looks") == "drop" and float(m[-1]) < d / 2)
 
 
 def write(world, rec, root=None):
@@ -204,6 +236,7 @@ class Tracker:
         self.places = read(world, root)
         self.bx = self.by = None; self.dead = False; self.way = None; self.v = 0.0; self.t_last = None; self.t_save = None
         self.active, self.ended = {}, []                  # expectations: id -> dict; resolved ones (for the walk's report)
+        self.judged = set()                               # not found where expected in this run: said once (its wider range is not raised again at my feet)
         self.was_wet = None; self.fall0 = None; self.stand = None
         # 22 Dec afternoon (design 10.2, rule 12): the last place a look called safe, the target of the holding state `back` (holds.Hold).
         # Kept in the ledger as kind "safe" (no looks: no sense confirms it); the newest one is the one. Memory: a hint, re-checked there.
@@ -215,16 +248,16 @@ class Tracker:
         try: return L._emit(event, **kw)
         except Exception: return None
 
-    def match(self, looks, x0, x1, y, u):
+    def match(self, looks, x0, x1, y, u, what=None, how=None):
         """An existing place a new finding is the same as: same looks, x ranges overlapping within both uncertainties, same level."""
         for p in self.places.values():
             if looks and p.get("looks") != looks: continue
             k = float(p.get("u", 0)) + u
-            if p["x0"] - k <= x1 and x0 <= p["x1"] + k and abs(float(p["y"]) - y) <= LEVEL + k: return p
+            if same_place(p, x0, x1, what, how) and p["x0"] - k <= x1 and x0 <= p["x1"] + k and abs(float(p["y"]) - y) <= LEVEL + k: return p
         return None
 
     def note(self, L, kind, x0, x1, y, what, how, u, looks=None):
-        p = self.match(looks, min(x0, x1), max(x0, x1), y, u) if looks else None
+        p = self.match(looks, min(x0, x1), max(x0, x1), y, u, what, how) if looks else None
         if p:
             e, v = fuse((p["x0"] + p["x1"]) / 2, float(p["u"]) ** 2, (x0 + x1) / 2, u * u); sh = e - (p["x0"] + p["x1"]) / 2
             r = write(self.world, dict(id=p["id"], x0=round(min(p["x0"] + sh, x0, x1), 1), x1=round(max(p["x1"] + sh, x0, x1), 1), u=round(math.sqrt(v), 1),
@@ -264,6 +297,20 @@ class Tracker:
             near, far, u = rel(self.pose, p, way)
             if near - u - SEEN_U <= d <= near + u + SEEN_U: return dict(a, place=p, say=f"{p['kind']} expected {max(0, near - u):.0f}-{near + u:.0f} tiles {way} ({_how(p)})")
         return None
+
+    def holes(self, way, within=RAISE):
+        """Remembered holes `way`, nearest first, for a walk whose eyes do not see the ground there (holds.Go): dict(id, kind, near, far
+        (tiles from me to its edges), u (both uncertainties together, as two independent errors), deep, wide). A fall I felt and that did
+        no harm is a step in the ground, not a hole: left out. Memory only: the walk asks its eyes first."""
+        out = []
+        for p in self.places.values():
+            if p.get("looks") != "drop" or not at_level(self.pose, p): continue
+            d = depth(p)
+            if str(p.get("how", "")).startswith("felt") and (d is None or d < FALL_FREE): continue
+            near, far, _ = rel(self.pose, p, way); u = math.hypot(self.pose.ux, float(p.get("u", 0)))
+            if far + u < 1 or near - u > within: continue
+            out.append(dict(id=p["id"], kind=p["kind"], near=near, far=far, u=u, deep=d, wide=far - near, how=_how(p)))
+        return sorted(out, key=lambda h: h["near"] - h["u"])
 
     def mark_safe(self, L, why):
         """A look called where I stand safe: written (kind "safe", id by its rounded place) and kept as the newest safe place."""
@@ -338,12 +385,26 @@ class Tracker:
         codes = v.get(k) or []; i = int(round(dd)) - 2                     # view.FIRST: the first column ahead is dx 2
         return 0 <= i < len(codes) and codes[i] != "dark"
 
+    def _floor_there(self, L, a, p):
+        """A hole is "not found" only on evidence of GROUND where it should be: every column it may take up (its width, my pose's and its own
+        uncertainty) read as level lit ground by the view on this pass. Running past, or over it in a jump, is no evidence (22 Dec, the pit
+        at spawn: leapt over, and marked "not found" five times)."""
+        f = getattr(L.body, "view", None)
+        try: v = f() if f else None
+        except Exception: v = None
+        if v:
+            s = _side(a["way"]); gone = (float(L.body.x()) - float(v.get("x", L.body.x()))) / TILE
+            for i, c in enumerate(v.get("E" if s > 0 else "W") or ()):
+                if isinstance(c, int) and abs(c) < FALL_MIN: a.setdefault("floor", set()).add(int(round(self.pose.x - gone + s * (i + 2))))
+        u = min(math.hypot(self.pose.ux, float(p.get("u", 0))), ASSOC); need = range(int(math.floor(p["x0"] - u)), int(math.ceil(p["x1"] + u)) + 1)
+        a["looked"] = len(need) if sum(c in a.get("floor", ()) for c in need) >= .9 * len(need) else 0
+
     def _expect(self, L):
         way = self._task_way(L)
         if way:
             for r in ahead(self.pose, way, RAISE, self.places):
                 p = r["place"]
-                if not p.get("looks") or p["id"] in self.active or r["far"] < 0: continue
+                if not p.get("looks") or p["id"] in self.active or p["id"] in self.judged or r["far"] < 0: continue
                 a = dict(id=p["id"], way=way, looks=p["looks"], looked=0, confirmed=None, kind=p["kind"])
                 self.active[p["id"]] = a
                 self._emit(L, "expect", unit=p["id"], seen=f"{p['kind']} about {max(0, r['lo']):.0f}-{r['hi']:.0f} tiles {way}, {p.get('how')}"
@@ -352,13 +413,16 @@ class Tracker:
             p = self.places.get(i)
             if p is None: self.active.pop(i); continue
             near, far, u = rel(self.pose, p, a["way"])
-            if not a.get("confirmed") and near + u >= 0 and self._task_way(L) == a["way"] and self._sees(L, a["way"], max(0.0, near)): a["looked"] += 1
+            if not a.get("confirmed") and near + u >= 0 and self._task_way(L) == a["way"]:
+                if a["looks"] == "drop": self._floor_there(L, a, p)
+                elif self._sees(L, a["way"], max(0.0, near)): a["looked"] += 1
             if far + u >= 0: continue                                        # not passed yet
             self.active.pop(i); self.ended.append(a)
             if a.get("confirmed"): continue
             if a["looked"]:
-                nu = round(float(p.get("u", 0)) * WIDEN + self.pose.ux, 1)
-                write(self.world, dict(id=i, state="not found where expected", u=nu, how=p.get("how")), self.root); self.places = read(self.world, self.root)
+                nu = round(min(float(p.get("u", 0)) * WIDEN + self.pose.ux, max(ASSOC, float(p.get("u", 0)))), 1)
+                write(self.world, dict(id=i, state=MISSED, u=nu, how=p.get("how"), ground=a["looked"]), self.root); self.places = read(self.world, self.root)
+                self.judged.add(i)
                 a["result"] = f"{p['kind']}: NOT FOUND where expected (seen there {a['looked']} times): kept, ±{nu}"
                 self._emit(L, "expect missed", unit=i, seen=a["result"])
             else:

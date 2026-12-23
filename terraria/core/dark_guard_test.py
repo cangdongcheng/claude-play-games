@@ -220,6 +220,23 @@ def stand():
     time.sleep(.35); assert raises(lambda: win32api.mouse_event(D, 0, 0)), "the override must end"
     gamepad.allow_dark("too long", 60); assert gamepad._override["until"] - time.time() <= 5.01
     log = open(gamepad.OVERRIDES, encoding="utf8").read(); assert "zombie on me" in log and "5.0 s: too long" in log
+    # DEFENCE (23 Dec quiz, deaths 89, 90): an enemy on me in the dark: the swing and the step out of contact pass, recorded; the same keys
+    # not called defence stay refused, and so does the next one after the defending is over (a cave's meaning unchanged)
+    fresh(); state.update(blind=True, torch=False, water=False); gamepad._defence.update(why=None, said=-1e9); sent.clear()
+    with gamepad.defending("a zombie on me"): win32api.mouse_event(D, 0, 0); win32api.keybd_event(0x41, 0, 0, 0)
+    assert ("me", D, 0, 0, 0, 0) in sent and ("kb", 0x41, 0, 0, 0) in sent, "defence passes in the dark"
+    assert sum("defence passes in the dark" in l for l in open(gamepad.GUARD_LOG, encoding="utf8")) == 1, "one log line per bout"
+    win32api.mouse_event(U, 0, 0); win32api.keybd_event(0x41, 0, win32con.KEYEVENTF_KEYUP, 0)
+    assert raises(lambda: win32api.mouse_event(D, 0, 0)) and raises(lambda: win32api.keybd_event(EAST, 0, 0, 0)), "exploring in the dark stays refused"
+    # which steps are defence: ground walked or seen lit, KNOWN tiles past it at most; a walk east tagged defence into the unseen is none
+    K = gamepad.Defence(); step_ = lambda way, seen=(): K.why({"legs": {"move": way, "for": "defence"}}, "legs", seen)
+    for x in range(0, 9): K.walked(x, 0.0)
+    assert step_("west") and step_("east"), "back over walked ground; a step on the spot"
+    for x in (9.0, 10.0, 11.0): K.walked(x, 0.0, blind=True, by_me=False)
+    assert not step_("east") and not step_("east", ["dark"]) and step_("east", [0, 0]) and step_("west"), "thrown 3 tiles into the dark: on east is unknown (known when seen lit), back west is ground I walked"
+    assert K.why({"legs": {"move": "west"}}, "legs") is None and K.why({"hand": {"use": True}}, "hand") is None, "not tagged: not defence"
+    # the night surface as read on 23 Dec: dark 66 %, light on me 8 % is blind; 63 % and 50 % (among torches) is not
+    assert gamepad.blind(.66, .08) and not gamepad.blind(.63, .50) and gamepad.blind(1.0, 0.0)
     # daylight never blocks: the real reading on a day-like picture and on a dark picture with a torch on me
     day = np.full((300, 400, 3), 120, np.uint8); assert not gamepad.blind(*gamepad.light_reading(day, tile_w=16, tile_h=16))
     night = np.zeros((300, 400, 3), np.uint8); assert gamepad.blind(*gamepad.light_reading(night, tile_w=16, tile_h=16))

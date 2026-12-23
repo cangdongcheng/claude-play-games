@@ -15,8 +15,12 @@ The record (goal.json, runtime state; one line of it in terraria/status.txt, sho
     means, ends                what I carry or know that helps; what ends it
     count                      the goal's counters: they belong to the goal, not to one loop run (the loop mirrors them)
 A checkpoint passing gives ONE event: the measure now, what the prediction needed by now, and the verdict (on pace / behind: at this
-rate N by the limit). Behind is a miss at the goal's scale: the next key-sending call is refused until `live.py found "why"`. A "by
-look" measure (or one no reading can give) makes the checkpoint ask for a look: refused until `live.py goal judge on|behind "what I saw"`.
+rate N by the limit). A pace check is a QUESTION TO THE MIND, never a brake on the body (23 Dec, the sea quiz: the 30 % checkpoint refused
+the loop four times and froze a running one, 30-60 s of the clock each, an enemy on me): it refuses no call and freezes no loop. It stands
+open (question()) and is said at every boundary where the mind is called anyway: a step's start and end, a look. Two questions:
+    ask    the measure is by look: `step.py --judge on|behind "what I saw"` (or `live.py goal judge ...`)
+    miss   behind: what do I change?  `--judge behind "saw" --change "what I change"`, or `found why=...` / `live.py found "what I change"`
+The answer is kept (asks, notes) and the SAME goal carries on to its limit.
 The limit passing, or the measure reached, ends the goal: no further keys under it (a new goal, or `--safety WHY` for one call).
 
     goalrec.py selftest
@@ -175,7 +179,7 @@ def unplanned(G, now, world=None, state=None):
 #   hold_budget   seconds: the cap on the way back (default holds.Hold.CAP; the budget itself follows the distance at the measured
 #                 speed); safe   "start": the place the run starts at is a safe mark (the look that wrote the sheet calls it so).
 #                 Besides it the body marks safe places from its own reads as it goes (places.RunMarks), and `live.py send safe "WHY"`
-SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned", "outmatched", "harm unknown")       # respawned: 23 Dec, the loop's respawn wait
+SHEET_EVENTS = ("hit", "hits", "idle", "low", "slow", "stance failed", "respawned", "outmatched", "harm unknown", "no torch")       # respawned: 23 Dec, the loop's respawn wait
 # 23 Dec (the ocean quiz rehearsed: 11-18 of the 20 minutes went to my own rounds between steps, each answering a stop the walk had
 # NAMED, the same way every time: water with its far bank in view -> cross; blocked -> tunnel; then walk on). An answer I would give
 # the same way every time is a decision made before the body moves: rule 11, a line. `when` = "ended [UNIT]: WORDS": the line fires
@@ -277,6 +281,31 @@ def sheet_text(S):
             + "".join(f"\n  when {l['when']} -> {l['do']}   (why: {l['why']})" for l in S["lines"]))
 
 
+def unanswered(S, orders=None, timed=True):
+    """The events the loop can raise that this sheet has no line for, each with what the loop does then. The list and the defaults are
+    the loop's own (loop.EVENTS, loop.default_for). -> [(event, what happens)]"""
+    if not S: return []
+    try: import loop
+    except Exception: return []
+    has = {l["when"] for l in S["lines"]}; whens = " ".join(l["when"] for l in S["lines"] if l["kind"] == "cond"); out = []
+    for e in loop.EVENTS:
+        if e not in has: out.append((e, loop.default_for(e, S["hold"], orders or {}, timed)))
+    for F in FORESEEN:
+        if not any(r in whens for r in F["readings"]): out.append((F["name"], f"nothing: no event of the loop, only a line that names {' / '.join(F['readings'][:3])}"))
+    if not any(l["kind"] == "outcome" for l in S["lines"]): out.append(("ended UNIT: WORDS", "a task's ending with no line: no task then, so `idle`"))
+    return out
+
+
+def unanswered_text(S, orders=None, timed=True):
+    U = unanswered(S, orders, timed)
+    return "sheet:    every event the loop can raise has a line" if not U else f"NO LINE for {len(U)} event(s); what the loop does then:" + "".join(f"\n  {e}: {d}" for e, d in U)
+
+
+def _orders_now():
+    try: return json.load(open(os.path.join(HERE, "orders.json"), encoding="utf-8"))
+    except (OSError, ValueError): return {}
+
+
 def needed(G, el):
     """What the prediction says the measure should be at `el` seconds after the goal was set (None: the prediction has no number)."""
     P, base = G["predict"], G.get("base", 0.0)
@@ -298,7 +327,7 @@ def make(what, why, limit, measure, predict, means="", ends="", checks=None, sho
     G = dict(what=what.strip(), why=(why or "").strip(), limit=lim, limit_note=lim_note, measure=M, predict=P, checks=ch,
              means=(means or "").strip(), ends=(ends or "").strip() or ("the limit, or the measure reached" if lim else "the measure reached"),
              start=now if now is not None else time.time(), count={}, base=0.0, told=[], notes=[], safety=[],
-             miss=None, ask=None, ended=None, id=f"{int((now or time.time()) * 1000)}")
+             miss=None, ask=None, asks=[], ended=None, id=f"{int((now or time.time()) * 1000)}")
     if lim and M.get("pace") and "per_min" not in P and "at" not in P:
         raise ValueError("predict=: a countable measure with a limit needs a number: a rate (2/min) or milestones (at=3m:6,6m:12)")
     if lim and M.get("by_look") and not ("at" in P or "per_min" in P or "work" in P or re.match(r"^unknown\s*:\s*\S", P["text"], re.I)):
@@ -337,6 +366,25 @@ def reached(G, v):
     w = M["target"]; return {"<": v < w, ">": v > w, "<=": v <= w, ">=": v >= w, "==": v == w, "!=": v != w}[M["op"]]
 
 
+def _asked(G, el, q):
+    """Every question is kept with its answer (None: never answered)."""
+    G.setdefault("asks", []).append(dict(at=mmss(el), asked=q, answer=None))
+
+
+def _answered(G, text):
+    for a in G.get("asks", []):
+        if a["answer"] is None: a["answer"] = text
+
+
+def question(G):
+    """The open question of a pace check, with the one action that answers it, or None. It refuses nothing."""
+    if not G or G.get("ended"): return None
+    if G.get("ask"): return (f"{G['ask']} (prediction: {G['predict']['text']}). Answer in the next step's call: --judge on \"what I saw\", "
+                             "or --judge behind \"what I saw\" --change \"what I change\"")
+    if G.get("miss"): return f"{G['miss']}. What do I change? Answer in the next step's call: --change \"what I change\" (the same goal goes on)"
+    return None
+
+
 def check(G, now, reading=None):
     """Mutates G. -> the new events (each once): goal reached, goal ended (the limit), goal pace (one per checkpoint; several passed
     in one pause give ONE event, for the latest)."""
@@ -359,8 +407,9 @@ def check(G, now, reading=None):
     if len(due) > 1: seen["also_passed_unseen"] = [f"{G['checks'][j]:.0%}" for j in due[:-1]]
     if not M.get("pace") or v is None or need is None:
         G["ask"] = f"checkpoint {c:.0%} at {mmss(el)}: " + ("the measure is by look" if M.get("by_look") else "no reading gives the measure now" if v is None else "no number to judge by")
+        _asked(G, el, G["ask"])
         seen["verdict"] = "look"
-        out.append(dict(event="goal pace", why=G["ask"] + f"; look, then `live.py goal judge on|behind \"what I saw\"` (prediction: {G['predict']['text']})", seen=seen, owner="the goal"))
+        out.append(dict(event="goal pace", why=G["ask"] + f"; a question, nothing stops: from the next look, `--judge on|behind \"what I saw\"` (prediction: {G['predict']['text']})", seen=seen, owner="the goal"))
         return out
     rate = (v - G.get("base", 0.0)) / max(el, 1e-9)
     proj = G.get("base", 0.0) + rate * lim
@@ -372,16 +421,16 @@ def check(G, now, reading=None):
         seen["verdict"] = "behind"
         G["miss"] = (f"behind at {c:.0%} ({mmss(el)} of {mmss(lim)}): {M['name']} {v:g}, the prediction ({G['predict']['text']}) needed {need:.1f} by now; "
                      f"at this rate I reach {proj:.0f} by the limit, target {M['target']:g}")
-        out.append(dict(event="goal pace", why=G["miss"] + "; reflect and change the way: `live.py found \"why\"`", seen=seen, owner="the goal"))
+        _asked(G, el, G["miss"])
+        out.append(dict(event="goal pace", why=G["miss"] + "; a question, nothing stops: what do I change? (`--change \"...\"` or `live.py found \"...\"`)", seen=seen, owner="the goal"))
     return out
 
 
 def refusal(G, now=None):
-    """Why a key-sending call is refused under this record, or None."""
+    """Why a key-sending call is refused under this record, or None: no goal, or a goal that is over (its limit, its measure, by me).
+    A pace check never refuses (question())."""
     if G is None: return NO_GOAL
     if G.get("ended"): return f"goal '{G['what']}' ended: {G['ended']}. Set the next goal (`live.py goal set ...`), or --safety WHY for one call"
-    if G.get("miss"): return f"goal miss: {G['miss']}. Reflect, then `live.py found \"why\"` (what I change), or --safety WHY for one call"
-    if G.get("ask"): return f"goal asks a look: {G['ask']}. Look, then `live.py goal judge on|behind \"what I saw\"`"
     return None
 
 
@@ -389,19 +438,28 @@ def found(G, why, now=None):
     """The reflection on a goal miss. -> True when it cleared one. A look still asked for and an ended goal are not cleared by it."""
     if not G or not G.get("miss"): return False
     G["notes"].append(dict(t=time.strftime("%H:%M:%S"), at=mmss((now or time.time()) - G["start"]), miss=G["miss"], why=why)); G["miss"] = None
+    if not G.get("ask"): _answered(G, f"I change: {why}")
     return True
 
 
-def judge(G, verdict, text, now=None):
-    if verdict not in ("on", "behind"): raise ValueError("judge on|behind \"what I saw\"")
+def judge(G, verdict, text, now=None, change=None):
+    """My answer from a look. behind asks one thing more, what I change: given here (change) it is recorded and the goal carries on;
+    without it that question stays open (it stops nothing)."""
+    if verdict not in ("on", "behind"): raise ValueError("judge on|behind \"what I saw\" [change=\"what I change\"]")
     if not (text or "").strip(): raise ValueError("judge: say what I saw")
-    el = (now or time.time()) - G["start"]; at = mmss(el); G["notes"].append(dict(at=at, judged=verdict, saw=text, ask=G.get("ask")))
+    change = (change or "").strip() or None
+    el = (now or time.time()) - G["start"]; at = mmss(el)
+    G["notes"].append(dict(at=at, judged=verdict, saw=text, ask=G.get("ask"), **({"change": change} if change else {})))
+    if G.get("ask") or change: _answered(G, f"{verdict}: {text}" + (f"; I change: {change}" if change else ""))
     G["ask"] = None
-    # 22 Dec flight: I judged at 18:14, after the 18:00 checkpoint's time but before any call had tripped it, and it locked my next
-    # walk all the same at 19:41. A look I gave after a checkpoint's time answers that checkpoint.
+    # 22 Dec flight: I judged at 18:14, after the 18:00 checkpoint's time but before any call had tripped it, and it asked again
+    # at 19:41. A look I gave after a checkpoint's time answers that checkpoint.
     lim = G.get("limit")
     if lim: G["told"] = sorted(set(G.get("told", [])) | {i for i, c in enumerate(G.get("checks", [])) if el >= c * lim})
-    if verdict == "behind": G["miss"] = f"judged behind by look at {at}: {text}"
+    if verdict == "behind":
+        G["miss"] = None if change else f"judged behind by look at {at}: {text}"
+        if not change: _asked(G, el, G["miss"])
+    elif change: G["miss"] = None
 
 
 def line(G, now=None):
@@ -411,7 +469,7 @@ def line(G, now=None):
     meas = f"{M['text']} (by look)" if M.get("by_look") else f"{M['name']} {'?' if v is None else f'{v:g}'} / {M['target']:g}" if M.get("target") is not None else M["text"]
     nxt = next((c for i, c in enumerate(G.get("checks", [])) if i not in G["told"]), None)
     nc = f"next check {c_at(G, nxt)} ({nxt:.0%})" + (f", needs {needed(G, nxt * lim):.1f}" if needed(G, nxt * lim) is not None and M.get("pace") else "") if nxt is not None and lim else "no checkpoint left" if lim else "no checkpoints (no limit)"
-    state = " | ENDED: " + G["ended"] if G.get("ended") else " | MISS: found first" if G.get("miss") else " | LOOK asked" if G.get("ask") else ""
+    state = " | ENDED: " + G["ended"] if G.get("ended") else " | LOOK asked: --judge" if G.get("ask") else " | BEHIND: what do I change?" if G.get("miss") else ""
     return f"goal:     {G['what']} | {mmss(el)} of {mmss(lim) if lim else G['limit_note']} | {meas} | {nc}{state}"
 
 
@@ -520,14 +578,26 @@ class Tracker:
         self._save()
         for e in new:
             L._emit(e.pop("event"), **e)
-        # 22 Dec flight: a by-look checkpoint fell 3 s into a 100 s guard loop; the goal refused both stances and the loop stood
-        # with nothing held, unfrozen, until its time ran out. A goal that asks a look stops the loop like one that ended.
-        if (self.G.get("ended") or self.G.get("miss") or self.G.get("ask")) and not L.frozen:
-            why = "goal " + ("ended" if self.G.get("ended") else "behind" if self.G.get("miss") else "asks a look")
-            L.frozen, L.alarm, L.task = True, why, None
+        # A pace check (miss, ask) stops nothing (23 Dec: it froze a running loop in the sea quiz): its event is said, its question
+        # waits for the step's end. Only a goal that is over stops the loop.
+        if self.G.get("ended") and not L.frozen:
+            L.frozen, L.alarm, L.task = True, "goal ended", None
             try: L.body.freeze()
             except Exception: pass
-            L._emit("frozen", why=f"{why}: " + (self.G.get("ended") or self.G.get("miss") or self.G.get("ask")))
+            L._emit("frozen", why="goal ended: " + self.G["ended"])
+
+    def timed(self):
+        """A goal with a limit that is not over: the clock runs."""
+        return bool(self.G and self.G.get("limit") and not self.G.get("ended"))
+
+    def keep_task(self, name, target):
+        """The goal's last task (the pilot's last one that moves me): what a respawn carries on with, also in a later loop."""
+        self._fresh()
+        if self.G is None or self.G.get("ended"): return
+        self.G["last_task"] = dict(name=name, p=dict(target)); self._save()
+
+    def last_task(self):
+        self._fresh(); return (self.G or {}).get("last_task")
 
 
 # ---------------------------------------------------------------- attaching to a loop (live.py run_loop and rehearse.py, one code path)
@@ -548,7 +618,7 @@ def first_check(L, now):
 
 
 def pilot_refused(L, c):
-    """A pilot's stance or task (a command line) under a goal that ended, missed its pace or asks a look: refused, said as an event.
+    """A pilot's stance or task (a command line) under no goal or a goal that is over: refused, said as an event.
     Standing orders are not commands: they run. -> True when refused."""
     g = getattr(L, "goal", None)
     if g is None or c.get("cmd") not in ("set_stance", "set_task"): return False
@@ -560,7 +630,8 @@ def pilot_refused(L, c):
 # ---------------------------------------------------------------- the gate at the live entry (live.py calls it)
 def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None, say=print, send=True):
     """Before a call (`what`): due checkpoints are judged and said (ONE event each, also when nothing is sent); then a call that sends
-    keys (`send`) is refused under no goal / an ended goal / a miss / a look asked, unless --safety WHY (logged). -> True to go on."""
+    keys (`send`) is refused under no goal / an ended goal, unless --safety WHY (logged). An open question of a pace check is said, never a
+    refusal. -> True to go on."""
     G = load(path); now = clock()
     if G is not None:
         new = check(G, now)
@@ -568,7 +639,8 @@ def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None
             say(f"goal:     {e['event'].upper()}: {e['why']}")
             if emit: emit(dict(e))
         if new: save(G, path, status)
-    say(line(G, now))
+    say(line(G, now)); q = question(G)
+    if q: say("QUESTION: " + q)
     if not send: return True
     r = refusal(G, now)
     if r and safety:
@@ -584,7 +656,7 @@ def gate(what, safety=None, path=GOAL, status=STATUS, clock=time.time, emit=None
 
 
 def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=True):
-    """live.py goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind "TEXT" | end "WHY". -> exit code."""
+    """live.py goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind "TEXT" [change="..."] | end "WHY". -> exit code."""
     sub = args[0] if args else "show"; rest = args[1:]; G = load(path); now = clock()
     if sub == "show": say(line(G, now)); return 0
     if sub == "set":
@@ -608,7 +680,7 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
             for n, t, has in meets(N, now, world): N.setdefault("meets", []).append(f"{n}: {t}" + ("" if has else f" (no line; set anyway: {kv.get('short')})"))
         if G is not None and not G.get("ended"): say(f"goal:     replaces '{G['what']}' ({mmss(now - G['start'])} used, not ended)" + ("; its sheet is gone with it" if G.get("sheet") else ""))
         save(N, path, status); say_set(N, say, extra)
-        if N.get("sheet"): say(sheet_text(N["sheet"]))
+        if N.get("sheet"): say(sheet_text(N["sheet"])); say(unanswered_text(N["sheet"], _orders_now() if extra else {}, bool(N["limit"])))
         return 0
     if G is None: say(line(None)); return 2
     if sub == "sheet":                                    # 22 Dec, rule 11: the run's decisions on the current goal; presses nothing
@@ -621,17 +693,18 @@ def cli_goal(args, path=GOAL, status=STATUS, clock=time.time, say=print, extra=T
             except Exception: world = None
             un = unplanned(dict(G, sheet=S2), now, world)
             if un: say(f"sheet NOT set: inside the limit: {un}"); return 2
-        G["sheet"] = S2; save(G, path, status); say(sheet_text(G["sheet"])); return 0
+        G["sheet"] = S2; save(G, path, status); say(sheet_text(G["sheet"])); say(unanswered_text(S2, _orders_now() if extra else {}, bool(G["limit"]))); return 0
     if sub == "add":
         if not rest: say("goal add NAME [N]"); return 2
         n = float(rest[1]) if len(rest) > 1 else 1.0; t = add(G, rest[0], n); save(G, path, status); say(f"goal:     count.{rest[0]} = {t:g} (+{n:g}, told by me)"); say(line(G, now)); return 0
     if sub == "judge":
-        try: judge(G, rest[0] if rest else "", " ".join(rest[1:]), now)
+        ch = next((a.split("=", 1)[1] for a in rest if a.startswith("change=")), None); rest = [a for a in rest if not a.startswith("change=")]
+        try: judge(G, rest[0] if rest else "", " ".join(rest[1:]), now, change=ch)
         except ValueError as e: say(f"goal judge: {e}"); return 2
         save(G, path, status); say(line(G, now)); return 0
     if sub == "end":
         G["ended"] = "ended by me: " + (" ".join(rest) or "no reason"); G.pop("sheet", None); save(G, path, status); say(line(G, now)); return 0
-    say("goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind TEXT | end WHY"); return 2
+    say("goal [show] | set k=v ... [sheet=FILE] | sheet [FILE] | add NAME [N] | judge on|behind TEXT [change=TEXT] | end WHY"); return 2
 
 
 # ---------------------------------------------------------------- tests (fake clock, temporary files)
@@ -655,11 +728,11 @@ def selftest():
     G = load(p); add(G, "kill", 6); save(G, p, st); T[0] += 180; ev.clear()
     chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and len(ev) == 1 and ev[0]["seen"]["verdict"] == "on pace", f"30 % with 6 of 6: one event, on pace, the call goes ({ev[0]['why'][:60] if ev else ''})")
     ev.clear(); gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append); chk(not ev, "the same checkpoint is not said twice")
-    # behind at the second: refused until found
+    # behind at the second: a question, never a refusal (23 Dec)
     T[0] += 180; ev.clear()
-    chk(not gate("loop", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "behind" and "at this rate I reach 10" in ev[0]["why"], f"60 % with 6 of 12: behind, said with the rate, the call refused ({ev[0]['why'][:90] if ev else ''})")
-    chk(gate("look", path=p, status=st, clock=clk, say=say, send=False) and not gate("seq", path=p, status=st, clock=clk, say=say), "a look still goes; the next key call still refused")
-    G = load(p); chk(found(G, "standing waits for slimes: walk to them") and refusal(G) is None, "found clears the goal miss"); save(G, p, st)
+    chk(gate("loop", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "behind" and "at this rate I reach 10" in ev[0]["why"] and "What do I change" in out[-1], f"60 % with 6 of 12: behind, said with the rate, the question asked, the call GOES ({ev[0]['why'][:90] if ev else ''})")
+    chk(gate("seq", path=p, status=st, clock=clk, say=say) and out[-1].startswith("QUESTION"), "the next key call goes too; the question is said again until answered")
+    G = load(p); chk(found(G, "standing waits for slimes: walk to them") and question(G) is None and G["asks"][-1]["answer"].startswith("I change: standing"), "found answers it; the ask and its answer are in the record"); save(G, p, st)
     chk(gate("do", path=p, status=st, clock=clk, say=say), "after found the call goes")
     chk(gate("do", safety="x", path=p, status=st, clock=clk, say=say) and not load(p)["safety"], "--safety with nothing to pass is not logged")
     # the limit passes: ended, refused; --safety passes one call and is logged
@@ -675,13 +748,17 @@ def selftest():
     # by look: the checkpoint asks a look
     cli_goal(["set", "what=find a desert", "limit=600", "measure=by look: sand on the surface", "predict=west 300 tiles at 60 a minute"], p, st, clk, say, False)
     T[0] += 200; ev.clear()
-    chk(not gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "look" and "look" in out[-1], "by look: the checkpoint asks a look, the call refused, no verdict of its own")
+    chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and ev[0]["seen"]["verdict"] == "look" and "--judge" in out[-1], "by look: the checkpoint asks a look, no verdict of its own; the call goes")
     G = load(p); judge(G, "on", "sand at the screen edge, west", T[0]); save(G, p, st)
-    chk(gate("do", path=p, status=st, clock=clk, say=say), "judged on by look: the call goes")
+    chk(question(load(p)) is None and load(p)["asks"][0]["answer"].startswith("on: sand"), "judged on by look: no question open, the answer kept with the ask")
+    gid = G["id"]; cli_goal(["judge", "behind", "no sand yet", "change=run on the ridge, not the valley"], p, st, clk, say, False); G = load(p)
+    chk(G["id"] == gid and not G["miss"] and not G["ended"] and G["notes"][-1]["change"].startswith("run on") and refusal(G) is None, "judged behind with what I change: recorded, the same goal goes on")
+    cli_goal(["judge", "behind", "still none"], p, st, clk, say, False); G = load(p)
+    chk("What do I change" in question(G) and refusal(G) is None and found(G, "turn back east") and question(G) is None, "judged behind alone: one question open (what do I change), no refusal; found answers it")
     # 22 Dec flight: a look given after the second checkpoint's time, before any call tripped it, answers it
     T[0] += 200; G = load(p); judge(G, "on", "the dunes are in the picture", T[0]); save(G, p, st); T[0] += 20; ev.clear()
     chk(gate("do", path=p, status=st, clock=clk, say=say, emit=ev.append) and not ev, "a look given after a checkpoint's time answers it: the next call goes, no second ask")
-    # 22 Dec flight: inside the loop a goal that asks a look freezes the loop (it stood idle for 100 s with every stance refused)
+    # 23 Dec (the sea quiz): inside the loop a checkpoint stops nothing; the goal's limit does
     cli_goal(["set", "what=look round", "limit=600", "measure=by look: the lake", "predict=east 100 tiles at 2/s"], p, st, clk, say, False)
     class _L:
         frozen = False; alarm = task = None
@@ -689,7 +766,8 @@ def selftest():
         def _emit(s, e, **k): s.ev.append((e, k))
         def value_of(s, name, now): return None
     L = _L(); K = Tracker(p, wall=clk, status=st); K.tick(L, 0.0); T[0] += 200; K.tick(L, 1.0)
-    chk(L.frozen and L.alarm == "goal asks a look" and ("freeze",) in L.ev, "in the loop: a by-look checkpoint freezes the loop at once")
+    chk(not L.frozen and ("freeze",) not in L.ev and [e for e in L.ev if e[0] == "goal pace"] and K.refusal() is None, "in the loop: a by-look checkpoint is said, freezes nothing, refuses nothing")
+    T[0] += 500; K.tick(L, 2.0); chk(L.frozen and L.alarm == "goal ended" and ("freeze",) in L.ev and K.refusal(), "in the loop: the limit passed: frozen, refused, as before")
     # no limit, asked: no checkpoints, nothing refused for pace
     cli_goal(["set", "what=collect wood", "limit=none:asked", "measure=count.Wood>=50", "predict=10/min"], p, st, clk, say, False)
     T[0] += 5000; chk(gate("do", path=p, status=st, clock=clk, say=say) and "no checkpoints" in line(load(p), T[0]), "no limit (asked): no checkpoint, the call goes")
@@ -717,10 +795,10 @@ def selftest():
     chk(L2.count == {"Gel": 5.0} and load(p)["count"] == {"Gel": 5.0}, "loop 2 starts from 3 and makes 5: the counters carry across runs")
     T[0] = t0 + 181; L3, b3 = run([[]])
     pe = [e for e in L3.events if e["event"] == "goal pace"]
-    chk(len(pe) == 1 and pe[0]["seen"]["verdict"] == "behind" and L3.frozen and b3.frozen and pe[0]["seen"]["used"].startswith("3:0"),
-        f"the pause counted: at wall 3:01 the third loop says behind (5 of 6), freezes ({pe[0]['why'][:70] if pe else L3.events[-3:]})")
-    chk(L3.set_task.__self__ is L3 and L3.goal.refusal() and "found" in L3.goal.refusal(), "inside the loop the goal miss refuses new pilot commands until found")
-    L3.found("walk toward them instead of standing"); chk(L3.goal.refusal() is None and not L3.frozen and load(p)["miss"] is None, "send found inside the loop clears the goal miss in the file")
+    chk(len(pe) == 1 and pe[0]["seen"]["verdict"] == "behind" and not L3.frozen and not b3.frozen and pe[0]["seen"]["used"].startswith("3:0"),
+        f"the pause counted: at wall 3:01 the third loop says behind (5 of 6), and runs on ({pe[0]['why'][:70] if pe else L3.events[-3:]})")
+    chk(L3.goal.refusal() is None and load(p)["miss"], "inside the loop the goal miss refuses no command; the question stands in the file")
+    L3.found("walk toward them instead of standing"); chk(load(p)["miss"] is None and question(load(p)) is None, "send found inside the loop answers it in the file")
     L4, _ = run([[{"kind": "pickup", "item": "Gel", "count": 15}]])
     chk(L4.frozen and any(e["event"] == "goal reached" for e in L4.events) and L4.alarm == "goal ended", "20 Gel reached inside the loop: goal reached, frozen (not 21)")
     # ---- the task taken in (22 Dec night, the ocean quiz): the sum, my own rates, what the limit will meet
@@ -774,7 +852,6 @@ def replay(events, start, limit, target, rate, marks, trace=None, safety=(), day
         if r and w in safety: out.append((w, f"{what}: passed by --safety (given in the replay)")); continue
         if r:
             out.append((w, f"{what}: REFUSED: {r[:160]}"))
-            if G.get("miss"): found(G, "(the reflection I would have had to write here)", now); out.append((w, "   -> after `found`, the next call goes"))
         else: out.append((w, f"{what}: goes ({line(G, now)[10:]})"))
     for w, s in out: say(f"{w}  {s}")
     return out

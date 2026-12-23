@@ -45,7 +45,7 @@ LOCKS = [
          count=("guard", r"not an entry point")),
     dict(id="dark guard", where="gamepad.check (Dark), on every key-down/button-down", refuses="every key-down except the free ones (see below)",
          when="dark round me >= DARK_SHARE and light on me < LIT_SHARE (the newest grab, cached 0.4 s)",
-         clears="light on me (a torch placed or in hand, daylight); a hit opens 5 s (loop); `go dark=WHY` opens 5 s; menu_click `dark:WHY`",
+         clears="light on me (a torch placed or in hand, daylight); a hit opens 5 s (loop); dark=WHY on any task or stance; defence (guard, heal, hold) passes; menu_click `dark:WHY`",
          why="20 Dec: three live runs walked, dug and fought at night with no torch (deaths 70-71)",
          count=("guard", r"blocked ")),
     dict(id="never two loops", where="live.lock_take (loop.lock, beat 5 s, 30 s at start)", refuses="`live.py loop`",
@@ -324,6 +324,14 @@ def _needs_and_parts(unit):
     return (), ()
 
 
+def _defends(unit):
+    """Is this unit defence by its own declaration (holds.py `defends`)? The dark guard lets defence pass (gamepad.Defence)."""
+    try:
+        import holds
+        return any(getattr(u, "defends", False) for u in holds.STANCES + holds.TASKS if u.name == unit)
+    except Exception: return False
+
+
 def _holds_live(board, part):
     g, n = (board.get(part, {}) or {}).get("live", (0, 0)); return n >= 10 and g >= .9 * n, g, n
 
@@ -390,7 +398,8 @@ def check(unit, target=None, S=None):
         if stuck and S.get("torch_tried") and g.get("tried"):
             add("WARN", "dark guard (self-opening)", "a torch was tried and I am still blind: the guard refuses 3 acts within 6 s, then opens for 10 s", "nothing: it opens; the first acts are lost")
             stuck = []
-        if target.get("dark") and unit in ("go", "walk", "bridge"): stuck = []
+        if target.get("dark") and unit != "menu": stuck = []       # 23 Dec: the mind's reason clears it the same way for every task and stance (holds._told_dark)
+        if _defends(unit) and not AS_ON_21_DEC["on"]: stuck = []    # 23 Dec, 09:59: a zombie on me and the guard stance REFUSED here: defence is never refused by a guard against exploring blind
         if unit == "go" and str(target.get("swim", "")).lower() == "out" and S.get("wet"): stuck = []   # holds.Go.before opens the same 5 s hatch for the way out of water
         if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:

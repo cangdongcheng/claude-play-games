@@ -181,7 +181,13 @@ class RehearseWorld(scenario.ScenarioWorld):
             # they went stale 120 s into a loop, which only a loop longer than that can meet: the first sheet-driven walk lost its
             # pick at a trunk 150 s in.
             if n == "names": ok = self._fresh("names", 1e9) is not None
-            elif n == "sight": ok = (not self.is_night()) or self._fresh("blind", 5.0) is False
+            elif n == "sight":
+                ok = (not self.is_night()) or self._fresh("blind", 5.0) is False
+                b = self.told.get("blind")
+                if not ok and b is not None and b[1] >= getattr(self, "loop_t0", 1e18):      # a telling of this loop holds while the light does (bodies.sight_kept)
+                    import bodies
+                    ok, why = bodies.sight_kept(b[0], getattr(self, "told_lit", None), *bodies.lit_best(getattr(self, "lits", []), self.light()))
+                    if not ok: out.append((n, "night: " + why)); continue
             elif n == "enemy": ok = self._fresh("enemy", 2.0) is not None
             # 22 Dec: a reading with no fast reader live (readers.LOOK_ONLY: ground, position, ...) is known only when a look told it
             # within readers.FRESH; here it was always "known", so `walk` (units.Walk needs ground) could never be refused as live.
@@ -201,6 +207,8 @@ class RehearseWorld(scenario.ScenarioWorld):
         return int(self._top[i]) if 0 <= i < len(self._top) else 0
     def sky_at(self, c, y):
         p = self.prof.get(c, 0); s = SKY["night" if self.is_night() else "day"]
+        if self.is_night():                     # night_dim [(from column, to column, light)]: how dark the open surface is there by night
+            s = next((v for a, b, v in getattr(self, "night_dim", ()) if a <= c <= b), s)
         if y >= p: return s
         if y >= self.top_of(c): return s * max(0.0, 1.0 - (p - y) / N["shaft_fall"])
         return s * max(0.0, 1.0 - (p - y) / world.SKY_FALL)
@@ -387,6 +395,7 @@ class RehearseWorld(scenario.ScenarioWorld):
     # ---- one tick
     def apply(self, c):
         self.night = self.is_night()
+        if self.is_night(): import scene; d, l = self.light(); self.lits = [q for q in getattr(self, "lits", []) if self.t - q[0] <= scene.KEEP] + [(self.t, l, d)]
         self._ptr_at = (c.get("pointer") or {}).get("at") is not None and not (c.get("pointer") or {}).get("ask")   # an ask's pointer (core/ask.py) places nothing
         life0, nf, nh = self.life, len(self.falls), len(self.hit_log)
         super().apply(c)
@@ -1151,8 +1160,10 @@ def open_loop(S, first, say=print):
     W = S["W"]
     st, ts = holds.make(); L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=dict(S["orders"]))
     goalrec.attach(L, tracker(S))
+    if S.get("places"):                                    # (world name, folder): the memory of places as live.py run_loop attaches it
+        import places; L.places = places.attach(*S["places"])
     L.missed = set(S["missed"])
-    W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
+    W.loop_t0 = W.t; W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
     goalrec.first_check(L, W.t)
     # 22 Dec (seed 101): every command of --first, in order, as live.dispatch does at the first tick. Before this, set_stance /
     # drop_stance / set_task lines were dropped silently: the guard of runs/q3.jsonl was never held and no sword swung.
@@ -1160,7 +1171,9 @@ def open_loop(S, first, say=print):
         cmd = c.get("cmd")
         if goalrec.pilot_refused(L, c): say(f"--first {cmd} {c.get('name')}: REFUSED by the goal"); continue
         if cmd == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
-        elif cmd == "tell": W.told[c["name"]] = (c.get("value"), W.t)
+        elif cmd == "tell":
+            W.told[c["name"]] = (c.get("value"), W.t)
+            if c["name"] == "blind": W.told_lit = W.light()[1]
         elif cmd == "found": L.found(c.get("why", "")); S["missed_units"] = []
         elif cmd == "safe": L.mark_safe(c.get("why") or "a look called it safe")
         elif cmd == "set_stance":
@@ -1267,6 +1280,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         res.append((t, end, round(W.t - g0, 1)))
         S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0) + (W.t - g0)
         if end is None or end["event"] in ("frozen", "no outcome", "refused", "dead", "held"): break
+    if L.places is not None: L.places.close(L)
     if not L.frozen and W.life > 0: L.stop()                               # step.py: send stop (no order for it = the freeze, as live)
     W.kheld = set(); gamepad._downs.clear(); W.look_since = None
     if W.item_back: W.item = W.item_back; W.item_back = None
@@ -1697,6 +1711,7 @@ def ocean_run(seed, P, start="day", minutes=20.0, say=_sink):
     zs = scenario.V["zombie_speed"]; scenario.V["zombie_speed"] = OCEAN_ZOMBIE
     try:
         W, sur = ocean_world(seed, start, bool(P.get("wide_lakes")))
+        if P.get("dim"): W.night_dim = [(-60, 30, .5), (31, 10 ** 6, 0.0)]      # --dim: the open country by night as black as the slope of 23 Dec 10:06 (light on me 0 %), spawn among its torches
         sp = _p("ocean_sheet.json"); json.dump(P["sheet"], open(sp, "w", encoding="utf-8"))
         S = new(seed, "find the ocean", minutes, start, say=_sink, W=W, goal=P["goal"], sheet=sp)
         first = [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": False}] + P.get("first", [])
@@ -1719,10 +1734,11 @@ def ocean_run(seed, P, start="day", minutes=20.0, say=_sink):
     finally: scenario.V["zombie_speed"] = zs
 
 
-def ocean(path, seeds, start="day", say=print, verbose=False, wide=False):
-    """rehearse.py ocean FILE SEED0 N [--start day|night] [--wide] [--verbose]: N seeds of the 20-minute ocean quiz. -> rows (and a summary)."""
+def ocean(path, seeds, start="day", say=print, verbose=False, wide=False, dim=False):
+    """rehearse.py ocean FILE SEED0 N [--start day|night] [--wide] [--dim] [--verbose]: N seeds of the 20-minute ocean quiz. -> rows (and a summary)."""
     os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_ocean"); os.makedirs(_dir(), exist_ok=True)
     P = json.load(open(path, encoding="utf-8")); rows = []
+    if dim: P["dim"] = True
     if wide: P["wide_lakes"] = True              # --wide: lakes too wide to walk along the way, and blocks on the bar (OCEAN "wide_*", "blocks")
     for sd in seeds:
         t0 = time.time(); R = ocean_run(sd, P, start, float(P.get("minutes", 20)), say=say if verbose else _sink); R["real_s"] = round(time.time() - t0)
@@ -1973,7 +1989,7 @@ def main(argv):
     if cmd == "calib": calib_walk(int(argv[1]) if len(argv) > 1 else 45); return
     if cmd == "ocean":
         a = argv[1:]; s0, n = int(a[1]), int(a[2])
-        ocean(a[0], list(range(s0, s0 + n)), a[a.index("--start") + 1] if "--start" in a else "day", verbose="--verbose" in a, wide="--wide" in a); return
+        ocean(a[0], list(range(s0, s0 + n)), a[a.index("--start") + 1] if "--start" in a else "day", verbose="--verbose" in a, wide="--wide" in a, dim="--dim" in a); return
     if cmd == "step":
         tasks, first, budget, anyway, quiet, i = [], None, 20.0, False, False, 1
         while i < len(argv):

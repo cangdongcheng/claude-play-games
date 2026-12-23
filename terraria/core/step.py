@@ -10,16 +10,18 @@ lk.py, br.py, ev.py in the scratchpad). This is them folded into one kept tool, 
         --first FILE command lines applied before the first tick (orders, tells), as `live.py loop --first`
         --dry        prints preflight, the rules and the EXACT live.py commands; sends nothing, starts nothing
         --anyway     send even when preflight predicts a refusal (the refusal is then the experiment; say why in the task list)
-        --judge on|behind "what I saw"   a goal checkpoint that asks a look is answered in this call, from my newest look when
-                     nothing moved me after it (the step's own closing look); else refused as before
+        --judge on|behind "what I saw"   the goal's pace question is answered in this call, from my newest look when nothing moved me
+                     after it (the step's own closing look). The question stops nothing: unanswered, the step goes and it is asked again
+        --change "what I change"         with --judge behind, or alone when the goal is behind by its own measure: the same goal goes on
         (23 Dec) the lines are judged IN ORDER, each from what the lines before it are predicted to leave (a torch lights me); when a
         later line is still predicted refused, the lines before it are sent and the step stops there, saying why
         `respawn` (a line): wait while dead, no key, until the loop says "respawned" (the loop's own respawn wait)
     step.py cost [--date YYYYMMDD] [--from HH:MM] [--to HH:MM]
         where the clock went in that window, from runs/DATE.events.jsonl and the look pictures (no input)
 
-Live, in this order: preflight + rules per task -> `live.py loop --front --for-seconds N [--first FILE]` (background) -> wait for
-"loop started" -> per task `live.py send set_task ...` and wait for its end event -> `live.py send stop` -> wait for loop.lock to go ->
+Live, in this order: preflight + rules per task -> `live.py loop --front --for-seconds N --first FILE` (background; FILE = the --first
+lines + the step's own lines up to its first task, so the game never runs with me standing; its output in runs/step_loop.out) -> wait for
+"loop started" (a loop that does not start: its own reason lines are printed, at once) -> per further task a `set_task` line and wait for its end event -> `live.py send stop` -> wait for loop.lock to go ->
 the events that matter (hits, refusals named by their lock, outcomes) -> `live.py look --park` -> runs/step_last.jpg (plain crop)
 and runs/step_last_br.jpg (brightened, a tile ruler through my body) -> the seconds of each part.
 Not run live yet (21 Dec night: --dry only)."""
@@ -28,7 +30,49 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [p for p in (H
 RUNS = os.path.join(HERE, "runs"); PY = sys.executable
 LIVE = [PY, "-X", "utf8", os.path.join(HERE, "live.py")]
 ENDS = ("done", "no outcome", "refused")
-MATTER = ("hit", "hits", "low", "dead", "frozen", "no outcome", "refused", "done", "slow", "stance broken", "stance failed", "senses lost", "too slow", "gate override", "body refused", "loop ended")
+MATTER = ("hit", "hits", "low", "dead", "frozen", "no outcome", "refused", "done", "slow", "stance broken", "stance failed", "senses lost", "too slow", "gate override", "body refused", "loop ended", "holding", "carried on", "goal pace", "goal ended", "goal reached")
+
+
+LOOP_OUT = os.path.join(RUNS, "step_loop.out")          # what the step's loop said (23 Dec: it went to DEVNULL; three refusals in a row were silent)
+START_WAIT = 25.0                                        # s for "loop started" while the loop's process lives; its exit ends the wait at once
+SAYS_WHY = re.compile(r"REFUSED|NOT READY|NOT SAFE|\bFAIL\b|Error\b|Traceback|QUESTION:")
+
+
+def loop_said(path=None, n=8, width=420):
+    """The loop's own reason lines from its output (refusals, failed checks, errors), at most n; none such: its last lines."""
+    try: ls = [l.strip() for l in open(path or LOOP_OUT, encoding="utf-8", errors="replace") if l.strip()]
+    except OSError: return ["(the loop's output could not be read)"]
+    return [l[:width] for l in ([l for l in ls if SAYS_WHY.search(l)][-n:] or ls[-4:])] or ["(the loop said nothing)"]
+
+
+def carried(cmds):
+    """How many of the step's loop lines go into the loop's own first lines: those up to and with the first task (a wait or a respawn
+    ends it). They are there at the first tick; before, the game ran about 2.4 s from the loop's start to my first task."""
+    n = 0
+    for how, c, _t in cmds:
+        if how == "background": continue
+        if how not in ("wait end", "no wait"): break
+        n += 1
+        if how == "wait end": break
+    return n
+
+
+def first_file(first, cmds, n, path=None):
+    """The --first file plus the step's first n loop lines, as `live.py send` would write them. -> the path."""
+    path = path or os.path.join(RUNS, "step_first.jsonl"); rows = []
+    if first: rows = [l.strip() for l in open(first, encoding="utf-8") if l.strip()]
+    import live
+    for how, c, _t in [x for x in cmds if x[0] in ("wait end", "no wait")][:n]:
+        a = c[len(LIVE) + 1:]; rows.append(json.dumps(live.line_of(a[0], a[1:])))
+    with open(path, "w", encoding="utf-8") as f: f.write("".join(r + "\n" for r in rows))
+    return path
+
+
+def tell_loop(c):
+    """A `live.py send ...` command as commands() lists it, done in this process: a new python for each line left me standing between two
+    tasks for about a second."""
+    import live
+    a = c[len(LIVE) + 1:]; live.send(a[0], a[1:], inbox=live.INBOX, orders=live.ORDERS)
 
 
 def ev_path(): return os.path.join(RUNS, time.strftime("%Y%m%d") + ".events.jsonl")
@@ -117,7 +161,7 @@ class Verdict:
     def __bool__(self): return bool(self.ok)
 
 
-def before(tasks, say=print, first=None, judge=None):
+def before(tasks, say=print, first=None, judge=None, change=None):
     """preflight (my locks) and rules (my lessons) for each task, IN ORDER. -> Verdict (truthy when every task is predicted to go;
     WARN allowed). A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh
     5 s only: 23:07:47, a descend after a 2 s torch was refused 'needs a look').
@@ -125,7 +169,8 @@ def before(tasks, say=print, first=None, judge=None):
     torch): each task is judged from the state the tasks before it are predicted to leave (preflight.after: a torch lights me, a move
     leaves the light unknown), and what was assumed is said. The tasks before the first one that cannot be predicted to go are the
     step's `n`: run() sends those and stops there with the reason, instead of sending nothing.
-    judge: ("on"|"behind", "what I saw") answers a goal checkpoint that asks a look, from the step's own closing look (see run())."""
+    judge: ("on"|"behind", "what I saw"), change: what I change; they answer the goal's pace question (see run()). An open question is
+    said here and refuses nothing (23 Dec)."""
     import preflight, rules
     ok = True; n_go = None; stop = ""; told = first_tells(first) if first else set(); cleared = False; walked = {}; unit_seen = False
     carry, assumed = {}, []
@@ -133,19 +178,18 @@ def before(tasks, say=print, first=None, judge=None):
         nonlocal ok, n_go, stop
         ok = False
         if n_go is None: n_go, stop = i, why
-    # 22 Dec, rule 7 (core/goalrec.py): live.py refuses every key call with no goal, an ended one, a pace miss or a look asked for.
-    # A `found why=...` line in this step clears a pace miss (run() sends it as `live.py found` before the loop starts).
+    # 22 Dec, rule 7 (core/goalrec.py): live.py refuses every key call with no goal or an ended one. A pace check only asks (23 Dec).
     import goalrec
-    G = goalrec.load()
-    if G is not None and judge:                                    # the checkpoint due NOW, as the loop's gate will judge it (on a copy)
-        G = json.loads(json.dumps(G)); goalrec.check(G, time.time())
-    say(goalrec.line(G)); r = goalrec.refusal(G)
-    if r and G and G.get("ask") and not G.get("ended") and not G.get("miss") and judge:
-        jw = judge_ok(judge)
-        if jw: say(f"preflight goal: the look asked for ({G['ask']}) is answered in this call by --judge {judge[0]}: {jw}"); r = None
-        else: say("preflight goal: --judge given, but my newest look is not the step's own closing look (an input moved me since): look first")
-    if r and not (G and G.get("miss") and not G.get("ended") and not G.get("ask") and any(parse_task(t)[0] == "found" for t in tasks)):
-        say(f"preflight goal: REFUSED by 'goal': {r}"); miss(0, f"goal: {r}")
+    G = goalrec.load(goalrec.GOAL)
+    if G is not None: G = json.loads(json.dumps(G)); goalrec.check(G, time.time())      # what is due NOW, as the loop's gate will judge it (on a copy)
+    say(goalrec.line(G)); r = goalrec.refusal(G); q = goalrec.question(G)
+    if r: say(f"preflight goal: REFUSED by 'goal': {r}"); miss(0, f"goal: {r}")
+    elif judge or change:
+        jw = judge_ok(judge) if judge else None
+        if jw: say(f"preflight goal: the pace question is answered in this call by --judge {judge[0]}: {jw}" + (f"; I change: {change}" if change else ""))
+        elif judge: say("QUESTION still open: --judge is not taken, an input moved me after my newest look (or there is none); the step goes, answer from its closing look")
+        else: say(f"preflight goal: I change: {change}")
+    elif q: say("QUESTION: " + q)
     for i, t in enumerate(tasks):
         cmd, name, kv = parse_task(t); target = dict(a.split("=", 1) for a in kv if "=" in a)
         if name == "go" and target.get("way"): target["_before"] = walked.get(target["way"], 0); walked[target["way"]] = walked.get(target["way"], 0) + float(target.get("tiles", 0) or 0)
@@ -185,6 +229,26 @@ def judge_ok(judge):
     f = max(fs, key=os.path.getmtime); t = preflight.pic_time(f) or os.path.getmtime(f)
     if preflight.inputs_since(t, time.time()): return None
     return f"the look {os.path.basename(f)} ({time.time() - t:.0f} s ago, nothing moved me since): {judge[1]}"
+
+
+def goalrec_gate(say, always=True):
+    """The goal's due checkpoints judged and saved (goalrec.gate, nothing refused here). always=False: said only when a question is open or
+    the goal is over."""
+    import goalrec, live
+    out = []; goalrec.gate("step", send=False, path=goalrec.GOAL, status=goalrec.STATUS, say=out.append, emit=live.event_writer())
+    G = goalrec.load(goalrec.GOAL)
+    if always or goalrec.question(G) or (G or {}).get("ended"):
+        for l in out: say(l)
+
+
+def answer(judge, change, say=print):
+    """My answer to the goal's pace question, kept in the record: a judgement by look, with what I change; or the change alone."""
+    import goalrec
+    if judge: goalrec.cli_goal(["judge", judge[0], judge[1]] + ([f"change={change}"] if change else []), goalrec.GOAL, goalrec.STATUS, say=say)
+    elif change:
+        G = goalrec.load(goalrec.GOAL)
+        if goalrec.found(G, change): goalrec.save(G, goalrec.GOAL, goalrec.STATUS); say(f"goal:     what I change is recorded: {change}")
+        else: say("goal:     --change with no `behind` open: nothing to answer")
 
 
 def _br(src, dst, box=None, scale=.5):
@@ -233,9 +297,9 @@ def follow(rows, st, now):
     return None
 
 
-def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print, judge=None):
+def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print, judge=None, change=None):
     T = {"start": time.time()}
-    go = before(tasks, say=say, first=first, judge=judge)
+    go = before(tasks, say=say, first=first, judge=judge, change=change)
     # 23 Dec (quiz 22 Dec 21:37:25): a step whose later task is predicted refused sends the tasks BEFORE it and stops there, with the
     # reason (the earlier ones may be that refusal's cure: a torch before a heal). Nothing is sent only when the first task is refused.
     if not go and not anyway and 0 < go.n < len(tasks):
@@ -247,86 +311,105 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
         if m: budget = max(budget, 8 + int(m.group(1)) * (1.6 if t.split()[0] in ("descend", "tunnel", "dig") else .5))
     cmds = commands(tasks, budget, first)
     if dry:
-        say("DRY: nothing is sent. The commands, in order:")
-        for how, c, _t in cmds: say(f"  [{how}] " + (subprocess.list2cmdline(c) if isinstance(c, list) else f"sleep {c} s while the loop holds its stances"))
+        say("DRY: nothing is sent. The commands, in order:"); nc, k = carried(cmds), 0
+        for how, c, _t in cmds:
+            k += how != "background"; say(f"  [{how}{', in the first lines of the loop' if how != 'background' and k <= nc else ''}] " + (subprocess.list2cmdline(c) if isinstance(c, list) else f"sleep {c} s while the loop holds its stances"))
         say(f"  then: wait for loop.lock to go; read {os.path.basename(ev_path())}; newest runs/*_look.png -> runs/step_last.jpg, runs/step_last_br.jpg")
         return None
     if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
     import preflight
     if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
     import goalrec
-    if judge and judge_ok(judge):                            # 23 Dec: the checkpoint's look, answered from the step's own closing look
-        import live
-        goalrec.gate("step --judge", send=False, say=say, emit=live.event_writer())          # a due checkpoint is said (its event), saved
-        G = goalrec.load()
-        if G and G.get("ask"): goalrec.cli_goal(["judge", judge[0], judge[1]], goalrec.GOAL, say=say)
-    G = goalrec.load()
-    if G and G.get("miss"):                                  # the step's own found is the reflection on the goal's miss: before the loop's gate
+    goalrec_gate(lambda *_: None)                            # a due checkpoint is judged now and saved; before() has said its question
+    answer(judge if judge and judge_ok(judge) else None, change, say)
+    G = goalrec.load(goalrec.GOAL)
+    if G and G.get("miss"):                                  # the step's own found says what I change: the goal's question is answered too
         why = next((parse_task(t)[1] for t in tasks if parse_task(t)[0] == "found"), None)
-        if why: subprocess.run(LIVE + ["found", why], cwd=HERE, capture_output=True); say(f"found (goal miss): {why}")
+        if why: subprocess.run(LIVE + ["found", why], cwd=HERE, capture_output=True); say(f"found (goal behind): {why}")
     pos = os.path.getsize(ev_path()) if os.path.exists(ev_path()) else 0
-    rows_all, res, broke = [], [], False
+    rows_all, res, broke, feed, started = [], [], False, [], None
+    def more():
+        nonlocal pos, feed
+        got, feed = feed, []
+        rows, pos = ev_since(pos); rows_all.extend(rows); return got + rows
     loop_cmd = next((c for how, c, _t in cmds if how == "background"), None)
     if loop_cmd:
-        proc = subprocess.Popen(loop_cmd, cwd=HERE, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT); started = None
-        while time.time() - T["start"] < 25 and started is None:
-            rows, pos = ev_since(pos); rows_all += rows
-            if any(r["event"] == "loop ended" for r in rows): break
-            started = next((r for r in rows if r["event"] == "loop started"), None); time.sleep(.1)
+        nc = carried(cmds); c = [x for x in loop_cmd]; ff = first_file(first, cmds, nc)
+        if "--first" in c: c[c.index("--first") + 1] = ff
+        else: c += ["--first", ff]
+        with open(LOOP_OUT, "w", encoding="utf-8") as out:
+            proc = subprocess.Popen(c, cwd=HERE, stdout=out, stderr=subprocess.STDOUT, env=dict(os.environ, PYTHONUNBUFFERED="1"))
+        ended = False; t_wait = time.time()
+        while time.time() - t_wait < START_WAIT and started is None and not ended:
+            alive = proc.poll() is None; rows = more()                       # asked before the read: what it wrote last is read
+            k = next((i for i, r in enumerate(rows) if r["event"] == "loop started"), None)
+            if k is not None: started, feed = rows[k], rows[k + 1:]           # its first task may already be set, or ended
+            elif not alive or any(r["event"] == "loop ended" for r in rows): ended = True
+            else: time.sleep(.1)
         T["loop started"] = time.time()
-        if started:
+        if started is None:
+            broke = True
+            say("THE LOOP DID NOT START" + (f" (its process ended after {T['loop started'] - t_wait:.1f} s)" if proc.poll() is not None else f" in {START_WAIT:g} s; it is told to stop") + f". It said ({LOOP_OUT}):")
+            for l in loop_said(): say("  " + l)
+        else:
+            sent = 0
             for how, c, t in cmds:
                 if how not in ("wait end", "no wait", "sleep", "respawn"): continue
-                t0 = time.time(); end = None
+                t0 = time.time(); end = None; sent += 1; mine = sent <= nc      # mine: already in the loop's first lines
                 if how == "respawn":                                 # 23 Dec: dead, the loop keeps the game in front and sends nothing
                     while time.time() - t0 < float(c) and end is None:
-                        time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
-                        end = next((r for r in rows if r["event"] in ("respawned", "frozen", "loop ended")), None)
+                        time.sleep(.15); end = next((r for r in more() if r["event"] in ("respawned", "frozen", "loop ended")), None)
                     res.append((t, end or {"event": "no outcome", "seen": f"no respawn read in {c} s"}, round(time.time() - t0, 1)))
                     if not end or end["event"] != "respawned": broke = True; break
                     continue
                 if how == "sleep":                                   # a wait ends early when the loop froze (an `until`, low life, hits) or ended
                     while time.time() - t0 < float(c) and end is None:
-                        time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
-                        end = next((r for r in rows if r["event"] in ("frozen", "loop ended")), None)
+                        time.sleep(.15); end = next((r for r in more() if r["event"] in ("frozen", "loop ended")), None)
                     if end: res.append((t, end, round(time.time() - t0, 1))); broke = True; break
                     res.append((t, {"event": "done", "seen": f"waited {c} s (stances held)"}, round(time.time() - t0, 1))); continue
-                subprocess.run(c, cwd=HERE, capture_output=True); name = parse_task(t)[1]
+                if not mine: tell_loop(c)
+                name = parse_task(t)[1]
                 if how == "no wait": res.append((t, {"event": "sent"}, 0.0)); continue
                 # 22 Dec evening (rehearsal fault 4): the wait follows the task's OWN deadline as the loop says it ("task set" and "task
                 # budget": left = s from then): a hit's back-off and stand lengthen it, and the loop always ends the task by it (or by
                 # its stall check, or "loop ended"). The step's budget is only the least wait. Before: a fixed wait, NO END EVENT.
                 st = dict(unit=name, deadline=t0 + budget)
                 while time.time() < st["deadline"] and end is None:
-                    time.sleep(.15); rows, pos = ev_since(pos); rows_all += rows
-                    end = follow(rows, st, time.time())
+                    rows = more(); end = follow(rows, st, time.time())
+                    if end is None and proc.poll() is not None and not rows: end = dict(event="loop ended", why="the loop's process is gone")
+                    if end is None: time.sleep(.15)
                 res.append((t, end, round(time.time() - t0, 1)))
                 if end and (end["event"] in ("frozen", "loop ended", "no outcome", "refused") or str(end.get("step_end", "")).startswith("replaced")): broke = True; break
-        else: broke = True
-        T["tasks"] = time.time()
-        subprocess.run(next(c for how, c, _t in cmds if how == "stop"), cwd=HERE, capture_output=True)
+        T["tasks"] = time.time(); stop = next(c for how, c, _t in cmds if how == "stop"); late = False
+        if proc.poll() is None: tell_loop(stop)
         for _ in range(150):
             if proc.poll() is not None and not os.path.exists(os.path.join(HERE, "loop.lock")): break
+            # a loop that starts after I gave up reads only what comes after its start: told again, or it would run with nobody behind it
+            if started is None and not late and any(r["event"] == "loop started" for r in more()): late = True; tell_loop(stop)
             time.sleep(.1)
-    rows, pos = ev_since(pos); rows_all += rows; T["stopped"] = time.time()
+        if started and not any(r["event"] in ("task set", "stance set", "respawn wait") for r in rows_all + more()):
+            say(f"THE LOOP ENDED BEFORE ITS FIRST TASK. It said ({LOOP_OUT}):")
+            for l in loop_said(): say("  " + l)
+    more(); T["stopped"] = time.time()
     for how, c, t in cmds:                                   # the units, one `live.py do` each, only when the loop part ended well
         if how != "unit": continue
         if broke: res.append((t, {"event": "not sent", "seen": "an earlier line of this step did not end well"}, 0.0)); continue
         t0 = time.time(); r = subprocess.run(c, cwd=HERE, capture_output=True, text=True, encoding="utf-8", errors="replace")
         ls = [l.strip() for l in ((r.stdout or "") + (r.stderr or "")).splitlines() if l.strip()]
-        rl = next((l for l in ls if l.lower().startswith("result")), ls[-1] if ls else "no output"); sl = next((l for l in ls if l.lower().startswith("seen")), "")
+        rl = next((l for l in ls if l.lower().startswith("result")), None); sl = next((l for l in ls if l.lower().startswith("seen")), "")
+        rl = rl or next((l for l in ls if SAYS_WHY.search(l)), ls[-1] if ls else "no output")     # a refusal in its own words, not the last line
         ev = "done" if "done" in rl.lower() else "refused" if "refus" in rl.lower() else "no outcome"
-        res.append((t, {"event": ev, "seen": (sl + " | " + rl)[:140]}, round(time.time() - t0, 1)))
+        res.append((t, {"event": ev, "seen": (sl + " | " + rl)[:300]}, round(time.time() - t0, 1)))
         if ev != "done": broke = True
     if any(how == "unit" for how, _c, _t in cmds): T["units"] = time.time()
-    for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  " + (f"[{e['step_end']}] " if e and e.get("step_end") else "") + f"{str((e or {}).get('seen') or (e or {}).get('why') or '')[:140]}")
+    for t, e, s in res: say(f"task {t}: {e['event'] if e else 'NO END EVENT within ' + str(budget) + ' s'} in {s} s  " + (f"[{e['step_end']}] " if e and e.get("step_end") else "") + f"{str((e or {}).get('seen') or (e or {}).get('why') or '')[:300]}")
     refused = {}
     for r in rows_all:
         if r["event"] == "body refused":
             k = re.search(r"blocked ([^;)]+)", str(r.get("why"))); refused[k.group(1) if k else str(r.get("why"))[:40]] = refused.get(k.group(1) if k else str(r.get("why"))[:40], 0) + 1
-        elif r["event"] in MATTER and r["event"] not in ("done",):
+        elif r["event"] in MATTER and r["event"] not in ("done",) and not (started is None and r["event"] == "refused"):      # a refused start is said above, in full
             lock = " [lock: missed before]" if "missed before" in str(r.get("why")) else " [lock: needs a look]" if "needs a look" in str(r.get("why")) else ""
-            say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str(r.get('seen') or r.get('why') or '')[:120]}{lock}")
+            say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str((r.get('why') if r['event'] in ('refused', 'goal pace') else None) or r.get('seen') or r.get('why') or '')[:300 if r['event'] == 'refused' else 120]}{lock}")
     if refused: say("  body refused [lock: dark guard]: " + ", ".join(f"{k} x{n}" for k, n in refused.items()))
     look = subprocess.run(next(c for how, c, _t in cmds if how == "look"), cwd=HERE, capture_output=True, text=True, encoding="utf-8"); T["look"] = time.time()
     say("look: " + " | ".join(l.strip()[:70] for l in (look.stdout or "").splitlines() if l.strip().startswith(("life", "menu", "lit", "parked", "slain", "night", "NOT SAFE", "safe"))))
@@ -334,6 +417,7 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
     if fs:
         f = max(fs, key=os.path.getmtime); out = (os.path.join(RUNS, "step_last.jpg"), os.path.join(RUNS, "step_last_br.jpg"))
         _br(f, out, box, scale); say(f"pictures: {out[0]} (plain), {out[1]} (brightened) from {os.path.basename(f)}")
+    goalrec_gate(say, always=False)                          # the mind is here now: an open pace question is asked at this end, not in the run
     T["pictures"] = time.time()
     ks = list(T); say("clock: " + ", ".join(f"{ks[i]} {T[ks[i]] - T[ks[i - 1]]:.1f} s" for i in range(1, len(ks))) + f"; total {T[ks[-1]] - T['start']:.1f} s")
     return res
@@ -381,7 +465,7 @@ def main(argv):
     if not argv or argv[0] in ("-h", "--help"): print(__doc__); return
     if argv[0] == "cost":
         a = dict(zip(argv[1::2], argv[2::2])); cost(a.get("--date", "20261221"), a.get("--from", "22:19"), a.get("--to", "23:15")); return
-    tasks, opt, i = [], dict(budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False, judge=None), 0
+    tasks, opt, i = [], dict(budget=20.0, first=None, box=None, scale=.5, dry=False, anyway=False, judge=None, change=None), 0
     while i < len(argv):
         a = argv[i]
         if a == "--dry": opt["dry"] = True
@@ -389,6 +473,7 @@ def main(argv):
         elif a in ("--budget", "--scale"): opt[a[2:]] = float(argv[i + 1]); i += 1
         elif a == "--first": opt["first"] = argv[i + 1]; i += 1
         elif a == "--judge": opt["judge"] = (argv[i + 1], argv[i + 2]); i += 2        # 23 Dec: on|behind "what I saw" (judge_ok)
+        elif a == "--change": opt["change"] = argv[i + 1]; i += 1
         elif a == "--box": opt["box"] = [int(x) for x in argv[i + 1].split(",")]; i += 1
         else: tasks.append(a)
         i += 1

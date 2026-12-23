@@ -12,7 +12,8 @@ One call = one program = one unit run; what next is the pilot's choice. The boar
     live.py light [east|west] | walk east|west [--tiles N] | dig WAY [--tiles N] | strike left|right [--seconds S --wait W] | roof
                                                           the old verbs: thin aliases of do (torch, walk, dig1 / dig, strike, place)
     live.py preflight | selftest                          the checklist (no key) | stand-ins (no game, no key)
-    live.py loop [--hz 10] [--for-seconds S]              the running loop (core/loop.py + holds.py): preflight, then ticks until stop
+    live.py loop [--hz 10] [--for-seconds S]              the running loop (core/loop.py + holds.py): preflight, then ticks until stop;
+                                                          --first FILE must give it a task or a stance (start_check), else it does not start
     live.py send set_stance|drop_stance|set_task NAME k=v | set_orders JSON|@FILE|player | found "why" | tell NAME JSON | safe "why" | stop
                                                           one command down to the loop (a line in loop_inbox.jsonl; no key)
     live.py events [--since N]                            the loop's events after number N (runs/YYYYMMDD.events.jsonl), pictures named
@@ -958,8 +959,8 @@ def load_orders(path=ORDERS):
     except Exception: return {}
 
 
-def send(cmd, args, inbox=INBOX, orders=ORDERS):
-    """One command down to the running loop (a line in the inbox). No key. set_orders also writes orders.json."""
+def line_of(cmd, args):
+    """The words of a `send` as the line the loop reads (an inbox line, or a line of a --first file). Writes nothing."""
     import holds
     if cmd not in LOOP_CMDS: raise ValueError(f"send: one of {LOOP_CMDS}")
     line = dict(cmd=cmd, sent=time.time())
@@ -967,11 +968,17 @@ def send(cmd, args, inbox=INBOX, orders=ORDERS):
         if not args: raise ValueError(f"send {cmd} NAME key=value ...")
         line.update(name=args[0], p=parse_target(args[1:]))
     elif cmd == "set_orders":
-        o = holds.PLAYER_ORDER if args == ["player"] else json.loads(open(args[0][1:], encoding="utf-8").read()) if args and args[0].startswith("@") else json.loads(" ".join(args))
-        line["orders"] = o; json.dump(o, open(orders, "w", encoding="utf-8"), indent=1)
+        line["orders"] = holds.PLAYER_ORDER if args == ["player"] else json.loads(open(args[0][1:], encoding="utf-8").read()) if args and args[0].startswith("@") else json.loads(" ".join(args))
     elif cmd in ("found", "safe"): line["why"] = " ".join(args)
     elif cmd == "until": line["conds"] = list(args)
     elif cmd == "tell": line.update(name=args[0], value=json.loads(args[1]))
+    return line
+
+
+def send(cmd, args, inbox=INBOX, orders=ORDERS):
+    """One command down to the running loop (a line in the inbox). No key. set_orders also writes orders.json."""
+    line = line_of(cmd, args)
+    if cmd == "set_orders": json.dump(line["orders"], open(orders, "w", encoding="utf-8"), indent=1)
     with open(inbox, "a", encoding="utf-8") as f: f.write(json.dumps(line) + "\n")
     return line
 
@@ -993,8 +1000,8 @@ def dispatch(L, c, orders=ORDERS):
     """One command to the Loop. -> True when it is stop."""
     cmd = c.get("cmd")
     if cmd == "stop": return True
-    # 22 Dec, rule 7: a pilot's stance or task under a goal that ended, missed its pace or asks a look is refused (standing orders
-    # are not commands: they run, as they run under `missed before`). No goal attached (tests, film): as before.
+    # 22 Dec, rule 7: a pilot's stance or task under no goal or a goal that is over is refused (standing orders are not commands: they
+    # run, as they run under `missed before`). A pace check refuses nothing (23 Dec). No goal attached (tests, film): as before.
     import goalrec
     if goalrec.pilot_refused(L, c): return False     # shared with rehearse.py (goalrec.pilot_refused)
     if cmd == "set_stance": L.set_stance(c["name"], **c.get("p", {}))
@@ -1074,12 +1081,51 @@ def places_attach():
     except Exception as e: print(f"places:   not attached ({type(e).__name__}: {e})", flush=True); return None
 
 
+def start_check(L, first, body):
+    """Asked while the game still stands: will this run have something to do? 23 Dec (death 90): a --first file whose `set_task go` was
+    locked by "missed before" started all the same, with no task; I stood at night for 20 s. The first lines are judged in order by the
+    loop's own refusals (loop.why_not); nothing is set, no key. -> None (it may start) or why not, with what clears it.
+    Dead: it may always start (the respawn wait has nothing to do on purpose)."""
+    missed, failed, work, looked, said = set(L.missed), dict(L.failed), False, False, []
+    def look():
+        nonlocal looked
+        if not looked: looked = True; body.look()
+    try:
+        try:
+            look(); v = body.vitals()
+            if v.get("slain") or (getattr(body, "crop", None) is not None and dead_now(body.crop)): return None
+        except Exception: pass                                   # not read: judged as alive
+        for c in first:
+            cmd = c.get("cmd")
+            if cmd == "found": L.missed.clear(); L.failed.clear()
+            elif cmd == "tell":
+                import readers
+                readers.tell(c["name"], c["value"], by="pilot")      # told again at the start, checked against the screen there (dispatch)
+            elif cmd in ("set_stance", "set_task"):
+                try: r = L.why_not(cmd, c.get("name"), **dict(c.get("p") or {}))
+                except Exception as e: r = (f"{type(e).__name__}: {e}", "")
+                if r and cmd == "set_task":
+                    return f"the first task '{c.get('name')}' is refused: {r[0]}" + (". Clears: `found why=\"the cause\"` as a line before it (or `live.py found \"the cause\"`)" if "found(why)" in r[0] else "")
+                if r: said.append(f"stance '{c.get('name')}' is refused: {r[0]}")
+                else: work = True
+            if cmd == "set_task": break                          # the first task goes: what comes after it meets a running loop
+        if work: return None
+        return ("nothing to do: " + ("; ".join(said) if said else "no task and no stance in its first lines") + ", the game would run with me standing. "
+                "Clears: a set_task or set_stance line in --first (step.py puts its own first lines there)")
+    finally:
+        L.missed.clear(); L.missed.update(missed); L.failed.clear(); L.failed.update(failed)
+        for k, x in (("sig", None), ("same", 0.0)):              # that look was of a standing picture: not evidence that my grab is stale
+            if hasattr(body, k): setattr(body, k, x)
+
+
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
-             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None, goal=None):
+             trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None, goal=None, check_start=False, raise_game=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
     player's mouse. Commands: new lines of the inbox. Events: emit (event_writer). On ANY exit (stop, error, Ctrl+C, not in front,
     mouse): the "stop" order is applied (default: freeze); after a pilot's stop a task it set runs to its end (guarded), then every
-    key is let go and the game frozen. A run never ends with a key down. -> the Loop (L.cmds: (t, merged commands) when keep)."""
+    key is let go and the game frozen. A run never ends with a key down. -> the Loop (L.cmds: (t, merged commands) when keep).
+    check_start: start_check first; refused = nothing is raised, no tick (L.not_started = why). raise_game: called after it, the game to the
+    front -> (the time it was raised, None) or (None, why not)."""
     import loop, holds, goalrec
     emit = emit or event_writer()
     if causes:                                   # a miss arrives with what stopped that unit before (the likeness step, at the moment of the miss)
@@ -1108,6 +1154,9 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     # 21 Dec: every new loop began with an empty missed set, so five misses in a row (15:01-15:04) each started clean. With `state`
     # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
     if state: L.missed |= {" ".join(m) for m in load_state(state).get("missed", [])}
+    L.not_started = start_check(L, first, body) if check_start else None
+    if not L.not_started and raise_game: front_at, L.not_started = raise_game()
+    if L.not_started: L._emit("refused", unit="loop", why=L.not_started, owner="the caller"); return L
     # 20 Dec: a hit in the gap between the game coming to the front and my first tick was never reported (4 times; film claude_45:
     # 66 -> 59 at .1 s), because the loop's first reading had nothing to compare with. The game is frozen between runs, so the
     # life at the last run's end is the baseline (kept in last_life.json; ignored when older than 20 minutes or not a live run).
@@ -1422,8 +1471,7 @@ def seq_selftest(check):
 
 
 def goal_selftest(check):
-    """22 Dec, rule 7: no goal -> a key call is refused, a look is not; a pilot's task inside a loop under a goal miss is refused,
-    a standing order still runs; the goal's counters carry from loop to loop. Temporary files, a fake wall clock."""
+    """22 Dec, rule 7: no goal -> a key call is refused, a look is not; a goal behind its pace refuses nothing (23 Dec); the goal's counters carry from loop to loop. Temporary files, a fake wall clock."""
     import tempfile, loop_test, spine, goalrec
     d = tempfile.mkdtemp(); gp, sp, inbox = os.path.join(d, "goal.json"), os.path.join(d, "status.txt"), os.path.join(d, "in.jsonl")
     T = [5000.0]; clk = lambda: T[0]; out = []; ev = []; open(inbox, "w").write("")
@@ -1441,9 +1489,11 @@ def goal_selftest(check):
     T[0] += 100; L2, e2 = run([], [[{"kind": "pickup", "item": "Gel", "count": 1}]])
     check(goalrec.load(gp)["count"] == {"Gel": 3.0}, f"run_loop: the goal's counters carry from loop to loop ({goalrec.load(gp)['count']})")
     T[0] += 100; L3, e3 = run([dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))], [])
-    r = [x for x in e3 if x["event"] == "refused" and x.get("owner") == "the goal"]
-    check(any(x["event"] == "goal pace" and x["seen"]["verdict"] == "behind" for x in e3) and r, "at 30 %: behind said once by the loop; the pilot's next task refused by the goal")
-    check(not goal_gate("do", path=gp, clock=clk, say=out.append, emit=ev.append), "and a `do` after that loop is refused too, until found")
+    check(sum(x["event"] == "goal pace" and x["seen"]["verdict"] == "behind" for x in e3) == 1 and any(x["event"] == "task set" for x in e3) and not L3.alarm == "goal behind",
+          "at 30 %: behind said once by the loop; the pilot's next task runs all the same")
+    check(goal_gate("do", path=gp, clock=clk, say=out.append, emit=ev.append) and "What do I change" in out[-1], "and a `do` after that loop goes, the open question said with it")
+    T[0] += 500; L4, e4 = run([dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))], [])
+    check(any(x["event"] == "goal ended" for x in e4) and any(x["event"] == "refused" and x.get("owner") == "the goal" for x in e4), "past the limit: the goal is over, the pilot's task refused")
 
 
 def causes_selftest(check):
@@ -1578,7 +1628,7 @@ def second_sender(what):
 
 def goal_gate(what, safety=None, send=True, path=None, clock=time.time, say=print, emit=None):
     """22 Dec, rule 7 (core/goalrec.py): before a key call, the goal's due checkpoints are said (one event each, in the day's events)
-    and the call is refused with no goal, an ended goal, a pace miss not reflected on, or a look asked for. --safety WHY passes it for
+    and the call is refused with no goal or an ended one; an open question of a pace check is said, not a refusal. --safety WHY passes it for
     this one call (the pattern of the gate's override and `go dark=WHY`: one call, a reason, logged). -> True to go on."""
     import goalrec
     return goalrec.gate(what, safety, path or GOAL, clock=clock, say=say, send=send, emit=emit or event_writer())
@@ -1618,7 +1668,6 @@ def main():
         first = [json.loads(l) for l in open(o.first, encoding="utf-8") if l.strip()] if o.first else []     # lines as `live.py send` writes them
         # 20 Dec: the game ran 3.2 s before the first tick (raised, THEN preflight). Now everything slow happens while the game is
         # parked (frozen): preflight (its in-front line skipped), the body, the writers. Raising is the last step before the first tick.
-        front_at = None
         if not o.film and not goal_gate("loop", o.safety): sys.exit(1)
         if not o.film:
             took, note = lock_take()
@@ -1630,22 +1679,24 @@ def main():
             g = game.Game(dry=True, life=None, source=None)
             try: ok = preflight(g, front=False)
             finally: g.close()                                       # gives terra_io.grab back and stops its camera (the stale picture of 20 Dec)
-            if not ok: print("NOT READY: the loop does not start (see FAIL above)\nsafe to stop (no key was sent)"); sys.exit(1)
+            if not ok: print("NOT READY: the loop does not start (see FAIL above). Clears: what the FAIL line reads must be on the screen (`live.py look` shows it), then the same call\nsafe to stop (no key was sent)"); sys.exit(1)
         body = bodies.loop_body(film=o.film, start=o.start)
         ev = event_writer(say=lambda e: print(f"{e['n']:5d} {e['event']:15s} {e.get('unit', '')} {e.get('why', '') or e.get('seen', '')}"[:200], flush=True))
         tw = tick_writer(); print(f"loop: events -> {ev.path}; ticks -> {tw.path}; commands <- {INBOX} (live.py send ...)", flush=True)
-        if not o.film and o.front:
+        def raise_game():                                            # the last thing before the first tick, once the loop knows it has work
             import gamepad, windows, win32gui, win32con
             front_at = time.time(); windows.bring_to_front(gamepad.hwnd())           # gamepad.front() without its .3 s sleep
             label = win32gui.FindWindow("Static", "Paused by Claude")
             if label: win32gui.ShowWindow(label, win32con.SW_HIDE)
             while not gamepad.playing() and time.time() - front_at < .25: time.sleep(.01)
             if not gamepad.playing():
-                windows.park(); print("NOT READY: the game did not come to the front in .25 s; parked\nsafe to stop (no key was sent)"); sys.exit(1)
-        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, emit=ev, first=first, front_at=front_at, trace=tw, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE, causes=None if o.film else CAUSES,
+                windows.park(); return None, "the game did not come to the front in .25 s; parked. Clears: the same call again"
+            return front_at, None
+        try: L = run_loop(body, mode="film" if o.film else "live", hz=o.hz, seconds=o.for_seconds, inbox=INBOX, emit=ev, first=first, trace=tw, check_start=not o.film, raise_game=raise_game if o.front and not o.film else None, last_life=None if o.film else LAST_LIFE, state=None if o.film else STATE, causes=None if o.film else CAUSES,
                               beat=None if o.film else lock_beat, places=None if o.film else places_attach(),
                               goal=None if o.film else goal_tracker(o.safety))
         finally: tw.close()
+        if L.not_started: print(f"NOT READY: the loop does not start: {L.not_started}\nsafe to stop (no key was sent)"); sys.exit(1)
         print(f"keys down: {body.keys_down() or 'none'}"); print(stop_line(body) if not o.film else "film: nothing was pressed"); return
     if o.cmd == "names":                          # 23 Dec: the bar's names from the screen, for the character in play (never another's file)
         if o.film: a.error("names: live only (it presses the bar's own slot keys)")
@@ -1670,7 +1721,7 @@ def main():
         if not o.args: a.error('found "why"')
         was = found(" ".join(o.args), causes=CAUSES)
         import goalrec; G = goalrec.load(GOAL)
-        if G is not None and goalrec.found(G, " ".join(o.args)): goalrec.save(G, GOAL); print("goal:     the goal miss is reflected on; the next call may go")
+        if G is not None and goalrec.found(G, " ".join(o.args)): goalrec.save(G, GOAL); print("goal:     what I change is recorded; the same goal goes on")
         print(f"noted: {' '.join(o.args)}\nunlocked: {was}\nsafe to stop (this call sent no key)"); return
     if o.cmd in ("board", "next"):
         b = spine.Board()

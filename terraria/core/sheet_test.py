@@ -38,6 +38,12 @@ class Walker(Stand):
         self.xx = t * holds.TILE
 
 
+def day(B):
+    """By day, lit. 23 Dec: a body with no task whose own reads say NOT safe (night, dark, wet, hit) goes to the holding state
+    (loop._idle_unsafe); a test about a sheet's lines on a standing body stands in the light, or holds a guard (set up to stand)."""
+    B.night, B.bright = False, .3; return B
+
+
 def make_loop(B, sheet=None, orders=None, rows=None):
     S, T = holds.make()
     L = loop.Loop(B, S, T, mode="practice", clock=B.now, board=spine.Board(os.path.join(tempfile.mkdtemp(), "b.json")), orders=orders or {},
@@ -61,10 +67,10 @@ def tests():
         nonlocal ok; ok = ok and bool(good); print(("ok   " if good else "BAD  ") + what)
 
     # ---- S1: a line fires its do within 1 tick of `when` turning true, once per rising edge; the trace has the why
-    B = Walker(); rows = []
+    B = day(Walker()); rows = []
     sh = dict(hold="freeze", lines=[dict(when="wet", do="stance light_pulse", why="water is not ground: light to see the bank"),
                                     dict(when="count.Gel>=2", do="carry on", why="two gel: enough, keep walking")])
-    L = make_loop(B, sh, rows=rows); B.wet = False
+    L = make_loop(B, sh, rows=rows); B.wet = False; L.set_stance("guard")
     wet_at = {12, 13, 14, 15, 16, 30, 31}                                 # true for ticks 12-16 and 30-31: two rising edges
     def each(i, B, L):
         B.wet = i in wet_at
@@ -81,9 +87,9 @@ def tests():
           f"S1 the tick trace carries each firing with its why, in the row of that tick ({len(tr)} rows: Gel, wet, wet)")
     g = [e for e in ev(L, "sheet line") if e["unit"] == "count.Gel>=2"]
     check(len(g) == 1 and tick_of(g[0]["t"]) == 8 and not L.frozen, f"S1 a counter line (count.Gel>=2): once, in the tick the 2nd Gel was noted (tick {g and tick_of(g[0]['t'])}); carry on: nothing frozen")
-    B = Walker(); L = make_loop(B, dict(hold="freeze", lines=[dict(when="hit", do="stance light_pulse", why="an enemy reached me: light")]),
+    B = day(Walker()); L = make_loop(B, dict(hold="freeze", lines=[dict(when="hit", do="stance light_pulse", why="an enemy reached me: light")]),
                                 orders={"hit": {"stances": [["guard", {}]]}})
-    run(L, B, 20, lambda i, B, L: setattr(B, "life", 85.0) if i == 6 else None)
+    L.set_task("go", way="east", tiles=20); run(L, B, 20, lambda i, B, L: setattr(B, "life", 85.0) if i == 6 else None)
     check(len(ev(L, "sheet line")) == 1 and ev(L, "sheet over orders") and "light_pulse" in L.held and "guard" not in L.held and not L.frozen,
           "S1 an event line (hit): fires on the hit, wins over orders.json, says so in an event")
 
@@ -170,14 +176,14 @@ def tests():
     check(rc == 2 and "goal NOT set" in out[n], "S4 goal set with a bad sheet: the goal is not set either (whole or nothing)")
 
     # ---- S5: a `when` on an unknown reading never fires and is said once
-    B = Walker(); B.wet = "unknown"
+    B = day(Walker()); B.wet = "unknown"
     L = make_loop(B, dict(hold="freeze", lines=[dict(when="wet", do="call", why="water is not ground"), dict(when="no_such_reading>3", do="call", why="x")]))
     run(L, B, 30)
     u = ev(L, "sheet unknown")
     check(not L.frozen and not ev(L, "sheet line") and len(u) == 2, f"S5 unknown readings: never fire, said once each over 30 ticks ({[e['seen'][:30] for e in u]})")
     run(L, B, 3, lambda i, B, L: setattr(B, "wet", True) if i == 1 else None)
     check(L.frozen and len(ev(L, "sheet line")) == 1, "S5 once known and true it fires (call: frozen with the why)")
-    B = Walker(); B.wet = True; L = make_loop(B, dict(hold="freeze", lines=[dict(when="wet", do="stance light_pulse", why="x")]))
+    B = day(Walker()); B.wet = True; L = make_loop(B, dict(hold="freeze", lines=[dict(when="wet", do="stance light_pulse", why="x")])); L.set_stance("guard")
     run(L, B, 20, lambda i, B, L: setattr(B, "wet", "unknown" if 5 <= i < 10 else True))
     check(len(ev(L, "sheet line")) == 1, "S5 true, unknown, true again: one firing (unknown is no evidence, the last truth is kept)")
     B = Walker(); B.wet = False; L = make_loop(B, orders={"until": ["wet"]}); run(L, B, 10)

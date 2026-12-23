@@ -40,6 +40,11 @@ and click of every script passes it, whether it calls gamepad.key or win32api.ke
       SELF-OPENING: when it has refused OPEN_N (3) or more acts within OPEN_SPAN (6) s, and in that time a torch attempt was let through
       (a torch click, the Smart Select key, or a torch seen lit in the bar) and I am still blind, the act that should clear the lock has
       been tried and failed: the lock is the fault. It opens for OPEN_FOR (10) s with "light cannot be made here" in dark_guard.log.
+    DEFENCE IS NEVER REFUSED (23 Dec quiz, deaths 89, 90: a zombie on me in the dark, and the guard stance was refused). The guard exists to
+      stop me EXPLORING blind; an interlock must not cost more than the risk it guards. A key-down sent inside defending(why) passes in the
+      dark, one line in dark_guard.log per bout. Who may say so: the body, for a command its stance or task tagged {"for": "defence"}
+      (bodies.apply, world._guarded), by the one rule in class Defence: a swing or a drink always; a step only onto ground I have walked
+      or seen (KNOWN tiles past it at most). Walking on into unseen ground stays refused whatever it is tagged.
     allow_dark(reason, seconds<=5): the caller's escape hatch, each use appended to dark_overrides.log.
     Cost: one grab of the area round me at most every 0.4 s (CACHE), only when a key goes down and the game is in front.
     Its own errors fail OPEN, loudly: a line in dark_guard.log and on stderr.
@@ -287,6 +292,49 @@ def allow_dark(reason, seconds=3.0):
     _say(OVERRIDES, f"allow_dark {seconds:.1f} s: {reason} (by {os.path.basename(sys.argv[0] or '?')})")
 
 
+_defence = {"why": None, "said": -1e9}
+DEF_SAY = 5.0                 # s: one log line per bout of defending in the dark
+
+
+class defending:
+    """with defending(why): the key-downs inside are defence (swing at what is on me, step out of contact): the dark guard lets them pass."""
+    def __init__(self, why): self.why = str(why) if why else None
+    def __enter__(self): self.was, _defence["why"] = _defence["why"], self.why
+    def __exit__(self, *a): _defence["why"] = self.was
+
+
+class Defence:
+    """Which commands of a tick are defence: the one rule for the live body and the simulated one (tiles, x east +, y down +).
+    A hand command tagged {"for": "defence"} always is (a swing or a drink moves me nowhere). A legs command tagged so is while the way it
+    goes is ground I know: walked in this run (trail: column -> my y there), or read lit by the newest view (seen), KNOWN tiles past
+    that at most. In the dark only a walk makes ground known, not a step made as defence nor a throw, or the rule would let me back off for ever."""
+    KNOWN = 2.0                # tiles past known ground a defensive step may reach: my body is 2 wide
+    LEVEL = 6.0                # tiles: the same column walked at another height is other ground (a shaft I fell down); places.FALL_MIN
+    JUMP = 5.0                 # tiles between two ticks that no legs make: the view moved (a respawn): the trail starts again
+
+    def __init__(self): self.trail, self.at = {}, None
+
+    def walked(self, x, y, blind=False, by_me=True):
+        """by_me: a walk key is down that is not defence (it passed the guard). Where a blow threw me in the dark is not ground I know."""
+        if self.at is not None and (abs(x - self.at[0]) > self.JUMP or abs(y - self.at[1]) > 2 * self.JUMP): self.trail.clear()
+        self.at = (x, y)
+        if not blind or by_me or not self.trail: self.trail[int(round(x))] = y
+
+    def knows(self, way, seen=()):
+        """seen: the view's codes that way, outward from 2 tiles off (ints = lit ground)."""
+        if self.at is None or way not in ("east", "west"): return False
+        x, y = self.at; s = 1 if way == "east" else -1
+        level = [c for c, h in self.trail.items() if abs(h - y) <= self.LEVEL]
+        if any((c - x) * s >= -self.KNOWN + 1 for c in level): return True       # known ground from here to at least one tile on
+        return bool(seen) and isinstance(seen[0], int) and abs(seen[0]) <= self.LEVEL
+
+    def why(self, cmds, channel, seen=()):
+        c = (cmds or {}).get(channel) or {}
+        if c.get("for") != "defence": return None
+        if channel == "legs" and c.get("move") and not self.knows(c["move"], seen): return None
+        return c.get("why") or "defending myself"
+
+
 def _release_all(keep=()):
     """Let go of every key and button this process holds (keep: those not let go, e.g. a held jump while a walk key is refused)."""
     for k in list(_downs):
@@ -315,6 +363,9 @@ def check(what, free_if_torch=False):
     try:
         s = look_now()
         if not s["blind"]: _wet["on"] = False; return
+        if _defence["why"]:
+            if not -1e-9 <= now - _defence["said"] < DEF_SAY: _say(GUARD_LOG, f"defence passes in the dark ({what}): {_defence['why']} (dark {s['dark']:.0%}, lit {s['lit']:.0%})"); _defence["said"] = now
+            return
         if s.get("water"):
             if not _wet["on"]:
                 _wet["on"] = True

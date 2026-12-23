@@ -167,7 +167,8 @@ def stand():
     check(al and all(x[2] == 1.5 for x in al) and br and "twice in a row" in br[0]["seen"] and any("dark guard" in r["why"] for r in B.refusals),
           f"a look that showed nothing: looked again at once and longer (1.5 s for the legs, {len(al)} time(s)); the second miss in a row is 'stance broken: light_pulse' and the guard blocks again")
     B, L, downs = night_run(False, .3)
-    check(not any(x[1] == "allow dark" for x in B.hands.log) and not any("L" in h or 0x44 in h for h in downs), "no light_pulse held at night: nothing allowed, blocked")
+    check(not any(x[1] == "allow dark" for x in B.hands.log) and not any(0x44 in h for h in downs) and any("dark guard" in r["why"] and "68" in r["why"] for r in B.refusals),
+          "no light_pulse held at night: no allowance, the legs stay blocked (23 Dec: the guard's swing alone passes, as defence)")
     # the game's own slot bindings first (20 Dec, the player's profile: slot 1 = mouse side button X2, digit 1 = slot 10)
     class Bound(Stand):
         def __init__(self, **kw):
@@ -213,7 +214,7 @@ def stand():
         return B, L, r, cmds
     B, L, r, cmds = heal_run()
     done = [e for e in L.events if e["event"] == "done" and e["unit"] == "heal"]
-    check(r["event"] == "task set" and cmds[0][1].get("hand") == {"press": "QuickHeal"} and cmds[0][0] == [0x48],
+    check(r["event"] == "task set" and cmds[0][1].get("hand", {}).get("press") == "QuickHeal" and cmds[0][1]["hand"].get("for") == "defence" and cmds[0][0] == [0x48],
           f"heal: the profile's QuickHeal key down on the first tick ({cmds[0]})")
     check((cmds[1][1].get("hand") or {}).get("item") == "sword" and cmds[1][0] == ["L"] and done and "20 -> 40" in done[0]["seen"],
           f"the next tick: the key up, the guard's hand command back ({cmds[1][1].get('hand')}); done: {done[0]['seen'] if done else None}")
@@ -376,7 +377,7 @@ def stand():
     def tick_g(t, **kw):
         w = Gf.want(Lx, t, item="sword", **kw); Lx.body.last_cmd = w; seq[round(t, 1)] = w; return w
     f0 = tick_g(20.0, side="east"); f1 = tick_g(20.1, side="east"); f2 = tick_g(20.2, side="east")
-    check(f0["hand"]["use"] is False and f0.get("legs") == {"move": "east", "jump": False} and f1["hand"]["use"] is True and "legs" not in f1
+    check(f0["hand"]["use"] is False and (f0.get("legs") or {}).get("move") == "east" and f0["legs"].get("jump") is False and f0["legs"].get("for") == "defence" and f1["hand"]["use"] is True and "legs" not in f1
           and f2["hand"]["use"] is True and "legs" not in f2,
           "guard, first swing of a hold (no use running): one tick of the walk key toward the side with use up, then the swing; no walk key after (" + str((f0.get("legs"), f1["hand"]["use"], f2["hand"]["use"])) + ")")
     for t in (20.3, 20.4, 20.5, 20.6, 20.7, 20.8, 20.9): tick_g(t, side="east")

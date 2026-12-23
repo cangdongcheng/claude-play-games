@@ -11,7 +11,8 @@ win32's calls replaced by a recorder; the quiz's own pictures in runs/). No game
 3 the holding state walked me back west into the zombies (21:30:52)   -> the hold asks where the harm is; none away: stand, guard up
 4 dead, the loop would not start and parking stopped the respawn timer (21:32-21:35)   -> the loop's respawn wait, in front, no key
 5 the first-orders file carried another character's names (21:29)    -> the name above the bar, read off the screen
-6 a goal checkpoint 'asks a look' refused my next step twice (21:30:21, 21:36:09)   -> step.py --judge, from the step's own look
+6 a goal checkpoint 'asks a look' refused my next step twice (21:30:21, 21:36:09)   -> step.py --judge, from the step's own look;
+                                                              since 23 Dec it asks and refuses nothing (clock_test.py)
 """
 import contextlib, io, json, os, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
@@ -231,7 +232,7 @@ def t6():
     try:
         if made: Image.new("RGB", (8, 8)).save(look)
         out = []; v0 = step.before(["go way=east tiles=3"], say=out.append)
-        check(not v0 and "asks a look" in v0.why, f"6 a by-look checkpoint (30 % passed): the step is refused as at 21:30:21 ({v0.why[:70]})")
+        check(bool(v0) and any(l.startswith("QUESTION") and "--judge" in l for l in out), "6 a by-look checkpoint (30 % passed): asked at the step's start with how to answer; the step is not refused (21:30:21 it was)")
         out = []; v1 = step.before(["go way=east tiles=3"], say=out.append, judge=("on", "the sea is not in view yet; 120 tiles east of spawn, walking on"))
         check(bool(v1) and any("answered in this call" in l for l in out), "6 with --judge on \"what I saw\": the step's own closing look answers it, the step goes")
         G2 = real_load(gp); check(G2.get("ask"), "6 before() only predicts: the record still asks; run() judges it when it sends")
@@ -240,7 +241,7 @@ def t6():
         preflight.inputs_since = lambda t0, now, runs=None: [(now, "task set go at --:--:--")]
         try:
             out = []; v2 = step.before(["go way=east tiles=3"], say=out.append, judge=("on", "x"))
-            check(not v2, "6 when an input moved me after that look, --judge is not taken: look first")
+            check(bool(v2) and any("--judge is not taken" in l for l in out), "6 when an input moved me after that look, --judge is not taken, said; the question stays open, the step goes")
         finally: preflight.inputs_since = sm_inputs
     finally:
         goalrec.load = real_load; preflight.state = real_state

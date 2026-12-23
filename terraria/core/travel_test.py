@@ -95,6 +95,7 @@ def test_a():
     # A3: the holding state back, started wet (the sheet's `wet -> hold`)
     B = Walker(); B.wet = False
     L = make_loop(B, dict(hold="back", safe="start", lines=[dict(when="wet", do="hold", why="water is not ground")]))
+    L.T["go"].lights = False                                              # 23 Dec: a walk that lights its way leaves marks of its own nearer; here only the start is one
     L.set_task("go", way="east", tiles=8); run(L, B, 25)                  # 8 tiles out, the walk just done (before idle sends me back)
     xs = []; run(L, B, 80, lambda i, B, L: (setattr(B, "wet", i < 15), xs.append(B.xx / holds.TILE)))
     h = ev(L, "held")

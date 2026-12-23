@@ -10,6 +10,7 @@ sys.path[:0] = [p for p in (HERE, os.path.join(UP, "limbs"), UP) if p not in sys
 import readers
 
 RUNS = os.path.join(HERE, "runs")
+TILE = 1456 / 120                # one tile in reference points (units.TILE)
 
 
 def save_png(a, tag, path=None):
@@ -187,6 +188,7 @@ VK = {**{c: ord(c) for c in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"}, **{f"D{n}": 0x30 + n 
       "LeftShift": 0xA0, "RightShift": 0xA1, "LeftControl": 0xA2, "RightControl": 0xA3, "LeftAlt": 0xA4, "RightAlt": 0xA5,
       "Mouse1": "L", "Mouse2": "R", "Mouse4": "X1", "Mouse5": "X2"}    # side buttons: the player binds slots 1 and 2 to them (20 Dec)                     # Escape is not here on purpose: a binding to it is refused, never pressed
 WAYX = {"east": 1, "right": 1, "west": -1, "left": -1, "up": 0, "down": 0}
+OPPX = ("east", "west")
 WAYXY = {"east": (1, 0), "right": (1, 0), "west": (-1, 0), "left": (-1, 0), "down": (0, 1), "up": (0, -1),
          "down_east": (.2, 1), "down_west": (-.2, 1), "up_east": (1, -1), "up_west": (-1, -1)}      # 20 Dec: straight down dug one column of the two I stand on (film claude_29)
 NEAR = .09                                              # the pointer near: the user's films, median while use is held (gamepad.FAR note)
@@ -257,6 +259,29 @@ class FilmEyes:
         self.goal += dt; self.f.seek(self.goal - 1e-3)
 
 
+TOLD_LOSS = .05                  # (preflight.NEAR: a picture is not the grab a moment later) light on me lost since the telling, at most
+
+
+def sight_kept(told, lit_then, dark, lit):
+    """Does a told "blind = False" still hold, though its 5 s (readers.FRESH) are over? (23 Dec, 10:05:19: told at the loop's start,
+    asked again 30 s later by the sheet's own answer to the walk's end, it had expired by the clock with nobody to renew it.) What was told
+    is "in this light I can see": it holds while my own light reading says the light is there: not less on me than when it was told, or not
+    blind by the guard's own cut. Lost light ends it, and the reason says so. -> (kept, why)."""
+    import gamepad
+    if told is not False: return False, "not told that I can see"
+    if not gamepad.blind(dark, lit): return True, f"told not blind; light on me {lit:.0%} now, dark {dark:.0%}"
+    if lit_then is not None and lit >= LIT_LEAST and lit >= lit_then - TOLD_LOSS: return True, f"told not blind at light {lit_then:.0%} on me, {lit:.0%} now"
+    return False, f"told not blind, but the light on me fell to {lit:.0%} (then {'unread' if lit_then is None else f'{lit_then:.0%}'}): light first, then look"
+
+
+def lit_best(lits, now):
+    """(dark, lit) of the best-lit look of the last seconds kept (scene.KEEP: what a look showed is known that long), else now's."""
+    return min(((d, l) for _, l, d in lits), key=lambda q: (q[0], -q[1]), default=now)
+
+
+LIT_LEAST = .02                  # (gamepad.light_reading) under this nothing round me is lit at all: a telling cannot stand on it
+
+
 class LiveHands:
     """Keys, button and pointer through gamepad (the dark guard and the one-path check apply to every key-down)."""
     paper = False
@@ -289,7 +314,8 @@ class PaperHands:
     paper = True
     def __init__(self, clock=lambda: 0.0): self.clock, self.log, self.at = clock, [], (0, 0); self.dark = None; self.until = -1.0
     def down(self, k, on):
-        if on and self.dark and self.clock() >= self.until and self.dark(k): raise DarkPaper(f"dark guard (paper): key {k}")
+        import gamepad
+        if on and self.dark and self.clock() >= self.until and not gamepad._defence["why"] and self.dark(k): raise DarkPaper(f"dark guard (paper): key {k}")
         self.log.append((round(self.clock(), 2), "down" if on else "up", k))
     def point(self, x, y): self.at = (round(x), round(y)); self.log.append((round(self.clock(), 2), "point", self.at)); return self.at
     def wheel(self, n): self.log.append((round(self.clock(), 2), "wheel", n))
@@ -322,6 +348,9 @@ class LoopBody:
         self.memo, self.sc, self.t_names, self.same, self.sig = {}, {}, -1e9, 0.0, None     # per tick: readings computed once (see look)
         self.cost = {}                                    # part -> seconds of the last tick (look, sweep, names, feel): the tick trace
         self.bar = dict(names) if names else {}           # slot -> name, from a told "names" (kept for the run: see need())
+        import gamepad; self.known = gamepad.Defence(); self.defended = set()      # ground walked in this run; keys that went down as defence
+        self.map = None; self.odo = dict(feel=0.0, map=0.0)                         # the minimap's slide beside the land's (see _place)
+        self.lits = []; self.t_run = None; self.t_told = None; self.lit_told = None                 # a telling of "blind" and the light it was made in
         self.last_sel = -9.0; self.pending = None; self.pointer = None; self.last_cmd = {}; self.bound_failed = set()
         import units; self.km = units.KeyMap(self.keymap)      # one map for the run (None: learned in memory only, a film teaches no key)
 
@@ -353,12 +382,36 @@ class LoopBody:
         sig = self.a[::16, ::16].tobytes()                # a stale grab returns the very same pixels; a running game never does for 1 s
         self.same = (self.same + (self.t_fast - self.t_sig)) if sig == self.sig else 0.0; self.sig, self.t_sig = sig, self.t_fast
         class S: pass
-        s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s)
+        s = S(); s.crop = fr.crop; s.time = self.t_fast; self.feel.look(s); self._place(s)
         self.hist = (self.hist + [(self.t_fast, self.feel.x)])[-100:]
         self.fast["scene"] = self.mem.now(self.t_fast, self.feel.x) if getattr(self, "mem", None) else None   # the last lit look, shifted; None after KEEP s
+        d, l = self.fast.get("dark_lit") or (0.0, 1.0)
+        self.known.walked(self.x() / TILE, self.y(), blind=bool(gamepad.blind(d, l)),
+                          by_me=any(self.keys.get(k) in self.held - self.defended for k in ("Left", "Right")))
+        if self.t_run is None: self.t_run = time.time()
+        import scene
+        self.lits = [q for q in self.lits if self.t_fast - q[0] <= scene.KEEP] + [(self.t_fast, l, d)]      # the light on me of the last few seconds (a torch shown in pulses)
+        b = readers._told.get("blind")
+        if b is not None and b[1] != self.t_told: self.t_told, self.lit_told = b[1], l
         self.empty_run = self.empty_run + 1 if self.fast.get("hearts_empty") else 0      # looks in a row with every heart dark
         self.cost = dict(grab=t1 - t0, sweep=t2 - t1, enemy=t2e - t2, feel=time.perf_counter() - t2e)
         return self.fast
+
+    def _place(self, s):
+        """My place by TWO witnesses. player.Feel lays the main view on itself: on the night surface that view is mostly sky, moon and far
+        backdrop, which stand still while I run, and it answers "no slide", surely (23 Dec, two pictures 1 s apart, 10:05:18 and :19: the
+        scene moved 9.7 tiles, Feel said 0.0 at peak 48; the walk ended "blocked: 3 jumps, no gain" at full run). The game's own minimap
+        is drawn from tile data, 1.05 px a tile, and scrolls with me in any light: player.Map (the older body's reader) reads its slide
+        and takes Feel along whenever the two differ by more than a tile. Only with a minimap in the picture, at the 1080 lines its scale
+        was measured at; without one Feel stands alone, as before."""
+        w = self.fast.get("wet") or {}
+        if self.a is None or self.a.shape[0] != 1080 or "no minimap" in str(w.get("why", "")) or self.fast.get("menu"): self.map = None; return
+        try:
+            import player
+            if self.map is None: self.map = player.Map()
+            x0, y0 = self.feel.x, self.feel.y; self.map.look(s, self.feel)
+            self.odo["map"] += abs(self.feel.x - x0) / TILE; self.odo["feel"] += abs(getattr(self.feel, "dx", 0.0)) / TILE
+        except Exception as e: self.map = None; self.refuse("eyes", f"minimap slide: {type(e).__name__}: {str(e)[:80]}")
 
     t_sig = 0.0
     t_bar = -9.0                     # when a key that changes the bar (the look's key, down or up) was last sent
@@ -430,6 +483,13 @@ class LoopBody:
         out0 = self.unbound(names); names = [n for n in names if not n.startswith("key:")]
         rest = [n for n in names if not (n == "names" and self.bar)]
         out = readers.need(rest, crop=self.crop, fast=self.fast) if rest else []
+        for i, (n, why) in enumerate(out):                                       # a telling of THIS run does not run out by the clock alone
+            b = readers._told.get("blind")
+            if n == "sight" and b is not None and b[0] is False and self.fast and self.t_run is not None and b[1] >= self.t_run - readers.FRESH["blind"]:
+                ok, how = sight_kept(b[0], self.lit_told if self.t_told == b[1] else None, *lit_best(self.lits, self.fast["dark_lit"]))
+                out[i] = None if ok else (n, f"night: {how}")
+                if ok: self.sent.append((round(self.now(), 2), "sight kept", how))
+        out = [o for o in out if o is not None]
         if "names" in names and not self.bar:
             r = self.reading("names")
             if r.known and isinstance(r.value, dict): self.bar = dict(r.value)
@@ -584,6 +644,7 @@ class LoopBody:
 
     def apply(self, cmds):
         """{channel: command} -> held keys and the pointer. A channel not named lets go of what it held."""
+        import gamepad
         now = self.now(); wanted = set(); self.last_cmd = dict(cmds)
         legs, hand, ptr = cmds.get("legs"), cmds.get("hand"), cmds.get("pointer")
         if legs:
@@ -644,18 +705,33 @@ class LoopBody:
                 try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
                 except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
         elif ptr and ptr.get("toward") in WAYXY:
-            import gamepad
             at = gamepad.far_point(*WAYXY[ptr["toward"]], frac=gamepad.FAR if ptr.get("far") else NEAR)
             if at != self.pointer:
                 try: self.hands.point(*at); self.pointer = at; self.sent.append((round(now, 2), "point", tuple(round(v) for v in at)))
                 except Exception as e: self.refuse("pointer", f"{type(e).__name__}: {e}")
+        # defence passes the dark guard (gamepad.Defence): which of the wanted keys are defence this tick. One that went down as defence and
+        # is not any more (the known ground ends) is let go, and asked again as any other key, through the guard
+        v = getattr(self, "last_view", None); seen = ()
+        if v and legs and legs.get("for") and legs.get("move") in OPPX:
+            import view
+            seen = view.ahead(v, legs["move"], (self.x() - v.get("x", self.x())) * WAYX[legs["move"]] / TILE) or ()
+        why_l, why_h = self.known.why(cmds, "legs", seen), self.known.why(cmds, "hand")
+        mine = {self.keys.get(a): why_l for a in ("Left", "Right", "Jump")} if why_l else {}
+        if why_h: mine.update({self.keys.get("MouseLeft"): why_h, **({self.keys[hand["press"]]: why_h} if hand.get("press") in self.keys else {})})
+        for k in sorted((self.defended & self.held & wanted) - set(mine), key=str):
+            self.hands.down(k, False); self.held.discard(k)
+        self.defended = {k for k in self.defended if k in wanted and k in mine}
         for k in sorted(self.held - wanted, key=str):
             self.hands.down(k, False); self.held.discard(k); self.sent.append((round(now, 2), "up", k))
             if k == self.keys.get("SmartSelect"): self.t_bar = now
         for k in sorted(wanted - self.held, key=str):
             try:
                 if look and k == self.keys.get("SmartSelect"): self.hands.allow_look("loop look: the auto-select key brings the torch out")
-                self.hands.down(k, True); self.held.add(k); self.sent.append((round(now, 2), "down", k))
+                if k in mine:
+                    with gamepad.defending(mine[k]): self.hands.down(k, True)
+                    self.defended.add(k)
+                else: self.hands.down(k, True)
+                self.held.add(k); self.sent.append((round(now, 2), "down", k, *(("defence",) if k in mine else ())))
                 if k == self.keys.get("SmartSelect"): self.t_bar = now
             except Exception as e:                       # gamepad.Dark (the dark guard), NotEntry: refused, said, never forced
                 self.refuse(next((c for c in ("legs", "hand") if c in cmds), "?"), f"key {k}: {type(e).__name__}: {str(e)[:120]}")

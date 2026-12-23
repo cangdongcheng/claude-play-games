@@ -67,8 +67,30 @@ def from_picture(a, t, x):
     except Exception as e: out["far"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"groundline: {type(e).__name__}: {str(e)[:60]}"
     try: import opensky; out["sky"] = opensky.read(a)             # am I under the open sky (23 Dec: a surface walk went 13 tiles into a hill)
     except Exception as e: out["sky"] = None; out["why"] = (out["why"] + "; " if out["why"] else "") + f"opensky: {type(e).__name__}"
+    _night_ground(out, a, sc)
     out["things"] = [dict(dx=e["dx"], dy=e["dy"], what=f"stands out {e.get('w', 1)}x{e.get('h', 1)} tiles") for e in (sc or {}).get("things", [])]
     return out
+
+
+NIGHT = 40.0                     # live.NIGHT: the upper band's mean brightness under which it is night
+
+
+def _night_ground(out, a, sc):
+    """23 Dec (runs/20261223_100605_look.png: a black slope falling away read as nine columns of level ground, floor 59): sight takes a tile
+    with any light at all (2 of 255) for seen ground, because underground an unseen tile is exactly black. Under the open sky by night
+    that premise is false: the sky and the backdrop are drawn behind black ground. There a column is ground only where scene's reading
+    knows its height; where it does not, it is not seen: "dark" (unknown is not floor). Day and caves: unchanged."""
+    if (out.get("sky") or {}).get("state") != "open" or sc is None: return
+    H, W = a.shape[:2]; k = W / 1456.0
+    if a[int(68 * k):int(228 * k), int(341 * k):int(1138 * k)].mean() >= NIGHT: return
+    g = sc.get("ground") or {}; n = 0
+    for way, sgn in (("W", -1), ("E", 1)):
+        for i, c in enumerate(out[way]):
+            if isinstance(c, int) and g.get(sgn * (i + FIRST)) is None: out[way][i] = "dark"; n += 1
+        if out.get("floor"):
+            m = next((i for i, c in enumerate(out[way]) if c == "dark"), None)
+            if m is not None: out["floor"][way] = min(out["floor"][way], m + FIRST - 1)
+    out["night_dark"] = n
 
 
 REACH = 16                       # tiles: sight's water this near ahead is judged (I run 12 tiles/s, coast 3, read every .3 s: 2 reads = 7 tiles)
