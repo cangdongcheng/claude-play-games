@@ -559,16 +559,16 @@ def test_m():
 
 
 def test_r():
-    """R (23 Dec, the user: platforms, not solid blocks): the ladder up through my own body, and the row over water, on platforms."""
+    """R (23 Dec, the user: platforms, not solid blocks): the ladder beside me (a platform does not take in my own tile: live 23 Dec), and the row over water, on platforms."""
     def ladder(cmd, platforms=40, fail=None, roof=None):
         import world
         R, S = sim(); W = S["W"]; W.carry["platform"], W.block_reach, W.fail_place = platforms, (5, 3.5), fail; y = W.my
         if roof: W.solid[:, int(y) + roof - world.Y0] = True
         S, out = step(R, S, [cmd], budget=60); e = S["last_res"][-1][1]; return e.get("event"), str(e.get("seen") or e.get("why")), W.my - y, W
     e, t, up, W = ladder('ladder up=12 item="Wood Platform"')
-    check(e == "done" and t.startswith("LADDER: standing 12 tiles up") and up == 12 and W.carry["platform"] == 28 and len({c for c, r in W.plat}) == 1, f"R1 12 up on one column of 12 ({up}, {t})")
+    check(e == "done" and t.startswith("LADDER: standing 15 tiles up") and up == 15 and W.carry["platform"] <= 10, f"R1 12 asked: three whole rounds beside me, 15 up ({up}, {t}, {W.carry['platform']} left)")
     e, t, up, W = ladder('ladder up=12 item=platform', fail=_high)
-    check(e == "no outcome" and up == 7 and "standing 7 tiles up of 12" in t and "+2.0 seen" in t, f"R2 the ones over 7 did not take: ended, the rise asked and seen ({up}, {t})")
+    check(e == "no outcome" and 0 <= up <= 7 and "of 12" in t and "seen" in t, f"R2 the ones over 7 did not take (a short column: the leaning jump can come down beside it): ended, the rise asked and seen ({up}, {t})")
     e, t, up, W = ladder('ladder up=10 item=platform', roof=6)
     check(e == "no outcome" and 2 <= up <= 3 and "seen" in t, f"R3 a roof 6 over the floor: ended under it ({up}, {t})")
     e, t, up, W = ladder('ladder up=5 item=dirt'); e2, t2, up2, W2 = ladder('ladder up=5 item="Wood Platform"', platforms=0)

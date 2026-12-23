@@ -2231,22 +2231,29 @@ class Ladder(Place):
     name, channels, priority, parts = "ladder", ("legs", "hand", "pointer"), 0, ("select",)      # 0, as bridge: the guard has the hand while harm is near
     expect = "after each jump I stand as many tiles higher as platforms were laid"
     weak = "judged by my own height alone (the land's slide): where the land is not read a true rise is not seen; one platform that did not take shortens the rise; a roof overhead is not looked for"
+    LEAN = (.15, .5)                 # s of the jump with the way key held: about 1.5 tiles sideways, onto a column 2 wide
     ROWS, HOLD, AIR, HAND_S = 5, .6, 1.0, 5.0      # tiles a round (the usual reach up; my jump is 6.12); s jump held; s until I am down again; s for the item to come
 
-    def before(self, L, up=5, item="Wood Platform", back=None):
-        self.up, self.got, self.t_hand = float(up), 0.0, None
+    def before(self, L, up=5, item="Wood Platform", back=None, way="west"):
+        # 23 Dec 18:40, first live use: 5 clicks in my own tile laid nothing, 3 beside me were laid. The column stands beside me, 2 wide,
+        # on the side `way`, and the jump leans into it (a platform is no wall from the side).
+        self.up, self.got, self.t_hand, self.side = float(up), 0.0, None, (1 if way == "east" else -1)
         word = next((n for n in bar_names(L).values() if str(item).lower() in n.lower()), str(item))
         b = Place.before(self, L, item=word, at=self._rows(), back=back); self.word, self.end = word, None
         if not self.refused and "platform" not in word.lower(): self.refused = f"not done: '{word}' is no platform: a solid block cannot be laid where I stand (no key pressed)"
         self.budget = 0.0 if self.refused else self.HAND_S + math.ceil(self.up / self.ROWS) * (self.ROWS * (self.TAP + self.GAP + .1) + 4.0)
         return dict(b, y=L.body.y())
 
-    def _rows(self): return [(-.5, r) for r in range(int(min(self.ROWS, max(1, math.ceil(self.up - self.got - .5)))))]      # -.5: the tile that holds my centre
+    def _rows(self):
+        # whole rounds only (live 18:47 and the stand-in agree): after a round of 2 rows the jump's top is 4 over the column, the longer fall
+        # carries the lean past it and I come down beside it. A ladder may end up to ROWS - 1 over what was asked.
+        self.nrows = self.ROWS
+        return [(self.side * d, r + .5) for r in range(-1, self.nrows) for d in (1.5, 2.5)]      # from the row I stand on (it joins my floor) upward
 
     def _end(self, ok, words):
         self.end = (ok, f"{'LADDER' if ok else 'LADDER ENDED'}: standing {self.got:.0f} tiles up{words}"); self.budget = 0.0; return {}
 
-    def want(self, L, now, before, up=5, item="Wood Platform", back=None):
+    def want(self, L, now, before, up=5, item="Wood Platform", back=None, way="west"):
         if self.refused or self.end: return {}
         hand = {"item": self.word, "use": False}; y = L.body.y()
         if self.phase in ("select", "tap", "gap"):
@@ -2256,16 +2263,16 @@ class Ladder(Place):
             if not (self.phase == "gap" and now - self.t_ph >= self.GAP and self.i + 1 >= len(self.tg)): return Place.want(self, L, now, before, self.word)
             self.phase, self.t_ph, self.yb, self.y_was, self.t_still = "jump", now, y, y, now
         if abs(y - self.y_was) > .1: self.y_was, self.t_still = y, now
-        if now - self.t_ph < self.HOLD: return {"hand": hand, "legs": {"move": None, "jump": True}}
+        if now - self.t_ph < self.HOLD: return {"hand": hand, "legs": {"move": way if self.LEAN[0] <= now - self.t_ph < self.LEAN[1] else None, "jump": True}}
         if now - self.t_ph < self.AIR or now - self.t_still < .3 and now - self.t_ph < 2.5: return {"hand": hand, "legs": {"move": None, "jump": False}}
-        rose, n = self.yb - y, len(self.tg); self.got = before["y"] - y
+        rose, n = self.yb - y, self.nrows; self.got = before["y"] - y
         if self.got >= self.up - .5: return self._end(True, "")
         if rose < n - .6:
             read = getattr(L.body, "land_read", lambda: True)()
-            return self._end(False, f" of {self.up:.0f}; {n} platforms clicked, a rise of {n} expected, {rose:+.1f} seen" + ("" if read else " (the land is not read here: I may stand higher)"))
+            return self._end(False, f" of {self.up:.0f}; {n} rows of platforms clicked, a rise of {n} expected, {rose:+.1f} seen" + ("" if read else " (the land is not read here: I may stand higher)"))
         self.tg = self._rows(); self._round(now); return {"hand": hand}
 
-    def seen(self, L, before, up=5, item="Wood Platform", back=None):
+    def seen(self, L, before, up=5, item="Wood Platform", back=None, way="west"):
         if self.refused: return False, self.refused
         return self.end or (False, f"BUDGET: LADDER ENDED: standing {before['y'] - L.body.y():.0f} tiles up, at {self.phase}")
 
