@@ -44,6 +44,11 @@
     "why": "a pond whose far bank is in view is on the route: cross it"
    },
    {
+    "when": "ended go: walked into water",
+    "do": "task go way=east tiles=40 swim=out dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
+    "why": "the walk's own words for standing in water (23 Dec: until the notes were cut off, this ending was answered by accident, through my cross= reason echoed in them)"
+   },
+   {
     "when": "ended go: in water",
     "do": "task go way=east tiles=40 swim=out dark=\"open surface: the walk watches ahead itself and stops short of what it sees\"",
     "why": "in water: on across and out"
