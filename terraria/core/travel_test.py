@@ -524,7 +524,7 @@ def test_m():
     check(ev_ == "done" and "far bank reached" in txt and W.mx > 65 and not W.waist_wet() and W.breath_min >= 23 and 300 - W.carry["dirt"] <= 47,
           f"M1 a lake 45 wide, reach 5: over it dry, the row one tile high ({300 - W.carry['dirt']} blocks; {txt[:170]})")
     ev_, txt, W = bridge_run(reach=(18.5, 16.5))
-    check(ev_ == "done" and "reach 18.5" in txt and " 5 stand(s)" in txt, f"M2 the Journey reach is found by outcome: fewer stands ({txt[:170]})")
+    check(ev_ == "done" and "reach 18.5" in txt and " 6 stand(s)" in txt, f"M2 the Journey reach is found by outcome: fewer stands ({txt[:170]})")
     ev_, txt, W = bridge_run("bridge way=west", lake=(-60, 45, 10), at=-9)
     check(ev_ == "done" and W.mx < -60 and not W.waist_wet(), f"M3 the same to the west ({txt[:120]})")
     ev_, txt, W = bridge_run(fail=_some)
@@ -573,6 +573,45 @@ def _cave_under_lip(R, W):                                      # a lip 9 high f
     W._top = None
 
 
+def _low(w, d=6, wet=0, x=20):
+    """The ground d lower from x on for w columns, the lowest `wet` rows of it under water: a hill's edge with a far side below me."""
+    def build(R, W):
+        import world
+        f = W.prof[x]; R.add_pit(W, x, d, w); W.wet[x - world.X0:x + w - world.X0, f - d - world.Y0:f - d + wet - world.Y0] = True
+        for c in range(x, x + w): W.prof[c] = W.surface[c] = f - d
+        W._top = None
+    return build
+
+
+def test_p():
+    # P (23 Dec, film claude_88 16:54-16:58: three bridges, none finished): the floor's end is found by the bridge, the row is never walked off
+    keep = holds.far_bank; lie = lambda v, way, moved=0.0: (lambda f: f and (f[0], 4, True))(keep(v, way, moved))
+    for name, fb in (("read right", keep), ("read 4 wide", lie)):
+        holds.far_bank = fb
+        try: ev_, txt, W = land_run(_low(80, 6, 3), 18, "bridge way=east tiles=16")
+        finally: holds.far_bank = keep
+        check(ev_ == "done" and txt.startswith("WALKWAY LAID") and W.my == 0 and 33 < W.mx <= 36.5 and W.carry["dirt"] == 284, f"P1 a lake 3 under a hill's edge, its far bank out of reach below ({name}): 16 level blocks, standing at their end, x {W.mx:.1f} ({txt[:150]})")
+    for at in (4, 8, 12, 15):
+        ev_, txt, W = land_run(_low(80), at, "bridge way=east tiles=10")
+        want = at >= 12                                         # farther than the near eyes' 9 columns and the ground line's hole: nothing to bridge from there
+        check((ev_ == "done" and "WALKWAY LAID" in txt and W.my == 0 and 27 < W.mx <= 30.5) or (not want and "nothing to bridge" in txt), f"P2 {20 - at} tiles before the floor's end, a floor 6 lower: walks to it, lays 10 ({ev_}: {txt[:130]})")
+    def old(R, W):
+        import world
+        _low(80, 6, 3)(R, W); W.solid[20 - world.X0:25 - world.X0, -1 - world.Y0] = True; W._top = None
+    ev_, txt, W = land_run(old, 17, "bridge way=east tiles=10")
+    check(ev_ == "done" and "WALKWAY LAID" in txt and W.my == 0 and 32 < W.mx <= 35.5, f"P3 five blocks of an older row are there: goes on from their end, x {W.mx:.1f} ({txt[:150]})")
+    ev_, txt, W = land_run(_low(12, 6), 16, "bridge way=east tiles=40")
+    check(ev_ == "done" and "far side reached" in txt and W.my == 0 and W.mx > 32 and 300 - W.carry["dirt"] <= 13, f"P4 a level far side 12 on: over it, then no more blocks ({300 - W.carry['dirt']} laid; {txt[:110]})")
+    ev_, txt, W = land_run(lambda R, W: None, 0, "bridge way=east tiles=10")
+    check(ev_ == "no outcome" and "nothing to bridge" in txt and W.carry["dirt"] == 300, f"P5 level ground: nothing laid ({txt[:80]})")
+    # P6 the film's own frames: the floor's end as the eyes read it, and no far side past the five blocks over the lake
+    import numpy as np, view; from PIL import Image; got = {}
+    for k in ("16543146", "16553846", "16581640"):
+        v = view.from_picture(np.asarray(Image.open(os.path.join(HERE, "runs", f"claude88_{k}_look.png")).convert("RGB").resize((1920, 1080))), 0.0, 0.0)
+        B = Walker(); B.view = lambda v=v: v; L = make_loop(B); b = holds.Bridge(); b.way, b.sd, b.line, b.front = "west", -1, None, 6.0; b._profile(L, 0.0); got[k] = (b._edge(L), b._lands(L), b._lands(L, 2))
+    check(7 <= (got["16543146"][0] or 0) <= 10 and got["16553846"] == (7, False, False) and (got["16581640"][0] or 99) >= 10, f"P6 (floor's end, far side past 6 tiles) on three frames: by eye 7-8, 6-7, 11-12 ({got})")
+
+
 def test_n():
     # N (23 Dec, two live blockers): a floor over a hole with no floor in view, a stair up a lip higher than my jump
     for w in (9, 30):
@@ -590,12 +629,13 @@ def test_n():
     import json, goalrec
     sh = goalrec.parse_sheet(json.load(open(os.path.join(HERE, "plans", "quiz_ocean_sheet.json"), encoding="utf-8"))["sheet"]); L = loop.Loop.__new__(loop.Loop); L.sheet = sh
     T = {"done; ended: a PIT deeper than 6 about 0 tiles ahead (9 or more wide: bridge-it (task bridge))": "ended go: pit bridge-it", "done; ended: a PIT about 0 tiles ahead (3 wide)": "ended go: pit",
-         "done; ended: LEFT THE SURFACE: under a roof, open sky 10 tiles back west": "ended go: left the surface"}
+         "done; ended: LEFT THE SURFACE: under a roof, open sky 10 tiles back west": "ended go: left the surface",
+         "done; ended: ROOF AHEAD about 9 tiles ahead (a cave mouth or a deep overhang: 5 columns of open way with rock over them, two readings; my way is over it): stopped 8 tiles before it. Not ground: the caller decides (bridge, go round, another way)": "ended go: roof ahead"}
     got = {k: (L._line_ended("go", k) or {}).get("when") for k in T}; check(got == T, f"N6 each ending meets its own line ({list(got.values())})")
 
 
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_a_pond, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n):
+    for t in (test_a, test_a_shallow, test_a_pond, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n, test_p):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

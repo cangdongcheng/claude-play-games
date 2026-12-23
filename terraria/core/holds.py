@@ -687,7 +687,7 @@ class Go(Task):
     KEEP = 8.0
     GAIN_MIN = 1.0
     OBST = {"water": "WATER about {n} tiles ahead", "drop": "a DROP about {n} tiles ahead", "wall": "a WALL above my jump about {n} tiles ahead",
-            "pit": "a PIT deeper than 6 about {n} tiles ahead"}
+            "pit": "a PIT deeper than 6 about {n} tiles ahead", "roof": "ROOF AHEAD about {n} tiles ahead"}
 
     def _mark(self, L, before, kind, d, detail):
         """An obstacle seen d tiles ahead of me now: the walk may go on to KEEP tiles before it (the nearest one seen counts)."""
@@ -1203,6 +1203,8 @@ class Go(Task):
             if getattr(self, "roof", None) is None: self.roof = opensky.Walk()
             self.left = self.roof.read(v, self.way, x / TILE)
             if self.left: self.budget = 0.0; return {}
+            r = self.roof.ahead(v, self.way, x / TILE) if self.wet_t is None else None         # the mouth seen BEFORE I am in it (death 92)
+            if r and (self.obst is None or self.obst[0] != "roof"): self._mark(L, before, "roof", r["d"], f"a cave mouth or a deep overhang: {r['say']}; my way is over it")
         if to and not self.leap:                    # the remembered scene's wall or pit (below) is marked before the stop is judged
             s0 = scene_now(L)
             if s0 is not None:
@@ -2228,13 +2230,16 @@ class Bridge(Go):
         way    east | west     item  a word or name on the bar (default: the most plentiful placeable thing that is not on the keep
         rise   1 = a stair up a lip higher than my jump: from under a roof back to the open sky first, room for one step a column, two
                tiles a step, up, the last few tiles jumped: "top reached" | "NO LIP" | "NO ROOM"; tiles= the most steps
-        With no water ahead the row goes over a hole with no floor in view: "far side reached".
+        With no water ahead the row goes over a hole with no floor in view: "far side reached"; with tiles=, over any fall ahead.
+        It walks to the floor's end itself (_edge), never past the last block it saw laid unless ground at the row's own level is seen
+        beyond it (_lands; 23 Dec, film claude_88 16:55:39: a lake read 4 wide for 18 "was" bridged by 5 blocks, 8 over the water, and I
+        walked off their end). A far side lower than that, or never in view: level blocks up to tiles=, then "WALKWAY LAID", standing on it.
         tiles  at most this many tiles of row (default 200)          list of knowledge/placeables.json; counts by the reading "counts")
         have   how many I carry, when I read it from the slot (no reader of mine reads a slot's count)
 
     The reach is found by outcome: the farthest tile that took. Ends, each by its words: "far bank reached" (done); "NOT ENOUGH BLOCKS"
     (before any key: the far bank in view and the told count too small; with tiles= I go anyway); "OUT OF BLOCKS"; "FELL IN"; "NOT PLACED"
-    (a tile did not appear twice in a row); "BUDGET"; "ROW LONG ENOUGH" (tiles= laid)."""
+    (a tile did not appear twice in a row); "BUDGET"; "WALKWAY LAID" (tiles= laid: done)."""
     name, channels, priority, needs, parts = "bridge", ("legs", "hand", "pointer"), 0, ("names", "sight"), ("select",)      # 0, as tunnel: a guard yields the hand while no harm is near, and has it back when one is
     expect = "each clicked tile of the row changes in the picture; the row meets the far bank (the minimap shows no water before its end) and I stand on the bank, dry"
     weak = ("a tile is judged by its picture's change (CHANGED): a creature or a cloud passing there changes it too, and an unlit row shows nothing; where the water is comes from the "
@@ -2249,6 +2254,9 @@ class Bridge(Go):
     BACK_OFF = 1.5                   # tiles from the last laid tile's aimed point to my centre when I stop: its end is 1.5-2.5 ahead
     NEAR = 14.0                      # tiles: water farther than this is walked to first (go), not bridged from here
     FELL = 1.5                       # tiles lower than the row = off it
+    LAND = 2                         # tiles: ground this little under the row's level is stepped onto; lower is no far side
+    STAND = 2.5                      # tiles from my centre to the floor's end when I lay the first tile
+    PER = CLICK + UP + 1.1           # s a tile: the click, and a share of the looks and short walks (usual reach: about 3 tiles a stand)
     DEFAULT = 200
 
     def before(self, L, way="east", item=None, tiles=None, have=None, rise=None, dark=None):
@@ -2263,7 +2271,7 @@ class Bridge(Go):
             try: L.body.allow_dark(5.0, "emergency named by the caller: " + str(dark))
             except Exception: pass
         self.rise = bool(rise); self.kind = "stair" if rise else None      # else "water" or "gap", by what is ahead
-        self.steps, self.backs, self.N, self.H = 0, 0, 0, None; self.p0 = self.face = self.line = None
+        self.steps, self.backs, self.N, self.H = 0, 0, 0, None; self.p0 = self.face = self.line = self.prof = None; self.solid = False
         if not self.way: self.refused = "way= east or west"; return b
         bar = bar_names(L); cnt = {}
         try:
@@ -2294,6 +2302,9 @@ class Bridge(Go):
         if fb is None or fb[0] > self.NEAR and self.kind is None:
             g = self._gap_at(L)
             if g and g[0] <= self.NEAR: fb, self.kind = g, "gap"
+        if fb is None and self.partial:                              # a walkway of tiles= blocks over whatever is below the floor's end
+            d = self._edge(L)
+            if d is not None: fb, self.kind = (d, 1, False), "gap"
         if fb is None:
             if now - self.t0 < self.LOOK_S: return "wait"
             self.refused = "NO WATER and no hole seen that way: nothing to bridge"; return "end"
@@ -2304,8 +2315,7 @@ class Bridge(Go):
                            + f"; I lay '{self.item}', " + (f"{int(self.n)} of them" if self.n is not None else "count not told (have=N)"))
         if fb[2] and self.n is not None and self.n < need and not self.partial:
             self.refused = f"NOT ENOUGH BLOCKS: {self.say_expect}. No key pressed; tiles=N lays a part anyway"; return "end"
-        per = self.CLICK + self.UP + .1 + 1.0                       # s a tile: the click, and a share of the looks and short walks (usual reach: about 3 tiles a stand)
-        self.budget = 15.0 + per * min(self.cap, need if fb[2] else self.cap, self.n if self.n is not None else 1e9)
+        self.budget = 15.0 + self.PER * min(self.cap, need if fb[2] else self.cap, self.n if self.n is not None else 1e9)
         try: L._emit("bridge expects", unit=self.name, seen=self.say_expect + f"; at most {self.budget:.0f} s")
         except Exception: pass
         return "go"
@@ -2405,11 +2415,14 @@ class Bridge(Go):
 
     def _plan(self, L, now, idle):
         """Standing, the item in hand, the pointer off the row: end, walk, or lay the next tiles."""
-        x = self.X(L); fb = self._water_at(L)
+        x = self.X(L); fb = self._water_at(L); self._profile(L, now)
         if self.front is not None:
-            if (self.far is not None and self.front >= self.far - .5) or (self.far is None and fb is None and self.kind == "water"):
-                self._start_walk(L, now, max(self.front, self.far or self.front) + 2.0, whole=True); self.st = "over"; return idle
-            if self.placed >= self.cap: return self._done(False, "ROW LONG ENOUGH")
+            if self._lands(L): return self._over(L, now) or idle
+            if self.placed >= self.cap:
+                if self.front - x > self.BACK_OFF + .6 and self.bad < 2: self._start_walk(L, now, self.front - self.BACK_OFF); return idle
+                return self._done(True, "WALKWAY LAID, standing at its end")
+            if self.far is not None and self.front >= self.far - .5: self.far = None     # the far bank was not there: a lower one, or a misread width
+        elif self._nearer(L, now, fb): return idle
         if self.n is not None and self.placed >= self.n: return self._done(False, "OUT OF BLOCKS")
         k0 = self._floor_ends(L, fb) if self.front is None else max(0, math.ceil(self.front - x) - 1)
         if self.front is not None:
@@ -2425,16 +2438,53 @@ class Bridge(Go):
         if self.t_first is None: self.t_first = now
         return idle
 
+    def _edge(self, L):
+        """Tiles from my centre to the first column ahead that is no floor to walk on, by the near eyes: not seen, water, a hole, or a fall of
+        3 or more within two columns (a slope is floor). None: floor as far as they see."""
+        import view
+        v = view_now(L); A = view.ahead(v, self.way, self.X(L) - v.get("x", L.body.x()) * self.sd / TILE) if v else None; last = [0]
+        for i, c in enumerate(A or ()):
+            if c == "wall": break
+            if not isinstance(c, int) or c - max(last[-2:]) <= -3: return i + view.FIRST
+            last.append(c)
+        return None
+
+    def _nearer(self, L, now, fb):
+        """Before the first tile: walk to the floor's end, a short leg and a look at a time, on floor I see only. -> True: walking."""
+        import view
+        d = self._edge(L); d = view.VIEW_SPAN + view.FIRST if d is None else d
+        if fb and not self.solid: d = min(d, fb[0])                 # the map's water may be nearer; where nothing took, something solid is there: the eyes alone
+        if d - self.STAND < 1.2 or self.creeps >= 10: return False
+        self.creeps += 1; self.budget += 3.0
+        self._start_walk(L, now, self.X(L) + min(d - self.STAND, self.REACH - .2)); return True
+
     def _floor_ends(self, L, fb):
-        """The first tile to try before any is laid: one before the floor ends ahead (the view's column codes: a drop, water, not lit), at the latest the minimap's water."""
-        k = int(fb[0]) if fb else 6
-        v = view_now(L)
-        if v:
-            import view
-            A = view.ahead(v, self.way, self.X(L) - v.get("x", L.body.x()) * self.sd / TILE) or []
-            d = next((i + view.FIRST for i, c in enumerate(A) if c in ("water", "drop", "deep", "dark") or (isinstance(c, int) and c < 0)), None)
-            if d is not None: k = min(k, d)
-        return max(0, k - 2)
+        """The first tile to try before any is laid: two before the floor's end ahead, at the latest the minimap's water."""
+        d = self._edge(L); return max(0, min(int(fb[0]) if fb and not self.solid else 6, 99 if d is None else d) - 2)
+
+    def _profile(self, L, now):
+        """The ground line, remembered while I go: my map icon hides the columns near me, which were read from farther away."""
+        import groundline
+        v = view_now(L); f = (v or {}).get("far")
+        if self.line is None:
+            g = getattr(getattr(L, "T", {}).get("go"), "ground", None); self.line = g.line if g is not None else groundline.Line()     # what the walk here read
+        self.prof = (v.get("x", L.body.x()) / TILE, self.line.update(dict(f, h=dict(f["h"]), code=dict(f["code"]), src=dict(f["src"])), v.get("x", L.body.x()) / TILE, now)) if f else None
+        return self.prof
+
+    def _lands(self, L, first=1):
+        """Is there ground at the row's own level (LAND lower at most) in the columns first..3 past the row's end? By the ground line; where it
+        knows nothing, by the near eyes; unknown = no: the row goes on."""
+        import view
+        v = view_now(L); A = view.ahead(v, self.way, self.X(L) - v.get("x", L.body.x()) * self.sd / TILE) if v else None
+        for j in range(first, 4):
+            c = None
+            if self.prof: d = int(round(self.front + j - self.prof[0] * self.sd)); c = self.prof[1]["code"].get(d if self.sd > 0 else -d - 1)
+            i = int(round(self.front + j - self.X(L))) - view.FIRST
+            if c is None and A and 0 <= i < len(A): c = A[i]
+            if c != "wall" and not (isinstance(c, int) and c >= -self.LAND): return False
+        return True
+
+    def _over(self, L, now): self._start_walk(L, now, self.front + 2.5, whole=True); self.st = "over"
 
     def _judge(self, L, now):
         import units
@@ -2448,18 +2498,16 @@ class Bridge(Go):
         short = bool(took) and took[-1] < self.aims[-1]
         if took:
             if self.front is None: self.floor_end = x + took[0]
-            self.front = x + took[-1] + .5; self.placed += len(took); self.bad = 0
+            self.front = x + took[-1] + .5; self.placed += len(took); self.bad = 0; self.budget += self.PER * len(took)       # the width was a guess; the blocks are not
             if short:
                 if self.reach is not None and took[-1] < self.reach - 1: self._miss(f"tile {took[-1] + 1} ahead did not appear", bad=False)
                 self.reach = max(self.reach or 0, took[-1])
             elif self.reach is not None: self.reach = max(self.reach, took[-1])
             return self._go("park", now - self.PARK_S)
-        fb = self._water_at(L)
-        if self.front is not None and self.far is None and fb is None and self.kind == "water": return self._go("park", now - self.PARK_S)
-        if self.front is not None and self.far is not None and x + self.aims[-1] + .5 >= self.far - 1.5 and self.front >= self.far - 2.5:
-            self.front = self.far; return self._go("park", now - self.PARK_S)         # nothing changed because the far bank's ground is there
-        if self.front is None and self.aims[0] > 1 and self.creeps < 6:  # nothing took: out of my reach from here: nearer to the floor's end
-            self.creeps += 1; self._start_walk(L, now, x + min(2.0, self.aims[0] - 1.0)); return
+        if self.front is not None and self._lands(L, 2): self._over(L, now); return      # nothing changed because the far side's ground is there
+        if self.front is None:                                          # nothing took: solid there, or out of my reach: nearer to the floor's end
+            self.solid = True
+            if self._nearer(L, now, None): return
         if self.front is not None and self.front - x > 2.5:             # the row's end is beyond my reach from here
             self._start_walk(L, now, self.front - self.BACK_OFF); return
         self._miss(f"tiles {self.aims[0]}..{self.aims[-1]} ahead: changes " + ", ".join(f"{ch[k]:.0f}" for k in self.aims[:6]) + f" (a laid tile is over {CHANGED:g})")
@@ -2476,11 +2524,9 @@ class Bridge(Go):
     def _lip(self, L, now):
         """The lip ahead from the ground line (core/groundline.py, remembered while I walk): (its face along my way, its top over my feet) or None."""
         import groundline
-        v = view_now(L); f = (v or {}).get("far")
-        if not f: return None
-        if self.line is None:
-            g = getattr(getattr(L, "T", {}).get("go"), "ground", None); self.line = g.line if g is not None else groundline.Line()     # what the walk here read
-        x0 = v.get("x", L.body.x()) / TILE; r = self.line.update(dict(f, h=dict(f["h"]), code=dict(f["code"]), src=dict(f["src"])), x0, now)
+        p = self._profile(L, now)
+        if not p: return None
+        x0, r = p
         for e in groundline.events(r, self.way, 40):
             if e["kind"] not in ("wall", "rise") or e["size"] <= self.LIP_JUMP: continue
             top = [r["h"].get(d if self.sd > 0 else -d - 1) for d in range(e["d"], e["d"] + 3)]; top = max([h for h in top if h is not None], default=0)

@@ -74,6 +74,11 @@
     "why": "over the hole: the walk goes on"
    },
    {
+    "when": "ended go: roof ahead",
+    "do": "task bridge way=east rise=1 tiles=20",
+    "why": "a cave mouth ahead, still under the open sky: a stair over its lip"
+   },
+   {
     "when": "ended go: left the surface",
     "do": "task bridge way=east rise=1 tiles=20 dark=\"out from under the roof, the way I came\"",
     "why": "a cave mouth under a lip: back to the open sky (the task does it), then a stair over the lip"

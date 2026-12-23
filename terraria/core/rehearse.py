@@ -327,7 +327,7 @@ class RehearseWorld(scenario.ScenarioWorld):
                 if self.wet[c - world.X0, r - world.Y0]: return "water"
             return 0
         import opensky                              # am I under the open sky (23 Dec), from the world's tiles
-        v["sky"] = opensky.from_world(self.s, self.sky, a, b, ft, x0=world.X0, x1=world.X1)
+        v["sky"] = opensky.from_world(self.s, self.sky, a, b, ft, x0=world.X0, x1=world.X1, day=not self.is_night())
         import groundline                           # the far ground line, as the live view carries it (23 Dec)
         v["far"] = groundline.from_world(self.s, lambda c, r: world.Y0 <= r < world.Y1 and bool(self.wet[c - world.X0, r - world.Y0]), a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1)
         v["mm"] = {"E": ["icon"] + [code(b + d) for d in range(2, self.MM_SPAN + 1)], "W": ["icon"] + [code(a - d) for d in range(2, self.MM_SPAN + 1)]}
