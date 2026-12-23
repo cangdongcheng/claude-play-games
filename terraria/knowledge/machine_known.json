@@ -1,0 +1,17 @@
+{
+ "what": "The game settings my picture readers and key habits were built and scored in. core/machine.py compares the game's own settings with this list. Remarks only, nothing refuses. Only these keys are ever read.",
+ "read": "23 Dec 2026, this machine's settings; LightingMode is the readers' value (Color), not this machine's (Retro). Menu places under General were read on a stored picture (runs/20261222_213342_look.png); the others are from memory, not checked on screen.",
+ "keys": {
+  "DisplayWidth": {"value": 1920, "breaks": "every reader looks at fixed shares of the picture; the game does not grow its interface with the resolution, so at another width the hearts, bar and minimap sit elsewhere", "set": "Settings > Video > Resolution 1920x1080"},
+  "DisplayHeight": {"value": 1080, "breaks": "same as DisplayWidth; and a picture that is not 16:9 shifts everything read by its height (ground, minimap)", "set": "Settings > Video > Resolution 1920x1080"},
+  "Fullscreen": {"value": true, "breaks": "a window can be smaller than the resolution or partly covered; aim and crops follow the window's inside", "set": "Settings > Video > Fullscreen on"},
+  "Zoom": {"value": 1.0, "breaks": "tiles are no longer 16 px at 1920 wide: ground, creatures, reach and aim are all wrong", "set": "Settings > General > Zoom 100%"},
+  "UIScale": {"value": 1.0, "breaks": "hearts, bar, item names and minimap are drawn at another size and place: life, lit slot and map readers fail", "set": "Settings > General > UI Scale 100%"},
+  "LightingMode": {"value": 3, "names": {"0": "White", "1": "Retro", "2": "Trippy", "3": "Color"}, "breaks": "readers mostly scored in Color: light, darkness and creature thresholds are unverified in any other mode (knowledge/lighting_modes.json)", "set": "Settings > Video > Lighting: Color (or measure the readers again in this mode)"},
+  "Language": {"value": "en-US", "breaks": "item names, pickups, death and event texts are read as English words", "set": "main menu > Settings > Language > English"},
+  "AutoPause": {"value": false, "breaks": "timing: the plans count on the world going on while the bag is open", "set": "Settings > General > Autopause off"},
+  "PlayWhenUnfocused": {"value": false, "breaks": "what the game does while another window is in front: waits and parking the game were tried only with this off", "set": "Settings > General > Pause When Unfocused: On"},
+  "SmartCursorToggle": {"value": true, "breaks": "Ctrl is pressed once to switch the smart cursor; in hold mode one press does nothing lasting", "set": "Settings > Cursor > Smart Cursor Mode: Toggle"},
+  "PlayerResourcesSet": {"value": "New", "names": {"New": "Fancy", "Default": "Classic"}, "breaks": "hearts are read by the Fancy heart's shape: another style gives no life at all", "set": "Settings > Interface > Health and Mana Style: Fancy"}
+ }
+}
