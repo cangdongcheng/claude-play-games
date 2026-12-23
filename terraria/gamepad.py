@@ -68,18 +68,6 @@ def hwnd():
     return _hwnd
 
 
-_FLAG = os.path.join(os.path.dirname(os.path.abspath(__file__)), "sentinel.flag")
-
-
-def _wait_for_sentinel():
-    """While the sentinel fights (limbs/sentinel.py), every other script's keys and clicks wait (at most 20 s), and are let go first."""
-    if os.environ.get("SENTINEL_CHILD") or not os.path.exists(_FLAG):
-        return
-    end = time.time() + 20
-    while os.path.exists(_FLAG) and time.time() < end:
-        time.sleep(.05)
-
-
 HERE = os.path.dirname(os.path.abspath(__file__))
 OVERRIDES, GUARD_LOG = os.path.join(HERE, "dark_overrides.log"), os.path.join(HERE, "dark_guard.log")
 CACHE = .4                 # (task) seconds a reading is reused
@@ -438,7 +426,6 @@ install()
 
 def key(vk, down):
     if vk == ESC: raise ValueError("never press Escape from a script")
-    if down: _wait_for_sentinel()
     win32api.keybd_event(vk, win32api.MapVirtualKey(vk, 0), 0 if down else win32con.KEYEVENTF_KEYUP, 0)
 
 
@@ -447,12 +434,10 @@ def tap(vk, s=.1):
 
 
 def mouse(down):
-    if down: _wait_for_sentinel()
     win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN if down else win32con.MOUSEEVENTF_LEFTUP, 0, 0)
 
 
 def point(x, y):
-    _wait_for_sentinel()
     l, u, w, h = t.client_rect(hwnd())
     at = int(l + x / t.REF_W * w), int(u + y / t.REF_H * h)
     win32api.SetCursorPos(at)
@@ -465,7 +450,6 @@ XBUTTON = {"X1": 1, "X2": 2}                   # the side buttons (Terraria's Mo
 
 def xbutton(name, down):
     """A mouse side button ("X1" | "X2") down or up, through the guarded mouse_event like every other input."""
-    if down: _wait_for_sentinel()
     win32api.mouse_event(XDOWN if down else XUP, 0, 0, XBUTTON[name])
 
 

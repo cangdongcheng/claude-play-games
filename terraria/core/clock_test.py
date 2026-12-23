@@ -24,6 +24,7 @@ def check(good, what):
 def stub(argv):
     d = os.environ["CLOCK_DIR"]; case = json.load(open(os.path.join(d, "case.json"), encoding="utf-8"))
     import live, bodies, game, windows, win32gui, gamepad, sheet_test, readers, goalrec, holds
+    import spine; _Board = spine.Board; spine.Board = lambda path=None, **k: _Board(os.path.join(d, "board.json"), **k)   # never the real scoreboard
     live.RUNS = d; live.STATE, live.GOAL, live.INBOX, live.ORDERS = (os.path.join(d, n) for n in ("state.json", "goal.json", "inbox.jsonl", "orders.json"))
     live.LAST_LIFE, live.CAUSES = os.path.join(d, "last_life.json"), os.path.join(d, "causes.jsonl"); readers.TOLD = os.path.join(d, "told.json")
     goalrec.GOAL, goalrec.STATUS = live.GOAL, os.path.join(d, "status.txt")

@@ -381,8 +381,6 @@ def check(unit, target=None, S=None):
                 add("REFUSED", "needs a look", f"night: sight needs blind told false within 5 s (told {'never' if tb is None else f'{tb:.0f} s ago'})",
                     "make light first (place item=torch at=beside), then look; tell blind false from that lit look IN the call "
                     "(--tell / the loop's --first). Night and no light: nothing can be judged, so light comes before any move")
-    if AS_ON_21_DEC["on"] and S.get("life") is not None and S.get("low_at") is not None and S["life"] <= float(S["low_at"]):   # since 22 Dec a loop STARTED under the mark does not freeze for it (loop.py)
-        add("FREEZE", "low_at", f"life {S['life']:.0f} <= low_at {S['low_at']}: the loop freezes at its first tick", "heal, or found(why) and a lower low_at")
     g = S["guard"]; b = blind(S); keys = UNIT_KEYS.get(unit, ["L"])
     if b:
         torch = unit == "torch" or (unit == "place" and str(target.get("item", "")).lower().startswith("torch"))
@@ -542,8 +540,6 @@ def cases():
         ("23:07:49 place torch: already lit", "place", dict(item="torch", at="beside"), dict(pic("23:07:48"), told_names=3, missed=""), "NO OUTCOME", "place: already lit"),
         # under water: the torch found no wall (23:11:53)
         ("23:11:51 place torch under water", "place", dict(item="torch", at="beside"), dict(pic("23:11:50"), told_names=3, missed="", water=1), "NO OUTCOME", "place: water"),
-        # low_at: frozen at life 20 (22:55:48)
-        ("22:55:48 the loop froze on low", "go", dict(way="west", tiles=6), dict(pic("22:55:47"), life=20, low_at=20, missed="", dark=.2, lit=.5), "FREEZE", "low_at"),
         # calls that WENT (each must be predicted go): torches placed in the dark, descends from a lit spot, a day walk
         ("23:07:43 place torch in the dark: done", "place", dict(item="torch", at="beside"), dict(pic("23:07:42"), told_names=3, missed=""), "go", None),
         ("23:10:54 place torch in the dark: done", "place", dict(item="torch", at="beside"), dict(pic("23:10:53"), told_names=3, missed=""), "go", None),
@@ -611,8 +607,6 @@ def selftest():
     S3 = dict(S2, missed=["go"]); assert check("go", dict(tiles=3), S3)[0]["lock"] == "missed before"
     S4 = dict(S2, told_blind=6.0); assert check("descend", dict(tiles=3), S4)[0]["lock"] == "needs a look"
     S5 = dict(S2, lock=True); assert verdict(check("loop", {}, S5)) == "REFUSED"
-    S6 = dict(S2, life=9.0, low_at=10); assert verdict(check("go", dict(tiles=3), S6)) != "FREEZE"      # since 22 Dec: a loop started under the mark does not freeze for it
-    AS_ON_21_DEC["on"] = True; assert verdict(check("go", dict(tiles=3), S6)) == "FREEZE"; AS_ON_21_DEC["on"] = False
     print("preflight selftest: ALL OK")
 
 

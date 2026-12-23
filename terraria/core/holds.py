@@ -1189,13 +1189,6 @@ class Go(Task):
         if r and now > self.jump_till + .3 and r[0] <= self._lead(r[1]) and (self.rise_last is None or abs(face - self.rise_last) > 2):
             self.jump_till = now + .4; self.pre = getattr(self, "pre", 0) + 1; self.jumped = getattr(self, "jumped", 0) + 1
             self.rise_pre = getattr(self, "rise_pre", 0) + 1; self.rise_last = face
-        # faster than the READ ground lets me stop: no key this tick. Only where the far line read something (by day, on the surface):
-        # in the dark it says nothing, and there the walk is as it was (rehearsal 23 Dec, seeds 302-303: a crawl in the night's dark
-        # ended in two falls of 36 tiles that the walk without this rule did not take; not understood yet, so not changed there).
-        # travel.json far_speed_rule (0 now): with it on, the simulator's easy seed 200 took 24 stops for 1 (chain_test); the hole mark
-        # above is what the live fall needed, and it stays on.
-        if fg and fg.get("read") and travel("far_speed_rule", 0) and getattr(self, "vnow", 0.0) > fg["limit"] and now > self.jump_till:
-            self.slowed = getattr(self, "slowed", 0) + 1; self.last = None; return {}
         fp = getattr(self, "far_pit", None)
         if fp is not None:
             import groundline

@@ -33,10 +33,6 @@ CALLER = "the caller"
 LOSS = 5.0                                 # life points lost during one unit that set the alarm (a hit is 10+)
 
 
-class Danger(Exception):
-    """Raised inside act() when going on would be harmful (life falling, something on me): the unit ends 'danger'."""
-
-
 class Unit:
     name = ""; level = 0; needs = (); made_of = (); expect = ""; budget = 3.0; settle = 1.0
 
@@ -168,8 +164,6 @@ class Run:
             before = u.before(self, **target)
             try:
                 u.act(self, **target)
-            except Danger as e:
-                self.stack.pop(); self.missed.add(key); return self._end(r, DANGER, seen=str(e), t0=t0)
             except Exception as e:                                # a guard or a fault inside the act: no outcome, with what it said
                 self.stack.pop(); self.missed.add(key); return self._end(r, NO_OUTCOME, seen=f"{type(e).__name__}: {e}", t0=t0)
             ok, saw = u.seen(self, before, **target); end = t0 + u.budget + u.settle
