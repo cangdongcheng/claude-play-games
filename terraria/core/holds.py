@@ -620,6 +620,9 @@ def far_bank(v, way, moved=0.0):
     return (k + 1 - moved, j - k, j < len(codes) and isinstance(codes[j], int))
 
 
+NOTES = "; on the way: "          # what a walk did to keep going: description, cut off before a sheet line is matched (loop._line_ended)
+
+
 class Go(Task):
     name, channels, priority, needs = "go", ("legs",), 0, ()
     expect = ("N tiles gained that way by the sliding land (or the named reading turned true) before the deadline; or, short of N, "
@@ -880,7 +883,7 @@ class Go(Task):
         if getattr(self, "gaps", 0): out.append(f"jumped {self.gaps} gap(s) with no floor at a run, the far lip in view")
         if getattr(self, "rise_pre", 0) or getattr(self, "rise_blocked", 0):
             out.append(f"{getattr(self, 'rise_pre', 0)} jump(s) before the rise, {getattr(self, 'rise_blocked', 0)} after being blocked")
-        return ("; " + "; ".join(out)) if out else ""
+        return (NOTES + "; ".join(out)) if out else ""
 
     RISE_MIN = 2                     # tiles: a step of 1 the game walks up by itself (no jump, no speed lost); 2 or more stops the body
     TICK = .1                        # s: my loop's tick, between the reading and the key

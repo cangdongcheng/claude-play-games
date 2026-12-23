@@ -398,8 +398,10 @@ class Loop:
         if not self.sheet: return None
         # 23 Dec (live): "ended go: in water" answered a walk stopped before a PIT: "in" is inside "ending", and "water" stood in the
         # notes the walk appends about remembered places. Whole words only, and only the ending's own statement.
-        import re
-        low = text.lower().split("; remembered:")[0]
+        import re, holds
+        # 23 Dec (live, 13:04): "ended go: blocked" answered a walk that ended done: "0 after being blocked" stood in its notes.
+        # The notes are description too: cut where the walk marks them (holds.NOTES).
+        low = text.lower().split("; remembered:")[0].split(holds.NOTES)[0]
         has = lambda w: re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", low) is not None
         return next((l for l in self.sheet["lines"] if l["kind"] == "outcome" and l.get("unit") in (None, unit) and all(has(w) for w in l["words"])), None)
 
