@@ -1951,7 +1951,7 @@ class Tunnel(Go):
         self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles) + self.TURN * (len(self.plan) - 1)
         self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
         self.stalled = self.unsure = self.toggled = self.tapped = False       # toggled: the smart cursor is not as I found it; tapped: on this aim
-        self.ytop, self.trail, self.out, self.sunk, self.jump_till = None, [], None, None, -9.0
+        self.ytop, self.trail, self.out, self.sunk, self.jump_till = None, [], None, None, -9.0; self.nothing = None
         return b
 
     def _digging(self, L):
@@ -1985,6 +1985,11 @@ class Tunnel(Go):
         # 23 Dec (film claude_87: 23 tiles down a cave slope at 15:44, off the ledge to the pond's floor at 16:02): with nothing solid in
         # reach the legs carry me through open space, and that went down. Down is against an up aim: end now, not at the last tile.
         if up and y - self.y0 > self.LEVEL: self.sunk = (y - self.y0, x - self.x_dig); self.budget = 0.0; return
+        # 23 Dec (deaths 92-93, film claude_89 17:24:18): at a cave mouth nothing solid was in reach, the legs ran 25 tiles into the dark,
+        # and the depth above comes from the sliding land, which the dark does not show. A stair that has neither risen nor broken a
+        # block after OPEN_TILES of way is not a stair: end while I can still see where I am.
+        if up and not self.through and self.y0 - y < self.RISE and x - self.x_dig >= self.OPEN_TILES:
+            self.nothing = x - self.x_dig; self.budget = 0.0; return
         if x > self.mark + self.STEP:
             if self.stood >= self.HELD: self.through += 1
             self.mark, self.stood = x, 0.0
@@ -2042,6 +2047,9 @@ class Tunnel(Go):
             r, g, p = self.out
             return True, (f"OUT, standing on open ground: rose {r:.1f} tiles, {g:+.1f} tiles {self.way}, then {self.OPEN_S:g} s at {p:.1f} tiles/s "
                           f"(walking pace, nothing in my way); {self.through} time(s) stopped then through" + tn)
+        if getattr(self, "nothing", None):
+            return False, (f"NOTHING TO DIG on aim '{self.aim}': {self.nothing:+.1f} tiles {self.way} with no block broken and no rise: nothing solid "
+                           "is in reach of the pick from this floor. NOT a stair. Look: rise to the rock first (blocks), or start where it is in reach" + tn)
         if getattr(self, "sunk", None):
             d, g = self.sunk
             return False, (f"WENT DOWN on aim '{self.aim}': depth {d:+.1f} tiles over {g:+.1f} {self.way}, "
