@@ -1,0 +1,532 @@
+{
+ "what": "The owner's demo of 23 Dec 2026: a fresh character (100 life, Wooden Sword, no armour) travelling to the ocean. Film player_13 (1280x720, 35 min 38 s of pictures, keys and mouse beside it).",
+ "owner_said": [
+  "ok done, actually its quite hard",
+  "i died many times",
+  "i admit it would be much easier if you have 10 hearts health and some armour"
+ ],
+ "how_read": "24 Dec: one indexer, six segment readers, a death reader, a key-log reader, a synthesis and a critic (all Opus 5.6), every claim with a film time. Checked by my own eye on the critic's montages: the sea entered at 37:58 (palms, sand, water, breath row), six 'You were slain' screens with their red chat lines, 'Wood Platform (272)' crafted with the bag open while running at 2:49, crafting under water at 9:23. Everything else is the readers' account as corrected by the critic; distances are estimates (about 15 %). The player's reasons are inferred: the film shows actions only.",
+ "headline": "Yes. The player entered the sea at 37:58, 35 min 26 s after play resumes at 2:32, with six deaths on film and seven lives (0:12-2:32 is not on film). Method: travel right, turn wood into about 1,040 platforms, bridge or climb over much of the dangerous ground, swim the lakes, and reuse the bridges after each death. The return was straight after four of the six deaths; after the first the player gathered wood at spawn, after the fifth they tried left for about 100 s. Flyers landed five of the six last hits, usually on a player already at 60 life or less. The life that arrived fell to about 31 life and was helped by two hearts (35:19) and a potion (35:30).",
+ "glance": "Fresh 100-life character, Wooden Sword, travelling right. Day 2:32 to about 12:20 (dusk); black night by 13:12; dawn light by 22:48; day until dusk about 36:00; night to the end. Route: forest, desert, forest cliffs, Crimson, forest slope with a lake, jungle, forest, second lake, beach. Long Wood Platform bridges cross Crimson and jungle and are reused after each death. Six deaths, each back to spawn: 10:59 jungle floor (slimes near), 14:45 night on the jungle bridge, 20:09 night on the jungle bridge, 21:37 night near the desert, 23:37 Crimson bridge at dawn (flyers), 32:02 jungle cave by day. After the fifth, a short trip left (about 23:42-24:22) meets Crimson. The seventh life crosses everything. Sand and palms from about 37:50; the sea is in view at 37:56 and entered by 37:58; Save & Exit 38:00. Based on about 28 of 91 sheets; 14:45 rests on hearts, respawn and red chat line, no death text seen.",
+ "timeline": [
+  "2:32 - picks up wood; bench and Wooden Sword in 9 s; 272 Wood Platforms crafted by 2:49, mostly while running. World creation and first trees fall in the film gap (0:12-2:32)",
+  "2:49-4:44 - runs right about 900 tiles: forest, desert, one Vulture (17 damage), stair of 9 over a chasm, stair of 33+8 up a cliff",
+  "4:46-6:20 - Crimson: kills a Crimera and four Face Monsters from high ground, two level bridges (66 and about 104 platforms)",
+  "7:45 - swims the first lake (about 34 wide) in 5-6 s",
+  "8:13-8:31 - bridge over the jungle until platforms run out; walks back for wood, life regrows about 54 to 100, returns with 204 platforms",
+  "10:58 - DEATH 1, jungle floor: chops trees with slimes touching, 100 to 0 in about 11 s; Jungle Bat lands the last hit",
+  "11:07-12:41 - chops at spawn, crafts on the run, goes right into dusk",
+  "14:44 - DEATH 2, night, bridge end above the jungle in the dark: Jungle Bat plus at least two flyers",
+  "16:37-18:05 - Crimeras take 100 to 17; fights from the lake beside one torch at about 4 life, recovers to 84",
+  "20:08 - DEATH 3, night, bridge end after laying 80 platforms at about 20 life: Demon Eye",
+  "21:37 - DEATH 4, night, near the desert cliff: Demon Eye, after standing in a dip cost about 95 life",
+  "23:37 - DEATH 5, sunrise, Crimson bridge: stops at 40 life to fight, Crimera",
+  "23:39-25:20 - tries left, meets Crimson after about 330 tiles, turns back: about 100 s, no lasting gain",
+  "27:04-28:01 - runs from two Crimeras, swims the lake, kills them on the far shore",
+  "28:52 - passes the 10:58 mark for good, by day; then builds about 450 tiles of new way with 319 + 32 platforms",
+  "32:01 - DEATH 6, day, cave mouth: starts a bridge at a few life with a Goblin Scout in view",
+  "32:05 - seventh life; back at the cave at 36:42 (about 2,380 tiles in 4 min 37 s)",
+  "36:42-37:49 - last new ground at night: 11-tile bridge, dark jungle, 35-tile stepped wall, platform ladder, second lake",
+  "37:52-37:58 - palms and sand, sea water in view, jumps in; Save & Exit 38:00"
+ ],
+ "segments": [
+  {
+   "segment": "1 of 6: 0:00 to 6:20. Pictures exist for",
+   "story": "New Classic character, 100 life. After the film gap the player is already in the world, picking up wood from felled trees. In 9 s they place a Work Bench, craft a Wooden Sword and trash the Copper Shortsword. Then they run right with the bag open and turn all the remaining wood into 272 Wood Platforms on the move. From 2:49 they run right almost without a break: forest, a small sand pit crossed on foot, then desert. A Vulture hits once (about 17) and is killed. Platforms then carry them on: a 9-piece stair over a chasm, a 41-piece stair up a cliff (felling the tree in its way for 49 wood), then over the top into Crimson. Something there takes 12 life. They stand on the slope and kill a Crimera with the sword. They bridge the first Crimson valley with 66 platforms, climb a peak, and hold the top for 33 s, killing four Face Monsters with no life lost. They then lay a level bridge of about 104 platforms from the peak, high over the next ones, reaching a Crimson dome at 6:20 with full life. No death, darkness or night in this stretch.",
+   "progress": "Always right. About 1,100 tiles from 2:32 to 6:20 (about 9 screens of 120 tiles). Method: I added up the shift of trees and ground between the 2-second sheet tiles; one tile is about 10.7 px at 1280 wide. Check: the last bridge measures about 100 tiles this way and used 104 platforms by the bar count. Expect about 5 % error. About 900 of these tiles were done by 4:44, before Crimson. Free running is about 11 tiles/s; bridging is about 5.5 tiles/s. Time of day (inferred from the sun's place in the sky): morning at 2:32, about midday at 6:20. Life 100/100 at 2:32, lowest about 80 at 3:44, 100/100 at 6:20.",
+   "surprises": [
+    "All the wood went into platforms (272) before leaving; only a sword and bench besides. No torches, armour, house or chest search.",
+    "Crafting was done while running: right held the whole time the bag was open (2:44-2:49).",
+    "Over a chasm, cliff or Crimson valley the player never goes down: a stair up or a level bridge from the highest point.",
+    "The bridge doubles as protection: it starts from a peak and passes about 20 tiles or more over the monsters (height judged by eye).",
+    "They do not always run past enemies: they stop and hold the swing from a standing place that favours them (slope, peak), and lost no life to four Face Monsters.",
+    "After both hits nothing changes: no healing, no retreat; life grows back during building."
+   ]
+  },
+  {
+   "segment": "2 of 6: 6:20 to 12:41. My pictures are i",
+   "story": "The player finishes a high Wood Platform bridge over Crimson, crafting platforms in the open bag. A Crimera knocks them off (6:46). They return, kill two Crimeras with the Wooden Sword, bridge on, and run down a forest slope. A leafy slime and another Crimera leave about 20 life by 7:59. They swim a lake under water, start a bridge above the jungle, eat a Mushroom and kill the Crimera. Platforms run out at 8:31. Instead of dropping into jungle, they walk back, chop four trees while life regrows to 100, craft 204 platforms while swimming, and extend the bridge by over 150 tiles. A bat costs 20 life. At 10:18 they stair down to the jungle floor and chop mahogany with slimes beside them, axe in hand. Life goes from 100 to 0 in about 10 s; dead at 10:58.7 (chat: Jungle Bat). Respawn at the start, items kept. They chop four trees, craft platforms and torches while running right, eat the Apple, and enter the desert at dusk. An Antlion costs 40 life; they kill it and outrun a Vulture.",
+   "progress": "All net travel is right. FIRST LIFE, 6:20-10:58: roughly 700-750 tiles, about 6 screens (estimate; 1 tile taken as 10.7 px at 1280x720, so a screen is 120 tiles). Method: landmark shifts between 2-second sheet tiles (about 22 tiles per 2 s at a run) plus platform counts in the bar. The scale agrees with the bar: 35 platforms used on a gap measuring about 36 tiles. Parts: Crimson about 95; run, slope and lake about 290; jungle bridge about 260; jungle floor about 80. About 100 tiles were also walked back and repeated for wood (8:31-9:37). DEATH: all of it lost, back to spawn. SECOND LIFE, 11:37-12:41: roughly 550 tiles right from spawn (about 54 s of running at about 11 tiles/s), so at 12:41 the player is in the desert, still short of the first Crimson bridge. The bridge itself stays in the world. TIME: day at start (sun high); late-afternoon pink sky at 11:06; stars at 12:26; dusk at 12:41. LIFE: 100/100 at 6:20, 60/100 at 12:41 (life.txt and hearts).",
+   "surprises": [
+    "Crafts large stacks while moving: 204 platforms while swimming a lake (9:20-9:25), 136 platforms and torches while running (11:38-11:52)",
+    "Out of platforms in mid-air at 8:31, walks all the way back for wood instead of dropping down; the wood trip also restores life from about 54 to 100",
+    "Swims through the lake under water both ways instead of bridging it; bridges are kept for Crimson and jungle, over the heads of enemies",
+    "The death came from greed for wood, not travel: full life, axe held for 9 s with slimes touching; the sword came out at about 25 life",
+    "Pointer and feet do different jobs: use held, pointer fixed just ahead, right only tapped, giving 5-6 tiles of bridge a second",
+    "After death no hesitation and no hiding: wood first, then right again into dusk, with no torch out"
+   ]
+  },
+  {
+   "segment": "3 of 6 (12:41 to 19:01)",
+   "story": "Dusk, 60/100 life. The player runs right out of the desert, up old platform stairs, and fights two slimes and a Vulture among trees (45 life). They fell two trees, then craft 258 Wood Platforms with the bag open, running for the last part. At night they cross the Crimson on their existing bridge, holding smart select so a torch is in hand. One hit there (70 to 50). They swim the lake in about 4 s and run along the jungle bridge past a torch-carrying zombie. At the bridge's end, in the dark, they place 8 platforms; Crimeras and a Jungle Bat kill them at 14:44.5. Only coins are lost. They respawn at world spawn 1.4 s later and run right at once, crafting 21 torches on the move. The same route takes 127 s without a stop longer than about 3 s. Crimeras cut them from 100 to 17 at 16:37-16:39. At the lake (16:54) they stop, plant a torch and fight from the water, falling to about 4 life, then recover to 84 by 18:05. Back on the jungle bridge they plant torches as they go, but Demon Eyes and bats stop them near the bridge end from 18:31. At 19:01 they are still fighting there with 60 life.",
+   "progress": "Always to the right, except short steps left in fights and the death. No position reader: estimate is running time x speed. I measured about 11 tiles/s from a star's shift between 15:22 and 15:24 in seg3\\b1512.jpg (120 px at half size in 2 s, 10.7 px per tile assumed). First life here: 12:41 to 12:53 about 130 tiles, then 13:20 to 14:35 about 750-800. Death threw them back the whole way, very roughly 1,600 tiles. Second life: 14:47 to 16:54 about 1,300-1,400 tiles, then 18:05 to 18:33 about 250-300. At 19:01 they are at the bridge end again (same downward stairs as 14:33), slightly short of the old death place, so net gain over the first life is about zero; against 12:41 it is roughly +1,000 tiles. Error may be 15 %. Time of day: dusk at 12:41, full night from about 13:10, still night at 19:01. Life 60/100 at start, 60/100 at end (life.txt); lowest about 4 or less at 17:00-17:16.",
+   "surprises": [
+    "After death: no preparation, no waiting for day. Right is held within about 1 s, and torches are crafted while running (14:50-14:56).",
+    "Night does not stop the travel: torch held in the hand by smart select at full speed; torches are planted only where they fight or build (from 16:36).",
+    "Enemies on the ground are jumped or outrun, not fought. The heavy losses came from flyers: Crimeras, Demon Eyes, a Jungle Bat.",
+    "At about 4 life they did not flee, hide or leave: they fought from the water beside one planted torch, managed their breath, and came back to 84 life in about 65 s.",
+    "Even the experienced player loses with a Wooden Sword at 100 life: 100 to 17 in about 3 s at 16:37, and a death at 65 life in 6 s when standing in the dark at a bridge end.",
+    "The bridges built earlier make the way back cheap: about 1,300-1,400 tiles in 127 s, so a death costs about two minutes, not the work."
+   ]
+  },
+  {
+   "segment": "5 of 6, film 25:21 to 31:41",
+   "story": "Seventh life, all in daylight. The player runs right almost without a break from 25:21 to 27:33: forest, desert, stair ramps up forest cliffs, then Crimson on Wood Platform bridges built in earlier lives. A vulture is killed on the move. Two Crimeras chase from 27:04; the player outruns them, takes one 9-point hit, swims the lake, then turns at the far shore and kills them (27:33-28:01).\n\nThe old jungle bridge is run in about 45 s, with three fights on it. From 29:03 the bridge is new: 319 platforms are used up by 30:53. A Snatcher blocks the ground, so the player builds a ladder straight up and bridges over it. Out of platforms, they craft more from 16 Rich Mahogany while standing on the bridge end, and use those too.\n\nThey drop to the ground. A small brown flyer takes 64 life in 3 s (31:15-31:18). At about 36 life they chop one tree, craft 42 platforms while climbing the slope, and keep going right. A pale green slime hits for 18 and 20 (31:39-31:41), leaving almost no life. They do not stop. No death in this stretch.",
+   "progress": "Always right. Roughly 2,000-2,300 tiles, about 18 screens of 120 tiles. Estimate: free running measured at about 11 tiles/s from tree shifts between sheet tiles (25:28-25:30, 26:52-26:54), multiplied by running time; new bridge parts from the platform counter (about 270 tiles) and about 4.6 tiles/s while building. Error perhaps 15 %. Split: about 1,300 tiles in the first 132 s, about 450 on the old jungle bridge and islands to 29:02, about 450 in the last 160 s. Time of day: morning at the start (sun low left), a little after noon at the end (sun right of centre); no dusk or night. Life about 60/100 at 25:21, 100/100 at 26:13, about 2/100 at 31:41 (40 minus 18 minus 20; hearts look all dark but the player is alive).",
+   "surprises": [
+    "Leaves at about 60 of 100 life and lets it come back while running, instead of waiting at spawn",
+    "Does not turn on the Crimeras for about 30 s; crosses the lake first and fights on the far shore",
+    "Swims the 35-tile lake in 4 s with 319 platforms in hand, but bridges the jungle for minutes",
+    "Avoids the Snatcher by a 20-tile ladder and a bridge over it, after trying the sword for 6 s",
+    "Crafts on the bridge end and builds on with the bag still open; second time crafts while climbing at about 36 life",
+    "At about 36 life goes on right without healing (mushrooms were in the bag), is hit twice more, and still does not turn back"
+   ]
+  },
+  {
+   "segment": "4 of 6: 19:01-25:21. Picture folder: C:\\",
+   "story": "Third life, night, on the jungle bridge. The player fights Demon Eyes, zombies and Jungle Bats in one place (life 63 to about 8, a heart gives 20), then walks down the stairs to an old grave and lays 80 more platforms in about 18 s, with torches. Flyers catch them at the bridge end: death 20:08 (Demon Eye). Respawn at spawn; they run right at once through dark forest, collecting Fallen Stars. A stop in a desert dip against zombies and Demon Eyes costs 80 life; they flee with a few points left and two Eyes following: death 21:37. Again straight right, sword unused, running past zombies. At dawn a Vulture follows and is killed. Their old stairs and bridges carry them over cliffs and Crimson, but at about 40 life Crimeras catch them on a bridge: death 23:37. Now they go LEFT for the first time in this stretch: about 330 tiles to a Crimson hill, climbed with 7 platforms. Three Crimeras and zombies meet them on top; 100 falls to 45. They turn round at 24:43, outrun everything, look in the bag, and pass spawn going right in full daylight.",
+   "progress": "Screen is about 120 tiles wide. Measured run speed: about 11 tiles/s (a tree moved 22 tiles, 23:20-23:22). Life 3 (to 20:08): 82 tiles right along new bridge (80 platforms by item count, 407 to 327). Life 4 (20:13-21:37): about 700 tiles right of spawn. Life 5 (21:39-23:37): about 1,050-1,100 tiles right, past the previous grave at about 22:51. Life 6: about 330-350 tiles LEFT (23:39-24:30), then back; at 25:18 at the Guide by spawn, running right. Distances from spawn are run seconds x 10-11, so +-15 %. Net at the end: about at spawn, no new ground to the right after 20:00. Time: deep night at 19:01; sky lighter from about 22:24; sun on screen from about 23:12; full day at 25:21. Life 60/100 at start, about 60/100 at end; three deaths.",
+   "surprises": [
+    "Builds 80 tiles of bridge at 16-20 life at night, instead of waiting for life to return",
+    "After a death there is no pause: Space skips the countdown and the direction key is down 1-2 s later, by night as well",
+    "The heavy life losses come while standing to fight or jumping into the enemy; the unbroken runs (20:13-20:47, 21:39-22:41) cost 0 and about 28 life",
+    "Bridges and stairs from earlier lives make a repeat trip cheap: held right alone carries over cliffs and Crimson",
+    "Carries 2 Mushrooms (seen 25:10) that are not eaten at about 50 life; whether they were carried in the low-life runs is not known",
+    "Tries the opposite direction after the fifth death and drops it again after about 65 s"
+   ]
+  },
+  {
+   "segment": "6 of 6, film 31:41 to 38:02 (end of film",
+   "story": "Opens at a few life points on a jungle slope after two slime hits. The player eats a 15-life heal and runs into a cave, smashing pots in the dark while a slime follows. At 31:58-32:01, nearly dead, they start a platform bridge from the cave mouth; a Goblin Scout kills them (32:01.8). Space skips the wait; about 3 s later they are at the world spawn with full life and all items, only coins lost.\n\nThe seventh life runs right almost without a break: forest, desert, the player's old stairs and bridges over Crimson and jungle, a swim through a lake. They kill a Vulture, a Crimera and a slow walker on the way. The jungle is costly: bats and a slime take life from about 96 to 31. They fall off the bridge, take two hearts from pots, drink one potion and fight bats on a platform ladder.\n\nDusk falls and they keep running. They collect the dropped 24 silver at the grave, finish the bridge that failed before, run in the dark with torch pulses, build a platform ladder up an overhang, half-bridge and swim the last lake, and enter the sea at 37:58.",
+   "progress": "All travel is right. From spawn (32:05) to the sea (37:58) is 5 min 53 s and roughly 2,900 tiles, about 24 screens of 120 tiles (give or take 150). Method: picture-to-picture shift every 0.2 s (demo13/seg6/track.txt; 1 tile = 10.67 px at 1280 wide) gives about 2,610. I added about 280 by hand for the two jungle bridges (34:38-35:09 and 35:47-36:05), where the matcher locked on the slow background although 'right' was held at full speed. Full running speed measured about 11 tiles/s; the average including fights is about 8 tiles/s. The cave death place (32:02) was passed again at 36:42, 4 min 37 s after respawn, about 2,380 tiles from spawn; the last new ground was about 500 tiles in 76 s. Time of day: day at 31:41, dusk from about 35:10, night by about 36:30, full night at the end. Life: a few points of 100 at 31:41 (reader says 0-20), 100/100 at respawn, lowest of the last life about 31 at 35:17, 40 at 36:18, 100/100 at the end.",
+   "surprises": [
+    "Death costs little here: items stay, life is full, and old bridges, stairs, ladders and torches turn the way back into a straight run (2,380 tiles in 4 min 37 s including all fights).",
+    "At a few life points the player went forward into an unlit cave and broke pots for supplies instead of retreating. It paid in items (potion, shurikens, torches) but the next enemy killed them.",
+    "Bridging with an armoured enemy already in view on the far side was the fatal choice; the same bridge took under 3 s when nobody was there.",
+    "No shelter at dusk or night: at 40 life in the dark they kept 'right' held and jumped past slimes, and took no hit after 36:18.",
+    "The bag is opened and used while the run continues; the direction key is never released for it.",
+    "The experienced player also swung to the wrong side for about 3 s (36:16-36:18) with the pointer on the bat's side, and paid 18 life."
+   ]
+  }
+ ],
+ "deaths": [
+  {
+   "t": "10:58.3",
+   "killer": "Jungle Bat (red chat line). Slimes did most or all of the earlier damage.",
+   "death_text": "\"You were slain... dropped 10 silver ?4 copper\" (one digit is under the pointer). Chat: \"seal was spontaneously lobotomized by Jungle Bat\"",
+   "place": "Surface, jungle floor at a group of four mahogany trees, late afternoon. Roughly 1,650 tiles right of spawn (estimate), a little over half way.",
+   "life_before": "10 s before: 82-100 (first hit lands about 10:48). 3 s before: 25. 1 s before: about 24, then 9 after the hit of 18.",
+   "chain": "10:43 full life, one slime behind and one in front, both in view. Copper Axe held on the trees 10:45-10:56 with only small steps while slimes hit for 15 to 22. Sword out only at 10:56.8 with 24 life. Heal key at 10:57 changed nothing. Hits of 18 and 20; bat visible from 10:55.7.",
+   "player_choice": "Chopping wood for more platforms and finishing the chop under attack (mahogany 22 to 24). No jump, no retreat until the last half second.",
+   "after": "Waited out part of the counter, pressed Space at 11:05, at spawn by 11:05.9 with 100 life and all items. Chopped trees, crafted platforms and torches, then ran right into dusk. The next life died about 80 tiles short of this place. First back here at 20:02, on the bridge above it: 544 s.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d1_strip.jpg",
+    "scratch\\demo13\\deaths\\d1_pair0.jpg",
+    "scratch\\demo13\\deaths\\d1_pair1.jpg",
+    "scratch\\demo13\\deaths\\d1_pair2.jpg"
+   ]
+  },
+  {
+   "t": "14:44.4",
+   "killer": "Jungle Bat (red chat line), with at least two other flyers. Their kind is unclear in the dark; Crimeras is inferred by the segment reader.",
+   "death_text": "\"You were slain... dropped 7 silver 28 copper\". Chat: \"seal's vital organs were ruptured by Jungle Bat\"",
+   "place": "Surface, end of the player's own platform bridge above the jungle, full night, no light. About 80 tiles left of death 1 (measured on the minimap).",
+   "life_before": "10 s before: 60. 3 s before: 27. 1 s before: 10.",
+   "chain": "14:29 runs the bridge at 60 life past a torch-carrying figure, a red flyer behind it. 14:34 down the stair in blackness; places 8 platforms (394 to 386). 14:37 sword out, steps left, then stands swinging with three life bars round the body. Hits of 20, 16, 19, 18; own hits 1 to 8.",
+   "player_choice": "Extending the bridge in the dark, then standing at its end to fight with no torch in hand or placed. No jump and no flight in the last 5 s.",
+   "after": "Space at once; at spawn by 14:45.9 with 100 life. Right held from 14:47, torches crafted on the run. Slowed by fights at the lake (about 17:00-18:05) and on the bridge (18:31-19:26). Took the coins back at the gravestone at 19:31: 287 s.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d2_strip.jpg",
+    "scratch\\demo13\\deaths\\d2_pair0.jpg",
+    "scratch\\demo13\\deaths\\d2_pair2.jpg",
+    "scratch\\demo13\\deaths\\m_d2.jpg"
+   ]
+  },
+  {
+   "t": "20:08.2",
+   "killer": "Demon Eye (red chat line). Two Demon Eyes and a bat were attacking.",
+   "death_text": "\"You were slain... dropped 15 silver 26 copper\". Chat: \"seal was destroyed by Demon Eye\"",
+   "place": "Surface, bridge end above the jungle, night, torches planted. Directly above death 1: same four trees, and at 35:14 the first gravestone is on the floor below.",
+   "life_before": "10 s before: 20. 3 s before: 25. 1 s before: 30.",
+   "chain": "At 20 life since 19:50 but keeps bridging right, planting torches. 20:01 starts a stair up to a floating island about 5 tiles away. 20:03 two Demon Eyes and a bat arrive. Sword out, steps left, stands swinging left; bat and eyes cross to the right. Hits of 22 and 18.",
+   "player_choice": "Building new bridge at one heart without waiting for life to grow, then fighting on the spot with 326 platforms in the bag. No jump.",
+   "after": "Space at 20:11, at spawn by 20:12.4 with 100 life, running right by 20:13.5, still night. Deaths 4 and 5 came before the return. Passed this place at 28:52 by day (\"16 Silver 54 Copper\" picked up): 524 s.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d3_strip.jpg",
+    "scratch\\demo13\\deaths\\d3_pair0.jpg",
+    "scratch\\demo13\\deaths\\d3_pair1.jpg",
+    "scratch\\demo13\\deaths\\d3_pair2.jpg"
+   ]
+  },
+  {
+   "t": "21:37.1",
+   "killer": "Demon Eye (red chat line; hover text \"Demon Eye: 19/65\" at 21:35.2)",
+   "death_text": "\"You were slain... dropped 9 silver 12 copper\" (the 9 is confirmed by the pickup line at 22:52). Chat: \"seal was sent to the farm by Demon Eye\"",
+   "place": "Surface, flowery rise just after the desert, about 5 tiles before the player's own stair over the cliff gap, night. Roughly 700 tiles from spawn (segment reader's estimate).",
+   "life_before": "10 s before: a few points (reader 0-4, alive). 3 s before: about 6. 1 s before: about 8.",
+   "chain": "Life fell from 100 to about 4 in the desert dip by 21:15 (segment reader: zombies and eyes). Two Demon Eyes then stay overhead. 21:22-21:28 stops and turns to fight them; from 21:28 right held, sword swinging upward, zombies left behind. One hit of 22 ends it.",
+   "player_choice": "Fleeing right on a few points of life while swinging overhead; the eyes kept pace with the run.",
+   "after": "Space at once, at spawn by 21:39 with 100 life, right held from 21:39.4. Ran past zombies without the sword out. Back at the place, coins taken, at 22:51.5: 74 s, with dawn starting.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d4_strip.jpg",
+    "scratch\\demo13\\deaths\\d4_pair0.jpg",
+    "scratch\\demo13\\deaths\\d4_pair2.jpg",
+    "scratch\\demo13\\deaths\\m_d4.jpg"
+   ]
+  },
+  {
+   "t": "23:36.7",
+   "killer": "Crimera (red chat line; a second, unhurt one, hover text \"Crimera: 34/34\" at 23:37.2)",
+   "death_text": "\"You were slain... dropped 9 silver 31 copper\" (31 could be 71). Chat: \"seal got spanked by Crimera\"",
+   "place": "Surface, the player's lower bridge over Crimson, just after sunrise, about 10 tiles before its ladder. Roughly 1,100 tiles from spawn (estimate).",
+   "life_before": "10 s before: 36. 3 s before: 20. 1 s before: 20.",
+   "chain": "Enters Crimson with about 34 life after earlier hits. A Crimera follows from 23:21 and a second shows at 23:26; right held 11 s. 23:32 stops 5 tiles short of the ladder and turns left to fight. Hit of 20; one Crimera held overhead while the other passes under the bridge and rises from below. Hit of 20.",
+   "player_choice": "Outrunning them, then choosing to stand and fight at two hearts. The blade was up and away from the one below.",
+   "after": "Space at once, at spawn by 23:38.9 with 100 life. Went LEFT for the first time since the film resumed, met Crimson there, turned at about 24:43 and passed spawn at about 25:20. Back at the place at 27:06 with a Crimera overhead, did not stop: 209 s, about 100 s of it the left trip.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d5_strip.jpg",
+    "scratch\\demo13\\deaths\\d5_pair0.jpg",
+    "scratch\\demo13\\deaths\\d5_pair1.jpg",
+    "scratch\\demo13\\deaths\\m_d5.jpg"
+   ]
+  },
+  {
+   "t": "32:01.4",
+   "killer": "Goblin Scout (red chat line). A slime hit of 17 at 31:46 had already left only a few points.",
+   "death_text": "\"You were slain... dropped 24 silver 26 copper\". Chat: \"seal was ground into sad meat by Goblin Scout\"",
+   "place": "Mouth of a shallow jungle cave at surface level (height line \"212' Surface\"), day. About 2,380 tiles from spawn, about 500 before the sea (segment reader's estimates).",
+   "life_before": "10 s before: a few points. 3 s before: a few points. 1 s before: a few points (reader 0 throughout, alive).",
+   "chain": "40 life at 31:38, slime hits of 18 and 20, heal of 15, slime hit of 17 in the cave at 31:46. A Lesser Healing Potion was picked up then, but the potion-delay icon was running. Scout in view across the gap from 31:51.8. 31:58-32:01 platforms in hand; it jumps the gap, climbs, hits for 23.",
+   "player_choice": "Bridging from the cave mouth towards the approaching Scout with a few points of life; three platforms placed, sword not taken out.",
+   "after": "A settings menu flashed at 32:02.5 (reason unclear). Space at 32:04, at spawn by 32:04.8 with 100 life, right held. Ran over the old bridges to the gravestone, took 24 silver and finished the same bridge at 36:42: 281 s. Reached the sea at about 37:58.",
+   "pictures": [
+    "scratch\\demo13\\deaths\\d6_strip.jpg",
+    "scratch\\demo13\\deaths\\d6_pair0.jpg",
+    "scratch\\demo13\\deaths\\d6_pair2.jpg",
+    "scratch\\demo13\\deaths\\m_heal.jpg"
+   ]
+  }
+ ],
+ "death_patterns": [
+  "Low life came first. In five of six the player was already at 60 or less 10 s before death (60, 20, about 4, 36, about 4) and carried on travelling or building. Only death 1 began near full life. Each killing hit was 18 to 23, about one heart, so at one heart any touch kills.",
+  "Flyers killed in five of six: Jungle Bat twice, Demon Eye twice, Crimera once; Goblin Scout once. In deaths 2, 3 and 5 several attackers came from different sides while the Wooden Sword covered one; its hits there were 1 to 8 damage.",
+  "Standing still to fight or work marks deaths 1, 2, 3, 5 and 6: at trees, at a bridge end, on a bridge, at a cave mouth. Jump was almost unused in the last 10 s of the first three. Contrast at the same bridge with a Crimera overhead: stopped at 23:32 and died; ran on and climbed at 27:06, later one hit of 9 (segment reader).",
+  "The end of the known route is the dangerous spot. Deaths 2, 3 and 6 came while placing new platforms at the bridge end, death 1 while gathering wood for them. Deaths 1, 2 and 3 lie within about 80 tiles of each other, and 3 is directly above 1.",
+  "Three deaths (2, 3, 4) were in full night, one just after sunrise at low life carried over from the night, two by day. The player did not wait for morning or shelter: every respawn led straight to moving again. The run that passed the 11-minute mark for good was made by day.",
+  "No useful healing was available at the end. The heal key at 10:57 changed nothing; at death 6 a potion was in the bag but the potion delay was still running. No armour was seen being put on in the stretches I looked at."
+ ],
+ "death_cost": "Time: the farthest point reached at 10:58 was regained and passed for good only at 28:52 (17 min 54 s; life 3 touched it at 20:02 but died there at once). The point of death 6 (32:01) was regained at 36:42 (4 min 41 s). Together about 22 min 35 s of the 35 min 26 s in the world, 64 %, brought almost no new ground. Dead time itself was small: about 7.5 s for the first death, 1.5 to 4 s for the others, about 20 s in all.\nDistance: each death threw the player back to spawn: roughly 1,650 + 1,570 + 1,650 + 700 + 1,100 + 2,380 = about 9,000 tiles, against about 2,900 from spawn to the sea. These are estimates from running time and the segment readers' figures, error about 15 %.\nGoods: only coins dropped, 7 to 24 silver each time. Items stayed. Pickup lines show coins recovered after deaths 2, 4 and 6, and probably 3 and 5.\nHow the player limits it: (1) skips the counter with Space (from death 2 on, within 1 to 3 s) and holds right within about 1 to 2 s of reappearing; (2) bridges, stairs and torches stay in the world, so the ground repeats fast: 8 min 26 s from the start of play to the place of death 1 in life 1, about 3 min 32 s from spawn in life 6 (after the left trip), about 3 min 7 s in life 7; (3) crafts platforms and torches while running; (4) runs past ground enemies instead of killing them on repeated ground; (5) reappears with 100 life, which is more than the 4 to 40 it was travelling with. The left trip after death 5 cost about 100 s and gave no lasting ground.",
+ "keys": {
+  "player": {
+   "moving_share": "70.5 % of 35.4 min in the world (2:32-37:58): right 64 %, left 6.6 %. 54 % of all time is in single unbroken direction holds over 5 s. Longest: 78 s right (24:47), 66 s (21:39), 66 s (14:47), 63 s (34:06), 61 s (32:04.7).",
+   "standing_share": "20 % (no direction for over 1 s); 14 % in stands over 3 s. 124 stands, 3.5 a minute, median 2.2 s; 22 over 5 s, 7 over 10 s. Seconds with no key at all (runs over 1 s): only 3 %.",
+   "direction_changes_per_min": "5.5 (left/right reversals)",
+   "jumps_per_min": "15.9 presses, median hold 0.19 s (taps); jump held 7 % of the time",
+   "use_held_share": "39 % (429 presses, 12 a minute, median 0.13 s, plus long holds with sword, axe or platforms)",
+   "use_while_moving_share": "25 % of moving time; 71 % of the time with no direction held. In short: run with the hand free, use it when stopped or bridging.",
+   "bar_switches_per_min": "Key log: 1.6 a minute (54 presses of side button 2, 4 of key 1). This is a lower bound, because the wheel and clicks are not logged. From the lit slot in pictures about 1 s apart: 182 changes, about 5 a minute; 60 of them go to or from the auto-selected torch. The sword (slot 1) is lit in about 61 % of pictures with the bag closed, the auto torch in 10 %.",
+   "bag_opens": "21 in play plus one at Save & Exit (37:58), about 0.6 a minute and 105 s in all (5 %). Most last 1-6 s; the long ones are for crafting: 6:20 (19 s), 11:37 (16 s), 30:54 (11 s), 2:32 (9 s or more). A direction is held in 70 % of bag-open time. The 'bag' key is never in the log, so they open it some other way (Escape is not logged; inferred). Counted from pictures about 1 s apart, so shorter opens can be missed. Files: demo13\\habits\\s1.jpg, s2.jpg.",
+   "map_opens": "2 presses of the map key, 0.5 s apart (25:23.3 and 25:23.8): one quick look, inferred as open then close",
+   "smart_cursor": "0 presses of the cursor toggle in the whole film. Auto-select (Shift) is used instead: 42 presses, 9 % of the time, 13 % of moving time, and nearly all at night or dusk to show a torch.",
+   "longest_stands": [
+    "5:24.5-5:40.6 (16 s) and 5:40.9-5:59.7 (19 s): one stand on a Crimson peak, sword held 92-94 %, killing Face Monsters that climb up one at a time (habits\\stands.jpg, picture 5:32)",
+    "27:35.7-27:50.1 (14 s) and 27:50.7-27:59.5 (9 s): far shore of the lake, sword held 97-100 %, killing the two Crimeras that had chased them (stands.jpg, 27:43 and 27:55)",
+    "4:46.4-4:59.1 (13 s): steep Crimson slope, killing a Crimera (stands.jpg, 4:52)",
+    "17:26.7-17:38.3 (12 s) and 17:43.4-17:53.1 (10 s): in the lake beside a planted torch at night, fighting a Crimera, then a Demon Eye above and a figure under water (stands.jpg, 17:31 and 17:48)",
+    "24:31.5-24:42.7 (11 s): top of a Crimson hill, two Crimeras in view (stands.jpg, 24:37)",
+    "18:54.4-19:05.1 (11 s): end of the jungle bridge at night, Demon Eye beside them, torch-carrying walker on the bridge (stands.jpg, 18:59)",
+    "2:32.9-2:41.5 (9 s): crafting at the Work Bench (frame 2:36)",
+    "10:58.6-11:06.9 (8 s): death screen; no other in-world stand over 8 s is without use"
+   ],
+   "other": [
+    "Quick heal: 5 presses in the film (8:02, 10:57, 28:23, 31:42, 35:30)",
+    "'down' is pressed 3 times in the world (8:39, 17:25, 29:39): they hardly ever drop through platforms",
+    "No grappling hook and no mount; right mouse button 3 times (33:14-33:15, while the bag is open)",
+    "After a respawn, right is held for about a minute: 66 s from 14:47.0, 66 s from 21:39.4, 61 s from 32:04.7",
+    "69 life drops of 8 or more, in 43 groups (life.txt, about 1 reading a second; falls and drowning cannot be told apart from hits here)"
+   ]
+  },
+  "claude_23_dec": "MEASURABLE. Ocean runs with the new character Claude 6: claude_87 (15:43), 88 (16:39), 89 (17:23), 90 (18:38), 91 (18:52). claude_92 overlaps the end of 91 and is left out. They span about 94 min, with key lines for 40.9 min, 44 % (log gaps mean the game was not in front). Death 94 is not on film.\n\nALL 40.9 MIN: direction held 23 % (right 9, left 14; most of the route was west), standing 75 %, over 3 s 72 %, no key at all 22 %, reversals 1.1/min, jumps 4.4/min (median hold 0.46 s), use 58 %, use in 40 % of moving time, bar keys 0.9/min, bag key 5 presses, map 0, smart-cursor toggle 12, auto-select 0, quick heal 1.\n\nWITHOUT THE TWO NIGHT-GUARD PERIODS (claude_88 1:39-14:18, claude_91 0:00-4:16), 25.1 MIN: direction 37.5 %, standing 59 %, no key 35 %, reversals 1.8/min, jumps 7.2/min, use 31 %, use while moving 40 %, bar keys 1.4/min. 94 stands, median 3.4 s, 35 over 5 s, 18 over 10 s. Longest direction hold 48 s.\n\nBEST FILM: claude_87 (10.4 min) direction 51 %, standing 48 %. WORST FOR TRAVEL: claude_88 direction 8 %.\n\nLONGEST STANDS (labels from the loop's tick logs, not from pictures): 288 s, 288 s and 73 s in claude_88 and 255 s in claude_91, sword held on 'guard' at 100 life (night pocket, by the notes); claude_89 21:12, 116 s, no loop running, use 10 %; claude_87 7:41, 85 s, no key and no loop; claude_87 9:38, 73 s, guard; claude_91 10:02, 71 s, no key and no loop, at the film's end; claude_87 15:15, 68 s, guard while life went between about 20 and 40.\n\nNOT COUNTED IN: the morning sea quiz with the older character Claude 4 (claude_80, 3.6 min of key lines): direction 27 %, standing 72 %, no key 61 %, jumps 13/min. claude_86 (15:30) looks like an ocean run but is another world with an iron-pickaxe character (loop pictures 15:30-15:43): direction 74 %, standing 25 %, 8.0 min.",
+  "contrasts": [
+   "Direction held: player 70.5 %, Claude 23 % (37.5 % without the night-guard periods).",
+   "Standing over 1 s: player 20 %, Claude 75 % (59 %). Median stand 2.2 s against 3.4 s; stands over 10 s: 7 in 35.4 min against 18 in 25.1 min.",
+   "What a stand is: the player's seven stands over 10 s are all fights with use held 62-100 %. Of Claude's four longest outside the night guard, three (116, 85 and 71 s) have no loop running and use at 0-10 %; the fourth (73 s) is a sword guard. No key at all: player 3 %, Claude 22 % (35 %).",
+   "Unbroken runs: holds over 5 s fill 54 % of the player's time against 17 % (28 %) of Claude's; longest 78 s against 48 s.",
+   "Hands: the player presses jump 15.9 times a minute at 0.19 s, Claude 4.4 (7.2) at 0.46 s. Reversals 5.5 a minute against 1.1 (1.8).",
+   "Use while moving: player 25 %, Claude 40 %. With no direction held: player 71 %, Claude 63 % (26 % without the night guard).",
+   "Aids: the player never toggles the smart cursor and holds auto-select 9 % of the time (29 % at night) for torch light on the run; Claude toggles the smart cursor 12 times and never uses auto-select.",
+   "Bag: the player opens it 21 times in play and keeps moving in 70 % of that time. Claude's bag key is pressed 5 times in five films; moving with it open was not measured."
+  ],
+  "by_phase": [
+   "Open ground by day (2:49-4:44, 25:21-27:04, 32:05-34:20; 5.9 min): direction held 87 %, standing 7 %, use held in 10 % of moving time, 16 jumps a minute, longest hold 61 s in these windows.",
+   "Night (13:10-22:24; 9.2 min): direction held 72 %, standing 20 %, jumps 14 a minute. The night change is the torch: auto-select held 29 % of the time and 38 % of moving time, with holds of 55 s (14:57) and 38 s (15:58). Lives 4 and 5 (20:12-23:37) hardly used it: two taps, 22:38 and 22:40.",
+   "Last run, dusk to night (36:00-37:56): direction 87 %, standing 7 % with none over 3 s, jumps up to 37 a minute, torch by auto-select 24 % of the time in pulses of 0.6-10 s.",
+   "Laying bridge by day (seven stretches between 3:52 and 30:53, chosen from the segment notes; 3.5 min): direction 54 %, use held 66 % overall and 73 % of moving time, jumps 7.5 a minute, few reversals (3.5 a minute). The longest hold is 6 s, so it is step and place.",
+   "Water (7:36-7:50, 16:54-18:05, 27:22-27:33, 37:40-37:58; 1.9 min): direction 51 %, standing 38 %, use 59 %. Most of the standing is the night fight in the lake at 16:54-18:05; the other crossings are swum straight through.",
+   "Enemy hitting (first life drop to 5 s after the last, 4.6 min): reversals rise from 5.5 to 14.8 a minute, standing to 30 %, use to 63 %. Holds become short: median 0.44 s, longest 10 s.",
+   "Around a hit (mean over 69 drops, shares of time): right 59 % at 4-1 s before, 51 % in the last second, 46 % in the 3 s after. Left goes 5, 8, 11 %. Use goes 55, 78, 66 %. No direction goes 36, 41, 43 %. They swing more and slow down; they rarely turn back.",
+   "Life by life: life 1 (2:32-10:58) direction 54 %, standing 32 %; life 5 (21:39-23:37) 97 % and no stand over 1 s; life 7, the one that arrives (32:04-37:58), 87 %, standing 7 %, 26 jumps a minute. Later lives also run on bridges already built."
+  ],
+  "method": "Source: the .jsonl key logs, about 60 lines a second. Each line counts until the next; gaps over 0.5 s are dropped. Main player figures cover 2:32-37:58 (35.4 min); over the whole log (35.7 min, menus included) they are nearly the same: direction 70 %, standing 21 %, reversals 5.5/min, jumps 15.7/min, use 38 %.\n\nDefinitions: moving = exactly one of left/right held, so running into a wall counts as moving and coasting does not. Stand = neither side held for over 1 s; one short tap splits a stand in two. Reversal = the next direction held is the other side. No key = nothing held except possibly auto-select, for over 1 s.\n\nBag opens and bar slots: not in the player's key log, so read from the film's 2,138 key pictures (yellow lit slot, bag grid) in one single-threaded pass. 14 bag pictures were checked by eye and all were right; the lit-slot reading was checked only on a few strips.\n\nPhases are time windows taken from the segment notes, so their edges are approximate. Life drops are from life.txt.\n\nClaude's films: only .jsonl, .json, the loop's tick logs, the notes and four of the loop's own look pictures; no film decoded. Which films are Claude 6 rests on the death table, causes.jsonl and the times.\n\nThe comparison is not like for like: different worlds and routes, and Claude's logs contain waiting, crafting and test steps.\n\nScripts and pictures: scratch\\demo13\\habits\\ (m.py, c.py, ph.py, scan.py, slots.py, s1.jpg, s2.jpg, stands.jpg, looks.jpg). Nothing was written in the repo."
+ },
+ "method_by_ability": [
+  {
+   "ability": "ground",
+   "player_does": "Holds one direction for a minute at a time and taps jump (median 0.19 s, 16 a minute) at steps without stopping. Small pits are fallen into and jumped out of. Runs about 11 tiles/s; the last life averages about 8 tiles/s including fights.",
+   "evidence": "32:07-33:05 about 600 tiles in 58 s (sheets\\sheet_3224_3248.jpg); pit left in 3 s at 3:21 (seg1\\misc.jpg); direction held 70.5 % of the time (key log)",
+   "claude_does": "A stop about every 50 tiles; 165 tiles in 5 hours of wall time. Direction held 23 % (37.5 % without night guard); three stands of 71-116 s with no loop running. Its best stretch, in Journey, was 600 tiles in 70-85 s.",
+   "gap": "Running speed is not the gap. Claude ends the run at each small event; the player lets the run absorb it."
+  },
+  {
+   "ability": "see_ahead",
+   "player_does": "Reads the whole screen, about 60 tiles each way, and picks the high line before reaching the edge. Still builds blind sometimes, and still runs into enemies in full view.",
+   "evidence": "4:08 turns back from a hollow and builds up (seg1\\climb.jpg); 30:35 starts down before ground shows (seg5\\stairs3034.jpg); 22:37-22:42 Vulture in view and hit anyway (seg4\\d2241.jpg)",
+   "claude_does": "Death 92: roof told 24 tiles inside. Death 93: told 6 tiles ahead, but the answer walked into the cave. Pools seen at dusk, then tunnelled under.",
+   "gap": "Claude learns of the obstacle late, or has no answer that starts from where it stands. The player picks the line one screen earlier."
+  },
+  {
+   "ability": "water",
+   "player_does": "Swims lakes on purpose with right held, even with hundreds of platforms in hand: sinks to the sloping floor and jumps up it toward the far bank. Bridges are saved for ground with enemies. In a long fight in water, comes up for air at about 2 bubbles.",
+   "evidence": "7:45-7:51, 27:29-27:33, 34:28-34:34: about 34 tiles wide, 8-9 of 10 bubbles left (demo13\\synth\\lakeA.jpg, lakeB.jpg, lakeC.jpg); 37:43-37:49 at night (demo13\\synth\\sea.jpg); crafts 204 platforms while swimming at 9:20",
+   "claude_does": "Death 91: drowned in a pond 16 wide and 5 deep, after 40 s with jump held at a 5-tile wall. Death 86 also drowned.",
+   "gap": "The player reads the far bank as a slope and keeps going; Claude stayed at a wall that did not answer. The player's lakes all had sloping banks, so the film shows no answer for a steep one."
+  },
+  {
+   "ability": "heights",
+   "player_does": "One tool for all of it: Wood Platforms as a diagonal stair, a straight ladder (pointer above the head, click and jump through) or a level bridge. Use held, pointer fixed just ahead, direction tapped so the feet stay behind the edge.",
+   "evidence": "33 up in 13 s at 4:12 (seg1\\climb.jpg); about 20 up in 9 s at 29:34 (seg5\\climb.jpg); overhang passed in 10 s at 37:12 (seg6\\t_rope.jpg); level 4.5-6 tiles/s",
+   "claude_does": "First working ladder and an 8-platform walkway only at 18:43-18:48 on 23 Dec: 7 up. Earlier a ladder gave 0 under a roof lip, and the pickaxe stair led into the cave. Deaths 92-94 were falls.",
+   "gap": "Claude had the same tool but used dirt, digging and cave floors first. It is also slower and misses jumps. No fall damage was noted for the player; they stepped off heights of 12-14 tiles at most."
+  },
+  {
+   "ability": "enemies_moving",
+   "player_does": "Runs past or jumps ground enemies and keeps right held through most hits. Fights from a high or narrow place where they come one at a time. Often turns on flyers that follow.",
+   "evidence": "14:47-16:36 one hit of 13 in about 1,200 tiles; 5:25-5:58 four Face Monsters, no life lost (seg1\\peak.jpg); same bridge: stopped 23:32 and died, ran on 27:06 and lived (deaths\\d5_strip.jpg, seg5\\crimera1.jpg)",
+   "claude_does": "A slime's hit froze the walk; three slimes in its pit cost 40 life; 9 of 10 night hits on 23 Dec (film claude_81) came while making no ground.",
+   "gap": "Claude treats an enemy as an event that ends travel. But the player is not good at this either: 69 life drops in 43 groups, and flyers beat them repeatedly."
+  },
+  {
+   "ability": "life",
+   "player_does": "Mostly ignores life: it regrows while running or building. Heal key pressed 5 times, sometimes at 20 life or less. Only once clearly used a needed trip to regain it.",
+   "evidence": "8:31-9:19 about 54 to 100 while chopping; 80 platforms laid at about 20 life 19:39-19:57, then death; heals at 8:02, 28:23, 31:42, 35:30; key without effect 10:57; two Mushrooms uneaten at about 50 life, 25:09 (seg4\\bag2510.jpg)",
+   "claude_does": "Two Mushrooms unused at life 36; a heal refused in the dark by its own guard.",
+   "gap": "Small. Both do this badly; in five of the player's six deaths life was 60 or less ten seconds before. Do not copy it."
+  },
+  {
+   "ability": "night",
+   "player_does": "Never hides or waits. Runs through the night, and pays with three of the six deaths.",
+   "evidence": "13:10-22:24: direction held 72 %, standing 20 %; deaths 14:44, 20:08, 21:37; no net new ground to the right that night beyond 82 tiles of bridge",
+   "claude_does": "Night 1: 580 s in a pocket, 0 tiles. Night 2: 46 tiles of tunnel, flooded, menu exit.",
+   "gap": "Moving at night gave bridge, torches, stars and practice, where hiding gave nothing. But the player's first night did not advance the front much; the lasting advance came by day."
+  },
+  {
+   "ability": "light",
+   "player_does": "Holds Shift so a torch is in the hand while running, and plants few. At other times runs with only the sky's light.",
+   "evidence": "Auto-select 29 % of the night; one planted torch per 18-30 tiles of new bridge (19:45-20:00, seg4\\d1940.jpg); 20:14-20:47 34 s unlit with no hit; torch in the cave 36:32 (seg6\\r_cave.jpg)",
+   "claude_does": "Deaths 93 and 94 were unlit walks in a cave with a known shaft; auto-select never pressed in five films.",
+   "gap": "The player's light costs no time. They run dark on open or known ground and light the cave; Claude did the opposite where the floor was missing. Death 2 shows the player also paying for no light."
+  },
+  {
+   "ability": "supplies",
+   "player_does": "Makes one bulk item early and tops it up on the way: about 1,040 platforms in seven batches (272, 98, 204, 136, 258, 32, 42), about 520 wood, often with the direction still held.",
+   "evidence": "2:45-2:49 (seg1\\craft2.jpg); 9:20 while swimming (seg2\\craft_0919.jpg); 11:38-11:52; 31:27 (seg5\\bag3127.jpg); a tree takes 3.5-6 s",
+   "claude_does": "Told twice to use platforms; chop did nothing three times (axe read as 'Loom', slot names, wrong aim); crafting only by its own clicks.",
+   "gap": "The largest practical gap. For the player wood to platforms is a few seconds; for Claude it was an evening of single steps."
+  },
+  {
+   "ability": "position_goal",
+   "player_does": "No measuring visible: keeps one direction and recognises the beach by palms, sand, shells, then open water.",
+   "evidence": "Palms from 37:47, sea water from about 37:52, in the sea 37:58 (demo13\\synth\\sea.jpg); one map look at 25:23 (key log)",
+   "claude_does": "Place dragged back by a misread map slide; world memory wrong for 4 hours; never saw an ocean live.",
+   "gap": "Exact distance is not needed to travel; recognising the arrival is. These are ocean beach pictures Claude did not have."
+  },
+  {
+   "ability": "route",
+   "player_does": "Goes over: a high level line from peak to peak, a ladder and bridge over a Snatcher, never the floor of Crimson. Goes back through every place of death, better prepared or at speed.",
+   "evidence": "5:09-6:20 (seg1\\cross.jpg); 29:34-29:43 after 6 s of failed sword (seg5\\climb.jpg); cave of death 6 crossed at 36:32 with 40 life",
+   "claude_does": "Entered the same cave mouth three times (deaths 92-94), then went over the hill with a ladder and walkway in about five minutes.",
+   "gap": "The player changes the means after seconds; Claude changed it after three deaths. The player also repeats mistakes: deaths 2 and 3 are both fights at the bridge end over the jungle."
+  },
+  {
+   "ability": "recover",
+   "player_does": "After death presses Space and holds right within 1-3 s. Items stay, life is full, and bridges, stairs and torches make the way back fast.",
+   "evidence": "14:44 death, running 14:47; 2,380 tiles in 4 min 37 s to 36:42; dead time about 20 s for six deaths",
+   "claude_does": "Started walks from inside its own pit; each death cost the pond and the hill again; dug in or left by the menu.",
+   "gap": "Claude left nothing behind that made the next try cheaper until the last ladder and walkway."
+  },
+  {
+   "ability": "clock",
+   "player_does": "No visible planning for dusk. Leaves spawn at dusk (12:05), and enters the last night at 40-85 life still running.",
+   "evidence": "12:35 stars out, no torch, no turn back (seg2\\desert_1231.jpg); 35:53 dusk on the bridge (sheets\\sheet_3536_3600.jpg)",
+   "claude_does": "Dusk not read on 22 Dec, misread on 23 Dec; planned the day round it.",
+   "gap": "The player does without it, but the first night cost three deaths. Knowing the hour matters less than being able to travel at any hour."
+  },
+  {
+   "ability": "whole",
+   "player_does": "About 2,900 tiles in 35 min 26 s, six deaths. About 64 % of that time won almost no new ground. The run that arrived took 5 min 53 s from spawn.",
+   "evidence": "deaths\\d1_strip.jpg to d6_strip.jpg; life.txt; key log",
+   "claude_does": "165 of about 1,800 tiles, deaths 91-94: one drowning, three falls.",
+   "gap": "All six player deaths were by enemies, none by water or falling. Claude's four in this task were all by terrain, so it has not yet met the part that is hard for the player."
+  }
+ ],
+ "hard_for_the_player_too": [
+  "Six deaths on film: 10:58 Jungle Bat (after slimes), 14:44 Jungle Bat, 20:08 Demon Eye, 21:37 Demon Eye, 23:37 Crimera, 32:01 Goblin Scout. Five of six by flyers.",
+  "100 life, Wooden Sword, no armour seen: a hit takes 15-25 and flyers come in groups. Examples: 100 to 17 in about 3 s at 16:37; 100 to about 36 in 3 s by one small flyer at 31:15.",
+  "Low life carried into new danger: 60 or less ten seconds before five of the six deaths; bridging at 20 life (19:39) and at a few points with an enemy in view (31:58).",
+  "Standing to fight or work: deaths 1, 2, 3, 5 and 6. In the desert dip at 21:01-21:15 standing cost about 95 life.",
+  "Sword covering one side: attackers from below or behind got through at 20:08 and 23:36, and the swing stayed on the wrong side for about 3 s at 36:16.",
+  "The jungle: the mark reached at 10:58 was passed for good only at 28:52, 17 min 54 s later. Deaths 1, 2 and 3 lie within about 80 tiles.",
+  "Platforms ran out in mid-air at 8:31 (walked back for wood), at 30:53 (crafted on the spot) and at 37:43 (swam the rest).",
+  "What they did about it: little preparation or caution, no waiting. They respawned at once, reused bridges, crossed the jungle by day, ran past more, and in the last life had better loot: Shurikens killed a Crimera without a stop (34:46) and one potion gave 50 life (35:30)."
+ ],
+ "not_needed_by_the_player": [
+  "Hiding: no pocket, roofed shaft or menu exit in 35 minutes.",
+  "Travel tunnels: no digging of a way seen; at most one Dirt Block at 24:16.",
+  "Dirt or block bridges: platforms only.",
+  "Exact tile count and stored places; one map look in the film.",
+  "A dusk forecast before setting out.",
+  "A ban on returning to places of death: they went back through them, twice dying near an earlier one.",
+  "Locks that hold the hands until a reading is confirmed: they acted, saw it fail and changed within seconds.",
+  "Bridging every lake dry."
+ ],
+ "lessons": [
+  "Keep the run going through small events. The ability is to jump, swing, craft, light and heal without letting go of the direction, and to stop only by choice. Player: direction held 70.5 %, Claude 23 % (37.5 % without night guard).",
+  "Turn what the land gives into one general tool in bulk, early and again before it runs out. About 1,040 platforms solved gaps, cliffs, overhangs, evil ground and a rooted enemy.",
+  "Choose the line one screen ahead, and prefer over to through. When a means fails, change it within seconds, not after another death.",
+  "Make progress that outlives a death. What is built stays, so each try starts cheaper; restart at once and use it.",
+  "Judge state before opening a new risk: life, who is in view, light, and whether both hands are needed. The player's deaths come mostly from skipping this, so here Claude should do better than the demo.",
+  "Choose the place and moment of a fight. A high or narrow stand with enemies coming one at a time cost nothing; standing in a dip or at a dark bridge end, with attackers from several sides, was the usual way to die."
+ ],
+ "critic": {
+  "checked": [
+   {
+    "claim": "Headline: enters the sea at 37:58, 35 min 26 s after play resumes at 2:32",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\sea.jpg: 37:54-37:56 palms, sand and a water edge; 37:58 under water with the breath row showing; 38:00 settings menu with the pointer on Save & Exit. 37:58 minus 2:32 = 35:26."
+   },
+   {
+    "claim": "Six deaths on film, seven lives",
+    "verdict": "confirmed",
+    "evidence": "life.txt: exactly six returns to 100 from 0, at 11:05, 14:46, 20:12, 21:39, 23:38, 32:04. demo13\\check\\deathtext.jpg shows 'You were slain...' at 10:59.5, 14:45.0, 20:09.5, 21:37.8, 23:37.6 and 32:02.0. The gap 0:12-2:32 stays open."
+   },
+   {
+    "claim": "Killers: Jungle Bat, Jungle Bat, Demon Eye, Demon Eye, Crimera, Goblin Scout; five of six by flyers",
+    "verdict": "confirmed",
+    "evidence": "Red chat line read for all six in demo13\\check\\deathtext.jpg. For death 1 the bat only landed the last hit: demo13\\check\\d1.jpg 10:47-10:57 shows slimes round the player for most of the loss. 'Five of six by flyers' is true of the last hit, not of the cause."
+   },
+   {
+    "claim": "Death 1: kept chopping under slime attack, 100 to 0 in about 11 s",
+    "verdict": "confirmed",
+    "evidence": "Keys: USE 100 % with the axe 10:45-10:55, pointer unmoved. life.txt: 100 at 10:47, 82 at 10:48.9, 45 at 10:53.9, 25 at 10:55.9, 0 at 10:58.9. Pictures demo13\\check\\d1.jpg."
+   },
+   {
+    "claim": "Deaths 2 and 3: stood swinging at the bridge end at night; death 2 had no light, death 3 had torches and began at 20 life",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\d23.jpg: 14:36-14:44 black, only life bars and damage numbers; 20:01-20:07.8 torch-lit bridge end, two Demon Eyes and a bat. Keys 14:38-14:44 and 20:04-20:08: USE held, almost no jump. Life 60 to 0 and 20-30 to 0."
+   },
+   {
+    "claim": "Death 4: Demon Eyes, after standing in the desert dip cost about 95 life",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\d23.jpg 21:08-21:14: in a sand dip with zombies and Demon Eyes; keys 21:03-21:14 USE near 100 %, little direction. Life 100 to 4 by 21:15, then right held 21:28-21:37 with eyes overhead at 21:35. This death came while RUNNING, not standing."
+   },
+   {
+    "claim": "Deaths 5 and 6: turned to fight Crimeras at 40 life; bridged towards a Goblin Scout with a few points of life",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\d5.jpg 23:32-23:36: two Crimeras, player short of the ladder; keys turn left at 23:32. demo13\\check\\d6.jpg 31:58-32:01: all hearts dark, Rich Mahogany Platform in hand, no sword, a figure across the gap from 31:59 (too small to name; the name rests on the chat line)."
+   },
+   {
+    "claim": "Headline: 'after each death run straight back over the bridges already built'",
+    "verdict": "refuted",
+    "evidence": "True after deaths 2, 3, 4 and 6 only. After death 1: chopping and gathering at spawn 11:07-11:35 and again 11:55-12:00, right held for good only from 12:02 (keys; sheets\\sheet_1112_1136.jpg). After death 5: LEFT held from 23:39 for 28 s, back past spawn about 25:20 by the account."
+   },
+   {
+    "claim": "Lesson 1 and ground: 'holds one direction for a minute at a time'; direction held 70.5 % against Claude's 23 %",
+    "verdict": "partly",
+    "evidence": "My count of the key log: 70.5 % of 2:32-38:00, 562 jumps, median 0.18 s: right. But there are 731 separate single-direction holds; only 5 last 60 s or more and 11 last 30 s or more, nearly all on ground already travelled or bridged. New ground is mostly tapped, e.g. 4:13-4:24 and 19:56-20:06. Claude's 23 % was not checked."
+   },
+   {
+    "claim": "Lesson 2 and supplies: about 1,040 platforms in bulk batches, crafted on the move",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\craft.jpg: 'Wood Platform (272)' at 2:49 while running; crafting open under water at 9:23. demo13\\check\\bar.jpg: 204 at 9:32, 136 at 11:55, 394 (136+258) at 14:33, Rich Mahogany 39 at 36:41. The 98 and 32 batches were not read directly but fit the bar counts. The last batches are Rich Mahogany, not wood."
+   },
+   {
+    "claim": "Lesson 3 and route: picks the high line one screen ahead; changes means within seconds",
+    "verdict": "partly",
+    "evidence": "demo13\\check\\climb.jpg: 4:08 nears the hollow, steps back 4:09, stair to 4:25; ladder over the Snatcher 29:34-29:43: both real. Against it: went down to the jungle floor and died (10:44-10:58); left the bridge level and crossed the jungle floor in the last life 35:14-35:30 (demo13\\check\\late.jpg). What the player saw or planned is inferred."
+   },
+   {
+    "claim": "Lesson 4: what is built stays, so each try starts cheaper",
+    "verdict": "confirmed",
+    "evidence": "Same bridges, stairs and torches in use at 16:06-16:22 (sheets\\sheet_1600_1624.jpg), 33:12-33:34 (sheets\\sheet_3312_3336.jpg) and 34:44-35:06 (check\\late.jpg). Right held 61 s from 32:04.7 and 63 s from 34:06."
+   },
+   {
+    "claim": "Lesson 5: most deaths come from skipping a check of life, enemies and light",
+    "verdict": "partly",
+    "evidence": "Life 10 s before death was 60, 20, about 4, 36 and a few points in five of six (life.txt): right. That a check was skipped, or would have saved them, is not visible; the player may have accepted a cheap death. The same player also built or ran on at 20-40 life and lived (8:12-8:30, 19:40-19:57, 36:18-36:44)."
+   },
+   {
+    "claim": "Lesson 6: a high or narrow stand with enemies one at a time cost nothing",
+    "verdict": "partly",
+    "evidence": "5:25-5:58 on the peak: walkers come up one slope, life stays 100 (demo13\\check\\peak5.jpg). 24:31-24:43 on a hilltop against several Crimeras: also 100 (peak24.jpg). But a bridge is high and narrow too: the lit bridge at 19:04-19:11 went from 65 to 8 life with zombies, Demon Eyes and a bat (br19.jpg), and deaths 2, 3 and 5 were on bridges."
+   },
+   {
+    "claim": "Water: swims lakes with right held, 5-6 s, 8-9 bubbles left",
+    "verdict": "confirmed",
+    "evidence": "demo13\\check\\lakes.jpg 7:44-7:52, 27:28-27:35, 34:27-34:35: down one sloping bank, up the other; keys right 100 % with jump tapped or held near the far bank. All three are the SAME lake. The bubble count is too small to confirm exactly at my size; the row looks nearly full."
+   },
+   {
+    "claim": "Contrast at the Crimson bridge: stopped at 23:32 and died, ran on at 27:06 and lived",
+    "verdict": "partly",
+    "evidence": "demo13\\check\\d5.jpg shows both passes at the same place, Crimeras in view each time. But life was 40 at 23:32 and 100 at 27:06 (life.txt), so the two passes do not test running against stopping. The account names neither figure in the comparison."
+   }
+  ],
+  "missed": [
+   "Hearts dropped or found saved the player, and the account names only the potion at 35:30. Green '20' at 17:29.0 on a Crimera kill (life 14 to 36), at 19:14.2 on a bridge kill (10 to 30), and two together at 35:19.9 in a jungle cave (32 to 72). demo13\\check\\zoom1.jpg. The last life needed the 40 at 35:19 as well as the 50 at 35:30.",
+   "35:14-35:22: in the winning life the player is off the bridge and goes through a jungle cave with pots, picking up Rope (22), Bomb (4), Jungle Grass Seeds and a potion that looks like Recall Potion. Not in the timeline. demo13\\check\\late.jpg, zoom1.jpg.",
+   "35:01-35:35: the winning life nearly ended here: 88 to 31 life by 35:17, back to 72, down to 36 by 35:28, saved by the hearts and the potion. The timeline jumps from 32:05 to 36:42 and hides it.",
+   "33:13-33:18: opens the bag while running and rests the pointer on Lesser Healing Potion ('Restores 50 life, Press H to use'), two minutes before using it at 35:30. This is preparation on the move; the account says 'little preparation'. demo13\\check\\bag.jpg, sheets\\sheet_3312_3336.jpg.",
+   "24:31-24:48: 12 s fight on a Crimson hilltop against several Crimeras without losing life; the loss (100 to 45 in about 2 s) came on leaving, running down into Face Monsters climbing the slope. The timeline says only 'meets Crimson, turns back'. demo13\\check\\peak24.jpg, sheets\\sheet_2424_2448.jpg.",
+   "19:04-19:14: a long stand on the player's own torch-lit bridge against zombies, two Demon Eyes and a Jungle Bat took life from 65 to 8. It is the clearest case of a lit, high, narrow place failing, and is not listed as such. demo13\\check\\br19.jpg.",
+   "30:08-30:18: a flyer (kind unclear) hits the bridge builder by day, 100 to 80; the player stops, swaps to the sword, kills it in about 8 s, then goes back to platforms. A clean stop-fight-resume case. sheets\\sheet_3000_3024.jpg.",
+   "16:00-16:22: walks the old stair and Crimson bridges at night with the torch in hand and picks up a Fallen Star on the way, no hit. Eleven stars were in the bar by 25:21 and no use of them was seen in the pictures I opened. sheets\\sheet_1600_1624.jpg, demo13\\check\\bar.jpg."
+  ],
+  "overreach": [
+   "'Choose a high or narrow stand' (lesson 6): what the two free fights share is a peak of solid ground with walkers coming up a slope or flyers from one side. On bridges, which are also high and narrow, the player lost 57 life at 19:04-19:11 and died at 14:44, 20:08 and 23:37. Say 'attackers from one side only', not 'high or narrow'.",
+   "'Stopped and died, ran on and lived': one pair, with 40 life against 100. It cannot show that running is better. Death 4 is a counter-case: the player ran right for 9 s and two Demon Eyes kept up and killed.",
+   "'Holds one direction for a minute at a time': five holds in 35 minutes. The 70.5 % is mostly travel over known or bridged ground, so it is not a fair target for first-time ground, and the comparison with Claude's 23 % mixes different ground, tests and waiting.",
+   "'The player swims every lake; the useful mark is breath above half': the film has one lake crossed several times plus a second one at 37:43, all with sloping banks. That is too little for a general rule about water; the account admits only the steep-bank part.",
+   "Pass marks taken from one run of one player (seven lives, a torch per 18-30 tiles, 1,040 platforms, about 8 tiles/s): these are single observations in one world, with distances the account itself puts at 15 % error. They can loosen a mark but not set one.",
+   "'Judge state before opening a new risk ... the deaths come mostly from skipping this' and 'picks the line one screen earlier': the film shows keys and pictures, not what the player noticed or weighed. Both are inferences and should be put as questions to the player."
+  ]
+ },
+ "pass_marks_to_revisit": {
+  "note": "single run of one player in one world: these loosen or redirect marks in abilities.json only after my own decision, never by themselves",
+  "items": [
+   "whole, 'at most 1 death': too strict as a condition for arriving. The experienced player needed 7 lives; the test's 6 lives would have stopped them one short. Time of 2 game days is about right (35.4 min of film).",
+   "whole, water and heights carry 100 platforms: far below the demo, which used about 1,040 for about 2,900 tiles (some of it repeated or abandoned work).",
+   "water, '95 % dry': wrong aim. The player swam every time with 8-9 of 10 bubbles left at about 34 tiles wide. Reaching the far bank with breath above half is the useful mark; steep banks need their own family.",
+   "night, '300 tiles by dawn alive in 70 %': the distance is too lax (lives 2, 3 and 4 made roughly 700-1,650 tiles before dying, partly on old bridges), while 'alive' is stricter than the player managed (3 night deaths).",
+   "enemies_moving: too lax in kind. Its named enemies are slimes, zombies and Demon Eyes; groups of day flyers that follow, from below and behind, are missing, though flyers made five of six kills. 'Life at least 50' fits open ground but not Crimson or jungle.",
+   "ground, 'a third of flat running speed' (3.83 tiles/s): too lax. The player keeps about 11 on open ground and about 8 over the whole last life.",
+   "route, 'the marked place is never entered again': wrong as a general rule. The player crossed the cave of death 6 in about 6 s at 36:32. Better: not again in the same state by the same means.",
+   "light, 'never more than 1 s of leg movement while blind': too strict on open surface (34 s unlit without a hit, 20:14-20:47), but right for caves and unknown drops. One torch per 12 tiles is generous; the player used one per 18-30. recover, 1.5 times running time: fair; the last return took about 1.3."
+  ]
+ },
+ "questions_for_the_player": [
+  "2:49 and 23:39: why right at first, and why left after the fifth death? Did you know or guess where the nearer ocean was?",
+  "10:18 and 10:47: why go down to the jungle floor with 46 platforms left, and why keep chopping with slimes touching you?",
+  "23:32, 27:04 and 27:33: what decides between running from Crimeras and turning to fight them?",
+  "19:39 and 31:58: at 20 life or less, why start building instead of letting life come back first? Is a death simply cheap enough?",
+  "14:46: did you consider waiting for day, or making armour, before going back at night?"
+ ],
+ "unsure": [
+  "Deaths before 2:32 cannot be excluded: 0:12-2:32 is not on film. At 2:33 the player has full life near spawn.",
+  "All distances are estimates from running time and picture shift, error about 15 %. The 1,040 platforms are exact only as far as the bar and craft counts were read; they add up without a remainder.",
+  "Segment 5 calls 25:21-31:41 the seventh life. By the death list it is the sixth; the seventh begins at 32:05.",
+  "The flyers of death 2 other than the Jungle Bat, the hit of 12 at 4:43 and the hit of 10 at 23:08 have no confirmed source.",
+  "Whether flyers can be outrun: Crimeras fell behind at 27:04-27:29 with one hit of 9, but Demon Eyes kept pace at 21:16-21:37.",
+  "Why the last life succeeded: ready bridges, daylight, better loot and luck cannot be separated from one run.",
+  "The comparison with Claude is uneven: different worlds, routes and directions, and Claude's logs include tests and waiting. Death 94 is not on film and is known from causes.jsonl and abilities.json only.",
+  "The player's reasons are inferred everywhere; the film shows actions only. I opened pictures myself for the water crossings and the arrival; the rest is from the segment, death and key reads."
+ ]
+}
