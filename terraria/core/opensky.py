@@ -7,7 +7,7 @@
         back    {"west": n, "east": n}  tiles to the nearest open sky at my own height, None = none on the map
         why     what it rests on
         ahead   {"west": None | dict(d, n), "east": ...}  a ROOFED WAY AHEAD (cave mouth, deep overhang): its lip d tiles from my centre, n columns of it seen
-    w.ahead(v, way, x)                 -> None, or dict(d, n, say): two readings that name one place, or one of STRONG columns or more
+    w.ahead(v, way, x)                 -> None, or dict(t, d, n, say): two readings that name one place, or one of STRONG columns or more
     w = Walk(); w.read(v, way, x)      v: the view (v["sky"] = read(picture), v["t"], v["x"] in points), x: my place now in tiles
         -> None, or dict(over, back, say) when a walk that BEGAN under the open sky has been under a roof for two readings running
     from_world(solid, sky, a, b, ft)   the same dict from a simulated world
@@ -164,19 +164,22 @@ def from_world(solid, sky, a, b, ft, x0=-10 ** 9, x1=10 ** 9, day=True):
 
 class Walk:
     """What holds.Go asks: has this walk left the surface? Armed by its first open reading; two readings running decide."""
-    def __init__(self): self.t = self.open_x = self.said = self.at_t = self.lip = self.roof = None; self.n = self.miss = 0
+    def __init__(self): self.t = self.open_x = self.said = self.at_t = self.lip = self.roof = None; self.weak = False; self.n = self.miss = 0
 
     def ahead(self, v, way, x):
-        """A roofed way ahead, d tiles from me now, while I walk in the open: told once (a stop is the walk's to make)."""
+        """A roofed way ahead, d tiles from me now, while I walk in the open: its "t" is the reading's.
+        weak: the newest reading shows one that does not count alone yet: go slow until the next decides."""
         r = (v or {}).get("sky")
         if not r or v.get("t") == self.at_t: return self.roof
         self.at_t = v.get("t"); h = (r.get("ahead") or {}).get(way) if r["state"] == "open" else None; s = 1 if way == "east" else -1
+        self.weak = False
         if h is None:
             self.miss += 1
             if self.miss > 1: self.lip = None                    # one empty reading between two is a blink
             return self.roof
         lip = v.get("x", x * G.POINTS) / G.POINTS * s + h["d"]; two = self.lip is not None and abs(lip - self.lip) <= SAME; self.lip, self.miss = lip, 0
-        if two or h["n"] >= STRONG: self.roof = dict(d=lip - x * s, n=h["n"], say=f"{h['n']} columns of open way with rock over them, " + ("two readings" if two else "one clear reading"))
+        if two or h["n"] >= STRONG: self.roof = dict(t=self.at_t, d=lip - x * s, n=h["n"], say=f"{h['n']} columns of open way with rock over them, " + ("two readings" if two else "one clear reading"))
+        else: self.weak = True
         return self.roof
 
     def read(self, v, way, x):

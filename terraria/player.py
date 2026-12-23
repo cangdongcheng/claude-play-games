@@ -181,21 +181,29 @@ class Map:
     def __init__(self):
         self.key = None; self.x = self.y = 0; self.lost = True
 
+    SURE, WAY = 1.5, (24, 40)        # the next best place fits this many times worse; the farthest slide looked for (rows, columns)
+
     def look(self, s, feel):
-        g = s.crop(0, self.BOX).astype(np.int32).sum(2).astype(float); n, m = (v // 8 * 8 for v in g.shape); g = g[:n, :m]; k = 1 if self.key is None else self.unit
-        g[n // 2 - 14:n // 2 + 14, m // 2 - 14:m // 2 + 14] = g.mean(); g = (g - g.mean()) * np.hanning(n)[:, None] * np.hanning(m); new = np.fft.rfft2(g)
-        if self.key is None:
-            self.key, self.kx, self.ky, self.unit = new, feel.x, feel.y, 1; self.lost = True; return
-        f = self.key * np.conj(new); c = np.fft.irfft2(f / (np.abs(f) + 1e-9), (n, m)); y, x = np.unravel_index(int(c.argmax()), c.shape); sure = c.max() / (c.std() + 1e-9)
-        x = x - m if x > m // 2 else x; y = y - n if y > n // 2 else y; self.sure = sure
-        if sure < 12:
+        """The slide between two maps = the shift at which the points both show differ least; my own icon (always in the middle) is no point.
+        Until 23 Dec this was phase correlation with the icon's square blotted out: the blot itself, still in every picture, was the best match
+        on a map of few details: "no slide", surely (films claude_80 and 89: under 2 tiles read of the first 290 and 72 walked), and it dragged my place back."""
+        g = s.crop(0, self.BOX).astype(np.float32).sum(2) / 765; n, m = g.shape; M = np.ones((n, m), np.float32)
+        M[n // 2 - 16:n // 2 + 16, m // 2 - 16:m // 2 + 16] = 0; g = (g - .5) * M; ly, lx = self.WAY; P = tuple(-(-(v + lx) // 32) * 32 for v in (n, m))
+        new = [np.fft.rfft2(v, P) for v in (M, g, g * g)]
+        if self.key is None or self.key[0].shape != new[0].shape:
+            self.key, self.kx, self.ky = new, feel.x, feel.y; self.lost = True; self.sure = 0; return
+        old, cc = self.key, lambda a, b: np.fft.irfft2(a * np.conj(b), P)
+        e = (cc(old[2], new[0]) - 2 * cc(old[1], new[1]) + cc(old[0], new[2])) / np.maximum(cc(old[0], new[0]), 1)
+        e = np.roll(e, (ly, lx), (0, 1))[:2 * ly + 1, :2 * lx + 1]; y, x = divmod(int(e.argmin()), 2 * lx + 1); best = e[y, x]
+        e[max(0, y - 3):y + 4, max(0, x - 3):x + 4] = 9; self.sure = float(e.min() / (max(0, best) + 2e-4)); x -= lx; y -= ly
+        if self.sure < self.SURE:
             self.key, self.kx, self.ky = new, feel.x, feel.y; self.lost = True; return
         px, py = self.kx + x * TILE / place.SCALE, self.ky + y * TILE / place.SCALE; ex, ey = px - feel.x, py - feel.y
         if abs(ex) > TILE:
             feel.move(ex * .7, 0)
         if abs(ey) > TILE:
             feel.move(0, ey * .7)
-        if abs(x) > 25 or abs(y) > 25:
+        if abs(x) > 25 or abs(y) > 15:
             self.key, self.kx, self.ky = new, px, py
 
 

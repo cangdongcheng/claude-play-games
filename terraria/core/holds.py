@@ -673,6 +673,7 @@ class Go(Task):
         self.roof = self.left = None # core/opensky.py: has this walk left the surface?
         self.ground = self.far_pit = None; self.slowed = 0; self.slow_why = ""      # core/groundline.py: this walk's own far line and count
         self.lamp, self.channels = None, type(self).channels; self.over_till, self.over_n, self.over_said, self.floor_seen = -9.0, {}, None, set()
+        self.unseen, self.t_legs, self.roof_t = 0.0, None, None
         self.obst = None             # (kind, cap: tiles from the start I may walk, at: tiles from the start where it begins, detail)
         x = L.body.x(); return dict(x=x, best=x)
 
@@ -723,6 +724,7 @@ class Go(Task):
     # speed), wait until I stand, then close what is left with presses from the step table (press length -> tiles, measured by
     # stills, the same both ways: .05 s .1, .1 s .2, .15 s .4, .2 s .45, .3 s 1.4, .4 s 2.6), and say done only standing.
     precise = True                   # Tunnel: False (it creeps; its own check is what it dug)
+    COAST = 3.0                      # tiles run on after the key is up at full speed (the step table)
     FAR_SLOW = 14.0                  # tiles before a hole the far ground line named: from here at a crawl (the stop from a full run is 5.4)
     STOP = .45                       # s: tiles still covered after the reading that decides, per tile/s of speed (5.4 at 12, 3.7 at 8)
     OVER = .3                        # tiles past N that I aim for: "N tiles gained" stays true standing (a mark at N is crossed)
@@ -737,20 +739,20 @@ class Go(Task):
 
     def _stop(self, now, before, x, side, tiles):
         """-> the legs' command while I stop (coast, press), or None while I run on."""
-        left = tiles + self.OVER - (x - before["x"]) * side / TILE
+        left = tiles + self.OVER - (x - before["x"]) * side / TILE - getattr(self, "unseen", 0.0)
         v = 0.0 if self.vlast is None else (x - self.vlast[1]) * side / TILE / max(1e-3, now - self.vlast[0]); self.vlast = (now, x)
         if self.phase == "start":
             if 0 < left <= self.REACH: return self._press(now, left)
             self.phase = "run"
         if self.phase == "run":
-            if left > max(0.0, self.STOP * v): return None
+            if left > max(self.TICK * float(travel("run_speed", 11.36)) if getattr(self, "unseen", 0.0) else 0.0, self.STOP * v): return None      # not seen: a tick's run early
             self.phase, self.calm = "coast", 0
         if self.phase == "press":
             if now < self.press_till: return {"legs": {"move": self.way, "jump": False}}
             self.phase, self.calm = "coast", 0
         self.calm = self.calm + 1 if abs(v) < .5 else 0                 # coasting: nothing held until I stand (two ticks)
         if self.calm >= 2:
-            if left <= self.OVER: self.stopped = True
+            if left <= (self.REACH if getattr(self, "unseen", 0.0) > self.COAST else self.OVER): self.stopped = True      # no presses to a mark I do not see
             elif left <= self.REACH and self.presses < self.PRESSES: return self._press(now, left)
             else: self.phase, self.t0, self.last, self.still = "run", now, None, 0.0; return None
         return {}
@@ -831,11 +833,19 @@ class Go(Task):
             # out on the far bank and up: the crossing is done, the walk goes on and watches for the next water as before
             self.crossed += 1; self.crossing = False; self.wet_t = self.out_t = self.wet_by = self.water_ahead = None; self.wet_seen = self.wet_run = 0
             if getattr(self, "obst", None) is not None and self.obst[0] == "water": self.obst = None
+        self._legs_count(L, now)
         c = self._want(L, now, before, way, tiles, until, jump, fight, leap, dark, to=True)      # to: walk TO what is seen ahead (Explore and Tunnel call _want without it)
         c = self._lamp(L, now, c or {}, q)
         if getattr(self, "out_t", None) is not None and now - self.out_t < self.CLIMB:      # just out: keep jumping onto the bank
             c = dict(c or {}); lg = dict(c.get("legs") or ({"move": self.way} if self.way else {})); lg["jump"] = True; c["legs"] = lg
         return c
+
+    def _legs_count(self, L, now):
+        """23 Dec (`go tiles=37` went about 60 at a dark cave mouth): where the land is not read, a walk is as long as the legs can make it: the
+        seconds the move key was down at the full run. unseen: those tiles, added to what the land tells when the stop is judged (_stop)."""
+        t0, self.t_legs = getattr(self, "t_legs", None), now; f = getattr(L.body, "land_read", None)
+        k = (getattr(L.body, "last_cmd", None) or {}).get("legs") or {}
+        if t0 is not None and f is not None and k.get("move") == self.way and not f(): self.unseen += min(now - t0, getattr(L.body, "LEGS_BLIND", 1.0)) * float(travel("run_speed", 11.36))
 
     def _dry(self, q):
         """The episode's opener says out of water and the other witness does not say in."""
@@ -924,10 +934,11 @@ class Go(Task):
         if getattr(self, "crossed", 0): out.append(f"crossed {self.crossed} water(s) by the bottom (cross= {self.cross})")
         if getattr(self, "cross_no", None) and not getattr(self, "obst", None): out.append(self.cross_no)
         if getattr(self, "ran_on", 0): out.append(f"ran on after {self.ran_on} hit(s) whose side was not ahead (no stand)")
-        if getattr(self, "slowed", 0): out.append(f"slowed {self.slowed} tick(s) before a hole seen far ahead ({str(getattr(self, 'slow_why', ''))[:90]})")
+        if getattr(self, "slowed", 0): out.append(f"slowed {self.slowed} tick(s) before something seen far ahead ({str(getattr(self, 'slow_why', ''))[:90]})")
         if getattr(self, "over_said", None): out.append(f"jumped {sum(self.over_n.values())} time(s) by memory (event 'remembered')")      # not its words: a sheet line would answer them
         lp = getattr(self, "lamp", None)
         if lp and (lp["works"] or lp["off"]): out.append("light: " + "; ".join(t for t in (lp["works"], lp["off"], lp["said"]) if t))
+        if getattr(self, "unseen", 0.0) >= 1.0: out.append(f"{self.unseen:.1f} tiles at most by the legs' count, where the land was not read")
         if getattr(self, "drops_ok", 0): out.append(f"walked on over {self.drops_ok} drop(s) with the floor in the picture (under {travel('fall_free', 25)} tiles: no harm, wiki Fall_damage)")
         if getattr(self, "gaps", 0): out.append(f"jumped {self.gaps} gap(s) with no floor at a run, the far lip in view")
         if getattr(self, "rise_pre", 0) or getattr(self, "rise_blocked", 0):
@@ -1204,7 +1215,9 @@ class Go(Task):
             self.left = self.roof.read(v, self.way, x / TILE)
             if self.left: self.budget = 0.0; return {}
             r = self.roof.ahead(v, self.way, x / TILE) if self.wet_t is None else None         # the mouth seen BEFORE I am in it (death 92)
-            if r and (self.obst is None or self.obst[0] != "roof"): self._mark(L, before, "roof", r["d"], f"a cave mouth or a deep overhang: {r['say']}; my way is over it")
+            if r and r["t"] != getattr(self, "roof_t", None): self.roof_t = r["t"]; self._mark(L, before, "roof", r["d"], f"a cave mouth or a deep overhang: {r['say']}; my way is over it")
+            if self.roof.weak and getattr(self, "vnow", 0.0) > CRAWL_V and now > self.jump_till:      # one weak reading: slow, the next decides
+                self.slowed += 1; self.slow_why = "a roof, one weak reading"; self.last = None; return {}
         if to and not self.leap:                    # the remembered scene's wall or pit (below) is marked before the stop is judged
             s0 = scene_now(L)
             if s0 is not None:
@@ -1223,7 +1236,7 @@ class Go(Task):
             self.stopped = True; self.budget = 0.0; return {}
         if self.precise and (until is None or cap is not None):
             c = self._stop(now, before, x, side, float(tiles) if cap is None else (min(float(tiles), cap) if until is None else cap))
-            if cap is not None and self.stopped: self.budget = 0.0
+            if self.stopped and (cap is not None or getattr(self, "unseen", 0.0)): self.budget = 0.0
             if c is not None: self.last = None; return c
         # the remembered scene (the last lit look), each use a prediction that can fail: a step of 1-3 up within the next tiles is
         # jumped BEFORE I am stopped against it (the player: "anticipate the block and jump beforehand"); a pit deeper than 6 or a
@@ -1325,6 +1338,9 @@ class Go(Task):
             r = L.body.reading(until)
             if r.known and r.value: return True, f"'{until}' turned true after {got:+.1f} tiles {self.way}"
         there = (self.stopped and got >= float(tiles)) if self.precise and until is None else got >= float(tiles)
+        u = getattr(self, "unseen", 0.0); there = there or bool(self.stopped and until is None and u <= self.COAST and got + u >= float(tiles))
+        if self.stopped and not there and until is None and u: return False, (f"ENDED BY THE LEGS' COUNT, standing: {got:+.1f} tiles {self.way} by the sliding land, and at most {u:.1f} more with the "
+                    f"key down while the land was not read (dark, or nothing to read by): {float(tiles):g} asked, {self.COAST:g} over at worst. My place is not known: look")
         return there, f"{got:+.1f} tiles {self.way} by the sliding land, {getattr(self, 'jumped', self.jumps)} jumps" + ((", IN THE AIR (falling)" if getattr(L, "fall_s", 0) >= getattr(L, "FALL_S", 9) else ", standing") + f", {self.presses} press(es)" if self.precise and until is None else "") + (" (blocked: 3 jumps, no gain)" if self.jumps >= 3 else "")
 
 
@@ -1623,6 +1639,13 @@ def _smart_miss(self, L):
         if f: f(f"{self.name}: no outcome with the smart cursor taken as on")
 
 
+def hand_first(L, c):
+    """A digger's legs go only while its hand HAS its tool this tick (deaths 93, 94): without it (not come yet, lost to the guard, the bar
+    unread) walking is walking, into whatever is there. Legs that are defence pass."""
+    if (c.get("legs") or {}).get("move") and not c["legs"].get("for") and L.body.lit_is(c["hand"]["item"]) is not True: c = {k: v for k, v in c.items() if k != "legs"}
+    return c
+
+
 class Dig(Task):
     name, channels, priority, needs, parts = "dig", ("hand", "pointer"), 0, ("names", "sight"), ("select",)
     on_miss = _smart_miss
@@ -1770,12 +1793,12 @@ class Descend(Task):
         """The footing phase: the pointer straight down, the tool in hand and NOT used, so the box shows where the tiles are."""
         if self.nudge:
             way, till = self.nudge
-            if now < till - .02: return {**aim, "legs": {"move": way, "jump": False}}          # .02: a tick landing ON the end is the end
+            if now < till - .02: return hand_first(L, {**aim, "legs": {"move": way, "jump": False}})          # .02: a tick landing ON the end is the end
             self.nudge = None; self.t_foot = now; return aim                # let go and stand before reading again
         if now - self.t_foot < self.SETTLE: return aim
         f = getattr(L.body, "footing", lambda: None)(); self.feet.append(f)
         if f and f["tiles"] == 3 and f.get("nudge") and self.nudges < self.NUDGES:
-            self.nudges += 1; self.nudge = (f["nudge"], now + self.NUDGE); return {**aim, "legs": {"move": f["nudge"], "jump": False}}
+            self.nudges += 1; self.nudge = (f["nudge"], now + self.NUDGE); return hand_first(L, {**aim, "legs": {"move": f["nudge"], "jump": False}})
         self.phase = "dig"; self.last_change = now; self._start(L, now); return None
 
     def want(self, L, now, before, tiles=4, item="pick"):
@@ -1807,7 +1830,7 @@ class Descend(Task):
         d, t0, p0, y0 = self.sub
         dig = {"hand": {"item": item, "use": True}, "pointer": {"toward": d, "far": True}}
         if self.hstep:                                                                   # off the ledge: a short step, digging on
-            if now < self.hstep[1] - .02: return {**dig, "legs": {"move": self.hstep[0], "jump": False}}
+            if now < self.hstep[1] - .02: return hand_first(L, {**dig, "legs": {"move": self.hstep[0], "jump": False}})
             self.hstep = None
         if self.t_sink is None: self.t_sink, self.y_sink = now, L.body.y()
         if now - t0 >= self.SUB:
@@ -1819,7 +1842,7 @@ class Descend(Task):
                 side = ("west", "east")[len(self.hsteps) % 2]; self.hsteps.append(side)
                 self.hstep = (side, now + self.HSTEP); self.t_sink, self.hang_ch = now, 0; self.last_change = now
                 L._emit("descend off a ledge", unit="descend", why=f"the hole below changed while I did not sink for {self.HANG:g} s: a step {side}", owner="descend")
-                self._start(L, now); return {**dig, "legs": {"move": side, "jump": False}}
+                self._start(L, now); return hand_first(L, {**dig, "legs": {"move": side, "jump": False}})
             if ch or L.body.y() - y0 >= .25:
                 self.changed[d] += 1; self.last_change = now; self.i = 0                 # an outcome: straight down again
             elif d == "down":
@@ -2037,7 +2060,7 @@ class Tunnel(Go):
         w = self._legs(L, now) if self.way else {}
         # 23 Dec 15:09: the smart cursor's check blocks 2.9 s inside this tick and was counted as digging: the asked aim got 2.3 s of its 5
         if self.way: self.t_seen = max(now, L.clock())
-        w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return w
+        w["hand"] = {"item": item, "use": True}; w["pointer"] = {"toward": self.aim, "far": True}; return hand_first(L, w)
 
     def seen(self, L, before, way="east", tiles=10, aim=None, item="pick", jump="blocked", fight=None, until=None, smart=None):
         if self.smart is None: return False, f"'{item}' never came to hand (not seen lit): no tunnel"
@@ -2198,6 +2221,55 @@ class Place(Task):
         return False, f"{self.phase} (thing {self.i + 1} of {len(self.tg)}, try {self.tries}): '{item}' " + ("never came to hand" if self.phase == "select" else "placed, not yet judged")
 
 
+class Ladder(Place):
+    """Straight up on platforms (23 Dec, the user: platforms, not solid blocks). From where I stand a column of platforms goes up through my
+    own body with Place's hand: a platform is laid where I stand, the first touches the floor under me, each next one the one below. Then
+    jump held, no move key: up through them, down onto the highest. Again until `up` tiles, or until a rise does not come.
+
+        up     tiles to rise        item   a platform's name or a word of it on the bar
+    Ends: "LADDER: standing N tiles up" (done); "LADDER ENDED: standing N tiles up; ..." with what was seen."""
+    name, channels, priority, parts = "ladder", ("legs", "hand", "pointer"), 0, ("select",)      # 0, as bridge: the guard has the hand while harm is near
+    expect = "after each jump I stand as many tiles higher as platforms were laid"
+    weak = "judged by my own height alone (the land's slide): where the land is not read a true rise is not seen; one platform that did not take shortens the rise; a roof overhead is not looked for"
+    ROWS, HOLD, AIR, HAND_S = 5, .6, 1.0, 5.0      # tiles a round (the usual reach up; my jump is 6.12); s jump held; s until I am down again; s for the item to come
+
+    def before(self, L, up=5, item="Wood Platform", back=None):
+        self.up, self.got, self.t_hand = float(up), 0.0, None
+        word = next((n for n in bar_names(L).values() if str(item).lower() in n.lower()), str(item))
+        b = Place.before(self, L, item=word, at=self._rows(), back=back); self.word, self.end = word, None
+        if not self.refused and "platform" not in word.lower(): self.refused = f"not done: '{word}' is no platform: a solid block cannot be laid where I stand (no key pressed)"
+        self.budget = 0.0 if self.refused else self.HAND_S + math.ceil(self.up / self.ROWS) * (self.ROWS * (self.TAP + self.GAP + .1) + 4.0)
+        return dict(b, y=L.body.y())
+
+    def _rows(self): return [(-.5, r) for r in range(int(min(self.ROWS, max(1, math.ceil(self.up - self.got - .5)))))]      # -.5: the tile that holds my centre
+
+    def _end(self, ok, words):
+        self.end = (ok, f"{'LADDER' if ok else 'LADDER ENDED'}: standing {self.got:.0f} tiles up{words}"); self.budget = 0.0; return {}
+
+    def want(self, L, now, before, up=5, item="Wood Platform", back=None):
+        if self.refused or self.end: return {}
+        hand = {"item": self.word, "use": False}; y = L.body.y()
+        if self.phase in ("select", "tap", "gap"):
+            if self.t_hand is None or L.body.lit_is(self.word) is True: self.t_hand = now
+            elif now - self.t_hand > self.HAND_S: return self._end(False, f"; '{self.word}' did not come to hand in {self.HAND_S:.0f} s")
+            else: self.phase = "select"                              # another has the hand: this tile again when it is back
+            if not (self.phase == "gap" and now - self.t_ph >= self.GAP and self.i + 1 >= len(self.tg)): return Place.want(self, L, now, before, self.word)
+            self.phase, self.t_ph, self.yb, self.y_was, self.t_still = "jump", now, y, y, now
+        if abs(y - self.y_was) > .1: self.y_was, self.t_still = y, now
+        if now - self.t_ph < self.HOLD: return {"hand": hand, "legs": {"move": None, "jump": True}}
+        if now - self.t_ph < self.AIR or now - self.t_still < .3 and now - self.t_ph < 2.5: return {"hand": hand, "legs": {"move": None, "jump": False}}
+        rose, n = self.yb - y, len(self.tg); self.got = before["y"] - y
+        if self.got >= self.up - .5: return self._end(True, "")
+        if rose < n - .6:
+            read = getattr(L.body, "land_read", lambda: True)()
+            return self._end(False, f" of {self.up:.0f}; {n} platforms clicked, a rise of {n} expected, {rose:+.1f} seen" + ("" if read else " (the land is not read here: I may stand higher)"))
+        self.tg = self._rows(); self._round(now); return {"hand": hand}
+
+    def seen(self, L, before, up=5, item="Wood Platform", back=None):
+        if self.refused: return False, self.refused
+        return self.end or (False, f"BUDGET: LADDER ENDED: standing {before['y'] - L.body.y():.0f} tiles up, at {self.phase}")
+
+
 def bar_names(L):
     """{slot: name} of the bar as told to the loop or read (the body's own bar first), {} when unknown."""
     b = getattr(L.body, "bar", None)
@@ -2223,11 +2295,13 @@ def placeable(name):
 
 
 def tile_patch(L, at):
-    """The picture of the middle of one tile (dx, dy from my feet's centre, as the pointer's "at")."""
+    """The picture of one tile (dx, dy from my feet's centre, as the pointer's "at"), a little under its top edge: there a block and a platform
+    both show. (23 Dec, film player_10 at 2660 s, a level row of Wood Platforms against the empty tiles over and under it: the tile's middle
+    differs by 2-13, under CHANGED; here by 16-38. A platform is only the top 5 px or so of its tile.)"""
     f = getattr(L.body, "tile_patch", None)
     if f: return f(*at)
     import units
-    return units.patch(L.body, units.ME[0] + (float(at[0]) + .5) * units.TILE, units.FEET - (float(at[1]) + .5) * units.TILE, 3)
+    return units.patch(L.body, units.ME[0] + (float(at[0]) + .5) * units.TILE, units.FEET - (float(at[1]) + .75) * units.TILE, 3)
 
 
 class Bridge(Go):
@@ -2873,7 +2947,7 @@ class Hold(Task):
         return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe mark" + (", IN WATER" if wet else "") + (", not standing (falling or y moving)" if falling else ""))
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Explore, Ride, Hold)
+STANCES, TASKS = (Guard, LightPulse), (Go, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Ladder, Explore, Ride, Hold)
 
 
 DARK_EVERY = 4.5                     # s between two openings of the dark guard while a unit told dark= runs (one opening is at most 5 s: gamepad)

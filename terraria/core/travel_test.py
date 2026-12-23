@@ -11,6 +11,7 @@ system, offline: no game, no key.
                         I  (the ocean quiz, 22 Dec night) a hit whose side is not known to be ahead: the walk runs on with a hop
                         J  a drop with its floor in the picture is walked; no floor = the stop; a gap with its far lip in view: jumped at a run
                         K  cross= walks a pond whose far bank is in view; without it the stop before wet feet; the breath guard turns back
+                        R  ladder: up on platforms laid through my own body; the bridge on platforms
                         M  bridge: a row of blocks over water too wide to walk; every ending; the store; the sheet's two water lines
 Bodies: sheet_test.Walker (keys on paper, .4 tiles a tick) and rehearse.py's simulated world (world.py's guesses)."""
 import contextlib, io, os, sys, tempfile
@@ -557,6 +558,33 @@ def test_m():
     check(said[15] == "ended go: water far bank" and said[50] == "ended go: water bridge-it", f"M10 walkable water -> the crossing line, too wide or no far bank -> the bridge line ({said})")
 
 
+def test_r():
+    """R (23 Dec, the user: platforms, not solid blocks): the ladder up through my own body, and the row over water, on platforms."""
+    def ladder(cmd, platforms=40, fail=None, roof=None):
+        import world
+        R, S = sim(); W = S["W"]; W.carry["platform"], W.block_reach, W.fail_place = platforms, (5, 3.5), fail; y = W.my
+        if roof: W.solid[:, int(y) + roof - world.Y0] = True
+        S, out = step(R, S, [cmd], budget=60); e = S["last_res"][-1][1]; return e.get("event"), str(e.get("seen") or e.get("why")), W.my - y, W
+    e, t, up, W = ladder('ladder up=12 item="Wood Platform"')
+    check(e == "done" and t.startswith("LADDER: standing 12 tiles up") and up == 12 and W.carry["platform"] == 28 and len({c for c, r in W.plat}) == 1, f"R1 12 up on one column of 12 ({up}, {t})")
+    e, t, up, W = ladder('ladder up=12 item=platform', fail=_high)
+    check(e == "no outcome" and up == 7 and "standing 7 tiles up of 12" in t and "+2.0 seen" in t, f"R2 the ones over 7 did not take: ended, the rise asked and seen ({up}, {t})")
+    e, t, up, W = ladder('ladder up=10 item=platform', roof=6)
+    check(e == "no outcome" and 2 <= up <= 3 and "seen" in t, f"R3 a roof 6 over the floor: ended under it ({up}, {t})")
+    e, t, up, W = ladder('ladder up=5 item=dirt'); e2, t2, up2, W2 = ladder('ladder up=5 item="Wood Platform"', platforms=0)
+    check(e != "done" and e2 != "done" and up == up2 == 0 and not W.plat, f"R4 no platform named, none on the bar: no key ({t} | {t2})")
+    R, S = sim(lake=(20, 45, 10)); W = S["W"]; W.mx = 13.0; W.my = W.floor(W.mx, 45.0); W.y0 = W.top_y = W.my; W.carry.update(dirt=9, platform=300); W.block_reach = (5, 3.5)
+    S, out = step(R, S, ['bridge way=east item="Wood Platform"'], budget=250); W = S["W"]; e = S["last_res"][-1][1]
+    check(e["event"] == "done" and W.mx > 65 and W.carry["dirt"] == 9 and len(W.plat) >= 45 and not W.waist_wet(), f"R5 bridge item=\"Wood Platform\": over the lake dry on {len(W.plat)} platforms ({str(e.get('seen'))[:120]})")
+    class B: grab = staticmethod(lambda b: pic[int(b[1]):int(b[3]), int(b[0]):int(b[2])])
+    import numpy as np, types, units
+    pic = np.zeros((1080, 1920, 3), np.uint8); a = holds.tile_patch(types.SimpleNamespace(body=B), (2, -1)); top = int(round(units.FEET)); pic[top:top + 5] = 90
+    check(units.change(a, holds.tile_patch(types.SimpleNamespace(body=B), (2, -1))) > holds.CHANGED, "R6 a platform, only the top 5 px of its tile, reads as laid")
+
+
+def _high(W, cell): return cell[1] >= W.y0 + 7
+
+
 def land_run(build, at, tasks, budget=200):
     """tasks (one or more lines) from x=at on flat ground changed by build(rehearse, W), 300 blocks, the usual reach: -> (event, text, world)."""
     import rehearse
@@ -616,16 +644,16 @@ def test_n():
     # N (23 Dec, two live blockers): a floor over a hole with no floor in view, a stair up a lip higher than my jump
     for w in (9, 30):
         ev_, txt, W = land_run(lambda R, W, w=w: R.add_pit(W, 20, 31, w), 13, "bridge way=east")
-        check(ev_ == "done" and "far side reached" in txt and W.mx > 20 + w and W.my == 0 and W.life == 100, f"N1 a chasm {w} wide, 31 deep: bridged, no fall ({txt[:130]})")
+        check(ev_ == "done" and "far side reached" in txt and W.mx > 20 + w and W.my == 0 and W.life == 100, f"Q1 a chasm {w} wide, 31 deep: bridged, no fall ({txt[:130]})")
     ev_, txt, W = land_run(lambda R, W: R.add_pit(W, 20, 31, 9), 5, 'go way=east tiles=60 dark="a test"')
-    check("PIT" in txt and "bridge-it" in txt and W.my == 0, f"N2 a walk stops at it and says bridge-it ({txt[60:260]})")
+    check("PIT" in txt and "bridge-it" in txt and W.my == 0, f"Q2 a walk stops at it and says bridge-it ({txt[60:260]})")
     for at in (18, 20, 20.3, 22.7, 25, 27.5, 29):
         ev_, txt, W = land_run(lambda R, W: R.add_wall(W, 30, 9, 60), at, "bridge way=east rise=1")
-        check(ev_ == "done" and "top reached" in txt and W.my == 9 and W.mx > 30 and W.life == 100, f"N3 a lip 9 high, {30 - at} tiles ahead: a stair, on top ({txt[:170]})")
+        check(ev_ == "done" and "top reached" in txt and W.my == 9 and W.mx > 30 and W.life == 100, f"Q3 a lip 9 high, {30 - at} tiles ahead: a stair, on top ({txt[:170]})")
     ev_, txt, W = land_run(_cave_under_lip, 10, ['go way=east tiles=60 dark="a test"', 'bridge way=east rise=1 dark="back out"'])
-    check(ev_ == "done" and "top reached" in txt and W.my == 9, f"N4 a walk that went in under the lip: back to the open sky, the stair, on top ({txt[:170]})")
+    check(ev_ == "done" and "top reached" in txt and W.my == 9, f"Q4 a walk that went in under the lip: back to the open sky, the stair, on top ({txt[:170]})")
     ev_, txt, W = land_run(lambda R, W: None, 0, "bridge way=east rise=1")
-    check(ev_ == "no outcome" and "NO LIP" in txt and W.carry["dirt"] == 300, f"N5 no lip: says so, nothing laid ({txt[:80]})")
+    check(ev_ == "no outcome" and "NO LIP" in txt and W.carry["dirt"] == 300, f"Q5 no lip: says so, nothing laid ({txt[:80]})")
     import json, goalrec
     sh = goalrec.parse_sheet(json.load(open(os.path.join(HERE, "plans", "quiz_ocean_sheet.json"), encoding="utf-8"))["sheet"]); L = loop.Loop.__new__(loop.Loop); L.sheet = sh
     T = {"done; ended: a PIT deeper than 6 about 0 tiles ahead (9 or more wide: bridge-it (task bridge))": "ended go: pit bridge-it", "done; ended: a PIT about 0 tiles ahead (3 wide)": "ended go: pit",
@@ -635,7 +663,7 @@ def test_n():
 
 
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_a_pond, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n, test_p):
+    for t in (test_a, test_a_shallow, test_a_pond, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n, test_p, test_r):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

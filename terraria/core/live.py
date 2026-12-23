@@ -197,7 +197,7 @@ def preflight(g=None, film=False, rec=None, say=print, front=True):
 # Copper Axe" nor "Hurtful Wooden Sword" (the beam lost the prefix; gametext.py is not mine); the check scored the right name .55-.75
 # (weakest letter .49-.70) and every wrong one .21-.31.
 TITLE = (0, 0, 560, 44)                 # px at 1920 x 1080: the name line above the bar (the bar starts about y 46)
-TITLE_OK, TITLE_NO = .45, .35           # mean letter score: at least OK = the name; under NO = not that name (between: unsure)
+TITLE_OK = .45                          # mean letter score: at least this = the name
 NAMES_SEEN = os.path.join(RUNS, "names_seen.json")      # slot -> {name, sig, t}: re-read when the slot's picture changes
 
 
@@ -212,17 +212,20 @@ def _title(a):
     pad = np.full((20, c.shape[1], 3), 12, np.uint8); return np.concatenate([pad, c, pad], 0).copy()
 
 
-BACKDROP_TOL = 30                       # a pixel within this of its row's median colour is backdrop (sky): the letters and their black rim are not
+STROKE, STROKE_MIN = 7, 55              # px: letters are drawn 2-4 px thick at 1080; how much brighter than what lies round it a stroke is
 
 
 def _no_backdrop(c):
-    """The name line with its backdrop taken out (23 Dec: by day the sky is as bright in its strongest channel as white letters,
-    and the font reader found no line: 0 of 10 names read, every told name refused). Each row's median colour is the backdrop
-    there (the sky changes slowly down the picture; the letters cover a small part of a row); what is within BACKDROP_TOL of it
-    becomes the dark of the padding. At night the backdrop is already dark and nothing changes."""
-    med = np.median(c, axis=1, keepdims=True)
-    near = np.abs(c.astype(np.int16) - med.astype(np.int16)).max(axis=2) < BACKDROP_TOL
-    out = c.copy(); out[near] = 12; return out
+    """The name line with its backdrop taken out: what stays is brighter, in some channel, than the picture with every bright thing
+    thinner than STROKE px removed. 23 Dec, second try: the row's median colour as "the backdrop" (the same morning) held under an even
+    sky only; over a hill, trees or a cave's edge a row has several, and all 13 refusals of the afternoon threw out a RIGHT name (15:40:40
+    the pick: 79 s of "never came to hand"; deaths 93 and 94). 151 pictures of that afternoon: the right name read in 110 before,
+    144 now, never lost; a wrong told name corrected to the right one in 110, to a false one in 5 (told is
+    then the wrong name either way), left as told in 36."""
+    from PIL import Image, ImageFilter
+    f = lambda p: np.asarray(Image.fromarray(p).filter(ImageFilter.MinFilter(STROKE)).filter(ImageFilter.MaxFilter(STROKE)), dtype=np.int16)
+    th = np.max([c[..., k].astype(np.int16) - f(np.ascontiguousarray(c[..., k])) for k in range(3)], axis=0)
+    out = c.copy(); out[th < STROKE_MIN] = 12; return out
 
 
 def _lines(a):
@@ -327,15 +330,16 @@ def _prefixes():
     except Exception: return set()
 
 
-def title_name(a, cands=(), deep=True):
+def title_name(a, cands=()):
     """The selected item's name from the picture: -> (name or None, how). The font's open reading first; else the candidates (the
     names told, the cache, the icon reader's guess) checked letter by letter; a prefixed name is given whole ("Massive Copper Axe")."""
     import gametext as gt
     try: r = gt.read_pickups(_title(a))
     except Exception as e: r = []; err = f"{type(e).__name__}"
-    if r: return r[0][0], f"read by the game's font (mean {r[0][2]:.2f})"
-    t = title_read(a) if deep else None             # deep: the item names by word widths (about 1-6 s: never inside a loop's tick)
-    if t: return t[0], f"the game's item name whose words fit the line, checked letter by letter (mean {t[2]:.2f}" + (", after a prefix)" if t[1] else ")")
+    t = title_read(a)                               # the item names by word widths (.1-1 s, more at the first: never inside a loop's tick)
+    got = [(r[0][2], r[0][0], f"read by the game's font (mean {r[0][2]:.2f})")] if r else []
+    if t: got.append((t[2], t[0], f"the game's item name whose words fit the line, checked letter by letter (mean {t[2]:.2f}" + (", after a prefix)" if t[1] else ")")))
+    if got and max(got)[0] >= .6: return max(got)[1:]            # under it a candidate may still fit better (23 Dec: 'Ocean Crate' at .52, 'Copper Shortsword' at .75)
     best, ok = None, []
     for c in dict.fromkeys(x for x in cands if x):
         m, mn, t = title_says(a, c)
@@ -343,7 +347,8 @@ def title_name(a, cands=(), deep=True):
         if m >= TITLE_OK and mn >= .3: ok.append((m, mn, t, c))
     ok = [z for z in ok if z[0] >= best[0] - .10]             # a name that is the start of a longer one scores as well on its own letters
     if ok: best = max(ok, key=lambda z: (len(z[3]), z[0]))    # ("Wood" on "Wooden Sword", 23 Dec): of those that pass, the longest
-    if best and best[0] >= TITLE_OK and best[1] >= .3: return best[3], f"checked letter by letter as '{best[2]}' (mean {best[0]:.2f}, weakest {best[1]:.2f})"
+    if best and best[0] >= TITLE_OK and best[1] >= .3: got.append((best[0], best[3], f"checked letter by letter as '{best[2]}' (mean {best[0]:.2f}, weakest {best[1]:.2f})"))
+    if got: return max(got)[1:]
     return None, "not read (the font's reading found no name; " + (f"the best candidate '{best[3]}' scored {best[0]:.2f}" if best else "no candidate") + ")"
 
 
@@ -353,27 +358,24 @@ def same_item(told, seen):
     return bool(t) and (t == s or s.endswith(" " + t) or t.endswith(" " + s))
 
 
-def check_told_names(a, lit, told, say=None, cands=(), deep=False):
+def check_told_names(a, lit, told, say=None, cands=()):
     """A told bar against what the screen writes for the LIT slot. -> (bar to use, event dict or None). The told name is checked
     letter by letter first (fast); when it is not what the screen says, the screen's name is read and the told bar CORRECTED for
-    that slot; when the screen's name cannot be read either, that slot is REFUSED (dropped from the bar: unknown, never a guess)."""
+    that slot. A name line that cannot be READ contradicts nothing: the told name stays, said as unchecked (until 23 Dec the slot was
+    refused then, and the 13 names so lost in one afternoon were all right)."""
     bar = {str(k): v for k, v in dict(told or {}).items()}
     if not lit or a is None: return bar, dict(event="names unchecked", why=f"no lit slot or no picture (lit {lit})")
     n = str(lit); want = bar.get(n)
     if want:
         m, mn, t = title_says(a, want)
         if m >= TITLE_OK and mn >= .3: return bar, dict(event="names checked", seen=f"slot {n}: the screen writes '{t}' for the told '{want}' (mean {m:.2f})")
-        if m >= TITLE_NO and mn >= .15: return bar, dict(event="names unchecked", seen=f"slot {n}: told '{want}', the screen's line is unsure for it (mean {m:.2f})")
-    name, how = title_name(a, list(cands) + [v for v in bar.values()] + [x.get("name") for x in _seen().values()], deep=deep)
+    name, how = title_name(a, list(cands) + [v for v in bar.values()] + [x.get("name") for x in _seen().values()])
     if name and not same_item(want, name):
         bar[n] = name
         return bar, dict(event="names corrected", unit=n, seen=f"slot {n} told '{want or '(nothing)'}', the screen writes '{name}' ({how}): corrected",
                          why="a told bar that disagrees with the screen for the selected slot is corrected (quiz 22 Dec: another character's names)")
     if name: return bar, dict(event="names checked", seen=f"slot {n}: '{name}' ({how})")
-    if want:
-        bar.pop(n, None)
-        return bar, dict(event="names refused", unit=n, seen=f"slot {n} told '{want}': the screen does not write it (mean {m:.2f}) and its name is {how}: slot {n} is unknown now",
-                         why="never a name the screen contradicts")
+    if want: return bar, dict(event="names unchecked", seen=f"slot {n}: told '{want}' (mean {m:.2f}), {how}: kept as told")
     return bar, dict(event="names unchecked", seen=f"slot {n}: nothing told, {how}")
 
 
@@ -1042,22 +1044,28 @@ def names_against_screen(body, value):
     except Exception as x: return value, dict(event="names unchecked", why=f"{type(x).__name__}: {str(x)[:80]}")
 
 
+NAMES_AGAIN = 5.0                # s until a name line that could not be read is looked at again (the backdrop has moved on)
+
+
 def names_watch(L, body):
-    """Each tick, cheap: when the lit slot changes (or its picture does) and the bar was told, the told name for it is checked against
-    the screen once (check_told_names); a correction or a refusal changes the bar and is an event."""
-    if not getattr(body, "bar", None) or not hasattr(body, "crop") or getattr(body, "a", None) is None: return
+    """Each tick: when the lit slot changes and the bar was told, the told name for it is checked against the screen once
+    (check_told_names); a correction changes the bar and is an event. The reading runs in the text reader's own process: in here it held the
+    tick for 3-5 s with the walk's key down (23 Dec: 17:24:18 a stair 25 tiles into the dark, 17:53:53 off an edge: deaths 93, 94)."""
+    if not getattr(body, "bar", None) or getattr(body, "text", None) is None or getattr(body, "a", None) is None: return
     try:
+        for r in body.__dict__.pop("_names_new", ()):
+            e, n = dict(r["event"]), str(r["lit"]); again = e["event"] == "names unchecked"
+            if e["event"] == "names corrected":
+                import readers; body.bar = dict(body.bar, **{n: r["bar"][n]}); readers.tell("names", dict(body.bar), by="screen")
+            first = getattr(body, "_names_said", None) != (n, e["event"]); body._names_said = (n, e["event"])
+            if (getattr(body, "_names_checked", None) or (0,))[0] == r["lit"]: body._names_checked = (r["lit"], body.now() + NAMES_AGAIN if again else None)
+            if e["event"] != "names checked" and first: L._emit(e.pop("event"), **e)
         r = body.reading("lit"); lit = r.value if r.known else None
-        if not lit: return
         was = getattr(body, "_names_checked", None)
-        if was and was[0] == lit:
-            return
-        bar, e = names_against_screen(body, dict(body.bar))
-        if e and e["event"] in ("names corrected", "names refused"):
-            import readers; readers.tell("names", bar, by="screen"); body.bar = dict(bar)
-        if e and e["event"] != "names checked": L._emit(e.pop("event"), **e)
+        if not lit or was and was[0] == lit and not (isinstance(was[1], float) and body.now() >= was[1]): return
+        if body.text.give(("names", body.a[:round(TITLE[3] * body.a.shape[1] / 1920.0) + 2].copy(), lit, dict(body.bar)), body.now()): body._names_checked = (lit, None)
     except Exception as x:
-        body._names_checked = (None, None); L._emit("names unchecked", why=f"{type(x).__name__}: {str(x)[:80]}")
+        L._emit("names unchecked", why=f"{type(x).__name__}: {str(x)[:80]}")
 
 
 def tick_writer(path=None):
@@ -1209,7 +1217,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     def one_tick():
         nonlocal mine, seen_ref
         t_in = time.perf_counter(); body.look(); merged = L.tick(); flush(time.perf_counter() - t_in)
-        if mode == "live": names_watch(L, body)                     # 23 Dec: a told name the screen contradicts is corrected or refused
+        if mode == "live": names_watch(L, body)                     # 23 Dec: a told name the screen contradicts is corrected
         if keep: L.cmds.append((round(body.now(), 2), merged))
         for r in body.refusals[seen_ref:]: L._emit("body refused", unit=r["channel"], why=r["why"])
         seen_ref = len(body.refusals); mine = body.hands.cursor()

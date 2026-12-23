@@ -183,8 +183,8 @@ def t5():
     check(n == "Copper Axe" and "prefix" in how, f"5 slot 3 lit (21:29:34): the line above the bar names it '{n}' ({how})")
     check(live.title_name(a1, ())[0] == "Wooden Sword" and live.title_name(a7, ())[0] == "Torch", "5 and 'Hurtful Wooden Sword' / 'Torch' on the other two pictures")
     told = {"1": "Wooden Sword", "2": "Candy Cane Pickaxe", "3": "Copper Pickaxe", "7": "Torch"}       # the slot I guessed wrong
-    bar, e = live.check_told_names(a3, 3, told, deep=False)
-    check(e["event"] in ("names refused", "names corrected") and bar.get("3") != "Copper Pickaxe",
+    bar, e = live.check_told_names(a3, 3, told)
+    check(e["event"] in ("names corrected",) and bar.get("3") != "Copper Pickaxe",
           f"5 a told 'Copper Pickaxe' for slot 3 while the screen writes the axe: {e['event']} ({e.get('seen', '')[:120]})")
     bar, e = live.check_told_names(a3, 3, told, cands=["Copper Axe"])
     check(e["event"] == "names corrected" and bar["3"] == "Copper Axe", f"5 with the axe among the candidates: corrected to '{bar.get('3')}'")
@@ -196,7 +196,7 @@ def t5():
     Lx._emit = lambda e, **k: E.append(dict(event=e, **k))
     try: live.dispatch(Lx, {"cmd": "tell", "name": "names", "value": told})
     finally: readers.TOLD = keep_told; readers.forget("names")
-    check(any(x["event"] in ("names refused", "names corrected") for x in E) and Lx.body.bar.get("3") != "Copper Pickaxe",
+    check(any(x["event"] in ("names corrected",) for x in E) and Lx.body.bar.get("3") != "Copper Pickaxe",
           f"5 `tell names` with another character's slot 3: the told bar is not taken as it is ({[x['event'] for x in E]})")
     # the names unit: every slot by its own key, the name read; the start slot back; cached by the slot's picture
     pics = {3: a3, 1: a1, 7: a7}

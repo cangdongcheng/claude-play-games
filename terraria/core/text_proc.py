@@ -37,6 +37,10 @@ if __name__ == "__main__":
     while True:
         try: a, t = pickle.load(sys.stdin.buffer)
         except EOFError: break
-        try: r = [] if a is None else ev.feed(a, t)                          # None: only asked whether I am up (live.warm_start)
+        try:
+            if a is None: import live; live._item_names(gametext.font_reader()); r = []      # only asked whether I am up (live.warm_start): with the item names loaded
+            elif isinstance(a, tuple):                                       # ("names", the name line, the lit slot, the told bar): live.names_watch
+                import live; bar, e = live.check_told_names(a[1], a[2], a[3]); r = [{"kind": "names", "lit": a[2], "bar": bar, "event": e}]
+            else: r = ev.feed(a, t)
         except Exception as e: r = [{"kind": "failed", "why": f"{type(e).__name__}: {str(e)[:80]}"}]
         pickle.dump(r, out, protocol=4); out.flush()

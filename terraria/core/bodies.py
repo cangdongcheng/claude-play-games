@@ -3,7 +3,7 @@
     LiveBody()                   keys through gamepad (the dark guard, the one-path check); readings through readers.py
     FilmBody(path, start)        the pictures of a film; key/use/dig/walk only let the film run on for their seconds (on paper)
 Only core/live.py may make a LiveBody send keys (gamepad refuses any other program)."""
-import os, sys, time
+import contextlib, os, sys, time, weakref
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
 sys.path[:0] = [p for p in (HERE, os.path.join(UP, "limbs"), UP) if p not in sys.path]
@@ -402,9 +402,9 @@ class LoopBody:
         backdrop, which stand still while I run, and it answers "no slide", surely (23 Dec, two pictures 1 s apart, 10:05:18 and :19: the
         scene moved 9.7 tiles, Feel said 0.0 at peak 48; the walk ended "blocked: 3 jumps, no gain" at full run). The game's own minimap
         is drawn from tile data, 1.05 px a tile, and scrolls with me in any light: player.Map (the older body's reader) reads its slide
-        and takes Feel along whenever the two differ by more than a tile. Only with a minimap in the picture, at the 1080 lines its scale
+        and takes Feel along whenever the two differ by more than a tile (its own matching is of 23 Dec evening: see there). Only with a minimap in the picture, at the 1080 lines its scale
         was measured at; without one Feel stands alone, as before."""
-        w = self.fast.get("wet") or {}
+        self.t_place = self.t_fast; w = self.fast.get("wet") or {}
         if self.a is None or self.a.shape[0] != 1080 or "no minimap" in str(w.get("why", "")) or self.fast.get("menu"): self.map = None; return
         try:
             import player
@@ -412,6 +412,12 @@ class LoopBody:
             x0, y0 = self.feel.x, self.feel.y; self.map.look(s, self.feel)
             self.odo["map"] += abs(self.feel.x - x0) / TILE; self.odo["feel"] += abs(getattr(self.feel, "dx", 0.0)) / TILE
         except Exception as e: self.map = None; self.refuse("eyes", f"minimap slide: {type(e).__name__}: {str(e)[:80]}")
+
+    def land_read(self):
+        """Did this tick's picture tell how far I went? The minimap matched, or the land slid. A main view that stands still is no answer (the
+        dark, the night sky and my own torch's light stand still however I run)."""
+        if getattr(self, "t_place", None) is None: return True      # a stand-in that tells its place itself (no picture was laid)
+        return bool(self.map is not None and getattr(self.map, "sure", 0) >= self.map.SURE) or abs(getattr(self.feel, "dx", 0.0)) > .5
 
     t_sig = 0.0
     t_bar = -9.0                     # when a key that changes the bar (the look's key, down or up) was last sent
@@ -434,7 +440,9 @@ class LoopBody:
             if self.a is not None and now - getattr(self, "t_text", -9.0) >= self.TEXT_EVERY:
                 H, W = self.a.shape[:2]; k = W / 1920.0; cx, cy = W // 2, int(534 * k)
                 if self.text.give(self.a[max(0, cy - int(128 * k)):cy + int(64 * k), cx - int(256 * k):cx + int(256 * k)].copy(), now): self.t_text = now
-            ev = self.text.poll(); self._text_new = getattr(self, "_text_new", []) + ev; return ev      # kept for doing() too
+            ev = self.text.poll(); nm = [e for e in ev if e.get("kind") == "names"]       # a told name checked (live.names_watch), not game text
+            if nm: self._names_new = getattr(self, "_names_new", []) + nm; ev = [e for e in ev if e not in nm]
+            self._text_new = getattr(self, "_text_new", []) + ev; return ev      # kept for doing() too
         except Exception as e:
             if getattr(self, "text_err", None): return []
             self.text_err = f"{type(e).__name__}: {str(e)[:80]}"; return [{"kind": "failed", "why": self.text_err}]
@@ -642,8 +650,34 @@ class LoopBody:
         else:
             self.hands.wheel(1 if (lit - slot) % 10 <= 5 else -1); self.sent.append((round(now, 2), "wheel"))
 
+    LEGS_BLIND = .6                  # s: a leg key is held at most this long past my last tick (ticks are .1-.4 s)
+
+    def _legs_watch(self):
+        """No leg key outlives my eyes: whatever holds a tick up (23 Dec: a name check, 3-5 s, the walk's key down: deaths 93 and 94), the
+        leg keys are let go LEGS_BLIND s after the last command; the next tick presses again what it wants. The hand is left alone."""
+        import threading
+        self._keylock = threading.RLock(); self.t_cmd = time.monotonic(); legs = {self.keys.get(k) for k in ("Left", "Right", "Jump")} - {None}
+        me = weakref.ref(self)
+        def watch():
+            while True:
+                time.sleep(.1); b = me()
+                if b is None: return
+                if b.held & legs and time.monotonic() - b.t_cmd > b.LEGS_BLIND:
+                    with b._keylock:
+                        if time.monotonic() - b.t_cmd <= b.LEGS_BLIND: continue
+                        for k in sorted(b.held & legs, key=str): b.hands.down(k, False); b.held.discard(k); b.taps.pop(k, None); b.defended.discard(k); b.sent.append((round(b.now(), 2), "up", k))
+                        b.refuse("legs", f"no tick for {b.LEGS_BLIND:g} s: the leg keys let go (I was not looking)")
+                del b
+        threading.Thread(target=watch, daemon=True).start()
+
     def apply(self, cmds):
         """{channel: command} -> held keys and the pointer. A channel not named lets go of what it held."""
+        if getattr(self.hands, "paper", False): return self._apply(cmds)      # keys on paper have no wall clock
+        if getattr(self, "_keylock", None) is None: self._legs_watch()
+        with self._keylock:
+            self.t_cmd = time.monotonic(); self._apply(cmds)
+
+    def _apply(self, cmds):
         import gamepad
         now = self.now(); wanted = set(); self.last_cmd = dict(cmds)
         legs, hand, ptr = cmds.get("legs"), cmds.get("hand"), cmds.get("pointer")
@@ -737,10 +771,11 @@ class LoopBody:
                 self.refuse(next((c for c in ("legs", "hand") if c in cmds), "?"), f"key {k}: {type(e).__name__}: {str(e)[:120]}")
 
     def let_go(self):
-        for k in list(self.held):
-            try: self.hands.down(k, False)
-            except Exception: pass
-        self.held.clear(); self.taps.clear()
+        with getattr(self, "_keylock", None) or contextlib.nullcontext():
+            for k in list(self.held):
+                try: self.hands.down(k, False)
+                except Exception: pass
+            self.held.clear(); self.taps.clear()
         try: self.hands.let_go()
         except Exception: pass
 

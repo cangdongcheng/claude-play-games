@@ -329,6 +329,16 @@ def stand():
     p = dict(way="east", tiles=5, aim="up_east"); b0 = Tn.before(Lx, **p); w1 = Tn.want(Lx, 20.1, b0, **p); w2 = Tn.want(Lx, 20.2, b0, **p)
     check(w2.get("hand", {}).get("use") is True and w2.get("pointer") == {"toward": "up_east", "far": True} and w2.get("legs", {}).get("move") == "east",
           f"tunnel walks east while digging the way it points ({w2})")
+    # 23 Dec, deaths 93 and 94: the legs of a stair walked into the dark with no pick at work
+    hand = [None]; Bx.lit_is = lambda self, item: hand[0]
+    gone = [(hand.__setitem__(0, v), Tn.want(Lx, 20.3 + i / 10, b0, **p))[1] for i, v in enumerate((None, False, True))]
+    check(all("legs" not in w and w["hand"]["item"] == "pick" for w in gone[:2]) and gone[2].get("legs"), f"a digger's legs stop while its tool is out of its hand (slot unread, another slot), and go on with it ({gone})")
+    Bx.lit_is = lambda self, item: True
+    Bk = Stand(km=None); Bk.hands.paper = False; Bk.apply({"legs": {"move": "east", "jump": True}, "hand": {"item": "Sword", "use": True}}); h0 = set(Bk.held); time.sleep(Bk.LEGS_BLIND + .35); h1 = set(Bk.held)
+    Bk.apply({"legs": {"move": "east"}}); h2 = set(Bk.held)
+    check(len(h0) == 3 and h1 == {KEYS["MouseLeft"]} and h2 == {KEYS["Right"]} and any("no tick for" in r["why"] for r in Bk.refusals),
+          f"a tick held up for {Bk.LEGS_BLIND:g} s lets the leg keys go, not the hand; the next tick presses again ({h0} -> {h1} -> {h2})")
+    Bk.let_go()
     try: okt = Tn.seen(Lx, b0, **p)[0] is False
     except Exception as e: okt = f"{type(e).__name__}: {e}"
     check(okt is True, f"tunnel that gained nothing is not done ({okt})")

@@ -227,18 +227,19 @@ class ScenarioWorld(foes.FoeWorld):
         """None when a torch / block may go into tile (c, r) now, else why not."""
         cx, cy = self.centre()
         if max(abs(c + .5 - cx), abs(r + .5 - cy)) > V["place_reach"] + 1e-9: return f"out of reach ({V['place_reach']:.0f})"
-        if self.s(c, r): return "tile is solid"
+        if self.s(c, r) or (c, r) in self.plat: return "tile is solid"
         if (c, r) in self.torches: return "a torch is there"
         if item == "torch":
             return None if (self.s(c - 1, r) or self.s(c + 1, r) or self.s(c, r - 1)) else "no solid tile left, right or below it"
-        if not (self.s(c - 1, r) or self.s(c + 1, r) or self.s(c, r - 1) or self.s(c, r + 1)): return "no solid neighbour"
+        if not any(self.s(*q) or q in self.plat for q in ((c - 1, r), (c + 1, r), (c, r - 1), (c, r + 1))): return "no solid neighbour"
+        if "platform" in item: return None                             # laid where I stand
         box = (c, c + 1, r, r + 1)
         if foes.overlap(self.mebox(), box): return "I stand there"
         if any(foes.overlap(e.box(self.N), box) for e in self.enemies()): return "an enemy is there"
         return None
 
     def _place(self, item, at):
-        kind = "torch" if item == "torch" else "dirt"
+        kind = "torch" if item == "torch" else "platform" if "platform" in item else "dirt"
         if self.carry.get(kind, 0) <= 0: why, cell = f"no {kind} left", None
         elif at == "beside":
             a, b = self.feet(self.mx); r = int(math.floor(self.my + 1e-6)) + 2; cell, why = None, "no valid tile at head height in reach"
@@ -251,6 +252,7 @@ class ScenarioWorld(foes.FoeWorld):
             why = self._place_cell(item, *cell)
         if why is None:
             if kind == "torch": self.torches.append(cell)
+            elif kind == "platform": self.plat = set(self.plat) | {cell}
             else: self.solid[cell[0] - world.X0, cell[1] - world.Y0] = True
             self.carry[kind] -= 1; self.place_ready = self.t + V["place_s"]
         self.place_log.append(dict(t=round(self.t, 2), item=item, at=at, cell=cell, ok=why is None, why=why))
@@ -287,7 +289,7 @@ class ScenarioWorld(foes.FoeWorld):
         if getattr(self, "dirt_to_bag", False) and len(self.broken) > n_broken: self.carry["dirt"] += len(self.broken) - n_broken
         hand, ptr = c.get("hand") or {}, c.get("pointer") or {}
         use = bool(hand.get("use")) and self.t >= self.lag - 1e-9
-        if use and not getattr(self, "_use_was", False) and self.item in ("torch", "dirt") and ptr.get("at") is not None and self.t >= self.place_ready:
+        if use and not getattr(self, "_use_was", False) and (self.item in ("torch", "dirt") or "platform" in str(self.item)) and ptr.get("at") is not None and self.t >= self.place_ready:
             self._place(self.item, ptr["at"])                                 # one tap (the use going down) = one try
         self._use_was = use
         for t, i, d in self.hits[n_hits:]:                                    # slime hits into the one log, with the enemy's uid

@@ -134,6 +134,7 @@ class World:
         if self.guard == "new": self._real_guard()
 
     # ---- tiles
+    plat = frozenset()               # platforms (holds.Ladder, Bridge): stood on from above, passed from below and the side (floor() alone knows them)
     def s(self, c, r):
         if not (X0 <= c < X1 and Y0 <= r < Y1): return r < Y0
         return bool(self.solid[c - X0, r - Y0])
@@ -143,7 +144,7 @@ class World:
         best = Y0
         for c in self.feet(x):
             r = int(math.floor(y + 1e-6)) - 1
-            while r >= Y0 and not self.s(c, r): r -= 1
+            while r >= Y0 and not self.s(c, r) and (c, r) not in self.plat: r -= 1
             best = max(best, r + 1)
         return float(best)
     def free(self, x, y):

@@ -101,7 +101,7 @@ KEYNAME = {0x20: "jump", 0x41: "A (west)", 0x44: "D (east)", 0xA0: "Shift (Smart
            0x49: "I (bag)", "L": "left click", "Ltorch": "left click with the torch lit"}
 # what key-downs each unit sends first (bodies / holds / units as written): the dark guard judges these
 AS_ON_21_DEC = {"on": False}   # test() replays the refusals of 21 Dec, when descend had no light of its own: the forecast is made for that code
-UNIT_KEYS = {"bridge": ["slot", "L", 0x44, 0x41], "explore": [0xA0, "L", 0x44, 0x41, 0x20], "ride": [0x44, 0x41],   # 22 Dec: the explore build's tasks
+UNIT_KEYS = {"ladder": ["slot", "L", 0x20], "bridge": ["slot", "L", 0x44, 0x41], "explore": [0xA0, "L", 0x44, 0x41, 0x20], "ride": [0x44, 0x41],   # 22 Dec: the explore build's tasks
     "go": [0x44, 0x20], "walk": [0x44, 0x20], "descend": ["slot", 0xA2, "L"], "dig": ["slot", 0xA2, "L"], "tunnel": ["slot", 0xA2, "L", 0x44],
              "dig1": ["slot", "L"], "place": ["slot", "L?"], "torch": ["slot", "Ltorch"], "use": ["slot", "L"], "block": ["slot", "L"], "chop": ["slot", "L"],
              "strike": ["slot", "L"], "guard": ["slot", "L", 0x44], "light_pulse": [0xA0], "select": ["slot"], "heal": ["QuickHeal"], "key": ["slot"],
@@ -143,7 +143,7 @@ def pic_time(path):
 # moved since. A picture is a fact about the moment it was taken. Facts that a move changes (wet, the light round me, the lit floor
 # ahead) are unknown once an input that moves me was sent after it. Inputs I can know of: the loop's tasks (runs/DATE.events.jsonl)
 # and the `do` units (runs/DATE.trace.jsonl). A key sent by any other path leaves no line there and is NOT seen here.
-MOVING = {"go", "bridge", "explore", "ride", "dig", "descend", "tunnel", "hold", "walk", "dig1", "key", "seq", "strike", "mount", "throw"}
+MOVING = {"go", "bridge", "ladder", "explore", "ride", "dig", "descend", "tunnel", "hold", "walk", "dig1", "key", "seq", "strike", "mount", "throw"}
 
 
 def inputs_since(t0, now, runs=RUNS):
@@ -368,7 +368,7 @@ def verdict(findings): return findings[0]["verdict"]
 # 23 Dec (quiz of 22 Dec 21:37:25): `step.py "place item=torch at=beside" "heal"` was NOT SENT because `heal` was judged from the picture
 # BEFORE the torch, though the refusal's own cure was the line before it; the step after it dug in the dark and I died 3 s in. The
 # tasks of a step are judged IN ORDER, each from the state the ones before it are predicted to leave (only when predicted to go).
-MOVES = ("go", "walk", "bridge", "explore", "ride", "descend", "dig", "tunnel", "hold", "dig1", "key", "strike", "mount", "throw")
+MOVES = ("go", "walk", "bridge", "ladder", "explore", "ride", "descend", "dig", "tunnel", "hold", "dig1", "key", "strike", "mount", "throw")
 OVERRIDE = ("dark", "lit", "wet", "wet_deep", "water", "told_blind", "told_blind_value", "moved")
 
 

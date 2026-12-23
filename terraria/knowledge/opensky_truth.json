@@ -13,5 +13,9 @@
   "20261222_192903": "shaft 7", "20261222_193504": "open", "20261222_193016": "open", "20261222_212823": "open night (living tree over me)", "20261222_213056": "open night (in a living tree's trunk)", "20261222_213342": "open night (a menu over it)",
   "20261222_213701": "open night", "20261222_213742": "open night", "20261222_213838": "open night", "20261222_214036": "none", "20261223_011858": "none", "20261223_012048": "open night", "20261223_012209": "none",
   "20261223_012236": "open", "20261223_013243": "open", "20261223_013539": "open"
+ },
+ "_ahead": "A roofed way ahead (cave mouth), film frames of 23 Dec at 1280x720, by eye: the side it lies on, or none (bowls and pits on open ground that a first version of the reader took for one).",
+ "ahead": {
+  "claude88_16575493": "west", "claude88_16575500": "west", "claude87_15443646": "east", "claude87_15443713": "east", "claude87_15443746": "east", "claude85_15082986": "east", "claude85_15083019": "east", "claude85_15083053": "east", "claude87_15441799": "none", "claude87_15442059": "none", "claude87_15442686": "none", "claude87_15442713": "none", "claude87_15442733": "none", "claude87_15442746": "none", "claude87_15442853": "none"
  }
 }
