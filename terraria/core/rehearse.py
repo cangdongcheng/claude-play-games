@@ -16,7 +16,7 @@ gamepad.check with win32 calls replaced by nothing, scenario.ScenarioWorld's sli
   22 Dec afternoon (self-consistency, debugging; a simulator cannot test seeing):
     rehearse.py new SEED --goal "what=... why=... limit=... measure=... predict=..." [--sheet FILE] [--world surface]
                                          the goal and its sheet exactly as `live.py goal set ... sheet=FILE` (goalrec), attached to each
-                                         step's loop as live.py run_loop attaches it (goalrec.attach / first_check / pilot_refused)
+                                         step's loop as live.py run_loop attaches it (goalrec.attach / first_check / pilot_remark)
     rehearse.py new SEED --swarm         that seed's swarm world, goal and sheet, to replay it alone step by step
     rehearse.py goal ARGS                `live.py goal ARGS` on the rehearsal's record and clock (judge, sheet, show ...)
     rehearse.py plan FILE                a whole plan without me in between; the self-consistency report; exit 1 on a refusal or idle
@@ -920,7 +920,7 @@ def save(S):
 
 def new(seed, task="find a cave, find a heart", minutes=60.0, start=None, say=print, W=None, goal=None, sheet=None, goal_on=None):
     """goal: "what=... why=... limit=... measure=... predict=..." as `live.py goal set` takes it (and sheet: a FILE, as its sheet=);
-    with a goal the rehearsal runs under the goal record as live does (goalrec.Tracker on the rehearsal's clock; no goal = refused)."""
+    with a goal the rehearsal runs under the goal record as live does (goalrec.Tracker on the rehearsal's clock; no goal = a remark)."""
     W = W if W is not None else gen(int(seed), start)
     S = dict(seed=int(seed), task=task, minutes=float(minutes), W=W, steps=0, over=0.0, missed=[], orders={}, deaths=[], refusals={},
              kinds={}, notsent=0, log=[], last=None, used=None, ended=False, goal_on=bool(goal) if goal_on is None else goal_on)
@@ -928,6 +928,7 @@ def new(seed, task="find a cave, find a heart", minutes=60.0, start=None, say=pr
     if goal:
         rc = goalrec.cli_goal(["set"] + shlex.split(goal) + ([f"sheet={sheet}"] if sheet else []), goal_path(), None, clock=lambda: wall(S), say=say, extra=False)
         if rc: raise SystemExit(f"--goal not set (exit {rc}): see above")
+        if sheet and not goalrec.active_sheet(goalrec.load(goal_path())): raise SystemExit("--sheet not set: see above")      # live the goal runs without it; a rehearsal is there to find it
     elif sheet: raise SystemExit("--sheet needs --goal (a sheet is one goal's, as live)")
     try:
         import goals
@@ -1156,7 +1157,7 @@ def tracker(S):
 def open_loop(S, first, say=print):
     """The loop of one step, built as live.py run_loop builds it: holds.make(), the goal attached (goalrec.attach), a checkpoint that
     passed while I thought judged before the first commands (goalrec.first_check), every --first command in order with the goal's
-    lock on stances and tasks (goalrec.pilot_refused, as live.dispatch). -> L."""
+    remark on stances and tasks (goalrec.pilot_remark, as live.dispatch). -> L."""
     W = S["W"]
     st, ts = holds.make(); L = Loop(W, st, ts, mode="practice", board=Board(None), clock=lambda: W.t, orders=dict(S["orders"]))
     goalrec.attach(L, tracker(S))
@@ -1169,7 +1170,7 @@ def open_loop(S, first, say=print):
     # drop_stance / set_task lines were dropped silently: the guard of runs/q3.jsonl was never held and no sword swung.
     for c in first:
         cmd = c.get("cmd")
-        if goalrec.pilot_refused(L, c): say(f"--first {cmd} {c.get('name')}: REFUSED by the goal"); continue
+        goalrec.pilot_remark(L, c)
         if cmd == "set_orders": L.set_orders(c["orders"]); S["orders"] = dict(c["orders"])
         elif cmd == "tell":
             W.told[c["name"]] = (c.get("value"), W.t)
@@ -1198,18 +1199,12 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
     S.setdefault("missed_units", []); S["acc"] = {}; S["last_res"] = []; S["last_events"] = []
     first = read_first(first) if isinstance(first, str) else (first or [])
     parsed = [parse(t) for t in tasks]
-    # ---- the goal (live: step.before reads it, step.run sends a found first, `live.py loop` is gated by goalrec.gate)
+    # ---- the goal (live: step.before reads it, step.run sends a found first, `live.py loop` passes goalrec.gate)
     if S.get("goal_on"):
         G = goalrec.load(goal_path())
         fw = next((kv.get("why", "found") for k, n, kv in parsed if n == "found"), None)
         if G and G.get("miss") and fw: goalrec.found(G, str(fw), wall(S)); goalrec.save(G, goal_path(), None); say(f"found (goal miss): {fw}")
-        evs = []
-        if not goalrec.gate("loop", path=goal_path(), status=None, clock=lambda: wall(S), say=say, emit=evs.append):
-            S["refusals"]["NOT SENT: goal"] = S["refusals"].get("NOT SENT: goal", 0) + 1; S["notsent"] += 1
-            S["last_res"] = [("(the step)", dict(event="NOT SENT", why=next((e.get("why") for e in evs if e.get("event") == "refused"), "goal")), 0.0)]
-            S["last_events"] = evs
-            L = look(S); S["last"] = L["text"]; say(L["text"]); save(S); return S
-        S["last_events"] = [e for e in evs if e.get("event") != "refused"]
+        goalrec.gate("loop", path=goal_path(), status=None, clock=lambda: wall(S), say=say, emit=S["last_events"].append)
     # ---- preflight and rules (step.before)
     go = True; cleared = False; walked = {}
     for i, (kind, name, kv) in enumerate(parsed):
@@ -1239,14 +1234,13 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         g0 = W.t
         if W.life <= 0: res.append((t, dict(event="dead"), 0.0)); break
         if kind == "stance":
-            if goalrec.pilot_refused(L, dict(cmd="set_stance", name=name)): res.append((t, L.events[-1], 0.0)); _count_lock(S, "goal"); break
+            goalrec.pilot_remark(L, dict(cmd="set_stance", name=name))
             e = L.set_stance(name, **kv); held = held or e["event"] != "refused"
             res.append((t, e if e["event"] == "refused" else "STANCE", 0.0)); S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0)
             if e["event"] == "refused": break
             continue
         if name in SIM_UNITS or name not in LOOP_TASKS:
-            if name not in ("wait", "found", "name") and L.goal is not None and L.goal.refusal():      # live: `live.py do` passes goal_gate
-                why = L.goal.refusal(); L._emit("refused", unit=name, why=why, owner="the goal"); res.append((t, dict(event="refused", why=why), 0.0)); _count_lock(S, "goal"); break
+            if name not in ("wait", "found", "name"): goalrec.pilot_remark(L, dict(cmd="set_task", name=name))      # live: `live.py do` passes goal_gate
             ev, seen, secs = sim_unit(S, L, name, kv, held, say)
             if ev == "no outcome" and name not in ("name", "wait", "found", "open"): S["missed_units"] = sorted(set(S["missed_units"]) | {name})
             res.append((t, dict(event=ev, seen=seen), round(W.t - g0, 1)))
@@ -1255,7 +1249,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
             if ev in ("refused", "no outcome") or W.life <= 0: break
             continue
         if W.frozen and L.frozen: res.append((t, dict(event="refused", why="frozen" + (f" ({L.alarm})" if L.alarm else "")), 0.0)); break
-        if goalrec.pilot_refused(L, dict(cmd="set_task", name=name)): res.append((t, L.events[-1], 0.0)); _count_lock(S, "goal"); break
+        goalrec.pilot_remark(L, dict(cmd="set_task", name=name))
         e = L.set_task(name, **kv)
         if e["event"] == "refused":
             res.append((t, e, 0.0)); _count_lock(S, e.get("why", "")); break
@@ -1792,7 +1786,7 @@ def walk_run(seed, W, tiles=200, sheet=SWARM_SHEET, goal=SWARM_GOAL, first=SWARM
     t_real = time.time(); x0 = W.mx; t0 = W.t
     L = open_loop(S, first, say)
     if setup: setup(L, W)
-    if goalrec.pilot_refused(L, dict(cmd="set_task", name="go")): return dict(end="refused", why=L.events[-1]["why"], x=0.0, t=0.0, wall=0.0, events=L.events)
+    goalrec.pilot_remark(L, dict(cmd="set_task", name="go"))
     e = L.set_task("go", way="east", tiles=tiles)
     if e["event"] == "refused": return dict(end="refused", why=e.get("why"), x=0.0, t=0.0, wall=0.0, events=L.events)
     end = why = None; k = 0
@@ -1866,7 +1860,7 @@ def plan(path, say=print):
     "surface"|"gen", "flat", "surprises": [...], "first": FILE, "steps": [...]}. A step: {"think": S (clock before it, default THINK_S),
     "goal": "what=... limit=... measure=... predict=...", "sheet": FILE or {...}, "judge": "on|behind TEXT", "tasks": [lines as
     step.py takes them], "first": FILE, "budget": S, "anyway": bool, "expect": "EVENT[: text in its seen/why]"}.
-    Under a plan the goal rule is live's: no goal = every key call refused. -> exit code (1: anything refused or idle)."""
+    Under a plan the goal rule is live's: no goal = a remark. -> exit code (1: anything refused or idle)."""
     P = json.load(open(path, encoding="utf-8"))
     if isinstance(P, list): P = dict(steps=P)
     os.environ["REHEARSE_DIR"] = os.environ.get("REHEARSE_DIR") or os.path.join(HERE, "runs", "rehearse_plan"); os.makedirs(_dir(), exist_ok=True)
@@ -1886,6 +1880,7 @@ def plan(path, say=print):
             rc = goalrec.cli_goal(["set"] + shlex.split(st["goal"]) + ([f"sheet={sh}"] if sh else []), goal_path(), None, clock=wl, say=buf.append, extra=False)
             extra = dict(event="goal set" if rc == 0 else "goal NOT set", seen=" | ".join(buf)[:300])
             if rc: refusals.append((i, "goal set", buf[-1] if buf else "?"))
+            elif sh and not goalrec.active_sheet(goalrec.load(goal_path())): refusals.append((i, "sheet", next((l for l in buf if "sheet NOT set" in l), "?")))
         elif st.get("sheet"):
             sh = st["sheet"]
             if isinstance(sh, dict): sp = _p(f"plan_sheet_{i}.json"); json.dump(sh, open(sp, "w", encoding="utf-8")); sh = sp

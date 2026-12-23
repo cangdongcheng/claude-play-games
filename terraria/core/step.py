@@ -4,17 +4,18 @@ Why (quiz of 21 Dec 2026): a step cost me 30-45 s of clock for 5-20 s of game, t
 lk.py, br.py, ev.py in the scratchpad). This is them folded into one kept tool, with my own locks (preflight.py) and my own lessons
 (rules.py) printed BEFORE anything is sent.
 
-    step.py TASK [TASK ...] [--budget S] [--first FILE] [--box X0,Y0,X1,Y1] [--scale K] [--anyway] [--dry]
+    step.py TASK [TASK ...] [--budget S] [--first FILE] [--box X0,Y0,X1,Y1] [--scale K] [--dry]
         TASK = "unit k=v ..." (a loop task: go, descend, dig, tunnel, place, select, heal) or "stance:NAME k=v ..." (guard, light_pulse)
         --budget S   seconds each task may take before I stop waiting (default 20)
         --first FILE command lines applied before the first tick (orders, tells), as `live.py loop --first`
         --dry        prints preflight, the rules and the EXACT live.py commands; sends nothing, starts nothing
-        --anyway     send even when preflight predicts a refusal (the refusal is then the experiment; say why in the task list)
+        (23 Dec evening) what preflight predicts is printed and the step goes: the loop refuses what it refuses, before the game is raised
+        and in its own words. --anyway is still taken and does nothing.
         --judge on|behind "what I saw"   the goal's pace question is answered in this call, from my newest look when nothing moved me
                      after it (the step's own closing look). The question stops nothing: unanswered, the step goes and it is asked again
         --change "what I change"         with --judge behind, or alone when the goal is behind by its own measure: the same goal goes on
-        (23 Dec) the lines are judged IN ORDER, each from what the lines before it are predicted to leave (a torch lights me); when a
-        later line is still predicted refused, the lines before it are sent and the step stops there, saying why
+        (23 Dec) the lines are judged IN ORDER, each from what the lines before it are predicted to leave (a torch lights me). Only a line
+        in the wrong order (an aim older than my move, a walk after a unit) is not sent: the lines before it are, and the step says why
         `respawn` (a line): wait while dead, no key, until the loop says "respawned" (the loop's own respawn wait)
     step.py cost [--date YYYYMMDD] [--from HH:MM] [--to HH:MM]
         where the clock went in that window, from runs/DATE.events.jsonl and the look pictures (no input)
@@ -155,20 +156,19 @@ def first_tells(first):
 
 
 class Verdict:
-    """before()'s answer: truthy when every task is predicted to go; n = how many tasks from the start are predicted to go (the ones
-    a partial step sends); why = what stops the first one that is not."""
+    """before()'s answer: truthy when every task is sent; n = how many tasks from the start are (a partial step sends those); why = what
+    is wrong with the order of the first one that is not. A predicted refusal is printed and changes nothing here."""
     def __init__(self, ok, n, why=""): self.ok, self.n, self.why = ok, n, why
     def __bool__(self): return bool(self.ok)
 
 
 def before(tasks, say=print, first=None, judge=None, change=None):
-    """preflight (my locks) and rules (my lessons) for each task, IN ORDER. -> Verdict (truthy when every task is predicted to go;
-    WARN allowed). A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh
+    """preflight (my locks) and rules (my lessons) for each task, IN ORDER. -> Verdict. A reading told in --first is fresh at the loop's start and ages while the tasks before this one run (blind is fresh
     5 s only: 23:07:47, a descend after a 2 s torch was refused 'needs a look').
     23 Dec (quiz 22 Dec 21:37:25: `place item=torch at=beside` then `heal`, NOT SENT because heal was judged from the picture before the
     torch): each task is judged from the state the tasks before it are predicted to leave (preflight.after: a torch lights me, a move
-    leaves the light unknown), and what was assumed is said. The tasks before the first one that cannot be predicted to go are the
-    step's `n`: run() sends those and stops there with the reason, instead of sending nothing.
+    leaves the light unknown), and what was assumed is said. The tasks before the first one in the wrong order are the
+    step's `n`: run() sends those and stops there with the reason. What preflight predicts is said and withholds nothing.
     judge: ("on"|"behind", "what I saw"), change: what I change; they answer the goal's pace question (see run()). An open question is
     said here and refuses nothing (23 Dec)."""
     import preflight, rules
@@ -178,12 +178,12 @@ def before(tasks, say=print, first=None, judge=None, change=None):
         nonlocal ok, n_go, stop
         ok = False
         if n_go is None: n_go, stop = i, why
-    # 22 Dec, rule 7 (core/goalrec.py): live.py refuses every key call with no goal or an ended one. A pace check only asks (23 Dec).
+    # 22 Dec, rule 7 (core/goalrec.py): no goal or an ended one is remarked, a pace check asks (23 Dec); neither stops the step.
     import goalrec
     G = goalrec.load(goalrec.GOAL)
     if G is not None: G = json.loads(json.dumps(G)); goalrec.check(G, time.time())      # what is due NOW, as the loop's gate will judge it (on a copy)
-    say(goalrec.line(G)); r = goalrec.refusal(G); q = goalrec.question(G)
-    if r: say(f"preflight goal: REFUSED by 'goal': {r}"); miss(0, f"goal: {r}")
+    say(goalrec.line(G)); r = goalrec.remark(G); q = goalrec.question(G)
+    if r: say(f"REMARK goal: {r}")
     elif judge or change:
         jw = judge_ok(judge) if judge else None
         if jw: say(f"preflight goal: the pace question is answered in this call by --judge {judge[0]}: {jw}" + (f"; I change: {change}" if change else ""))
@@ -211,7 +211,6 @@ def before(tasks, say=print, first=None, judge=None, change=None):
             S[k] = v; S["src"][k if k in ("dark", "wet") else k] = "predicted from the lines before it in this step"
         if assumed: say(f"   assumed for '{name}' (line {i + 1}): " + "; ".join(assumed))
         F = preflight.show(name, target, S, say=say)
-        if F[0]["verdict"] not in ("go", "WARN"): miss(i, f"{name}: {F[0]['verdict']} by '{F[0]['lock']}': {F[0]['why']}")
         rules.before(name, {**target, **({"night": S["night"]} if S.get("night") is not None else {}), **({"dark": 1} if preflight.blind(S) else {})}, say=say)
         if n_go is None:
             o, said = preflight.after(name, target, S, F); carry.update(o); assumed += said
@@ -232,13 +231,14 @@ def judge_ok(judge):
 
 
 def goalrec_gate(say, always=True):
-    """The goal's due checkpoints judged and saved (goalrec.gate, nothing refused here). always=False: said only when a question is open or
-    the goal is over."""
+    """The goal's due checkpoints judged and saved (goalrec.gate), and the remark on no goal or an ended one. always=False: said only when
+    a question is open or there is such a remark."""
     import goalrec, live
     out = []; goalrec.gate("step", send=False, path=goalrec.GOAL, status=goalrec.STATUS, say=out.append, emit=live.event_writer())
     G = goalrec.load(goalrec.GOAL)
-    if always or goalrec.question(G) or (G or {}).get("ended"):
-        for l in out: say(l)
+    r = goalrec.remark(G)
+    if always or goalrec.question(G) or r:
+        for l in out + ([f"REMARK goal: {r}"] if r else []): say(l)
 
 
 def answer(judge, change, say=print):
@@ -300,11 +300,10 @@ def follow(rows, st, now):
 def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=False, say=print, judge=None, change=None):
     T = {"start": time.time()}
     go = before(tasks, say=say, first=first, judge=judge, change=change)
-    # 23 Dec (quiz 22 Dec 21:37:25): a step whose later task is predicted refused sends the tasks BEFORE it and stops there, with the
-    # reason (the earlier ones may be that refusal's cure: a torch before a heal). Nothing is sent only when the first task is refused.
-    if not go and not anyway and 0 < go.n < len(tasks):
+    # 23 Dec: a step with a task in the wrong order sends the tasks BEFORE it and stops there, with the reason. The first can never be one.
+    if not go:
         say(f"PARTIAL: sending the first {go.n} of {len(tasks)} line(s); stopping before line {go.n + 1} ('{tasks[go.n]}'): {go.why}")
-        tasks = tasks[:go.n]; go = Verdict(True, go.n)
+        tasks = tasks[:go.n]
     # 22 Dec rehearsal: 20 s cut a descend of 20 tiles (28.7 s). A task with tiles=N gets the time its tiles need (about 1.5 s a tile dug, .4 s a tile walked).
     for t in tasks:
         m = re.search(r"tiles=(\d+)", t)
@@ -316,8 +315,7 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
             k += how != "background"; say(f"  [{how}{', in the first lines of the loop' if how != 'background' and k <= nc else ''}] " + (subprocess.list2cmdline(c) if isinstance(c, list) else f"sleep {c} s while the loop holds its stances"))
         say(f"  then: wait for loop.lock to go; read {os.path.basename(ev_path())}; newest runs/*_look.png -> runs/step_last.jpg, runs/step_last_br.jpg")
         return None
-    if not go and not anyway: say("NOT SENT: preflight predicts a refusal (above). Clear it first, or --anyway with the reason."); return None
-    import preflight
+    import preflight                                         # not a forecast: a second step would park the game under the loop that runs
     if preflight.check("loop", {}, preflight.state())[0]["verdict"] != "go": say("NOT SENT: a loop already runs (loop.lock)"); return None
     import goalrec
     goalrec_gate(lambda *_: None)                            # a due checkpoint is judged now and saved; before() has said its question

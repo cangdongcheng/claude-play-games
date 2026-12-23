@@ -73,7 +73,7 @@ def step_on_paper(tasks, case=None, missed=(), goal_age=0.0, pre=None, **kw):
     d = kw.pop("d", None) or tempfile.mkdtemp(); os.environ["CLOCK_DIR"] = d
     json.dump(case or {}, open(os.path.join(d, "case.json"), "w")); json.dump({"missed": [list(m) for m in missed], "notes": []}, open(os.path.join(d, "state.json"), "w"))
     json.dump({"idle": {"drop": []}, "hit": {"drop": []}}, open(os.path.join(d, "orders.json"), "w")); open(os.path.join(d, "inbox.jsonl"), "a").close()
-    if not os.path.exists(os.path.join(d, "goal.json")): goal(d, now=time.time() - goal_age)
+    if not os.path.exists(os.path.join(d, "goal.json")) and not os.path.exists(os.path.join(d, "no_goal")): goal(d, now=time.time() - goal_age)
     keep = (step.LIVE, step.RUNS, step.LOOP_OUT, live.RUNS, live.INBOX, live.ORDERS, goalrec.GOAL, goalrec.STATUS, preflight.state)
     step.LIVE = [sys.executable, "-X", "utf8", os.path.abspath(__file__), "stub"]
     step.RUNS = live.RUNS = d; step.LOOP_OUT = os.path.join(d, "step_loop.out"); live.INBOX, live.ORDERS = os.path.join(d, "inbox.jsonl"), os.path.join(d, "orders.json")
@@ -115,7 +115,19 @@ def t1():
     check([r[1]["event"] for r in res] == ["done", "done"] and len(ts) == 4 and ts[2] - ts[1] < 1.0 and not [e for e in evs if e["event"] in ("idle", "holding")],
           f"1 two tasks: the second follows {ts[2] - ts[1] if len(ts) == 4 else '?'} s after the first ended, no idle between")
     txt, res, s, d, evs = step_on_paper([GO], goal_age=700)
-    check("NOT SENT" in txt and "ended" in txt and "goal set" in txt, "1 past the goal's limit: refused as before, said with what clears it")
+    rem = [e for e in evs if e["event"] == "remark"]
+    check(res and res[-1][1]["event"] == "done" and "NOT SENT" not in txt and txt.count("REMARK goal: the last goal") == 2 and txt.rstrip().count("QUESTION") == 0 and len(rem) == 1 and rem[0]["unit"] == "goal" and "goal set" in rem[0]["why"],
+          f"1 past the goal's limit: the step goes and walks; the remark at its start and its end, one event ({res and res[-1][1]['event']}, {len(rem)})")
+    os.remove(os.path.join(d, "goal.json")); open(os.path.join(d, "no_goal"), "w").close()
+    for f in os.listdir(d):
+        if f.endswith(".events.jsonl"): os.remove(os.path.join(d, f))
+    txt, res, s, d, evs = step_on_paper([GO], d=d)
+    rem = [e for e in evs if e["event"] == "remark"]
+    check(res and res[-1][1]["event"] == "done" and [e for e in evs if e["event"] == "loop started"] and txt.count("REMARK goal: there is no goal") == 2 and len(rem) == 1 and not os.path.exists(os.path.join(d, "goal.json")),
+          f"1 no goal at all: live.py's loop starts and walks, with the remark ({res and res[-1][1]['event']}, {len(rem)})")
+    # 23 Dec evening: preflight's forecast is a line, not a gate (a walk past the lit floor was withheld in daylight)
+    txt, res, s, d, evs = step_on_paper(["go way=east tiles=5"], pre=dict(lit_ahead=0))
+    check("REFUSED by 'walks past the light'" in txt and "NOT SENT" not in txt and res and res[-1][1]["event"] == "done", f"1 a predicted refusal is printed and the step is sent; the loop walks ({res and res[-1][1]['event']})")
     import live, loop_test, spine
     B = loop_test.Stand(); B.picture = lambda tag="": None; e = []; up = []
     L = live.run_loop(B, mode="practice", inbox=os.path.join(d, "none"), orders={}, emit=e.append, board=spine.Board(os.path.join(d, "b.json")), check_start=True, raise_game=lambda: (up.append(1), (time.time(), None))[1],
@@ -159,7 +171,7 @@ def t2():
         check(len(ev(L, "goal pace")) == 2 and G[want] and not L.frozen and frozen_s(L.events, B.now()) == 0 and L.task and all(b > a for a, b in zip(xs[21:], xs[22:])),
               f"2 in the run ({measure}): two checkpoints fall, 0 s frozen, a tile gained in every tick after them")
         check(len(G["asks"]) == 2 and all(a["answer"] is None for a in G["asks"]), "2 both asks are in the record, unanswered so far")
-        r = L.set_task("go", way="east", tiles=5); check(r["event"] == "task set" and not goalrec.pilot_refused(L, dict(cmd="set_task", name="go")), "2 the pilot's next task is taken with the question open")
+        r = L.set_task("go", way="east", tiles=5); check(r["event"] == "task set" and not goalrec.remark(L.goal.G), "2 the pilot's next task is taken with the question open")
         L.found("take the ridge"); G = goalrec.load(os.path.join(d, "goal.json")); check(not G["miss"] and not G["ended"], "2 found answers `behind`; the same goal goes on")
         T[0] += 300; run(L, B, 2); check(L.frozen and L.alarm == "goal ended", "2 the limit itself still ends it")
 

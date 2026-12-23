@@ -72,23 +72,24 @@ def t1():
 # ---------------------------------------------------------------- 2. preflight in order; a death is a move
 def t2():
     dark = dict(now=time.time(), dark=.96, lit=0.0, night=1, missed="", lock=0, alarm="", told_names=1, told_blind=1)
-    real_state, real = preflight.state, (goalrec.load, goalrec.refusal, goalrec.line)
+    real_state, real = preflight.state, (goalrec.load, goalrec.remark, goalrec.line)
     def fixed(facts=None):
         S = real_state(dict(dark, **{k: v for k, v in (facts or {}).items() if k.startswith("told_")})); S["floor"] = {"E": 6.0, "W": 6.0}; return S
-    preflight.state = fixed; goalrec.load = lambda *a, **k: None; goalrec.refusal = lambda *a, **k: None; goalrec.line = lambda *a, **k: "goal: (test)"
+    preflight.state = fixed; goalrec.load = lambda *a, **k: None; goalrec.remark = lambda *a, **k: None; goalrec.line = lambda *a, **k: "goal: (test)"
     try:
         out = []; v = step.before(["place item=torch at=beside", "heal"], say=out.append)
         txt = "\n".join(out)
         check(bool(v) and "assumed for 'heal'" in txt and "torch" in txt.split("assumed for 'heal'")[1][:200],
               f"2 'place torch, then heal' in the dark: heal judged AFTER the torch, as the torch leaves it: predicted to go, the assumption said ({v.n} of 2)")
         out = []; v = step.before(["place item=torch at=beside", "heal", "go way=east tiles=40"], say=out.append)
-        check(not v and v.n == 2 and "walks past the light" in v.why, f"2 a later line still refused: the two before it are the step's part to send ({v.n} of 3: {v.why[:80]})")
+        check(bool(v) and v.n == 3 and any("REFUSED by 'walks past the light'" in l for l in out), f"2 a later line predicted refused: the forecast is said and withholds nothing ({v.n} of 3)")
         out = []; step.run(["place item=torch at=beside", "heal", "go way=east tiles=40"], dry=True, say=out.append); txt = "\n".join(out)
         sent = [l for l in out if "send set_task" in l]
-        check("PARTIAL" in txt and len(sent) == 2 and not any("tiles=40" in l for l in sent),
-              f"2 the step sends the torch and the heal and stops before the go, saying why ({len(sent)} task lines in the dry commands)")
+        check("PARTIAL" not in txt and len(sent) == 3 and any("tiles=40" in l for l in sent), f"2 the step sends all three lines ({len(sent)} task lines in the dry commands)")
+        out = []; step.run(["go way=east tiles=4", "use dx=1 dy=1"], dry=True, say=out.append); txt = "\n".join(out)
+        check("PARTIAL" in txt and "aim older than my move" in txt and not any("do use" in l for l in out), "2 a line in the wrong order (an aim older than my move) is still held back; the line before it is sent")
     finally:
-        preflight.state = real_state; goalrec.load, goalrec.refusal, goalrec.line = real
+        preflight.state = real_state; goalrec.load, goalrec.remark, goalrec.line = real
     # 21:33:09: the newest picture before the call was my death's (20261222_213226_look: every heart dark)
     if pic("20261222_213226_look") is None: print("skip 2b: the quiz's pictures are not here"); return
     t = time.mktime(time.strptime("20261222 21:33:09", "%Y%m%d %H:%M:%S"))

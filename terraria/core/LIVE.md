@@ -13,7 +13,7 @@ Commands from `terraria\core`, python = `..\..\.venv\Scripts\python.exe -X utf8`
 | `seq FILE [--tell NAME JSON] [--for-seconds 60]` | YES | several `do` lines in one program: one front, one park on every way out; each line through `do`; stops at the first line not done, on a life drop, death, a new menu or the budget, and lists the lines not run; at most 12 lines; a line may carry its own `--tell` |
 | `look [--for UNIT]` | no | a picture; which readings that unit needs are unknown now |
 | `tell NAME JSON` | no | the pilot states a reading (`readers.tell`); `--tell` on `do` does it just before the unit runs |
-| `goal [show] \| set what= why= limit= measure= predict= means= ends= [checks=] \| add NAME [N] \| judge on\|behind "TEXT" \| end "WHY"` | no | the goal record (`goalrec.py`, `goal.json`, one line in status.txt). 22 Dec, rule 7: every key call (`do`, `seq`, `loop`, the old verbs) is refused with no goal, an ended one (limit passed or measure reached), a pace miss not reflected on (`found`), or a look asked for (`goal judge`). Checkpoints (default 30 %, 60 % of the WALL-clock limit) give one `goal pace` event each, said by the loop or the next call; the loop freezes on behind / ended. Counters are the goal's, across loops and pauses. `--safety "WHY"` passes the goal lock for one call, logged. Stand-ins and replay only, NOT RUN LIVE |
+| `goal [show] \| set what= why= limit= measure= predict= means= ends= [checks=] \| add NAME [N] \| judge on\|behind "TEXT" \| end "WHY"` | no | the goal record (`goalrec.py`, `goal.json`, one line in status.txt). 22 Dec, rule 7: a key call (`do`, `seq`, `loop`, the old verbs) with no goal or an ended one (limit passed or measure reached) goes, with one `REMARK goal: ...` line and an event `remark` (23 Dec; before, it was refused); `set` takes any goal with what= and limit=, and keeps what does not fit as remarks, counted in the goal line. Checkpoints (default 30 %, 60 % of the WALL-clock limit) give one `goal pace` event each, said by the loop or the next call; the loop freezes when the goal ends while it runs. Counters are the goal's, across loops and pauses. `--safety "WHY"` gives one call's reason, logged. Stand-ins and replay only, NOT RUN LIVE |
 | `found "why"` | no | after reflecting: clears the locked calls and the ALARM (`live_state.json`; the note is kept) |
 | `board` / `next` | no | the scoreboard and the ALARM / the lowest unit that does not hold and whose parts all hold |
 | `wait SECONDS [--until day\|alive]` | no | watch life and death; ends on day, on the respawn, or on the ALARM |
@@ -135,7 +135,7 @@ is refused until `live.py found "why"`.
 
 ## A step, my lessons, taking a task in (21 Dec night; offline only, none of it run live)
 - `step.py TASK... [--budget S] [--first FILE] [--dry]`: one loop with the tasks, stop, the events that matter, one parked look,
-  runs/step_last.jpg and step_last_br.jpg; prints preflight and rules first and does not send when a lock is predicted (`--anyway`).
+  runs/step_last.jpg and step_last_br.jpg; prints preflight and rules first (a forecast: the step is sent whatever it says).
   `step.py cost`: where the clock went. Quiz hour, 32 loops: loop start -> first task 2.4 s, tasks 5.8 s (median), outcome -> loop
   ended 2.4 s, -> the look's picture 2.1 s, the look -> next loop started 24.3 s (my reading + the next start-up); a cycle 41 s median,
   game time 22 % of the clock. Mechanical part about 7 s a cycle; the rest is me and start-up (not split by the logs).

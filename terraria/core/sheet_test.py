@@ -173,7 +173,8 @@ def tests():
         wsheet(bad); n = len(out); rc1 = goalrec.cli_goal(["sheet", f], gp, sp, clk, out.append, False); said = " ".join(out[n:])
         check(rc1 == 2 and why in said and goalrec.active_sheet(goalrec.load(gp))["hold"] == "back", f"S4 refused ({why}), the old sheet kept: {said[:110]}")
     n = len(out); rc = goalrec.cli_goal(base + [f"sheet={f}"], gp, sp, clk, out.append, False)
-    check(rc == 2 and "goal NOT set" in out[n], "S4 goal set with a bad sheet: the goal is not set either (whole or nothing)")
+    check(rc == 0 and any(l.startswith("REMARK goal: sheet NOT set") for l in out[n:]) and goalrec.load(gp)["what"] == "walk east" and goalrec.active_sheet(goalrec.load(gp)) is None,
+          "S4 goal set with a bad sheet: the goal is taken without it, and that is said")
 
     # ---- S5: a `when` on an unknown reading never fires and is said once
     B = day(Walker()); B.wet = "unknown"
