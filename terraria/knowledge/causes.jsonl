@@ -85,3 +85,6 @@
 {"t": "2026-12-23 02:31", "units": ["go"], "why": "the hillside's foot is a wall about 6 tiles high over a tunnel mouth; the walk follows the tunnel 13 tiles in and is blocked: a stair up through it is the next means", "by": "me"}
 {"t": "2026-12-23 03:08", "units": ["go", "tunnel"], "why": "on a ledge of the mud cliff: the next lip is 4-5 tiles with an overhang, three jumps gained nothing; a second stair", "by": "me"}
 {"t": "2026-12-23 03:09", "units": ["bridge"], "why": "the second stair walked 30 tiles back west: on the ledge the open-sky sense read a mud overhang as a roof and the stair goes back to open sky first; not changed tonight", "by": "me"}
+{"t": "2026-12-23 09:56", "units": ["go", "heal", "hold"], "why": "the night walk fell into my own old shaft 3 tiles east of spawn: no hole is named without daylight and the near view did not stop it; out by quit and rejoin", "by": "me"}
+{"t": "2026-12-23 10:07", "units": ["go", "hold"], "why": "the walk ended blocked 230 east on a dark slope: the sheet's tunnel was refused because night sight was not told; nothing in the picture blocks the way, I walk on", "by": "me"}
+{"t": "2026-12-23 10:07", "units": ["go", "hold"], "why": "death 90: the loop started with no task (the walk was locked by its last miss) and I stood idle 20 s at night 230 east: 5 hits, dead; my own lock, my own standing", "by": "me"}

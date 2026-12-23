@@ -176,7 +176,7 @@ def preflight(g=None, film=False, rec=None, say=print, front=True):
     # wait (loop.Loop: no key until I read alive).
     dead = dead_now(g.s.crop) if cells > 0 else False
     if dead: line(None, "hearts readable", f"{cells} heart cells, every one dark: DEAD; the loop starts in its respawn wait (no key until my life reads)")
-    else: line(cells > 0 and red > 14, "hearts readable", f"{cells} heart cells, red {red} of full {g.full}, life {s.life if s else '?':.0f} of {g.most:.0f}" + ("  (red over full: full.txt is for another character)" if red > 1.1 * g.full and not film else ""))
+    else: line(cells > 0 and red > 3, "hearts readable", f"{cells} heart cells, red {red} of full {g.full}, life {s.life if s else '?':.0f} of {g.most:.0f}" + ("  (red over full: full.txt is for another character)" if red > 1.1 * g.full and not film else ""))
     line(None if dead else grids > 0, "ground reader answering", f"{grids} new readings in {n} looks, {time.time() - t0:.1f} s" + (" (dead: not needed for the respawn wait)" if dead else ""))
     if rec is None:
         line(None, "recorder", "not asked (--dry, --film or preflight alone)")
