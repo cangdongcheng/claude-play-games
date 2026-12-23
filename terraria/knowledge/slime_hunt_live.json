@@ -1,0 +1,1250 @@
+{
+ "about": "Slimes by day on the surface: supply, cost of a kill, how each of us hunts, what the counter says. Measured offline 23 Dec 2026 from the films. Film seconds; my films have gaps, so rates use recorded seconds. 10.67 px = 1 tile; half a screen = 60 tiles.",
+ "supply": {
+  "stretches": [
+   {
+    "film": "claude_55",
+    "t0": 73,
+    "t1": 690,
+    "recorded_s": 520.7,
+    "slimes": 10,
+    "per_min": 1.15,
+    "mode": "standing",
+    "first_seen_tiles": [
+     55,
+     52,
+     -21,
+     48,
+     -57,
+     -54,
+     -43,
+     50,
+     -60,
+     -50
+    ],
+    "note": "Journey; Guide near; sheet step 6 s, a short visit can be missed; the one at 365 s glimpsed once",
+    "by": "eye"
+   },
+   {
+    "film": "claude_64",
+    "t0": 174.9,
+    "t1": 364.9,
+    "recorded_s": 137,
+    "slimes": 4,
+    "per_min": 1.75,
+    "mode": "standing",
+    "first_seen_tiles": [
+     45,
+     -51.5,
+     -56,
+     -57
+    ],
+    "note": "Classic, the slime quiz",
+    "by": "eye"
+   },
+   {
+    "film": "player_08",
+    "t0": 219,
+    "t1": 321,
+    "recorded_s": 85.2,
+    "slimes": 2,
+    "per_min": 1.41,
+    "mode": "standing",
+    "first_seen_tiles": [
+     -57.6,
+     43.6
+    ],
+    "note": "user, new character, mostly chopping",
+    "by": "eye"
+   },
+   {
+    "film": "player_10",
+    "t0": 79,
+    "t1": 180,
+    "recorded_s": 101.0,
+    "slimes": 2,
+    "per_min": 1.19,
+    "mode": "standing",
+    "first_seen_tiles": [
+     45,
+     43.6
+    ],
+    "note": "user, new character, mostly chopping; first slime already in view at the start",
+    "by": "eye"
+   },
+   {
+    "film": "claude_78",
+    "t0": 3660,
+    "t1": 4138.5,
+    "recorded_s": 292.8,
+    "slimes": 8,
+    "per_min": 1.64,
+    "mode": "walking_patrol",
+    "first_seen_tiles": [
+     58,
+     -24,
+     -59.5,
+     51,
+     52,
+     46,
+     -48,
+     -52
+    ],
+    "note": "Journey, patrol back and forth over the same ground",
+    "by": "eye"
+   },
+   {
+    "film": "claude_78",
+    "t0": 4158,
+    "t1": 4238,
+    "recorded_s": 80.0,
+    "slimes": 2,
+    "per_min": 1.5,
+    "mode": "walking_new_ground",
+    "first_seen_tiles": [
+     39,
+     -13
+    ],
+    "note": "straight east, includes desert",
+    "by": "eye"
+   },
+   {
+    "film": "player_10",
+    "t0": 2078,
+    "t1": 2173,
+    "recorded_s": 81.0,
+    "slimes": 4,
+    "per_min": 2.96,
+    "mode": "walking_new_ground",
+    "first_seen_tiles": [
+     28,
+     -47,
+     -31,
+     -60
+    ],
+    "note": "user, 120 life; map view 2092-2106 left out; stops at the Crimson",
+    "by": "eye"
+   },
+   {
+    "film": "player_08",
+    "t0": 3840,
+    "t1": 3920,
+    "recorded_s": 80.0,
+    "slimes": 4,
+    "per_min": 3.0,
+    "mode": "walking_new_ground",
+    "first_seen_tiles": [
+     -34,
+     -43.6,
+     -51,
+     -4
+    ],
+    "note": "user, late gear, fast; 2 of the 4 in view within 5 s of the start; -4 is horizontal, slime far below",
+    "by": "eye"
+   },
+   {
+    "film": "claude_87",
+    "t0": 536,
+    "t1": 983,
+    "recorded_s": 265.5,
+    "slimes": 1,
+    "per_min": 0.23,
+    "mode": "start_area_with_sunflowers",
+    "first_seen_tiles": [
+     44
+    ],
+    "note": "Claude 6 world; standing or stuck at a pond",
+    "by": "eye"
+   },
+   {
+    "film": "claude_89",
+    "t0": 1092,
+    "t1": 1166,
+    "recorded_s": 56.3,
+    "slimes": 0,
+    "per_min": 0.0,
+    "mode": "start_area_with_sunflowers",
+    "first_seen_tiles": [],
+    "note": "Claude 6 world",
+    "by": "eye"
+   },
+   {
+    "film": "claude_90",
+    "t0": 0,
+    "t1": 676,
+    "recorded_s": 103.4,
+    "slimes": 2,
+    "per_min": 1.16,
+    "mode": "start_area_with_sunflowers",
+    "first_seen_tiles": [
+     3,
+     -55
+    ],
+    "note": "Claude 6 world, day to evening; big gaps in the film",
+    "by": "eye"
+   }
+  ],
+  "pooled": {
+   "standing_open_forest": {
+    "value": {
+     "per_min": 1.28,
+     "slimes": 18,
+     "recorded_s": 843.9,
+     "stretches": 4,
+     "first_seen_tiles_median": 50.75
+    },
+    "n": 18,
+    "source": "4 stretches above",
+    "by": "eye"
+   },
+   "walking_all": {
+    "value": {
+     "per_min": 2.02,
+     "slimes": 18,
+     "recorded_s": 533.8,
+     "stretches": 4,
+     "first_seen_tiles_median": 46.5
+    },
+    "n": 18,
+    "source": "4 stretches above",
+    "by": "eye"
+   },
+   "walking_new_ground": {
+    "value": {
+     "per_min": 2.49,
+     "slimes": 10,
+     "recorded_s": 241.0,
+     "stretches": 3,
+     "first_seen_tiles_median": 36.5
+    },
+    "n": 10,
+    "source": "3 stretches",
+    "by": "eye"
+   },
+   "walking_patrol": {
+    "value": {
+     "per_min": 1.64,
+     "slimes": 8,
+     "recorded_s": 292.8,
+     "stretches": 1,
+     "first_seen_tiles_median": 51.5
+    },
+    "n": 8,
+    "source": "claude_78 3660-4138",
+    "by": "eye"
+   },
+   "start_area_with_sunflowers": {
+    "value": {
+     "per_min": 0.42,
+     "slimes": 3,
+     "recorded_s": 425.2,
+     "stretches": 3,
+     "first_seen_tiles_median": 44
+    },
+    "n": 3,
+    "source": "claude_87/89/90",
+    "by": "eye"
+   }
+  },
+  "first_seen_tiles": {
+   "value": {
+    "median": 49.0,
+    "min": 4,
+    "max": 60,
+    "share_beyond_40": 0.78
+   },
+   "n": 36,
+   "source": "standing and walking stretches",
+   "by": "eye",
+   "note": "sheet step 2-6 s, so the true first sight is this far or farther"
+  },
+  "in_view_at_once": {
+   "value": {
+    "0": 60,
+    "1": 32,
+    "2": 9,
+    "3": 6
+   },
+   "n": 107,
+   "source": "claude_78 3660-4138, one sample per 2.5 s; counts read by eye, approximate",
+   "by": "eye"
+  },
+  "excluded": "claude_66 (enemy spawn raised), claude_59 (sand hill, bag open), night and cave stretches"
+ },
+ "kills": {
+  "mine": [
+   {
+    "who": "me",
+    "film": "claude_64",
+    "first_hit_s": 282.7,
+    "death_s": 298.9,
+    "seconds": 16.2,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": 8,
+    "who_hit_first": "me",
+    "style": "stood",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_64",
+    "first_hit_s": 301.0,
+    "death_s": 309.4,
+    "seconds": 8.4,
+    "hits": [
+     3,
+     3
+    ],
+    "life_lost": 5,
+    "who_hit_first": "me",
+    "style": "stood",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_64",
+    "first_hit_s": 311.7,
+    "death_s": 330.1,
+    "seconds": 18.4,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": 21,
+    "who_hit_first": "slime",
+    "style": "stood",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_64",
+    "first_hit_s": 490.9,
+    "death_s": 505.7,
+    "seconds": 14.8,
+    "hits": [
+     5,
+     6
+    ],
+    "life_lost": 18,
+    "who_hit_first": "me",
+    "style": "stood",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "dusk",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_64",
+    "first_hit_s": 500.7,
+    "death_s": 503.9,
+    "seconds": 3.2,
+    "hits": [
+     2,
+     2
+    ],
+    "life_lost": 0,
+    "who_hit_first": "me",
+    "style": "stood",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "dusk; Green Slime",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 3702.9,
+    "death_s": 3703.9,
+    "seconds": 1.0,
+    "hits": [
+     3,
+     3
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "god mode",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 3806.3,
+    "death_s": 3808.2,
+    "seconds": 1.9,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": false,
+    "note": "god mode; already hurt",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 3862.5,
+    "death_s": 3862.9,
+    "seconds": 0.4,
+    "hits": [
+     2,
+     2
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "god mode; plain green",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 3888.5,
+    "death_s": 3888.7,
+    "seconds": 0.2,
+    "hits": [
+     1,
+     2
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "god mode; plain white, dropped Cloud",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 3998.4,
+    "death_s": 3999.3,
+    "seconds": 0.9,
+    "hits": [
+     3,
+     3
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "god mode",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "me",
+    "film": "claude_78",
+    "first_hit_s": 4005.9,
+    "death_s": 4006.6,
+    "seconds": 0.7,
+    "hits": [
+     3,
+     3
+    ],
+    "life_lost": null,
+    "who_hit_first": "me",
+    "style": "walked and jumped into it",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "god mode",
+    "by": "reader little_hands.life + eye"
+   }
+  ],
+  "user": [
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 303.2,
+    "death_s": 303.4,
+    "seconds": 0.2,
+    "hits": [
+     1,
+     1
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "turned back, stepped in",
+    "weapon": "Copper Shortsword (by its picture)",
+    "from_full_life": false,
+    "note": "hurt by the Guide first",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 304.8,
+    "death_s": 306.2,
+    "seconds": 1.4,
+    "hits": [
+     4,
+     5
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "walked into it",
+    "weapon": "Copper Shortsword (by its picture)",
+    "from_full_life": true,
+    "note": "",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 336.2,
+    "death_s": 341.7,
+    "seconds": 5.5,
+    "hits": [
+     6,
+     7
+    ],
+    "life_lost": 13,
+    "who_hit_first": "same moment",
+    "style": "jumped down onto it, then followed it downhill",
+    "weapon": "Copper Shortsword (by its picture)",
+    "from_full_life": true,
+    "note": "cave",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": null,
+    "death_s": 106.3,
+    "seconds": null,
+    "hits": [
+     1,
+     1
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "slime jumped into the axe swing while chopping",
+    "weapon": "axe",
+    "from_full_life": false,
+    "note": "hurt by the Guide first",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": 127.1,
+    "death_s": 131.0,
+    "seconds": 3.9,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "stood facing it, use held",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": 555.0,
+    "death_s": 560.4,
+    "seconds": 5.4,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": 20,
+    "who_hit_first": "unclear, dark",
+    "style": "in water, left+jump+use",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "cave; name read Blue Slime 25 -> 19/25",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": null,
+    "death_s": 625.9,
+    "seconds": null,
+    "hits": [
+     1,
+     1
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "stood on a pillar, use held",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": false,
+    "note": "cave; its bar was nearly empty on arrival",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": 660.9,
+    "death_s": 662.0,
+    "seconds": 1.1,
+    "hits": [
+     4,
+     4
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "walked into it, left+use held",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "cave",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_10",
+    "first_hit_s": 2154.3,
+    "death_s": 2156.8,
+    "seconds": 2.5,
+    "hits": [
+     5,
+     5
+    ],
+    "life_lost": 12,
+    "who_hit_first": "user",
+    "style": "jumped down to it, left+use held",
+    "weapon": "Wooden Sword (by its picture)",
+    "from_full_life": true,
+    "note": "surface, 120 life, armour not read",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 442.4,
+    "death_s": 443.3,
+    "seconds": 0.9,
+    "hits": null,
+    "life_lost": null,
+    "who_hit_first": "unclear",
+    "style": "dropped onto both, left+use",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave; two slimes at once, about 13 life lost for both",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 442.4,
+    "death_s": 444.0,
+    "seconds": 1.6,
+    "hits": null,
+    "life_lost": null,
+    "who_hit_first": "unclear",
+    "style": "same fight",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 600.0,
+    "death_s": 601.7,
+    "seconds": 1.7,
+    "hits": null,
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "dropped between both",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave, red slime",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 600.0,
+    "death_s": 602.5,
+    "seconds": 2.5,
+    "hits": null,
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "same fight",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave, red slime",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 700.5,
+    "death_s": 702.5,
+    "seconds": 2.0,
+    "hits": [
+     5,
+     6
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "dropped beside it, then followed",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave, red slime",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 720.7,
+    "death_s": 722.4,
+    "seconds": 1.7,
+    "hits": [
+     5,
+     6
+    ],
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "walked at it, left+use",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave, red slime",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 796.7,
+    "death_s": 798.1,
+    "seconds": 1.4,
+    "hits": null,
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "walked at both, left+use",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave, two red slimes died about together",
+    "by": "reader little_hands.life + eye"
+   },
+   {
+    "who": "user",
+    "film": "player_08",
+    "first_hit_s": 796.7,
+    "death_s": 798.1,
+    "seconds": 1.4,
+    "hits": null,
+    "life_lost": 0,
+    "who_hit_first": "user",
+    "style": "same fight",
+    "weapon": "spiked ball on a chain (name not read)",
+    "from_full_life": true,
+    "note": "cave",
+    "by": "reader little_hands.life + eye"
+   }
+  ],
+  "summary": {
+   "mine_standing_can_be_hurt": {
+    "value": {
+     "n": 5,
+     "seconds_median": 14.8,
+     "seconds_range": [
+      3.2,
+      18.4
+     ],
+     "hits_median": 4.0,
+     "life_lost_median": 8,
+     "life_lost_mean": 10.4,
+     "kills_with_a_hit_on_the_player": "4 of 5"
+    },
+    "n": 5,
+    "source": "claude_64",
+    "by": "eye"
+   },
+   "mine_walking_into_them_god_mode": {
+    "value": {
+     "n": 5,
+     "seconds_median": 0.7,
+     "seconds_range": [
+      0.2,
+      1.0
+     ],
+     "hits_median": 3.0
+    },
+    "n": 5,
+    "source": "claude_78",
+    "by": "eye",
+    "note": "god mode: nothing here about life lost; no knockback stopped me either (not verified)"
+   },
+   "user_starter_swords_from_full_life": {
+    "value": {
+     "n": 6,
+     "seconds_median": 3.2,
+     "seconds_range": [
+      1.1,
+      5.5
+     ],
+     "hits_median": 4.25,
+     "life_lost_median": 6.0,
+     "life_lost_mean": 7.5,
+     "kills_with_a_hit_on_the_player": "3 of 6"
+    },
+    "n": 6,
+    "source": "player_08 and player_10; 2 on the surface by the start, 1 later surface, 3 in caves",
+    "by": "eye"
+   },
+   "damage_per_hit_on_me": {
+    "value": {
+     "median": 7.0,
+     "min": 5,
+     "max": 9
+    },
+    "n": 16,
+    "source": "claude_64 282-503, claude_87 422-434",
+    "by": "reader little_hands.life + eye",
+    "note": "no armour; claude_87 numbers read off the red figures"
+   },
+   "slime_life": {
+    "value": [
+     22,
+     25
+    ],
+    "n": 3,
+    "source": "name line: 'Slime 11/25' claude_64 291; '22/22' claude_78 3981; 'Blue Slime 19/25' player_10 557",
+    "by": "eye",
+    "note": "plain Green Slime died to 2 hits of 7-8"
+   },
+   "user_kills_between": {
+    "value": [
+     2.8,
+     0.7,
+     0.8
+    ],
+    "n": 3,
+    "source": "player_08 303-306, 443-444, 601.7-602.5",
+    "by": "eye"
+   }
+  }
+ },
+ "hunting": {
+  "user": [
+   "Of 17 kills, 12 by moving into the slime (direction key with use), 5 by letting it come (106, 131, 626) or in water (560) or turning back for it (303).",
+   "Falls or jumps onto the slime at 336, 442, 600, 700, 2154; jumped over one and turned back at 301-303.",
+   "Turns the body with the direction key toward the slime and keeps the key down while swinging; the pointer often stays still for the whole fight.",
+   "Use held through the fight with the Wooden Sword and the ball on a chain; separate clicks with the shortsword.",
+   "Goes on in the same direction right after the kill; picks up the drop by walking through it.",
+   "Next target: the nearer one when two are there. Otherwise no search was seen: slimes were killed on the way to something else, and two red-present slimes were passed and left alive (player_10 2119, 2168)."
+  ],
+  "me": [
+   "claude_64: stood on one spot, use held, pointer parked at one side; the slime rested 2-2.5 s between hops, often 3-5 tiles behind me, out of reach. Facing changed late (504 s: green slime first seen behind).",
+   "claude_66: stood on one spot, use held in short runs with a change to another slot between them; slimes sat behind me unhit (322-326, 397-400).",
+   "claude_78: direction key, jump and use together, back and forth; first hit on arrival, dead within 0.2-1.9 s.",
+   "claude_88..91: no slime killed with a sword on film by day; only a slime dying to the pickaxe while digging (claude_87 344-346)."
+  ],
+  "by": "eye"
+ },
+ "count": {
+  "table": [
+   {
+    "id": "c64_a",
+    "film": "claude_64",
+    "t0": 175,
+    "t1": 221.1,
+    "eye": "0",
+    "low": 0,
+    "best": 0,
+    "high": 0,
+    "missed": "-"
+   },
+   {
+    "id": "c64_b",
+    "film": "claude_64",
+    "t0": 273.8,
+    "t1": 304,
+    "eye": "1",
+    "low": 1,
+    "best": 2,
+    "high": 3,
+    "missed": "298.9: bar witness fired 4 s early, drop line 2.8 s late"
+   },
+   {
+    "id": "c64_c",
+    "film": "claude_64",
+    "t0": 304,
+    "t1": 320,
+    "eye": "1",
+    "low": 1,
+    "best": 1,
+    "high": 2,
+    "missed": "none"
+   },
+   {
+    "id": "c64_d",
+    "film": "claude_64",
+    "t0": 320,
+    "t1": 364.9,
+    "eye": "1",
+    "low": 1,
+    "best": 2,
+    "high": 2,
+    "missed": "330.0: bar missed; one bar episode at 322.7 with no death"
+   },
+   {
+    "id": "c64_e",
+    "film": "claude_64",
+    "t0": 468.9,
+    "t1": 500,
+    "eye": "0",
+    "low": 0,
+    "best": 0,
+    "high": 0,
+    "missed": "-"
+   },
+   {
+    "id": "c64_f",
+    "film": "claude_64",
+    "t0": 500,
+    "t1": 552.3,
+    "eye": "2",
+    "low": 2,
+    "best": 3,
+    "high": 5,
+    "missed": "504.1: drop line missed; 505.7: bar missed; one bar episode at 501.0 with no death"
+   },
+   {
+    "id": "c65_a",
+    "film": "claude_65",
+    "t0": 850.1,
+    "t1": 870,
+    "eye": "1",
+    "low": 0,
+    "best": 1,
+    "high": 2,
+    "missed": "862.5: drop missed, bar 3 s late"
+   },
+   {
+    "id": "c65_b",
+    "film": "claude_65",
+    "t0": 870,
+    "t1": 890,
+    "eye": "3..4",
+    "low": 1,
+    "best": 3,
+    "high": 4,
+    "missed": "882.5: bar missed"
+   },
+   {
+    "id": "c65_c",
+    "film": "claude_65",
+    "t0": 890,
+    "t1": 910,
+    "eye": "2..3",
+    "low": 1,
+    "best": 4,
+    "high": 5,
+    "missed": "drops missed; two bar episodes with no labelled death"
+   },
+   {
+    "id": "c65_d",
+    "film": "claude_65",
+    "t0": 910,
+    "t1": 930.3,
+    "eye": "3..5",
+    "low": 4,
+    "best": 5,
+    "high": 8,
+    "missed": "none"
+   },
+   {
+    "id": "p08_a",
+    "film": "player_08",
+    "t0": 220,
+    "t1": 270,
+    "eye": "0",
+    "low": 0,
+    "best": 0,
+    "high": 0,
+    "missed": "-"
+   },
+   {
+    "id": "p08_b",
+    "film": "player_08",
+    "t0": 270,
+    "t1": 300,
+    "eye": "0",
+    "low": 0,
+    "best": 0,
+    "high": 0,
+    "missed": "-"
+   },
+   {
+    "id": "p08_c",
+    "film": "player_08",
+    "t0": 300,
+    "t1": 322,
+    "eye": "2",
+    "low": 1,
+    "best": 1,
+    "high": 1,
+    "missed": "303.5 or 306.1: one drop line only; bar missed both. HIGH IS BELOW THE TRUTH"
+   },
+   {
+    "id": "p08_d",
+    "film": "player_08",
+    "t0": 400,
+    "t1": 425,
+    "eye": "0",
+    "low": 0,
+    "best": 1,
+    "high": 2,
+    "missed": "no kill: coins from a broken pot"
+   },
+   {
+    "id": "p08_e",
+    "film": "player_08",
+    "t0": 425,
+    "t1": 450,
+    "eye": "2..3",
+    "low": 2,
+    "best": 3,
+    "high": 4,
+    "missed": "443.3 and 444.0: bar missed both; a bar episode at 448.7 with no death"
+   },
+   {
+    "id": "p08_f",
+    "film": "player_08",
+    "t0": 450,
+    "t1": 505,
+    "eye": "0",
+    "low": 0,
+    "best": 2,
+    "high": 2,
+    "missed": "no kill: coins"
+   },
+   {
+    "id": "c66_1",
+    "film": "claude_66",
+    "t0": 294.85,
+    "t1": 328.07,
+    "eye": "2",
+    "low": 1,
+    "best": 1,
+    "high": 2,
+    "missed": "310.0: bar and drop both missed; 326.9: bar missed"
+   },
+   {
+    "id": "c66_2",
+    "film": "claude_66",
+    "t0": 394.7,
+    "t1": 401.68,
+    "eye": "2",
+    "low": 2,
+    "best": 4,
+    "high": 5,
+    "missed": "397.9: drop line missed; one bar episode at 395.4 with no death"
+   },
+   {
+    "id": "c66_3",
+    "film": "claude_66",
+    "t0": 1110.39,
+    "t1": 1210.48,
+    "eye": "1",
+    "low": 0,
+    "best": 1,
+    "high": 2,
+    "missed": "1203.0: bar and gel missed, coin line only"
+   },
+   {
+    "id": "c66_4pre",
+    "film": "claude_66",
+    "t0": 1343.86,
+    "t1": 1351.63,
+    "eye": "0",
+    "low": 0,
+    "best": 1,
+    "high": 1,
+    "missed": "bar episode with no death"
+   },
+   {
+    "id": "c66_4",
+    "film": "claude_66",
+    "t0": 1361.2,
+    "t1": 1436.38,
+    "eye": "4",
+    "low": 3,
+    "best": 3,
+    "high": 5,
+    "missed": "1372.0 and 1398.9: bar missed; 1364.1 and 1365.5 seen as one episode"
+   }
+  ],
+  "by": "reader kills.py (through kills_test.py score) against eye labels in knowledge/kills/truth.json",
+  "totals": {
+   "segments": 21,
+   "bound_low_to_high_holds": 20,
+   "low_never_above_eye": true,
+   "best_equals_eye": 10,
+   "sum_eye": [
+    27,
+    32
+   ],
+   "sum_low": 20,
+   "sum_best": 38,
+   "sum_high": 55
+  },
+  "not_mine": "A kill by the Guide also gives me the drop line when the drop reaches me: claude_55 297-298 'Gel (2), 25 Copper' with no key pressed. What kills.py says there: not verified."
+ },
+ "after_target": {
+  "hit_rate_when_i_keep_touching_it": {
+   "value": {
+    "life_lost": 56,
+    "seconds": 10.6,
+    "hits": "8-9",
+    "seconds_per_hit": 1.2
+   },
+   "n": 1,
+   "source": "claude_87 422.9-433.5, blue slime, I kept walking into it",
+   "by": "reader little_hands.life + eye"
+  },
+  "hit_rate_pond": {
+   "value": {
+    "life_from": 100,
+    "life_to": 20,
+    "recorded_s": 78
+   },
+   "n": 1,
+   "source": "claude_87 714-915, white slime",
+   "by": "reader little_hands.life + eye"
+  },
+  "outrun": {
+   "value": "20 tiles behind after 2.6 s, 54 after 7.6 s, out of view by 12 s",
+   "n": 1,
+   "source": "claude_78 4158.2-4170, walking and jumping away, sword not used",
+   "by": "eye"
+  },
+  "passed_and_left_alive": {
+   "value": "slime jumped over or passed, not killed, not followed up",
+   "n": 2,
+   "source": "player_10 2118-2121, 2168-2170",
+   "by": "eye"
+  },
+  "stuck_in_pit": {
+   "value": "slime in a pit stayed there alive",
+   "n": 1,
+   "source": "claude_78 3823 to 3999",
+   "by": "eye"
+  },
+  "dies_to_others": {
+   "value": "the Guide's arrows kill or hurt slimes",
+   "n": 5,
+   "source": "claude_55 109-121, 285, 290-298; player_08 303; player_10 106",
+   "by": "eye",
+   "note": "the only other cause of death seen; the hurt white slime of claude_78 lived from 3976 to 4166"
+  },
+  "swinging_near_it_kills_it": {
+   "value": "a slime jumps into a swing meant for a tree",
+   "n": 1,
+   "source": "player_10 106.3",
+   "by": "eye"
+  }
+ },
+ "sim_should_use": {
+  "slimes_per_min_standing_day": 1.28,
+  "slimes_per_min_walking_day": 2.02,
+  "slimes_per_min_walking_new_ground": 2.49,
+  "slimes_per_min_walking_patrol": 1.64,
+  "slimes_per_min_start_area_sunflowers": 0.42,
+  "first_seen_tiles_median": 49.0,
+  "first_seen_tiles_range": [
+   4,
+   60
+  ],
+  "in_view_max": 3,
+  "in_view_share": {
+   "0": 0.56,
+   "1": 0.3,
+   "2": 0.08,
+   "3": 0.06
+  },
+  "hits_to_kill_starter_sword": {
+   "slime": [
+    3,
+    5
+   ],
+   "median": 4,
+   "plain_green": 2
+  },
+  "slime_life": 25,
+  "my_damage_per_hit": {
+   "wooden_sword": [
+    5,
+    8
+   ],
+   "copper_shortsword": [
+    3,
+    5
+   ]
+  },
+  "damage_per_hit_on_player": {
+   "median": 7.0,
+   "range": [
+    5,
+    9
+   ]
+  },
+  "seconds_first_hit_to_death": {
+   "standing": 14.8,
+   "walking_into_it_god_mode": 0.7,
+   "user": 3.2
+  },
+  "share_of_kills_where_i_was_hit": {
+   "value": 0.8,
+   "n": 5,
+   "note": "standing, claude_64"
+  },
+  "share_of_kills_where_user_was_hit": {
+   "value": 0.5,
+   "n": 6
+  },
+  "life_lost_per_kill": {
+   "mine_mean": 10.4,
+   "user_mean": 7.5
+  },
+  "slime_rest_between_hops_s": [
+   2,
+   2.5
+  ],
+  "touching_seconds_per_hit": 1.2,
+  "guide_kills_slimes": true,
+  "n": {
+   "standing": 18,
+   "walking": 18,
+   "kills_mine_can_be_hurt": 5,
+   "kills_user_full_life": 6
+  }
+ },
+ "not_measured": [
+  "my life lost when walking into slimes: the only such film has god mode on",
+  "a sword kill of a slime by day on 23 Dec: none on film",
+  "claude_56 0-560 and player_10 430-460, 630-660: not watched for supply",
+  "supply by exact clock hour"
+ ]
+}
