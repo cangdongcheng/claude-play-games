@@ -73,3 +73,5 @@ terraria/knowledge/gametext/creature_pictures.npz
 terraria/knowledge/gametext/npc_names_en.json
 terraria/core/sunclock_state.json
 terraria/core/runs/kills_cam/
+# real terrain of my two test worlds, read from their world files (23 Dec: "Yes, read them"): the game's data, local only
+terraria/knowledge/gametext/terrain_*.npz
