@@ -61,7 +61,14 @@ SKY_LIT = dict(day=.6, night=.3)   # on the surface (night: the moon; my night l
 SKY_FALL = 4.0          # tiles under the surface over which the sky's light fades to nothing (guess)
 BREATH_S = 23.0         # s of breath, 10 bubbles (guess: the wiki's 200 breath, one lost every 7 ticks at 60 ticks/s)
 DROWN = 10.0            # life a second once the breath is gone (guess)
-SWIM_UP, SWIM_FALL, SWIM_X = 4.0, 2.0, .5    # tiles/s up with jump held, sinking at most, share of the run speed (guesses)
+SWIM_UP, SWIM_FALL, SWIM_X = 4.0, 2.0, .5    # tiles/s up with jump held, sinking at most, share of the run speed (guesses; the film says otherwise:)
+FILM_WATER = False           # True: water as measured below. Off by default: with it the ocean plan is stuck in deep steep ponds (chain_test 2), a choice to make
+# 23 Dec (film claude_87, the pond of death 91, my height tracked by the land's slide; a held jump does NOT swim up):
+# in water a FRESH press while standing on the floor is one jump, 8.1 tiles up in .95 s held, about 6 with .3 s; then I sink about 9
+# tiles/s, jump held or not, and a held key does nothing more (40 s at one wall). Sideways 6.8-7.2 tiles/s seen; .5 kept.
+# The numbers are the game's own as I know them (jump speed 6.01 px a tick for at most 30 ticks, gravity .2, fall at most 5, all halved as
+# movement while in water). FILM_OUT, the gain in speed on leaving the water, is set so that 6.6 deep gives the film's 8.1.
+FILM_UP, FILM_HOLD, FILM_G, FILM_FALL, FILM_OUT = 11.27, .5, 22.5, 9.4, 1.5      # tiles/s, s the push lasts at most, tiles/s2, tiles/s, times the speed
 # 21 Dec night, for holds.Explore (the player's way: the torch in hand while moving in the dark, Smart Select held). GUESSES, marked:
 HELD_LAG = .25          # s from the Smart Select key down to the torch's light on me (LightPulse note: .1-.45 s on film; guess)
 HELD_SHARE = .9         # a held torch's reach as a share of a placed one's (guess: the same item, my hand a little off my middle)
@@ -440,14 +447,18 @@ class World:
 
 def _swim(self, dt, way, jump, dig):
     """In water (guesses, SWIM_*): slow sideways, slow sinking, jump held swims up; the head out with jump held gives one jump
-    out of the water (onto a bank up to a jump high)."""
+    out of the water (onto a bank up to a jump high). FILM_WATER: one jump for each fresh press from the floor, sinking otherwise."""
     acc = RUN / max(.05, T_FULL); top = RUN * SWIM_X
     if way: self.vx = max(-top, min(top, self.vx + way * acc * dt))
     else: self.vx -= math.copysign(min(abs(self.vx), acc * dt), self.vx)
     self.vx = max(-top, min(top, self.vx))
-    if jump and not self.head_under() and not getattr(self, "_out_jump", False): self.vy = V0; self._out_jump = True; self.air = True
-    elif jump and self.head_under(): self.vy = max(self.vy, SWIM_UP) if self.vy < SWIM_UP else self.vy
-    else: self.vy = max(-SWIM_FALL, self.vy - G * .25 * dt)
+    if not FILM_WATER:
+        if jump and not self.head_under() and not getattr(self, "_out_jump", False): self.vy = V0; self._out_jump = True; self.air = True
+        elif jump and self.head_under(): self.vy = max(self.vy, SWIM_UP) if self.vy < SWIM_UP else self.vy
+        else: self.vy = max(-SWIM_FALL, self.vy - G * .25 * dt)
+    elif jump and not self.jump_held and self.my <= self.floor(self.mx, self.my) + 1e-6: self._push = 0.0; self.vy = FILM_UP
+    push = getattr(self, "_push", 9.0); self._push = push + dt if jump and push < FILM_HOLD else 9.0
+    if FILM_WATER and self._push >= 9.0: self.vy = max(-FILM_FALL, self.vy - FILM_G * dt)
     self.jump_held = jump
     nx = self.mx + self.vx * dt
     if self.vx and not self.free(nx, self.my):
@@ -455,10 +466,11 @@ def _swim(self, dt, way, jump, dig):
         else: nx = self.mx; self.vx = 0.0
     self.mx = nx
     ny = self.my + self.vy * dt; f = self.floor(self.mx, self.my)
-    if self.vy > 0 and not self.free(self.mx, ny): self.vy = 0.0; ny = self.my
+    if self.vy > 0 and not self.free(self.mx, ny): self.vy = 0.0; self._push = 9.0; ny = self.my
     if ny <= f: ny = f; self.vy = 0.0; self.air = False
     else: self.air = True
     self.my = ny; self.top_y = self.my                                      # no fall damage in water
+    if FILM_WATER and self.air and self.vy > 0 and not self.in_water(): self.vy *= FILM_OUT; self._push = 9.0
     if dig:
         tgt = self.target(dig)
         if tgt != self.dig_on: self.dig_on, self.dig_t = tgt, 0.0

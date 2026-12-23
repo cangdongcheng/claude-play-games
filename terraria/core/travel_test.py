@@ -120,6 +120,45 @@ def test_a_shallow():
     check(feet and e.get("event") != "NOT SENT", f"A5 sim, feet deep: the way out is sent ({e.get('event')}: {str(e.get('seen') or e.get('why'))[:90]})")
 
 
+def pond(west=0, lid=False, wall=0):
+    """The pond of death 91 on paper: columns 10-25, 7 deep, walls up to `west` tiles over the water; me on its floor at x=11."""
+    import world
+    R, S = sim(lake=(10, 16, 7), at=11.5); W = S["W"]; f = W.prof[10] - 7
+    for c in range(0, 10): W.solid[c - world.X0, :W.prof[10] + west - world.Y0] = True
+    if lid: W.solid[10 - world.X0:13 - world.X0, f + 4 - world.Y0] = True                       # a lip over my head beside the west wall
+    for i in range(30): W._step(1 / 60, 0, False, None)
+    return R, S, W
+
+
+def swim(R, S, W, way, budget=30.0):
+    t0 = W.t; S, _ = step(R, S, [f"go way={way} tiles=30 swim=out"], budget=budget)
+    e = S["last_res"][-1][1]; return str(e.get("seen") or e.get("why")), S["W"].t - t0, S
+
+
+def test_a_pond():
+    import world
+    world.FILM_WATER = True
+    try: _pond_checks()
+    finally: world.FILM_WATER = False
+
+
+def _pond_checks():
+    # A6: the sim's water against the film (claude_87 709.5-711.3 s, 682.3-684.1 s): one jump a press, no rise while held on
+    for press, want in ((9, 8.1), (.3, 6.1)):
+        R, S, W = pond(); y0 = W.my; h = []
+        for i in range(300): W._step(1 / 60, 0, i / 60 < press, None); h.append(W.my - y0)
+        check(abs(max(h) - want) <= .6 and max(h[140:]) < .1, f"A6 water: a press of {press:g} s rises {max(h):.1f} tiles (film {want}), then nothing more")
+    # A7: a wall no jump clears: said by name in good time, with breath left and fresh presses, not 40 s of a held key
+    R, S, W = pond(west=9); txt, secs, S = swim(R, S, W, "west"); W = S["W"]
+    check("NO WAY OUT west" in txt and "IN WATER" in txt and secs <= 11 and W.breath >= 11.5, f"A7 a wall 9 over the water: {txt[:230]} ({secs:.1f} s, breath {W.breath:.0f} of 23 s)")
+    # A8: the other bank, level with the water: out
+    txt, secs, S = swim(R, S, W, "east"); W = S["W"]
+    check(not (W.in_water() or W.head_under()) and W.mx > 25 and W.life > 90, f"A8 then the other bank: out and dry at {W.mx:.1f} ({secs:.1f} s; {txt[:90]})")
+    # A9: a lip over my head at a bank I can clear: steps back from under it, then out
+    R, S, W = pond(lid=True); txt, secs, S = swim(R, S, W, "west"); W = S["W"]
+    check(not (W.in_water() or W.head_under()) and W.mx < 10, f"A9 a lip over my head: a step back, then out at {W.mx:.1f} ({secs:.1f} s; {txt[:90]})")
+
+
 def test_b():
     # B1 stand-in: an explore whose named stop came with no tile gained
     B = Walker(); B.wet = False; L = make_loop(B)
@@ -497,6 +536,10 @@ def test_m():
     check(ev_ == "no outcome" and txt.startswith("OUT OF BLOCKS") and W.carry["dirt"] == 0 and "still open" in txt and not W.waist_wet(), f"M6 OUT OF BLOCKS, how much is still open ({txt[:230]})")
     ev_, txt, W = bridge_run("bridge way=east have=20", lake=(20, 30, 10), blocks=20)
     check(ev_ == "no outcome" and txt.startswith("NOT ENOUGH BLOCKS") and W.carry["dirt"] == 20 and abs(W.mx - 13) < .1, f"M7 far bank in view, too few told: refused before a key ({txt[:160]})")
+    # M7b (23 Dec, film claude_87): a ledge at the waterline: the minimap's "waist" with my height unchanged is no fall; lower, it is
+    B = Walker(); B.wet = True; L = make_loop(B); b = holds.Bridge(); b.front, b._wq, b.wet_run, b.y0 = None, None, 5, B.y(); same = b._fell(L, 1.0)
+    b.y0 -= 3.0; b._wq = None
+    check(same is False and b._fell(L, 1.1) is True, "M7b wet by the minimap at the height I began: not fallen in; 3 tiles lower: fallen in")
     ev_, txt, W = bridge_run(blocks=0)
     check(ev_ == "no outcome" and txt.startswith("NO BLOCKS") and abs(W.mx - 13) < .1, f"M8 nothing placeable on the bar: no key ({txt[:110]})")
     # M9 the store decides what is laid: no name in the code
@@ -552,7 +595,7 @@ def test_n():
 
 
 if __name__ == "__main__":
-    for t in (test_a, test_a_shallow, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n):
+    for t in (test_a, test_a_shallow, test_a_pond, test_b, test_c, test_d, test_e, test_f, test_g, test_h, test_i, test_j, test_k, test_l, test_m, test_n):
         try: t()
         except Exception as x:
             import traceback; traceback.print_exc(); check(False, f"{t.__name__} raised {type(x).__name__}: {x}")

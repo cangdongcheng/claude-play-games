@@ -17,7 +17,8 @@ allows torch temporarily").
                         by tile to the reach found by outcome, onto it, again; ends "far bank reached" or a named stop (23 Dec)
     task ride           legs: way=east|west tiles=N while mounted (units.mount): ends on a hit, no gain for .8 s, the breath meter
     task go             legs: way=east|west|away for tiles=N, or until=READING turns true; a jump when progress stops.
-                        Under water (the breath meter) jump is held with the way (swims up); the outcome says "out of water".
+                        In water: along the floor the way, one fresh jump each time I stand (Go._swim); the outcome says "out of water", or
+                        after SWIM_TRIES jumps with no tile gained "NO WAY OUT <way>", with how high they took me.
     task dig            hand: item (default pick), use held; pointer FAR toward way; smart cursor confirmed first (gamepad.smart_on).
     task descend        hand+pointer: tiles=N (default 4) down by digging down, down_east, down_west in turn; done when body.y() grew N.
                         Makes its own light (a torch placed beside me before the dark guard's limit); stops at water (breath meter,
@@ -638,7 +639,7 @@ class Go(Task):
         # 22 Dec night (the ocean quiz, 21:27:17): a pond about 20 wide, its far bank in view, ended the walk and I had no way in.
         # cross=REASON (the caller's choice, logged as dark= is): water ahead whose far bank the minimap shows, no wider than
         # cross_max_w (knowledge/travel.json: a third of the breath at the water speed), is walked through: in, along the bottom with
-        # the move key and jump pulsed (no swimming up without Flippers: the wiki; death 86), out on the far bank, and on. Its guard:
+        # the move key and a jump each time I stand (_swim; no swimming up without Flippers: the wiki; death 86), out on the far bank, and on. Its guard:
         # the breath meter at cross_turn_bubbles or less (or half the breath gone by the clock) and not out = back by the bank I came from.
         self.cross = str(cross) if cross else None; self.crossed, self.cross_no, self.crossing = 0, None, False
         if self.cross:
@@ -668,6 +669,7 @@ class Go(Task):
         self.rise_pre, self.rise_blocked, self.rise_last = 0, 0, None     # jumps before a rise (seen) / after being blocked (the fallback)
         self.wet_t = self.out_t = self.wet_bub = None; self.t_begin = None; self.back_out = False; self.water_ahead = None; self.wet_seen = 0; self.wet_read = None
         self.wet_run, self._wq, self.refused, self.gate_done, self.wet_by, self.wet_depth = 0, None, None, False, None, None
+        self.swim = self.no_way = None
         self.roof = self.left = None # core/opensky.py: has this walk left the surface?
         self.ground = self.far_pit = None; self.slowed = 0; self.slow_why = ""      # core/groundline.py: this walk's own far line and count
         self.lamp, self.channels = None, type(self).channels; self.over_till, self.over_n, self.over_said, self.floor_seen = -9.0, {}, None, set()
@@ -789,8 +791,8 @@ class Go(Task):
 
     def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
         # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
-        # dark is not the danger, drowning is. So: jump held (swims up) with the way, nothing else judged (no blocked-jump count:
-        # holding jump is the swim), until the breath meter is gone ("out of water", said in the outcome).
+        # dark is not the danger, drowning is. So: the way out of water (_swim: the way, and fresh jumps from the floor), nothing else
+        # judged, until the breath meter is gone ("out of water", said in the outcome).
         # 22 Dec (death 86, drowned): the way stayed WEST across a lake 32 tiles wide and jump held did not lift me for 38 s. Water
         # I walked into is left by the bank I came from (ground I know), and the task ends there. Only a walk that STARTS wet
         # keeps its way (then the way is my order out).
@@ -816,13 +818,14 @@ class Go(Task):
         if inside:
             self.out_t = None; self.last = None
             if self.way and getattr(self, "crossing", False) and not self.back_out:
-                c = self._cross(now, q)
+                c = self._cross(L, now, q)
                 if c: return c
-            if self.way: return {"legs": {"move": OPP[self.way] if getattr(self, "back_out", False) else self.way, "jump": True}}
-            return {"legs": {"jump": True}}
+            return self._swim(L, now, OPP[self.way] if self.way and getattr(self, "back_out", False) else self.way)
+        if getattr(self, "swim", None): self.swim["rose"] = max(self.swim["rose"], self.swim["y"] - L.body.y())      # over the water: the same jump
         if getattr(self, "wet_t", None) is not None and getattr(self, "out_t", None) is None and self._dry(q): self.out_t = now
         if getattr(self, "back_out", False) and getattr(self, "out_t", None) is not None:
-            if now - self.out_t < self.CLIMB + .3: return {"legs": {"move": OPP[self.way], "jump": True}}
+            # the head out at the top of a jump is not the bank: out is out for that long AND not falling
+            if now - self.out_t < self.CLIMB + .3 or abs(getattr(L, "vy", 0.0)) > 2.0: return {"legs": {"move": OPP[self.way], "jump": now - self.out_t < self.CLIMB + .3}}
             self.budget = 0.0; return {}
         if getattr(self, "crossing", False) and getattr(self, "out_t", None) is not None and now - self.out_t >= self.CLIMB:
             # out on the far bank and up: the crossing is done, the walk goes on and watches for the next water as before
@@ -839,18 +842,62 @@ class Go(Task):
         if getattr(self, "wet_by", None) == "minimap": return q["wet"] is False and not q["under"]
         return q["under"] is False and q["wet"] is not True
 
-    PULSE = .3                       # s: jump down, then up, in turn while crossing (a held jump does not lift me again: death 86)
+    # 23 Dec (death 91, film claude_87; the same as death 86): the swim-out held jump for 40 s at a wall and never rose. Without flippers
+    # water gives one jump for each FRESH press while I stand on the floor: 8.1 tiles up in .95 s with the key held, about 6 with .3 s,
+    # then I sink, about a second. Each jump that lifts my head out also fills the breath again (4 bubbles to 9, twice on that film).
+    SWIM_UP, SWIM_LAND, SWIM_WAIT = .9, .4, 1.5      # s: the key held; after it at least this long before I can stand again; the longest wait for it
+    SWIM_BACK = .6                   # s of steps back before the next jump, after one that hardly rose (twice as long after two): something is over my head
+    SWIM_TRIES = 3                   # jumps running with no tile gained: this way is no way out, said while breath is left (4 to 7 s)
 
-    def _cross(self, now, q):
-        """One tick of a chosen crossing, in water: on along the bottom with jump pulsed; the breath guard turns me back. None = back."""
+    def _swim(self, L, now, way):
+        """One tick of the way out of water: along the floor `way`, a fresh jump each time I stand; ends the task when that gains nothing."""
+        side = 1 if way == "east" else -1
+        try: x, y = L.body.x() * side / TILE, L.body.y()                       # y: tiles, down is positive
+        except Exception: x, y = L.body.x() * side / TILE, 0.0
+        s = getattr(self, "swim", None)
+        if s is None or s["way"] != way: s = self.swim = dict(way=way, n=0, none=0, best=x, high=0.0, rose=0.0, y=y, down=False, t=now - self.SWIM_WAIT, back=False); self.budget += 2.0 * self.SWIM_TRIES      # the time its verdict takes
+        s["rose"] = max(s["rose"], s["y"] - y)
+        if s["down"] and now - s["t"] >= self.SWIM_UP - 1e-6: s["down"], s["t"] = False, now
+        elif not s["down"] and now - s["t"] >= self.SWIM_LAND and (abs(getattr(L, "vy", 0.0)) < 1.0 or now - s["t"] >= self.SWIM_WAIT):
+            if s["n"] and not s["back"]:                                       # the jump before this one, judged where it landed
+                s["high"] = max(s["high"], s["rose"])
+                if x >= s["best"] + 1.0: s["best"], s["none"] = x, 0
+                else: s["none"] += 1
+                if way and s["none"] >= self.SWIM_TRIES: self.no_way = self._no_way(L, s); self.budget = 0.0; return {}
+                if way and s["rose"] < 1.5 and s["none"]:
+                    s["back"] = True; s["t"] = now + self.SWIM_BACK * s["none"] - self.SWIM_LAND
+                    return {"legs": {"move": OPP[way], "jump": False}}
+            s.update(down=True, t=now, n=s["n"] + 1, y=y, rose=0.0, back=False)
+        if way is None: return {"legs": {"jump": s["down"]}}
+        return {"legs": {"move": OPP[way] if s["back"] and not s["down"] and now < s["t"] + self.SWIM_LAND else way, "jump": s["down"]}}
+
+    def _no_way(self, L, s):
+        """Why this way is no way out, with what I can do instead."""
+        hs = []
+        try:
+            import view
+            hs = [c for c in (view.ahead(view_now(L), s["way"]) or ())[:10] if isinstance(c, int) and not isinstance(c, bool)]
+        except Exception: pass
+        h = max(hs, default=0)
+        what = (f"the bank is a wall at least {h} tiles over my feet" if h > max(s["high"], 1) else "something is over my head" if s["high"] < 1.5 else
+                f"the bank is a wall higher than that, or closed over me")
+        return (f"NO WAY OUT {s['way']}: {s['none']} jumps from the floor with no tile gained, the highest {s['high']:.0f} tiles: {what}. "
+                f"Not again this way: the other bank ({OPP[s['way']]}), or blocks under my feet")
+
+    def _cross(self, L, now, q):
+        """One tick of a chosen crossing, in water: _swim's way along the bottom; the breath guard, or no gain, turns me back. None = back."""
         half = float(travel("breath_s", 23.33)) / 2.0; bub = q["bub"]
+        if q["under"] and (bub or 0) >= 9: self.cross_t0 = now                  # a jump took my head out: the breath is full again (film claude_87)
         low = bool(q["under"]) and bub is not None and bub <= float(travel("cross_turn_bubbles", 5))
         if low or now - getattr(self, "cross_t0", now) > half:
             self.back_out = True
             self.cross_no = (f"turned back in the water: the breath meter at {bub} bubbles" if low else f"turned back in the water: {half:.0f} s in it, half my breath") + \
                 ", not yet out on the far side"
             return None
-        return {"legs": {"move": self.way, "jump": int((now - getattr(self, "cross_t0", now)) / self.PULSE) % 2 == 0}}
+        b = self.budget; c = self._swim(L, now, self.way)
+        if getattr(self, "no_way", None) is None: return c
+        self.cross_no, self.no_way, self.budget, self.back_out = "turned back in the water: " + self.no_way, None, b, True
+        return None
 
     def _water(self, L, before, v, gone, d, detail):
         """Water seen ahead by a travel walk: crossed when the caller chose a crossing (cross=) and the minimap shows its far bank no
@@ -1254,16 +1301,19 @@ class Go(Task):
         if getattr(self, "water_ahead", None) and getattr(self, "obst", None) is None and not getattr(self, "crossing", False):      # (a walk TO it: the obstacle branch above)
             return False, (f"{got:+.1f} tiles {self.way}; WATER about {self.water_ahead[0]} tiles ahead, {self.water_ahead[1]} tiles wide "
                            f"({self.water_ahead[2]}): stopped before it. Not ground: bridge it at the surface (blocks), or go round")
+        if getattr(self, "no_way", None):
+            wet, bub = water_now(L)
+            return False, f"{got:+.1f} tiles {self.way}, {f'UNDER WATER ({bub} bubbles left)' if wet else 'IN WATER'}: {self.no_way}"
         if getattr(self, "back_out", False):
             wet, bub = water_now(L); w2 = wet_now(L)[0]
             return False, (f"{got:+.1f} tiles {self.way}; walked into water ({wet_say(self)}): "
-                           + (f"STILL UNDER ({bub} bubbles): jump held, back {OPP[self.way]}" if wet else
-                              f"STILL IN WATER (the minimap): jump held, back {OPP[self.way]}" if w2 is True else f"back out {OPP[self.way]}, the way I came")
+                           + (f"STILL UNDER ({bub} bubbles): on the way back {OPP[self.way]}" if wet else
+                              f"STILL IN WATER (the minimap): on the way back {OPP[self.way]}" if w2 is True else f"back out {OPP[self.way]}, the way I came")
                            + ". Not ground: bridge it or go round")
         if getattr(self, "wet_t", None) is not None:
             wet, bub = water_now(L)
-            if wet: return False, f"{got:+.1f} tiles {self.way}, UNDER WATER ({bub} bubbles left): swimming up with jump held"
-            if wet_now(L)[0] is True: return False, f"{got:+.1f} tiles {self.way}, IN WATER ({wet_now(L)[1] or 'waist'} deep by the minimap): swimming with jump held"
+            if wet: return False, f"{got:+.1f} tiles {self.way}, UNDER WATER ({bub} bubbles left): on the way out, a jump each time I stand"
+            if wet_now(L)[0] is True: return False, f"{got:+.1f} tiles {self.way}, IN WATER ({wet_now(L)[1] or 'waist'} deep by the minimap): on the way out, a jump each time I stand"
             out = getattr(self, "out_t", None)
             dry = (f"out of water {L.clock() - out:.1f} s ago" if out is not None else "out of water")
             if until is None:
@@ -1414,13 +1464,15 @@ class Explore(Go):
         step = (x - self.prev_x) * side / TILE; dt = max(1e-3, now - getattr(self, "t_prev", now - .1)); self.t_prev = now
         raw = abs(step) / dt; self.speed = max(raw, .5 * self.speed + .5 * raw); self.prev_x = x      # never under the last tick's
         if self.end: return {}
-        # under water (the breath meter) or waist deep (the minimap, WET_AGREE reads running): Go's swim out (jump held, back the way
+        # under water (the breath meter) or waist deep (the minimap, WET_AGREE reads running): Go's swim out (_swim, back the way
         # I came: that ground was lit), then end. Go.want opens and closes the episode by the same witnesses.
         q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
         if wet or q["agreed"] or self.out_phase:
             if not self.out_phase: self.out_phase, self.way0 = True, self.way; self.way = OPP[self.way0]
             c = Go.want(self, L, now, before, way=self.way, tiles=1e6)
-            if getattr(self, "out_t", None) is not None and self._dry(q) and now - self.out_t >= self.CLIMB + .3:
+            if getattr(self, "no_way", None):
+                self.way = self.way0; self.end = (False, self._say_end(L, before, f"fell into water ({wet_say(self)}): {self.no_way}")); self.budget = 0.0; return {}
+            if getattr(self, "out_t", None) is not None and self._dry(q) and now - self.out_t >= self.CLIMB + .3 and abs(getattr(L, "vy", 0.0)) <= 2.0:
                 self.way = self.way0; self.end = (False, self._say_end(L, before, f"fell into water ({wet_say(self)}): swam back out the way I came"))
                 self.budget = 0.0; return {}
             return c
@@ -1897,7 +1949,7 @@ class Tunnel(Go):
         self.smart = None; self.budget = 4.0 + self.PER_TILE * float(tiles) + self.TURN * (len(self.plan) - 1)
         self.y0 = self.t_dig = self.x_dig = None; self.stood, self.mark, self.through, self.t_seen = 0.0, None, 0, None
         self.stalled = self.unsure = self.toggled = self.tapped = False       # toggled: the smart cursor is not as I found it; tapped: on this aim
-        self.ytop, self.trail, self.out, self.jump_till = None, [], None, -9.0
+        self.ytop, self.trail, self.out, self.sunk, self.jump_till = None, [], None, None, -9.0
         return b
 
     def _digging(self, L):
@@ -1928,6 +1980,9 @@ class Tunnel(Go):
         if self.t_dig is None: self.t_dig, self.x_dig, self.y0, self.mark, self.t_seen, self.ytop = now, x, y, x, now, y; return
         dt, self.t_seen = now - self.t_seen, now
         up = self.aim.startswith("up")
+        # 23 Dec (film claude_87: 23 tiles down a cave slope at 15:44, off the ledge to the pond's floor at 16:02): with nothing solid in
+        # reach the legs carry me through open space, and that went down. Down is against an up aim: end now, not at the last tile.
+        if up and y - self.y0 > self.LEVEL: self.sunk = (y - self.y0, x - self.x_dig); self.budget = 0.0; return
         if x > self.mark + self.STEP:
             if self.stood >= self.HELD: self.through += 1
             self.mark, self.stood = x, 0.0
@@ -1985,6 +2040,11 @@ class Tunnel(Go):
             r, g, p = self.out
             return True, (f"OUT, standing on open ground: rose {r:.1f} tiles, {g:+.1f} tiles {self.way}, then {self.OPEN_S:g} s at {p:.1f} tiles/s "
                           f"(walking pace, nothing in my way); {self.through} time(s) stopped then through" + tn)
+        if getattr(self, "sunk", None):
+            d, g = self.sunk
+            return False, (f"WENT DOWN on aim '{self.aim}': depth {d:+.1f} tiles over {g:+.1f} {self.way}, "
+                           + ("nothing solid was in reach where I dug: I walked through open space with the pick out" if not self.through else
+                              f"after {self.through} time(s) stopped then through: past those nothing solid was in reach") + ": NOT a stair. Look: the way up from here is not this" + tn)
         ok, saw = Go.seen(self, L, before, way=way, tiles=tiles, until=until, jump=self.jmode, fight=fight)
         if getattr(self, "stalled", False) and not ok:
             lim = self.TURN if self.aim.startswith("up") else self.STALL
@@ -2299,9 +2359,11 @@ class Bridge(Go):
         self.t0, self.last, self.still = now, None, 0.0; self.walk0 = L.body.x(); self.x_gain, self.t_gain, self.jump_t = self.X(L), now, -9.0; self._go("walk", now)
 
     def _fell(self, L, now):
-        """Wet, by the breath meter; or by the minimap while I am lower than the row (on the row the water beside me is no fall: my own height tells)."""
+        """Under by the breath meter; or wet by the minimap AND lower than where I began: my own height tells a fall. (23 Dec, film
+        claude_87 at 851 and 1052 s: on a ledge at the waterline the first tiles lay, I had not moved, and the minimap's late "waist" ended
+        it as fallen, twice; the tiles left there, uncounted, then roofed the ledge I was to climb out by.)"""
         q = water_q(self, L, now); low = L.body.y() - self.y0
-        return bool(q["under"]) or (q["agreed"] and (low > self.FELL or self.front is None))
+        return bool(q["under"]) or (q["agreed"] and low > self.FELL)
 
     def want(self, L, now, before, way="east", item=None, tiles=None, have=None, rise=None, dark=None):
         if self.refused or self.end: self.budget = 0.0; return {}
@@ -2556,7 +2618,7 @@ class Hold(Task):
     decision. The loop sets this task (means=the sheet's hold) on an event or an `until` that has no sheet line and no order.
 
         means=back   go back to the NEAREST safe mark behind me (safe_dx: the body's own marks of this run, the start, a look's):
-                     Go's own walk does it (swim="out": in water the way to the mark is the order, Go's swim-out holds jump), so
+                     Go's own walk does it (swim="out": in water the way to the mark is the order, Go's swim-out does it), so
                      there is ONE walker. Checked outcome: within AT tiles of it, not wet (the minimap or the breath meter), not
                      falling, READS reads running.
         Budget (22 Dec afternoon, no longer a fixed 5 s): START_S + STOP_S + MARGIN x the distance at the body's run speed measured in

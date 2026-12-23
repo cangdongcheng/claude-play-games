@@ -353,6 +353,9 @@ def stand():
     check(okf is False and "depth" in sawf and "NOT a tunnel" in sawf, f"leaving my depth (6 tiles up: the wings) is not a level tunnel ({sawf})")
     oku, sawu, _ = tunnel_walk(lambda t: (int(t / .8) * 1.0, -int(t / .8) * 1.0), aim="up_east")
     check(oku is True, f"a stair dug up_east that rises as far as it goes is done ({sawu})")
+    okd, sawd, _ = tunnel_walk(lambda t: (1.0 * t, 1.5 * t), aim="up_east", tiles=30)
+    check(okd is False and "WENT DOWN on aim 'up_east'" in sawd and "nothing solid was in reach" in sawd,
+          f"an up aim walked down through open space (23 Dec, a cave slope, +23 tiles) ends at once and says so ({sawd})")
     # 23 Dec 15:09 (film claude_85): a stair sent east got 2.3 s of its 5 on the asked aim (the smart cursor's check, 2.9 s, counted as
     # digging), its one tap of the toggle came only after every aim, and the third aim walked 41 tiles west
     def stair_try(on_after=None, idle=()):

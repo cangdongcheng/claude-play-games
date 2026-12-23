@@ -2,7 +2,8 @@
 cannot burn there, and my dark guard refused the jump key 13 times).
 
     under_water(picture, cx=None, cy=None) -> (bool, bubbles_left)
-    water.py test        the looks of 21 Dec 22:xx-23:xx (labelled by eye) and frames of films claude_61 / claude_62
+    water.py test        the looks of 21 Dec 22:xx-23:xx and of 23 Dec's pond (labelled by eye); "pond": also frames of film claude_87,
+                         "films": also every frame of films claude_61 / claude_62
 
 What the game draws (measured on runs/20261221_225516_look.png and 20261221_231157 / 231239, 1920x1080, a tile 16 px): a row of 10
 bubble slots just above my head, a slot 18 px wide at a pitch of 26 px, top 87 px and bottom 70 px above my body's centre (y 453-470
@@ -10,22 +11,46 @@ for a body at 540), the first slot's left edge 123 px left of my centre (x 837 f
 the light, so it shows on a black screen. A FULL bubble's ring is (105, 172, 255) with a (197, 220, 255) rim and a dark inside; a used
 slot is a dim grey-blue outline (max about 30-70). Bubbles go from the right: the full ones are always the leftmost.
 
-The rule: in a band round where the row belongs, pixels of the full ring colour (blue >= B, blue - red >= BR, green - red >= GR); they
-must fall into slots of the pitch above (one slot per 26 px from the leftmost), each slot a RING (its middle nearly free of ring
-colour, unlike sky), with almost nothing of that colour outside the slots. bubbles_left = the slots holding a ring.
-Weak: with NO full bubble left (the last second before drowning) the row is only dim outlines: read as (False, 0). A blue thing of
-the same colour in the band (a sapphire, a blue torch flame) of the slot pitch could fool it; none seen on the looks of 21 Dec.
+The rule (23 Dec, death 91): the bubble is a fixed sprite at a fixed place, so it is matched as a sprite, on what stands round it. The
+first slot is searched within SLACK px; a slot is full when the picture there differs from its own background the way the sprite
+would (correlation >= FULL); full ones are the leftmost. With none full, the mean of the ten slots is matched with the smaller, faint
+used sprite (>= USED): (True, 0), out of breath. Before, blue pixels were counted in a band and none allowed outside the rings:
+true on a black cave screen, false in every daylight pond (the water and its surface line are blue): 0 of 105 frames of claude_87.
+Measured (looks 1920 px: 14 with full bubbles, 118 without; film claude_87): full slots .98-1.00 live and .59-.95 on film; no meter
+at most .31 (film .41). Used row live .64 (one look) against .29 dry; on the softened film .26-.57 against .30, so mostly missed there.
+A bubble that is fading or popping is not counted.
 """
 import os, sys
 import numpy as np
 
 REF_W = 1920.0
 PITCH, SLOT = 26.0, 18.0                    # px at 1920 wide
-TOP, BOTTOM, LEFT = 87.0, 70.0, 123.0       # the row: px above my centre (top, bottom), first slot's left edge px left of my centre
-B, BR, GR = 150, 60, 25                     # ring colour: 105,172,255 exact on screenshots; on the 1280x720 films softened (median 133,172,251, 10th pct 42,78,170)
-MIN_RING = .12                              # share of a slot's pixels in ring colour for a full bubble (screenshots .30, film .17-.20, used slot 0-.05)
-RING, RIM, EXACT_TOL, EXACT_MIN = (105, 172, 255), (197, 220, 255), 14, .10   # live pictures: the meter's own two colours, and the share of a slot they fill
-SLACK = 40.0                                # px the row may sit off the expected place (camera at a world edge, my body's bob)
+TOP, LEFT = 87.0, 123.0                     # the row: px above my centre (its top), first slot's left edge px left of my centre
+SLACK = 4                                   # px the row may sit off that place (seen: 0-2)
+FULL, USED, USED_SIZE = .55, .42, .78       # correlation for a full slot, for the mean of ten used ones, and the used sprite's size
+SPRITE = """...DDE... .BC...CB. .C...FDC. C...DFF.E D....D..D D.......D .B.....C. .AB...BA. ...BDD..."""      # 2 px a cell (look 160155)
+INK = dict(A=(16, 43, 176), B=(19, 84, 247), C=(40, 128, 248), D=(105, 172, 255), E=(151, 200, 255), F=(197, 220, 255))
+_SPRITES = {}
+
+
+def _sprite(s, size=1.0):
+    """The bubble at picture scale s: colour and cover (n x n x 4), n = the full slot's side; size < 1 draws it smaller, centred."""
+    if (s, size) not in _SPRITES:
+        from PIL import Image
+        g = np.array([[(*INK[c], 1.0) if c in INK else (0.0,) * 4 for c in row] for row in SPRITE.split()], np.float32).repeat(2, 0).repeat(2, 1)
+        g[..., :3] *= g[..., 3:]; n = max(6, int(round(SLOT * s))); m = int(round(SLOT * s * size)); m = min(n, m + (n - m) % 2); q = (n - m) // 2
+        o = np.zeros((n, n, 4), np.float32)
+        o[q:q + m, q:q + m] = np.stack([np.asarray(Image.fromarray(g[..., i]).resize((m, m), Image.BOX)) for i in range(4)], -1)
+        o[..., :3] /= np.maximum(o[..., 3:], 1e-3); _SPRITES[s, size] = o
+    return _SPRITES[s, size]
+
+
+def _match(box, t):
+    """How like the sprite t each place in box is (correlation of picture minus background with sprite minus background)."""
+    n = t.shape[0]; w = np.moveaxis(np.lib.stride_tricks.sliding_window_view(box, (n, n), axis=(0, 1)), 2, -1)
+    ink = t[..., 3]; bg = w[:, :, ink < .15].mean(2)[:, :, None, None, :]
+    d, q = ink[..., None] * (t[..., :3] - bg), w - bg
+    return (d * q).sum((2, 3, 4)) / np.sqrt((d * d).sum((2, 3, 4)) * (q * q).sum((2, 3, 4)) + 1)
 
 
 def under_water(a, cx=None, cy=None, tile=None):
@@ -34,40 +59,16 @@ def under_water(a, cx=None, cy=None, tile=None):
     a = np.asarray(a)
     H, W = a.shape[:2]; s = (W / REF_W) if tile is None else tile / 16.0
     cx = W / 2 if cx is None else cx; cy = H / 2 if cy is None else cy
-    y0, y1 = int(max(0, cy - (TOP + SLACK) * s)), int(max(0, cy - (BOTTOM - SLACK) * s))
-    x0, x1 = int(max(0, cx - (LEFT + SLACK) * s)), int(min(W, cx + (LEFT + 2 * SLACK) * s))
-    band = a[y0:y1, x0:x1, :3].astype(np.int16)
-    if band.size == 0: return False, 0
-    r, g, b = band[..., 0], band[..., 1], band[..., 2]
-    m = (b >= B) & (b - r >= BR) & (g - r >= GR)
-    n = int(m.sum())
-    if n < 6: return False, 0
-    ys, xs = np.nonzero(m)
-    top = int(np.percentile(ys, 2)); left = int(xs.min())
-    p, w = PITCH * s, SLOT * s
-    hits, inside = 0, 0
-    for k in range(10):
-        sx = left + k * p; box = m[top:int(top + w + 1), int(sx):int(sx + w + 1)]
-        if box.size == 0: break
-        c = int(box.sum()); inside += c
-        mid = box[int(w * .35):int(w * .65) + 1, int(w * .35):int(w * .65) + 1]
-        if c >= MIN_RING * box.size and mid.mean() < .5:
-            if hits == k: hits += 1                           # full bubbles are the leftmost, without a gap
-        elif hits == k: break
-    if hits == 0 or inside < .85 * n: return False, 0         # ring colour outside the slots: not the meter (sky, a lit blue thing)
-    # 23 Dec (live, the walk west of spawn): "1 bubble" was read tick after tick while I jumped in front of the blue-green forest
-    # background, on the live 1920 picture only (the 1280 film of the same seconds reads False on all 91 frames: its blur removes
-    # the sharp light pixels). The meter is UI: on a live picture its ring is the exact (105, 172, 255) with the (197, 220, 255)
-    # rim. A slot counts there only when a share of it is those two colours themselves, not merely blue enough.
-    if s >= .95:
-        sx = left; box = band[top:int(top + w + 1), int(sx):int(sx + w + 1)]
-        if box.size:
-            near = lambda c: (np.abs(box - np.array(c, np.int16)).max(-1) <= EXACT_TOL)
-            if (near(RING) | near(RIM)).mean() < EXACT_MIN: return False, 0
-    row_mid_x = x0 + left + 5 * p - (p - w) / 2               # the row's middle should be over me
-    if abs(row_mid_x - cx) > SLACK * s: return False, 0
-    return True, hits
-
+    t = _sprite(s); n = t.shape[0]; r = max(2, int(round(SLACK * s)))
+    y = int(round(cy - TOP * s)) - r; xs = [int(round(cx + (k * PITCH - LEFT) * s)) - r for k in range(10)]
+    if y < 0 or xs[0] < 0 or y + n + 2 * r > H or xs[-1] + n + 2 * r > W: return False, 0
+    slot = lambda k: a[y:y + n + 2 * r, xs[k]:xs[k] + n + 2 * r, :3].astype(np.float32)
+    c = _match(slot(0), t)
+    if c.max() >= FULL:
+        i, j = np.unravel_index(c.argmax(), c.shape); i, j = max(0, i - 1), max(0, j - 1); hits = 1       # the others: there, to a px
+        while hits < 10 and _match(slot(hits)[i:i + n + 2, j:j + n + 2], t).max() >= FULL: hits += 1
+        return True, hits
+    return bool(_match(np.mean([slot(k) for k in range(10)], 0), _sprite(s, USED_SIZE)).max() >= USED), 0
 
 
 # ---------------------------------------------------------------- a second witness: the minimap round my head icon (22 Dec)
@@ -139,6 +140,21 @@ V = "E:/Claude Play Games/videos/"
 # labelled by eye (Read, enlarged crops), 21 Dec night: the breath row is shown on these looks; every other look of 22:xx-23:xx is not
 # Films (1280x720, every 1 s where the recorder has frames): claude_61 all 764 frames, claude_62 all 333 (water.py films).
 POS = {"225144", "225341", "225414", "225516", "225557", "225634", "231157", "231239"}
+# 23 Dec, a daylight pond (death 91): full bubbles by eye on each look from 15:53 to 16:03, -1 = no meter; and on film claude_87 (s)
+POND = {"155415": -1, "155541": 4, "155648": -1, "155806": -1, "155947": -1, "160125": 6, "160155": 4, "160200": 4, "160243": 0}
+POND_FILM = {695: 8, 704: 7, 710: 4, 725: 9, 780: 4, 798: -1, 1053: -1, 1059: 9, 1065: 6, 1144: 4, 1150: 2}
+
+
+def test_pond(film=False):
+    """-> misses. The full count must be right on the live looks; on the softened film the same within one, and dry is dry."""
+    from PIL import Image
+    bad = []
+    for k, n in POND.items():
+        a = np.asarray(Image.open(os.path.join(RUNS, f"20261223_{k}_look.png")).convert("RGB")); want = (n >= 0, max(0, n))
+        for got in (under_water(a), under_water(guard_crop(a), tile=16)): bad += [] if got == want else [(k, got, n)]
+    for t0, n in POND_FILM.items() if film else ():
+        got = next(under_water(a) for _, a in film_frames("claude_87", t0, t0 + 3)); bad += [] if got[0] == (n >= 0) and abs(got[1] - max(0, n)) <= 1 else [(t0, got, n)]
+    print(f"pond: {len(POND)} looks{f', {len(POND_FILM)} film frames' if film else ''}; wrong: {bad}"); return bad
 
 
 # by eye, on contact sheets of every film frame (1 s apart) of claude_61 1600-2051 s and claude_62 600-744 s, 21 Dec night: the
@@ -205,7 +221,7 @@ if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "test"
     if what == "test":
         a = test_looks(); b = test_films() if "films" in sys.argv else None
-        ok = a[1] == a[2] == 0 and (b is None or b[1] == b[2] == 0)
+        p = test_pond("pond" in sys.argv or "films" in sys.argv); ok = not p and a[1] == a[2] == 0 and (b is None or b[1] == b[2] == 0)
         if b is not None and ok:                                      # the score readers.py holds the reader to (readers.WATER_SCORE)
             import json
             good, n = a[0] + a[3] + b[0] + b[3], sum(a) + sum(b)
