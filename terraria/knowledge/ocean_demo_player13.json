@@ -528,5 +528,22 @@
   "Why the last life succeeded: ready bridges, daylight, better loot and luck cannot be separated from one run.",
   "The comparison with Claude is uneven: different worlds, routes and directions, and Claude's logs include tests and waiting. Death 94 is not on film and is known from causes.jsonl and abilities.json only.",
   "The player's reasons are inferred everywhere; the film shows actions only. I opened pictures myself for the water crossings and the arrival; the rest is from the segment, death and key reads."
+ ],
+ "player_answers_24_dec": [
+  {
+   "q": "23:39: why left after the fifth death?",
+   "a": "i just thought i dies too many times in crimson, but turns out the other side has crimson also",
+   "my_reading": "The direction was not known in advance; the turn was a reaction to deaths in one place. Both sides of spawn had Crimson, so the change cost about 100 s and bought only that knowledge."
+  },
+  {
+   "q": "19:39 and 31:58: at 20 life or less, why keep building?",
+   "a": "i dont rmb",
+   "my_reading": "Not a deliberate rule. Nothing to copy or to avoid from it."
+  },
+  {
+   "q": "10:18: why go down to the jungle floor with 46 platforms left?",
+   "a": "I wanted to chop some more wood to make more platforms",
+   "my_reading": "Resupply drove the risk: the tool ran low over dangerous ground, and the wood was on its floor (death 1 followed at 10:58). My inference: top up where the ground is safe, before the stretch that needs it."
+  }
  ]
 }
