@@ -679,7 +679,7 @@ def _child():
     while True:
         try: a, t, text = pickle.load(sys.stdin.buffer)
         except EOFError: break
-        try: r = M.feed(a, t, text)
+        try: r = [] if a is None else M.feed(a, t, text)       # None: only asked whether I am up (live.warm_start)
         except Exception as e: r = [{"kind": "failed", "why": f"{type(e).__name__}: {str(e)[:80]}"}]
         pickle.dump(r, out, protocol=4); out.flush()
 

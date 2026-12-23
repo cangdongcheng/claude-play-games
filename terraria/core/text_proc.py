@@ -37,6 +37,6 @@ if __name__ == "__main__":
     while True:
         try: a, t = pickle.load(sys.stdin.buffer)
         except EOFError: break
-        try: r = ev.feed(a, t)
+        try: r = [] if a is None else ev.feed(a, t)                          # None: only asked whether I am up (live.warm_start)
         except Exception as e: r = [{"kind": "failed", "why": f"{type(e).__name__}: {str(e)[:80]}"}]
         pickle.dump(r, out, protocol=4); out.flush()

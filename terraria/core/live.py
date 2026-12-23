@@ -996,8 +996,8 @@ def read_inbox(inbox, pos):
     return pos + end, out
 
 
-def dispatch(L, c, orders=ORDERS):
-    """One command to the Loop. -> True when it is stop."""
+def dispatch(L, c, orders=ORDERS, checked=None):
+    """One command to the Loop. -> True when it is stop. checked: what names_against_screen gave for this told bar already (warm_start)."""
     cmd = c.get("cmd")
     if cmd == "stop": return True
     # 22 Dec, rule 7: a pilot's stance or task under no goal or a goal that is over is refused (standing orders are not commands: they
@@ -1014,7 +1014,7 @@ def dispatch(L, c, orders=ORDERS):
     elif cmd == "tell":
         import readers
         value, chk = c["value"], None
-        if c["name"] == "names": value, chk = names_against_screen(L.body, value)      # 23 Dec: checked against the screen first
+        if c["name"] == "names": value, chk = checked or names_against_screen(L.body, value)      # 23 Dec: checked against the screen first
         readers.tell(c["name"], value, by="pilot")
         if c["name"] == "names" and hasattr(L.body, "bar"): L.body.bar = dict(value)
         L._emit("told", unit=c["name"], seen=value)
@@ -1118,6 +1118,35 @@ def start_check(L, first, body):
             if hasattr(body, k): setattr(body, k, x)
 
 
+WARM_WAIT = 5.0                                  # s at most for the two reader processes to come up (measured: .4 s, the game not running)
+
+
+def warm_start(L, body, first):
+    """While the game still stands, what the first commands and the first tick would pay for with the world running (23 Dec: 3 s with
+    no key at every start, 9 of 10 night hits came while standing). Three costs: the told names checked against the screen (it was
+    always this same parked picture: no look lies between start_check and the first commands); the two reader processes, whose first
+    picture blocks in the pipe until they have imported; imports and first calls of the view. Decides nothing, sets no reading: what
+    fails here is done, and said, where it was done before. -> {index in first: (bar, event)} for dispatch."""
+    checked = {}
+    for i, c in enumerate(first):
+        if c.get("cmd") == "tell" and c.get("name") == "names": checked[i] = names_against_screen(body, c["value"])
+    procs = []
+    if hasattr(body, "text_events"):
+        try:
+            import text_proc, kills, marks
+            if getattr(body, "text", None) is None: body.text = text_proc.TextProc()
+            if getattr(L, "killc", None) is None: L.killc = kills.LoopKills()
+            if L.killc.M is None: L.killc.M = marks.MarksProc()
+            procs = [body.text, L.killc.M]
+            for p in procs: p.give(None, 0.0)                    # answered with no events once it is up
+        except Exception: pass
+    try: import sunclock, places, view; view.from_picture(getattr(body, "a", None), 0.0, 0.0)      # thrown away: the first tick reads its own picture
+    except Exception: pass
+    t0 = time.time()
+    while any(p.busy for p in procs) and time.time() - t0 < WARM_WAIT: time.sleep(.01)
+    return checked
+
+
 def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None, emit=None, sleep=time.sleep, board=None, keep=False, first=(), front_at=None, last_life=None,
              trace=None, max_dt=MAX_DT, beat=None, state=None, causes=None, places=None, goal=None, check_start=False, raise_game=None):
     """The Loop (core/loop.py) with core/holds.py at about `hz` ticks a second until stop, `seconds`, the game not in front, or the
@@ -1155,7 +1184,8 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     # (the live command passes STATE) what missed before, in a loop or a `do`, is still missed here, and what misses here is kept.
     if state: L.missed |= {" ".join(m) for m in load_state(state).get("missed", [])}
     L.not_started = start_check(L, first, body) if check_start else None
-    if not L.not_started and raise_game: front_at, L.not_started = raise_game()
+    checked = {}
+    if not L.not_started and raise_game: checked = warm_start(L, body, first); front_at, L.not_started = raise_game()
     if L.not_started: L._emit("refused", unit="loop", why=L.not_started, owner="the caller"); return L
     # 20 Dec: a hit in the gap between the game coming to the front and my first tick was never reported (4 times; film claude_45:
     # 66 -> 59 at .1 s), because the loop's first reading had nothing to compare with. The game is frozen between runs, so the
@@ -1189,7 +1219,7 @@ def run_loop(body, mode="live", hz=10.0, seconds=None, inbox=INBOX, orders=None,
     L._emit("loop started", seen=dict(mode=mode, hz=hz, orders=sorted(L.orders), keys=kb,
                                       gap=None if front_at is None else round(time.time() - front_at, 2)))   # seconds the game ran before my first tick
     goalrec.first_check(L, body.now())            # a checkpoint that passed while I thought is judged BEFORE the first commands
-    for c in first: dispatch(L, c)                # the first commands are there at the first tick: no gap in which I stand with nothing held
+    for i, c in enumerate(first): dispatch(L, c, checked=checked.get(i))      # the first commands are there at the first tick: no gap in which I stand with nothing held
     try:
         while True:
             t0 = time.time()

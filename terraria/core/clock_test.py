@@ -9,6 +9,7 @@ window calls and the picture are paper. No game, no key.
 2 the goal's pace check, by look and by its own measure, at the start and in the run                -> 0 s frozen, no refusal; behind + change goes on
 3 a run with nothing to do while my reads say not safe; the respawn under the clock                 -> never standing; the last task goes on
 4 the sheet's intake                                                                               -> every event with no line, with its default
+5 the time from the raise to the first task's first key (23 Dec: 3 s standing at every start)        -> at most RAISE_TO_KEY s
 Not covered: the real window (raising, parking), the real checklist, the time a real start takes."""
 import json, os, re, sys, tempfile, time
 HERE = os.path.dirname(os.path.abspath(__file__)); UP = os.path.dirname(HERE)
@@ -239,7 +240,36 @@ def t4():
         said = loop.default_for("hits", "freeze", orders); check(ev(L, "hits") and (("holding state" in said) == bool(ev(L, "holding"))), f"4 said '{said[:60]}' for `hits`: that is what the loop did")
 
 
-TESTS = {1: t1, 2: t2, 3: t3, 4: t4}
+# ---------------------------------------------------------------- 5. the game raised -> my first key
+# Measured 23 Dec with a start on the pictures of 13:07 (real readers, real reader processes, paper hands): 1.58 s before live.warm_start,
+# .15 s with it. Here a stand-in body (no readers of its own) with the real processes. The bound: three ticks at 10 a second.
+RAISE_TO_KEY = .3
+
+
+def t5():
+    import live, readers, spine, kills, sheet_test, numpy as np
+    d = tempfile.mkdtemp(); keep = (kills.LoopKills.RING_DIR, readers.TOLD); kills.LoopKills.RING_DIR, readers.TOLD = os.path.join(d, "cam"), os.path.join(d, "told.json")
+    class Real(sheet_test.Walker):
+        """the walking stand-in on the wall clock, with a picture for the text and marks processes"""
+        def __init__(self):
+            super().__init__(); self.wet = False; self.e.now = time.time; self.e.film = False; self.hands.clock = time.time
+            self.a = np.random.default_rng(0).integers(90, 120, (1080, 1920, 3), dtype=np.uint8)
+    B = sheet_test.day(Real()); B.picture = lambda tag="": None; up = []; named = []; e = []; real = live.names_against_screen
+    live.names_against_screen = lambda body, value: (named.append(bool(up)), (value, dict(event="names checked", seen="paper")))[1]
+    try:
+        L = live.run_loop(B, mode="practice", inbox=os.path.join(d, "none"), orders={}, emit=e.append, board=spine.Board(os.path.join(d, "b.json")), check_start=True, seconds=6.0,
+                          beat=lambda: not up or time.time() - up[0] < 1.5, raise_game=lambda: (up.append(time.time()), (up[0], None))[1],
+                          first=[dict(cmd="tell", name="names", value=dict(B.bar)), dict(cmd="set_task", name="go", p=dict(way="east", tiles=30))])
+    finally:
+        live.names_against_screen = real; kills.LoopKills.RING_DIR, readers.TOLD = keep
+        for p in (getattr(B, "text", None), getattr(getattr(locals().get("L"), "killc", None), "M", None)):
+            if p is not None: p.close()
+    downs = [t for t, what, *_ in B.hands.log if what == "down" and up and t >= round(up[0], 2)]; s = downs[0] - up[0] if downs else 99.0
+    check(s <= RAISE_TO_KEY, f"5 from the raise to the first task's first key: {s:.2f} s (at most {RAISE_TO_KEY})")
+    check(named == [False] and [x["event"] for x in e].count("names checked") == 1, "5 the told names are checked once, on the parked picture, before the raise; the event is still said after `loop started`")
+
+
+TESTS = {1: t1, 2: t2, 3: t3, 4: t4, 5: t5}
 
 if __name__ == "__main__":
     if sys.argv[1:2] == ["stub"]: stub(sys.argv[2:]); sys.exit(0)
