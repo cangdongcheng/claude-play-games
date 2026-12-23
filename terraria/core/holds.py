@@ -800,7 +800,9 @@ class Go(Task):
         # say "in water"); an unknown reading never closes it.
         q = water_q(self, L, now); wet, bub = q["under"], q["bub"]
         if getattr(self, "t_begin", None) is None: self.t_begin = now
-        if self.way and wet_gate(self, q, "the walk", swim): return {}
+        # 23 Dec 15:35 (film claude_86): on an islet at the waterline the walk with cross= was "not started: in water" and the
+        # swim-out met the next pond: four answers in 45 s, no key pressed. cross= is my word that this water is to be walked.
+        if self.way and wet_gate(self, q, "the walk", swim or cross): return {}
         if getattr(self, "wet_t", None) is None and (wet or q["agreed"]):
             self.wet_t = now; self.wet_bub = bub; self.wet_by = "breath" if wet else "minimap"; self.wet_depth = q["depth"]
             late = now - self.t_begin > self.WET_START if self.wet_by == "breath" else not swim     # minimap: the gate already held the start
