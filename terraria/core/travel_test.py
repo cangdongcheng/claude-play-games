@@ -4,10 +4,10 @@ system, offline: no game, no key.
     travel_test.py      A  in water exactly one way out exists, passes preflight and works: `go way=<the bank I came from> swim=out`
                            (no TypeError; not refused by "walks past the light" while wet; every refusal while wet names it; the
                            holding state `back` works when it starts wet)
-                        B  explore that gained nothing is not done: no outcome, "NO GAIN" with the reason; the 'missed before'
-                           lock holds the identical call until found(why)
+                        B  explore that gained nothing is not done: no outcome, "NO GAIN" with the reason; the identical
+                           call goes with the remark 'missed before' until found(why); go west after a missed go east too
                         C  a hit lengthens go's own deadline; the step's wait follows it, so the step always reads an end event
-                        D  the 'needs a look' refusal at night names the cure: light first (place a torch), then look
+                        D  the 'needs a look' remark at night names the cure: light first (place a torch), then look
                         I  (the ocean quiz, 22 Dec night) a hit whose side is not known to be ahead: the walk runs on with a hop
                         J  a drop with its floor in the picture is walked; no floor = the stop; a gap with its far lip in view: jumped at a run
                         K  cross= walks a pond whose far bank is in view; without it the stop before wet feet; the breath guard turns back
@@ -130,9 +130,12 @@ def test_b():
     check(no and "NO GAIN" in no[0]["seen"] and "water ahead at 1" in no[0]["seen"] and not [x for x in ev(L, "done") if x["unit"] == "explore"],
           f"B1 a named stop at +0 tiles is no outcome, 'NO GAIN' with the reason ({no and no[0]['seen'][:100]})")
     e = L.set_task("explore", way="east", tiles=60)
-    check(e["event"] == "refused" and "missed before" in e["why"], f"B1 the identical call is refused by 'missed before' ({e.get('why', '')[:70]})")
-    L.found("water ahead: another way"); e = L.set_task("explore", way="east", tiles=60)
-    check(e["event"] == "task set", "B1 found(why) clears it")
+    rm = ev(L, "remark"); check(e["event"] == "task set" and len(rm) == 1 and "missed before" in rm[0]["why"], f"B1 the identical call goes, with the remark 'missed before' ({rm and rm[0]['why'][:70]})")
+    L.found("water ahead: another way"); L.remarked.clear(); e = L.set_task("explore", way="east", tiles=60)
+    check(e["event"] == "task set" and len(ev(L, "remark")) == 1, "B1 found(why) answers it: no remark")
+    # B1c (23 Dec, 14:20:01): after a missed `go east` I walk back out of my tunnel: `go west` is set, one remark
+    B = Walker(); B.wet = False; L = make_loop(B); L.missed.add('go {"tiles": 30, "way": "east"}'); e = L.set_task("go", way="west", tiles=25); L.set_task("go", way="west", tiles=20)
+    rm = ev(L, "remark"); check(e["event"] == "task set" and not ev(L, "refused") and len(rm) == 1 and rm[0]["unit"] == "go" and "another target is the same unit" in rm[0]["why"], f"B1c go west after a missed go east: set, one remark ({rm and rm[0]['why'][:80]})")
     # B1b: a stop after a real gain is still done
     B = Walker(); L = make_loop(B); L.set_task("explore", way="east", tiles=60); T = L.T["explore"]; B.xx = 5 * holds.TILE
     T.end = (True, T._say_end(L, L.task["before"], "water ahead at 2 tiles")); T.budget = 0.0; run(L, B, 2)
@@ -143,8 +146,8 @@ def test_b():
     e = S["last_res"][-1][1]
     check(e.get("event") == "no outcome" and "NO GAIN" in str(e.get("seen")), f"B2 sim: lake 2 tiles ahead: explore ends no outcome, no gain ({str(e.get('seen'))[:110]})")
     S, out = step(R, S, ["explore way=east tiles=60"], budget=40)
-    ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]
-    check(ns and "missed before" in ns[0][1]["why"], f"B2 sim: the identical call next step is held by 'missed before' ({ns and ns[0][1]['why'][:80]})")
+    ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]; rm = [x for x in S["last_events"] if x["event"] == "remark" and x["unit"] == "explore"]
+    check(not ns and len(rm) == 1 and "missed before" in rm[0]["why"], f"B2 sim: the identical call next step goes, with the remark 'missed before' ({rm and rm[0]['why'][:80]})")
 
 
 def test_c():
@@ -175,12 +178,14 @@ def test_c():
 
 def test_d():
     w = loop.needs_said(["sight"])
-    check("place item=torch" in w and w.startswith("needs a look: sight"), f"D2 the loop's refusal names it too ({w[:100]})")
+    check("place item=torch" in w and w.startswith("needs a look: sight"), f"D2 the loop's remark names it too ({w[:100]})")
     R, S = sim(night=True)
     out = []; S = R.step(["tunnel way=east tiles=10"], first=[{"cmd": "tell", "name": "names", "value": dict(S["W"].bar())}], budget=10, say=out.append, S=S, think=0.0)
     ns = [x for x in S["last_res"] if x[1].get("event") in ("NOT SENT", "refused")]
     txt = " ".join(out)
-    check(ns and "needs a look" in ns[0][1]["why"] and "place item=torch" in txt, f"D3 sim at night, blind not told: refused by the loop, and the printed refusal names the cure")
+    rm = [x for x in S["last_events"] if x["event"] == "remark" and x["unit"] == "tunnel"]
+    check(not ns and [x for x in S["last_events"] if x["event"] == "task set" and x["unit"] == "tunnel"] and len(rm) == 1 and "needs a look" in rm[0]["why"] and "REMARK tunnel" in txt and "place item=torch" in txt,
+          f"D3 sim at night, blind not told: the tunnel is set, one remark, printed with the cure; the body's dark guard refused {len(S['W'].refusals)} key(s); end {S['last_res'][-1][1].get('event')}: {str(S['last_res'][-1][1].get('seen'))[:80]}")
 
 
 def obst_run(lake=None, wall=None, tiles=30, budget=30):

@@ -96,13 +96,14 @@ def t1():
     check("DID NOT START" in txt and "FAIL  hearts readable" in txt and "NOT READY" in txt and "Clears:" in txt and secs(txt, "clock: loop started") < 12 and not os.path.exists(os.path.join(d, "raised")),
           f"1 the checklist fails: its FAIL line and what clears it are in the step's own output; the wait ended with the process ({secs(txt, 'clock: loop started')} s, not 25); the game not raised")
     txt, res, s, d, evs = step_on_paper([GO], missed=[("go", '{"tiles": 9, "way": "east"}')])
-    check("DID NOT START" in txt and "missed before" in txt and "found why=" in txt and not os.path.exists(os.path.join(d, "raised")) and not [e for e in evs if e["event"] == "loop started"],
-          "1 the first task locked by 'missed before' (10:06:59): the loop does not start, the game stays frozen; the lock and the line that clears it are printed")
+    rem = [e for e in evs if e["event"] == "remark"]
+    check("DID NOT START" not in txt and res and res[-1][1]["event"] == "done" and len(rem) == 1 and rem[0]["unit"] == "go" and txt.count("REMARK go: ") == 1 and "missed before" in txt and "live.py found" in txt,
+          f"1 the first task missed before (10:06:59, 14:20:01): the loop starts and walks; one remark, printed with how to answer it ({res and res[-1][1]['event']}, {len(rem)})")
     # 23 Dec: preflight held its own copies of the loop's rules (here: missed, blind told 60 s ago) and said NOT SENT, with no event
     txt, res, s, d, evs = step_on_paper(["tunnel way=east tiles=3 override=paper"], dict(no_sight=True), pre=dict(night=1, told_blind=60, missed="tunnel"))
-    no = [e for e in evs if e["event"] == "refused"]
-    check("NOT SENT" not in txt and "DID NOT START" in txt and len(no) == 1 and "needs a look" in no[0]["why"] and no[0]["why"][:200] in txt and not os.path.exists(os.path.join(d, "raised")),
-          f"1 a task the loop's own lock refuses: refused before the game is raised, in the loop's words, with an event ({no and no[0]['why'][:90]})")
+    no = [e for e in evs if e["event"] == "remark" and "needs a look" in e["why"]]
+    check("NOT SENT" not in txt and "DID NOT START" not in txt and [e for e in evs if e["event"] == "task set" and e["unit"] == "tunnel"] and not [e for e in evs if e["event"] == "refused"]
+          and len(no) == 1 and "REMARK tunnel: " + no[0]["why"][:200] in txt, f"1 a tunnel at night, blind not told: set, one remark in the loop's words ({no and no[0]['why'][:90]})")
     txt, res, s, d, evs = step_on_paper(["found why=the_ridge_was_a_wall", GO], missed=[("go", '{"tiles": 9, "way": "east"}')])
     first = [e["event"] for e in evs if e["event"] in ("loop started", "found", "task set", "idle")]
     a, b = (next(e["t"] for e in evs if e["event"] == k) for k in ("loop started", "task set"))
@@ -134,8 +135,9 @@ def t1():
                       first=[dict(cmd="set_stance", name="guard", p={}), dict(cmd="set_task", name="nosuch", p={})])
     check(L.not_started and "no task called 'nosuch'" in L.not_started and not up and [x["event"] for x in e] == ["refused"], "1 a task that does not exist, with a guard before it: not started, not raised, named")
     B = loop_test.Stand(); B.picture = lambda tag="": None; B.need = lambda names: [("sight", "night")] if "sight" in names else []
-    L = live.run_loop(B, mode="practice", inbox=os.path.join(d, "none"), orders={}, emit=e.append, board=spine.Board(os.path.join(d, "b.json")), check_start=True, first=[dict(cmd="set_task", name="tunnel", p=dict(way="east", tiles=3))])
-    check(L.not_started and "make light first" in L.not_started, "1 a first task whose need is unknown (tunnel, sight at night): not started, the cure said")
+    e = []; L = live.run_loop(B, mode="practice", seconds=.3, inbox=os.path.join(d, "none"), orders={}, emit=e.append, board=spine.Board(os.path.join(d, "b.json")), check_start=True, first=[dict(cmd="set_task", name="tunnel", p=dict(way="east", tiles=3))])
+    rem = [x for x in e if x["event"] == "remark"]
+    check(not L.not_started and len(rem) == 1 and "make light first" in rem[0]["why"] and [x for x in e if x["event"] == "task set"], "1 a first task whose need is unknown (tunnel, sight at night): started, one remark with the cure")
 
 
 # ---------------------------------------------------------------- 2. a pace check is a question: 0 s frozen, no refusal
@@ -182,7 +184,7 @@ def t3():
     from sheet_test import Walker, make_loop, run, ev, day
     EMPTY = {"idle": {"drop": []}, "hit": {"drop": []}, "low_at": 10}         # orders.json of the quiz
     def lone(B, **kw):
-        L = make_loop(B, dict(hold="back", safe="start", lines=kw.pop("lines", [dict(when="wet", do="carry on", why="x")])), orders=EMPTY); L.missed.add("go {}"); return L
+        L = make_loop(B, dict(hold="back", safe="start", lines=kw.pop("lines", [dict(when="wet", do="carry on", why="x")])), orders=EMPTY); return L
     def standing(L, B, n):
         """ticks with no task, no holding state, not frozen, after the first second"""
         k = [0]
@@ -190,10 +192,10 @@ def t3():
         run(L, B, n, each); return k[0]
     for what, setup in (("night, no roof read", lambda B: setattr(B, "night", True)), ("dark round me", lambda B: setattr(B, "bright", .02)),
                         ("an enemy", lambda B: setattr(B, "enemy", [{"side": "west"}])), ("in water", lambda B: setattr(B, "wet", True))):
-        B = day(Walker()); B.wet = False; setup(B); L = lone(B); r = L.set_task("go", way="east", tiles=30); n = standing(L, B, 60)
+        B = day(Walker()); B.wet = False; setup(B); L = lone(B); r = L.set_task("nosuch"); n = standing(L, B, 60)
         h = ev(L, "holding")
         check(r["event"] == "refused" and h and h[0]["t"] <= 1.3 and what in h[0]["why"] and n == 0,
-              f"3 the task locked, the idle order empty, my reads say '{what}': the holding state at {h and h[0]['t']} s, {n} ticks standing (10:07 stood 20 s)")
+              f"3 the task refused (no such task), the idle order empty, my reads say '{what}': the holding state at {h and h[0]['t']} s, {n} ticks standing (10:07 stood 20 s)")
     B = day(Walker()); B.wet = False; L = lone(B); standing(L, B, 60)
     check(not ev(L, "holding") and not L.frozen, "3 by day, lit, dry, nothing near: the idle order stands as it was")
     run(L, B, 30, lambda i, B, L: setattr(B, "life", 85.0) if i == 0 else None)

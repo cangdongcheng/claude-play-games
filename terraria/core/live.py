@@ -1082,8 +1082,9 @@ def places_attach():
 
 def start_check(L, first, body):
     """Asked while the game still stands: will this run have something to do? 23 Dec (death 90): a --first file whose `set_task go` was
-    locked by "missed before" started all the same, with no task; I stood at night for 20 s. The first lines are judged in order by the
+    refused started all the same, with no task; I stood at night for 20 s. The first lines are judged in order by the
     loop's own refusals (loop.why_not); nothing is set, no key. -> None (it may start) or why not, with what clears it.
+    A miss with no cause, a need not looked at, a part that does not hold: remarks of the loop (loop.remarks), not asked here.
     Dead: it may always start (the respawn wait has nothing to do on purpose)."""
     missed, failed, work, looked, said = set(L.missed), dict(L.failed), False, False, []
     def look():
@@ -1449,13 +1450,14 @@ def missed_selftest(check):
     open(inbox, "w").write("")
     run_loop(B, mode="practice", hz=10, seconds=.3, inbox=inbox, orders={}, emit=ev.append, state=st, board=spine.Board(os.path.join(d, "b.json")),
              first=[dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))])
-    r = [e for e in ev if e["event"] == "refused"]
-    check(bool(r) and "another target is the same unit" in r[0]["why"], f"a new loop still knows what missed before: go with another target is refused ({r[0]['why'][:70] if r else ev[:3]})")
+    r = [e for e in ev if e["event"] == "remark"]
+    check(len(r) == 1 and "another target is the same unit" in r[0]["why"] and any(e["event"] == "task set" for e in ev) and not any(e["event"] == "refused" for e in ev),
+          f"a new loop still knows what missed before: go with another target goes, with one remark ({r[0]['why'][:70] if r else ev[:3]})")
     check(load_state(st)["missed"] == [["go", json.dumps({"tiles": 12, "way": "east"}, sort_keys=True)]], "and the missed set is still in the file after the loop")
     ev = []; B = loop_test.Stand(); B.picture = lambda tag="": None
     run_loop(B, mode="practice", hz=10, seconds=.3, inbox=inbox, orders={}, emit=ev.append, state=st, board=spine.Board(os.path.join(d, "b.json")),
              first=[dict(cmd="found", why="test: cause recorded"), dict(cmd="set_task", name="go", p=dict(way="east", tiles=5))])
-    check(any(e["event"] == "task set" for e in ev) and not [m for m in load_state(st)["missed"] if m[1].find("12") >= 0], "found inside a loop unlocks it, and the file forgets it")
+    check(any(e["event"] == "task set" for e in ev) and not [m for m in load_state(st)["missed"] if m[1].find("12") >= 0], "found inside a loop answers it, and the file forgets it")
 
 
 def seq_selftest(check):

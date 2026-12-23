@@ -89,7 +89,7 @@ def ev_since(pos, path=None):
 def parse_task(s):
     import shlex; p = shlex.split(s); stance = p[0].startswith("stance:")      # quotes keep a name whole: use item='Life Crystal' (22 Dec rehearsal: an underscore was not it)
     # 22 Dec rehearsal: `found why=TEXT` as a task line (the cause of an earlier miss, named in the SAME step as the next try): three
-    # steps of 35 s went to "missed before" because the forecast did not see the found that came first in the step.
+    # steps of 35 s went to "missed before" (then a refusal) because the forecast did not see the found that came first in the step.
     # 22 Dec: `until COND COND ...` (the loop freezes when one turns true: "life<40", "night", "t>=600", "count.Gel>=20", "falling")
     if p[0] == "until": return "until", "until", p[1:]
     if p[0] == "found": return "found", " ".join(p[1:]).split("=", 1)[-1].replace("_", " ") or "found", []
@@ -405,6 +405,8 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
     for r in rows_all:
         if r["event"] == "body refused":
             k = re.search(r"blocked ([^;)]+)", str(r.get("why"))); refused[k.group(1) if k else str(r.get("why"))[:40]] = refused.get(k.group(1) if k else str(r.get("why"))[:40], 0) + 1
+        elif r["event"] == "remark":                             # the goal's own is said at the step's start and end (goalrec_gate)
+            if r.get("unit") != "goal": say(f"  {r.get('wall')} REMARK {r.get('unit')}: {str(r.get('why') or '')[:500]}")
         elif r["event"] in MATTER and r["event"] not in ("done",) and not (started is None and r["event"] == "refused"):      # a refused start is said above, in full
             lock = " [lock: missed before]" if "missed before" in str(r.get("why")) else " [lock: needs a look]" if "needs a look" in str(r.get("why")) else ""
             say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str((r.get('why') if r['event'] in ('refused', 'goal pace') else None) or r.get('seen') or r.get('why') or '')[:300 if r['event'] == 'refused' else 120]}{lock}")

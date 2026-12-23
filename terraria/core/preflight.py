@@ -1,6 +1,6 @@
 """core/preflight.py   Before a call: would it go, or would one of MY OWN locks refuse, freeze or stall it? No input to the game.
-23 Dec: no rule is written twice. What the loop refuses by itself before the game is raised (live.start_check -> loop.why_not: missed
-before, needs a look, parts) is not judged here; in water, the dark guard and loop.lock ask the real function.
+23 Dec: no rule is written twice. What the loop says by itself (loop.remarks: missed before, needs a look, parts: remarks, the command
+goes; refusals only in spine.Run.do) is not judged here; in water, the dark guard and loop.lock ask the real function.
 
 Why (quiz of 21 Dec 2026): about 9 of 50 minutes went to my own interlocks, and I met each one by being stopped by it. The locks
 are mine; I should be able to say before a call whether it will be refused, by which lock, and the one act that clears it.
@@ -54,7 +54,7 @@ LOCKS = [
     dict(id="ALARM", where="spine.Run.do / _watch", refuses="every `do` and `seq` call", when="life fell 5+ or I died during a `do` unit, or the death text shows",
          clears="look, then `live.py found \"why\"`", why="20 Dec: life went 100 to 26 during units and nothing noticed",
          count=("trace", r'^\{"t": "[^"]+", "alarm"')),
-    dict(id="missed before", where="spine.Run.do and loop.set_task", refuses="the same unit with ANY target",
+    dict(id="missed before", where="spine.Run.do; loop.remarks (a remark, the task goes)", refuses="the same unit with ANY target",
          when="that unit gave no outcome and no found(why) since (kept in live_state.json across programs)",
          clears="`live.py found \"why\"` (or `send found` into a running loop)",
          why="21 Dec: a missed tunnel was called again with 5, then 8 tiles; no cause was ever written",
@@ -62,11 +62,11 @@ LOCKS = [
     dict(id="in water", where="holds.wet_gate (go, explore, ride) and preflight", refuses="a movement task while I stand in water",
          when="the `wet` reading (minimap) or the breath meter says I am in water", clears=WAY_OUT,
          why="22 Dec evening rehearsal: in water no line of mine was allowed and the named way out crashed", count=("events", r'"event": "refused".*in water')),
-    dict(id="needs a look", where="spine.Run.do and loop.set_task/set_stance (readers.need)", refuses="a unit whose needs are unknown",
+    dict(id="needs a look", where="spine.Run.do (readers.need); loop.remarks (a remark, it goes)", refuses="a unit whose needs are unknown",
          when="names older than 120 s; at night sight needs `blind` told false within 5 s; enemy and ground 2 s",
          clears="look, then tell (or --tell / send tell) in the SAME breath as the call", why="20 Dec, the user: unknown is not clear",
          count=("events", r'"event": "refused".*needs a look')),
-    dict(id="parts hold live", where="spine.Run.do (made_of), loop._gate (parts)", refuses="a unit whose part has under 9 of 10 live (n >= 10)",
+    dict(id="parts hold live", where="spine.Run.do (made_of); loop._gate (parts: a remark, it goes)", refuses="a unit whose part has under 9 of 10 live (n >= 10)",
          when="scoreboard.json live score of the part", clears="practise the part alone to 9 of 10; or `override` with a reason (loop)",
          why="20 Dec: a guard whose part (select) stood at 7 of 10: deaths 73, 74", count=("events", r"does not hold live|does not hold yet")),
     dict(id="smart cursor box", where="holds.Dig (Descend/Tunnel override themselves since 21 Dec)", refuses="`dig` with the smart cursor's box not seen",
@@ -79,7 +79,7 @@ LOCKS = [
     dict(id="low_at", where="loop.tick (orders low_at)", refuses="the loop: frozen", when="life FALLS to low_at or under during a loop (since 22 Dec not at the start of one)",
          clears="found(why), heal, or a lower low_at", why="death 80: frozen at the third hit, life 56", count=("events", r'"event": "low"')),
     dict(id="stall: no outcome", where="every task's own deadline (descend STALL 2.5 s, go: 3 jumps no gain, budget)",
-         refuses="(ends the task) and then `missed before` locks the unit", when="nothing changed where the task looks, for its deadline",
+         refuses="(ends the task) and then `missed before`: a remark in the loop, a refusal in `do`", when="nothing changed where the task looks, for its deadline",
          clears="find the cause, found(why)", why="19 Dec: 25 s swinging at nothing (check-when-no-outcome)",
          count=("events", r'"event": "no outcome"')),
     dict(id="place: already lit", where="holds.Place.seen (units LIT .10)", refuses="(no outcome) a torch placed where it was already lit",
@@ -328,7 +328,7 @@ def check(unit, target=None, S=None):
         if unit in ("explore", "descend") and not AS_ON_21_DEC["on"]: stuck = []      # 22 Dec rehearsal: these bring their own light (Smart Select, a torch placed): the dark lock lets that through
         if stuck:
             add("REFUSED", "dark guard", f"dark {S['dark']:.0%} round me, light on me {S['lit']:.0%}: the body refuses " + ", ".join(KEYNAME.get(k, hex(k) if isinstance(k, int) else k) for k in stuck)
-                + (" (the task then ends with no outcome, and `missed before` locks it)" if unit not in ("menu",) else ""),
+                + (" (the task then ends with no outcome, and `missed before` remarks on it)" if unit not in ("menu",) else ""),
                 ("`menu_click.py dark:WHY ...`" if unit == "menu" else "a torch where it is dark first (place item=torch at=beside), then the call" + ("; in water: " + WAY_OUT if S.get("wet") or S.get("water") else "")))
     if unit in ("place", "torch") and str(target.get("item", "torch")).lower().startswith("torch"):
         if S.get("lit") is not None and S["lit"] >= .10 and (AS_ON_21_DEC["on"] or (S.get("dark") or 0) < .30) and not target.get("_moved"): add("NO OUTCOME", "place: already lit", f"bright share round me {S['lit']:.0%} >= 10% already: the torch adds nothing my senses read", "no torch here; place one where the look shows dark")

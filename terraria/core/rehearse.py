@@ -1289,6 +1289,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         else: say(f"task {t}: {e['event']} in {s} s  {str(e.get('seen') or e.get('why') or '')[:300]}")
     for r in L.events:
         if r["event"] == "frozen" and r.get("why") == "stop": continue
+        if r["event"] == "remark" and r.get("unit") != "goal": say(f"  t {r['t']:.1f} REMARK {r.get('unit')}: {str(r.get('why') or '')[:500]}")      # as step.py
         if r["event"] in ("hit", "hits", "low", "dead", "frozen", "no outcome", "refused", "slow", "stance broken", "stance failed", "too slow", "order applied") and r["event"] != "done":
             why = str(r.get("seen") or r.get("why") or "")
             lock = " [lock: missed before]" if "missed before" in why else " [lock: needs a look]" if "needs a look" in why else ""

@@ -19,15 +19,14 @@ was "freeze". Their labels: after an unseen hit the hands do "light, sword, keep
     up (events, each with owner and a picture when the body has one):
         task set | done | no outcome | refused | stance broken | hit | low | dead | order applied | frozen
 
-Kept from the spine: unknown is not clear (a task whose needs are unknown is refused: "needs a look"); no outcome is never
-retried (refused until found(why)); every outcome is counted (live | film | practice apart) and has an owner:
+Kept from the spine: unknown is not clear (a task whose needs are unknown: "needs a look") and a miss wants its cause (found(why)) before
+the next try: both are SAID, one event `remark`, and the command goes (23 Dec evening: they judge my thinking, not the body; until then
+they refused it); every outcome is counted (live | film | practice apart) and has an owner:
     a task's miss                     -> the task (or, when starved, whoever set a task against a held stance: the caller)
     a hit while a guarding stance held -> that stance (its invariant failed)
     a hit with no guard held           -> "the orders" (the layer that looks left me exposed)
-Scores are reported with every event and weighed by the layer that looks, EXCEPT for the parts a stance or task names
-(`parts`): in live mode it is refused until each part holds live. I had dropped this the day I wrote the loop ("weigh, don't
-gate") and the same evening ran a guard whose part, selecting an item, stood at 7 of 10: two deaths (73, 74). Low rungs that
-everything stands on gate. A stance that breaks twice the same way is not held a third time: it is dropped, "stance failed" goes
+Scores are reported with every event and weighed by the layer that looks. A part a stance or task names (`parts`) that does not hold
+live is a remark too (deaths 73, 74: a guard whose part, selecting an item, stood at 7 of 10). A stance that breaks twice the same way is not held a third time: it is dropped, "stance failed" goes
 up and its order applies (default freeze); found(why) first. While frozen no order is applied.
 Nothing here knows any item, creature or key: channel commands are plain data that the body turns into input."""
 import json, os, time
@@ -96,8 +95,8 @@ def doing_now(body):
 
 
 def needs_said(unknown):
-    """The 'needs a look' refusal with its cure in plain words (22 Dec evening, rehearsal fault 1: blind underground at night every
-    tunnel was refused and the refusal never said that light comes first). The lock itself is unchanged."""
+    """The 'needs a look' remark with its cure in plain words (22 Dec evening, rehearsal fault 1: blind underground at night every
+    tunnel was refused and the refusal never said that light comes first). A remark since 23 Dec evening (remarks); a need with no key bound still refuses."""
     names = [str(u[0] if isinstance(u, (tuple, list)) else u) for u in unknown]
     cure = "look, then tell what it shows in the same call"
     if "sight" in names: cure = "make light first (place item=torch at=beside), then look; tell blind false from that lit look in the same call"
@@ -119,6 +118,7 @@ class Loop:
         self.low_checked = False
         self.idle_at, self.idle_said = None, False
         self.hit_times = []; self.task_ended = False
+        self.remarked = set()                                     # (which remark, unit): said once a run (remarks)
         self.failed = {}                                          # stance -> how it broke twice the same way (cleared by found)
         # 22 Dec (three quizzes failed on pace: I gave the body one small order per 40 s step and counted by pictures afterwards). The
         # body can be left to run until something I NAMED turns true: orders["until"] = ["night", "life<40", "t>=600", "count.Gel>=20"],
@@ -152,10 +152,8 @@ class Loop:
     def set_orders(self, orders): self.orders = dict(orders); return self._emit("orders set", seen=sorted(self.orders))
 
     def _gate(self, u, override=None):
-        """In live mode a unit runs only when each part it names holds live. -> (why it is refused, the part), or None.
-        The layer that looks may override for ONE call with its reason (evidence needed scales with what a wrong call costs:
-        standing unarmed beside a zombie costs more than a guard whose part has 1 of 1). The override is an event; the outcome
-        is counted as always."""
+        """In live mode: the first part this unit names that does not hold live -> (what to say, the part), or None. A remark, not a
+        refusal (remarks). A call with override=WHY has given its reason: that is its own event (_overridden)."""
         for p in (u.parts if self.mode == "live" else ()):
             if not self.board.holds(p, "live") and not override:
                 g, n = self.board.score(p, "live"); return f"its part '{p}' does not hold live ({g} of {n}): validate that first, alone", p
@@ -167,29 +165,47 @@ class Loop:
 
     def why_not(self, cmd, name, _order=False, **target):
         """Why this set_stance / set_task would be refused now -> (why, owner), or None. Changes nothing, says nothing: the start of a
-        run asks it while the game still stands (live.start_check); set_stance and set_task refuse by it, so the two cannot differ."""
+        run asks it while the game still stands (live.start_check); set_stance and set_task refuse by it, so the two cannot differ.
+        What judges my thinking (did I look, did I write a cause) is not here: remarks()."""
         units = self.S if cmd == "set_stance" else self.T
-        if cmd == "set_task": _order = self._way_out(name, target, _order)
         if name not in units: return f"no {cmd[4:]} called '{name}' ({', '.join(sorted(units))})", CALLER
         u = units[name]
         if self.frozen: return f"frozen after '{self.alarm}': look, find out, then found(why)", CALLER
         if self.dead_since is not None: return "dead: the respawn wait sends nothing until I read alive", CALLER
-        if cmd == "set_stance":
-            if name in self.failed: return f"it broke twice the same way ({self.failed[name]}): found(why) first", CALLER
-        else:
-            # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8: "the same target" let each through, and no cause was
-            # ever recorded. A unit that missed is not called again with ANY target until found(why). Standing orders still run.
+        if cmd == "set_stance" and name in self.failed: return f"it broke twice the same way ({self.failed[name]}): found(why) first", CALLER
+        nokey = [n for n in u.needs if n.startswith("key:")]      # no key bound: the act does not exist, no look gives it one
+        nokey = self.body.need(nokey) if nokey else []
+        return (needs_said(nokey), CALLER) if nokey else None
+
+    def remarks(self, cmd, name, _order=False, **target):
+        """What my own discipline has to say to this command, which goes all the same -> [(which, why, owner)]. 23 Dec (live, 14:13-14:24):
+        as refusals these three bounced the sheet's own tunnel (then the hold, then the freeze) and my walk back out of my tunnel."""
+        u = (self.S if cmd == "set_stance" else self.T)[name]; out = []
+        if cmd == "set_task" and not self._way_out(name, target, _order):
+            # 21 Dec: after a tunnel missed I called it again with 5 tiles, then 8, and no cause was ever recorded: said for ANY target
+            # until found(why). Standing orders are no retry.
             key = name + " " + json.dumps({k: v for k, v in target.items()}, sort_keys=True, default=str)
-            was = None if _order else (key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None))
-            if was: return ("this missed before with the same target" if was == key else f"'{name}' missed before ({was}); another target is the same unit") + ": found(why) first", CALLER
+            was = key if key in self.missed else next((k for k in sorted(self.missed) if k.split(" ", 1)[0] == name), None)
+            if was: out.append(("missed before", ("this missed before with the same target" if was == key else f"'{name}' missed before ({was}); another target is the same unit")
+                                + ": found(why) first. Answer: live.py found \"why\"", CALLER))
         g = self._gate(u, target.get("override"))
-        if g: return g
-        unknown = self.body.need(u.needs) if u.needs else []
-        return (needs_said(unknown), CALLER) if unknown else None
+        if g: out.append(("parts hold live", *g))
+        needs = [n for n in u.needs if not n.startswith("key:")]
+        try: unknown = self.body.need(needs) if needs else []
+        except Exception as e: unknown = [(", ".join(needs), f"could not be asked: {type(e).__name__}: {str(e)[:80]}")]
+        if unknown: out.append(("needs a look", needs_said(unknown), CALLER))
+        return out
+
+    def _remark(self, cmd, name, _order=False, **target):
+        """The remarks as events, each once per unit per run."""
+        for which, why, who in self.remarks(cmd, name, _order=_order, **target):
+            if (which, name) in self.remarked: continue
+            self.remarked.add((which, name)); self._emit("remark", unit=name, why=why, seen=f"{cmd} {name}: goes", owner=who)
 
     def set_stance(self, name, **p):
         r = self.why_not("set_stance", name, **p)
         if r: return self._emit(REFUSED, unit=name, why=r[0], owner=r[1])
+        self._remark("set_stance", name, **p)
         self._overridden(self.S[name], p.pop("override", None))
         now = self.clock(); self.held[name] = dict(p=p, since=now, win=now)
         return self._emit("stance set", unit=name, score=self.board.score(name, self.mode))
@@ -199,16 +215,15 @@ class Loop:
         if h and self.clock() - h["win"] >= self.window: self.board.count(name, self.mode, True)
 
     def _way_out(self, name, target, _order):
-        """The way out of water is not a retry: `go swim=out` while I stand in water passes a 'missed before' as a standing order does.
-        Asked by why_not, so the start of a run (live.start_check) and set_task cannot differ (23 Dec: they did, and the start refused it)."""
+        """The way out of water is not a retry: `go swim=out` while I stand in water gets no 'missed before' remark, as a standing order gets none."""
         return _order or (name == "go" and str(target.get("swim", "")).lower() == "out" and self._in_water())
 
     def set_task(self, name, _order=False, **target):
-        """_order: set by a standing order. A hit is new information, so the order's task runs even if the same call missed
-        before (found on film, 20 Dec: after one missed 'go', the next hit's order was refused and I would have stood still)."""
+        """_order: set by a standing order. A hit is new information, so the order's task is no retry of a call that missed before."""
         _order = self._way_out(name, target, _order)
         r = self.why_not("set_task", name, _order=_order, **target)
         if r: return self._emit(REFUSED, unit=name, why=r[0], owner=r[1])
+        self._remark("set_task", name, _order=_order, **target)
         t = self.T[name]; key = name + " " + json.dumps(target, sort_keys=True, default=str)
         self._overridden(t, target.pop("override", None))
         if not _order: self.holding = None                       # the pilot's own task: the holding state is over
@@ -900,16 +915,16 @@ def selftest():
     for _ in range(30): L.tick()
     m = ev(L, NO_OUTCOME); assert m and "hand" in m[0]["why"] and "guard" in m[0]["why"] and m[0]["owner"] == CALLER, m
     assert L.board.score("dig", "practice") == (0, 0)                                                        # starved: not counted as a try
-    assert L.set_task("dig")["event"] == REFUSED; L.found("guard held the hand: drop guard before digging"); L.drop_stance("guard")
+    L.found("guard held the hand: drop guard before digging"); L.drop_stance("guard")
     L.set_task("dig")
     for _ in range(30): L.tick()
     m = ev(L, NO_OUTCOME); assert len(m) == 2 and m[1]["owner"] == "dig" and L.board.score("dig", "practice") == (0, 1), m   # now it is dig's own miss
-    W = World(); L = loop(W, orders={"hit": {"stances": [["guard", {}]], "task": ["go", {"x": 30}]}})                  # 5. an order's task is not locked by an old miss
-    L.missed.add("go " + json.dumps({"x": 30})); assert L.set_task("go", x=30)["event"] == REFUSED                     # the caller may not repeat it blind
-    r = L.set_task("go", x=12); assert r["event"] == REFUSED and "another target is the same unit" in r["why"], r     # 21 Dec: nor with another target
-    assert L.set_task("dig")["event"] != REFUSED or "missed before" not in L.events[-1]["why"]; L.task = None         # another unit is not locked by it
-    L.found("test: the cause is recorded"); assert L.set_task("go", x=12)["event"] == "task set"; L.task = None       # found unlocks
-    L.missed.add("go " + json.dumps({"x": 30}))                                                                        # (as it was, for the order below)
+    W = World(); L = loop(W, orders={"hit": {"stances": [["guard", {}]], "task": ["go", {"x": 30}]}})                  # 5. an old miss is remarked, never refused
+    L.missed.add("go " + json.dumps({"x": 30})); assert L.set_task("go", x=12)["event"] == "task set"                  # 23 Dec evening: it goes, with one remark
+    m = ev(L, "remark"); assert len(m) == 1 and m[0]["unit"] == "go" and "another target is the same unit" in m[0]["why"] and "live.py found" in m[0]["why"], m
+    assert L.set_task("go", x=30)["event"] == "task set" and L.set_task("dig")["event"] == "task set" and len(ev(L, "remark")) == 1; L.task = None   # once per unit per run; no other unit's
+    L2 = loop(World()); L2.missed.add("go {}"); L2.set_task("go", _order=True, x=12); assert not ev(L2, "remark")       # an order's task is no retry
+    L2.found("test: the cause is recorded"); L2.set_task("go", x=12); assert not ev(L2, "remark")                       # found answers it
     for _ in range(200): L.tick()
     assert ev(L, "hit") and ev(L, DONE) and W.x >= 29, L.events[-3:]                                                   # the hit's order ran it all the same
     W = World(z=500.0); W.vitals = lambda: dict(life=None, slain=False); L = loop(W); L.set_task("go", x=30)             # 6. I cannot feel: I may not act
@@ -918,17 +933,17 @@ def selftest():
     W = World(z=500.0); L = loop(W, max_dt=.05, trace=lambda r: None); L.set_task("go", x=30)                            # 7. I am not fast: I may not act
     for _ in range(10): L.tick()
     assert ev(L, "too slow") and L.frozen, L.events[-2:]
-    class Gated(Guard): name, parts = "gated", ("select",)                                                               # 8. parts gate live, not in practice
+    class Gated(Guard): name, parts = "gated", ("select",)                                                               # 8. a part that does not hold live: a remark, live only
     class Flaky(Stance):
         name, holds = "flaky", "always in hand"
         def broken(self, L, now, **p): return ("'sword' not in hand 1.%d s after asking" % (L.body.n % 7), "select") if L.body.n % 5 == 4 else None
     W = World(z=500.0); bd = Board(os.path.join(tempfile.mkdtemp(), "b.json"))
     L = Loop(W, [Gated(), Flaky()], [Go()], mode="live", board=bd, clock=lambda: W.t)
-    r = L.set_stance("gated"); assert r["event"] == REFUSED and r["owner"] == "select" and "0 of 0" in r["why"], r
+    r = L.set_stance("gated"); m = ev(L, "remark"); assert r["event"] == "stance set" and len(m) == 1 and m[0]["owner"] == "select" and "0 of 0" in m[0]["why"], (r, m)
     for _ in range(10): bd.count("select", "live", True)
-    assert L.set_stance("gated")["event"] == "stance set"
+    L.remarked.clear(); assert L.set_stance("gated")["event"] == "stance set" and len(ev(L, "remark")) == 1; L.drop_stance("gated")
     bd2 = Board(os.path.join(tempfile.mkdtemp(), "b.json")); L2 = Loop(W, [Gated()], [], mode="live", board=bd2, clock=lambda: W.t)
-    assert L2.set_stance("gated", override="a zombie is on me")["event"] == "stance set" and ev(L2, "gate overridden") and "override" not in L2.held["gated"]["p"]
+    assert L2.set_stance("gated", override="a zombie is on me")["event"] == "stance set" and ev(L2, "gate overridden") and not ev(L2, "remark") and "override" not in L2.held["gated"]["p"]
     L.set_stance("flaky")                                                                                                 # 9. the same break twice: dropped, escalated
     for _ in range(30): L.tick()
     b, f = ev(L, "stance broken"), ev(L, "stance failed"); assert len(b) == 2 and b[0]["owner"] == "select" and len(f) == 1 and L.frozen, (len(b), f)
@@ -936,10 +951,14 @@ def selftest():
     W.life -= 30; L.tick(); assert [e for e in L.events[n:] if e["event"] == "hit"] and not [e for e in L.events[n:] if e["event"] in ("order applied", "stance set", "frozen")]  # 10. frozen: a hit starts nothing
     L.found("the slot key was wrong"); assert L.set_stance("flaky")["event"] == "stance set"
     W = World(); L = loop(W, orders={"hit": {"stances": [["nosuch_needs", {}]]}})                                         # 11. an order that cannot be carried out freezes
-    class Needy(Stance): name, needs = "nosuch_needs", ("sight",)
+    class Needy(Stance): name, needs = "nosuch_needs", ("key:Nothing",)                                                   #     (no key bound; an unknown reading is a remark, below)
     L.S["nosuch_needs"] = Needy(); W.need = lambda names: list(names)
     for _ in range(60): L.tick()
     assert ev(L, "hit") and L.frozen and "could not be carried out" in ev(L, "frozen")[-1]["why"], L.events[-3:]
+    class Blind(Stance): name, needs = "unsighted", ("sight",)
+    W = World(); L = loop(W, orders={"hit": {"stances": [["unsighted", {}]]}}); L.S["unsighted"] = Blind(); W.need = lambda names: list(names)
+    while not ev(L, "hit"): L.tick()
+    m = ev(L, "remark"); assert ev(L, "order applied") and not L.frozen and len(m) == 1 and m[0]["why"].startswith("needs a look: sight"), L.events[-3:]
     W = World(); L = loop(W, orders={"idle": {"task": ["go", {"x": 3}]}})                                                 # 12. nothing to do: said once, the order starts
     for _ in range(30): L.tick()
     i = ev(L, "idle"); assert len(i) == 1 and i[0]["owner"] == ORDERS and ev(L, "task set"), (i, L.events[-3:])
