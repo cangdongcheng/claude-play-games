@@ -548,12 +548,15 @@ def say_set(G, say=print, extra=True):
 # ---------------------------------------------------------------- the loop's side (core/loop.py: L.goal)
 class Tracker:
     """Attached to a loop.Loop as L.goal. The file is the truth; the loop's counters mirror the goal's (seeded at the start, refreshed
-    when the file changes, every note() written through). The pace is judged on the WALL clock (`wall`), not the loop's clock."""
+    when the file changes; a note() counts in memory at once and is written at most every SAVE_S, at a freeze and at the loop's end). The pace is judged on the WALL clock (`wall`), not the loop's clock."""
 
     def __init__(self, path=GOAL, wall=time.time, status=STATUS, safety=None):
         self.path, self.wall, self.status, self.safety, self.mt = path, wall, status, safety, None
         self.said = None                                         # the remark this run has said (pilot_remark): once for each
+        self.owed, self.t_save = {}, -1e18                       # counts not in the file yet; when it was last written
         self.G = load(path); self._stamp()
+
+    SAVE_S = 1.0            # s between two writes for counts alone (23 Dec: a write is about 6 ms of a 100 ms tick)
 
     def _stamp(self):
         try: self.mt = os.stat(self.path).st_mtime_ns
@@ -563,10 +566,17 @@ class Tracker:
         try: mt = os.stat(self.path).st_mtime_ns
         except OSError: mt = None
         if mt != self.mt:
-            self.G = load(self.path); self.mt = mt
+            old, self.G, self.mt = (self.G or {}).get("id"), load(self.path), mt
+            if self.G is None or self.G.get("id") != old or self.G.get("ended"): self.owed = {}
+            for k, n in self.owed.items(): add(self.G, k, n)           # another process wrote it: what it could not know is added again
             if L is not None and self.G is not None: L.count = dict(self.G.get("count", {}))
 
-    def _save(self): save(self.G, self.path, self.status); self._stamp()
+    def _save(self): save(self.G, self.path, self.status); self._stamp(); self.owed = {}; self.t_save = self.wall()
+
+    def flush(self, due=False):
+        """writes the counts the file does not have yet (due: only when SAVE_S has passed since the last write)"""
+        self._fresh()
+        if self.owed and not (due and abs(self.wall() - self.t_save) < self.SAVE_S): self._save()
 
     def seed(self, L):
         if self.G is not None: L.count = dict(self.G.get("count", {}))
@@ -574,7 +584,7 @@ class Tracker:
     def counted(self, kind, n):
         self._fresh()
         if self.G is None or self.G.get("ended"): return
-        add(self.G, kind, n); self._save()
+        add(self.G, kind, n); self.owed[kind] = self.owed.get(kind, 0) + n; self.flush(due=True)
 
     def sheet_keep(self, sid, **kv):
         """Facts of the RUN kept with its sheet between loops (a step is a loop; the run is the sheet's, the goal's): the sheet's
@@ -596,6 +606,7 @@ class Tracker:
         """start: before the run's first commands. A limit that passed while I thought is said there and freezes nothing."""
         self._fresh(L)
         if self.G is None: return
+        self.flush(due=True)
         new = check(self.G, self.wall(), reading=lambda name: L.value_of(name, now))
         if not new: return
         self._save()

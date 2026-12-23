@@ -26,14 +26,30 @@ FUSION (episodes): bar, drop and coin events closer than JOIN s are one episode;
   best   count.kill_best: each episode with a bar or a known drop is at least one kill (and at least its low), a coin-only one is
          one, a drop-only episode within LATE s of a bar-only one is that same kill seen late. Not a bound: an estimate.
   count.kill (the loop's counter) follows LOW, never high: stopping early is recoverable, an overshoot of an exact count is not.
-  EXACT N (22 Dec night, from the labelled windows: tune, held, claude_66 film and claude_66 as it ran live, 36 stops N = 1..9 each):
-         stop the body when count.kill_best >= N - 3, then look at each kill. 0 overshoots in 36, 101 kills left to look at (2.8 a
-         stop) with the eye's unsure kills taken as real. The rule flown live, kill_<kind>_high >= N - 1, overshot 7 of 36 that way
-         (0 on sure kills only, 83 left); high >= N - 3 is safe both ways but leaves 123. On sure kills only, best >= N - 2: 0, 73 left.
-         The counters live in the goal record (seeded at each loop's start, new with a new goal): one goal per exact count.
+  AN EXACT N: no reading in the loop decides the number (count.kill_best is an estimate, high and low miss kills no witness saw).
+         class Rows: count.kill_ceiling = possible kills of mine, over the truth by design; and every second my weapon is in use is
+         cut into numbered ROWS with their pictures kept. My eye judges the rows; count.slain is what I saw. The loop stops when
+         count.kill_room = N - slain - (possible kills not judged yet) is used up. Data, no control code:
+           kills.py exact 20              on the goal just set (kill_room = 20). Best measure for that goal: count.slain>=20
+           sheet line                     {"when": "count.kill_room<=0", "do": "call", "why": "..."}
+           and orders until               count.kill_room<1   (a `call` line is said once per rise and a new loop does not repeat it: this
+                                          is what stops a loop started again before the audit, or with the last kill made)
+           kills.py audit [OUT.jpg]       the pictures of the rows not judged (sends nothing; the game may be parked): drop and coin lines first;
+                                          rows without a sign are left out, except those of a loop's last 3 s
+           kills.py audit --all           with them; do it from 5 kills to go on: with half of the marks deleted, never looking at them let the count
+                                          pass 20 in 102 and 213 of 221 orders (0 and 11 with --all from 5 to go)
+           kills.py judge 3=kill 4=no 5=two rest=no      my verdicts (rest: the others shown; quiet=no: the hidden
+                                          ones, once seen); slain and kill_room follow. Then go on with the sheet as it is.
+         What it cannot stop: two kills in one swing when one was left to go (the second is no event of its own in time).
+         Measured (kills_test.py ceiling | exact, 24 labelled windows): the ceiling ends at or over the eye's kills in 24 of 24, also with either
+         half of the marks deleted, at 7.3 possible kills a true one: exact 20 takes 39 audits, so bound the bulk of a hunt by time and keep the
+         ceiling for the last few kills.
+         TRIED AND REJECTED 23 Dec, a tighter count by episodes (the most one witness kind says, a lost mark that comes back taken off): ratio
+         3.3, still 24 audits; late in 3 of 24 windows; with half of the marks deleted it passed 20 in 220 of 221 orders. Its variants: ratio
+         4.3, never late, 27 audits | 3.3, marks counted only once settled, 10 audits, over 20 in 59 of 221.
   kind   the only kind of the store whose drops the episode has ('slime' with Gel), 'mixed' when several, else 'unknown kind'.
          Counters for every kind: count.kill_<kind> (low) and kill_<kind>_high, the name lower case, spaces as '_'.
-         An exact count of slimes uses count.kill_slime (low of slime kills): a zombie never counts there.
+         AT LEAST N of a kind uses its low (count.kill_slime). For an exact N of one kind I judge only that kind as kill.
   NOT MINE: a low bar gone far from my swing, or while I do not swing (lava, a fall, another creature: the slime that landed on a
   bunny, claude_64 279 s) is said as 'kill not mine' and never counted.
 
@@ -42,7 +58,7 @@ FUSION (episodes): bar, drop and coin events closer than JOIN s are one episode;
     Loop hook: LoopKills().tick(loop, now) (loop.py), the marks reader in its own process (marks.MarksProc), fed the same crop
     round my body that the text reader gets, every TEXT_EVERY s: the loop's own cost is one pickle of a 512x192 picture.
 """
-import json, math, os, time
+import glob, json, math, os, sys, time
 
 JOIN = 1.5          # s: witnesses this close are one episode (a slime's Gel line came .3-1.6 s after its bar went, claude_64)
 CLOSE = 3.0         # s after an episode's last event it is closed (a drop is picked up within this of the kill, or not at all)
@@ -97,9 +113,87 @@ def _ok_swing(sw):
     return bool(sw)
 
 
+class Rows:
+    """The ceiling and the evidence. SIGNS (each a possible kill of mine, wherever it was, while my weapon was in use or up to OLD_S after):
+        lost    a creature's mark not found in the next picture read; once for each mark (near or far, low or high, at the edge or not)
+        drop    a drop line: as many kills as it can stand for (Gel 2 = two); a coin line: one
+        hit     a damage number of mine with no creature mark beside it in time: the thing hit was dead or out of the crop
+    total = their sum, never paired with each other: two signs of one kill count two, so a kill needs only ONE sign to be in it.
+    Rows tile all the time my weapon was in use (a sign's row begins up to LEAD before it: a line comes after its kill; ends POST
+    after its last), so a kill with no sign at all is still in a picture I look at: a row with n = 0 is a row without signs."""
+    POST = 1.5          # s kept after a row's last sign
+    PRE, LEAD = 1.0, 3.0    # s kept before a lost mark's last sight / before a line's first read (CLOSE: a pickup within 3 s of its kill)
+    CAP = 5.0           # s: a row is cut after this, so that a handful of pictures shows it
+    BESIDE = .5         # s: a damage number with a mark seen this close before it is a hit on that creature: its loss will be the sign
+    WAIT = .3           # s a damage number waits for a mark (one picture of the marks reader)
+
+    def __init__(self, D):
+        self.D = D; self.total = 0; self.cur = None; self.end = -1e18; self.used = None
+        self.seen = {}; self.known = set(); self.mark = -1e18; self.hits = []; self.t_hit = -1e18
+
+    def forget(self):
+        """I judged while this loop lives: what is counted was given back, so each mark still alive may be counted again"""
+        self.known.clear()
+
+    def _close(self, b):
+        c, self.cur = self.cur, None; c["b"] = max(c["a"], b); self.end = c["b"]
+        return [c]
+
+    def _sign(self, t, a, n, word):
+        out = []; c = self.cur
+        if c and c["last"] is not None and (t - c["last"] > self.POST or t - c["s"] > self.CAP): out += self._close(min(t, c["last"] + self.POST)); c = None
+        if c and c["last"] is None:
+            if a - c["a"] >= 1.0: out += self._close(a); c = None         # the time without signs stays a row of its own
+            else: c["s"] = t
+        if c is None: c = self.cur = dict(a=max(a, self.end), s=t, last=t, n=0, w=[])
+        c["last"] = t; c["n"] += n; c["w"].append(word); self.total += n
+        return out
+
+    def feed(self, t, text=(), bars=(), active=None, read=None):
+        """read: the time of the newest picture the marks reader has finished (None: not known; only its own `gone` tells a loss).
+        active None (nobody says whether I swing) counts as in use. -> the rows closed now"""
+        out = []
+        if active or active is None: self.used = t
+        use = self.used is not None and t - self.used <= OLD_S
+        for e in bars or ():
+            k = e.get("kind")
+            if k == "creature_gone":
+                i = e.get("id", ("gone", e.get("last_seen", t), e.get("dx"))); ls = e.get("last_seen", e.get("t", t)); self.seen.pop(i, None)
+                if use and i not in self.known: self.known.add(i); out += self._sign(t, ls - self.PRE, 1, "mark lost")
+            elif k in ("creature_at", "creature_hurt"):
+                te = e.get("t", t); self.mark = max(self.mark, te)
+                for b in e.get("bars") or (e,):
+                    if "id" in b: self.seen[b["id"]] = te
+        if use and read is not None:
+            for i, ls in list(self.seen.items()):
+                if ls < read - .05 and i not in self.known: self.known.add(i); out += self._sign(t, ls - self.PRE, 1, "mark lost")
+        for e in text or ():
+            te = e.get("t", t)
+            if not use: continue
+            if e.get("kind") == "damage_dealt": self.hits.append(te)
+            if e.get("kind") != "pickup" or not e.get("item"): continue
+            it = _item(e["item"]); n = int(e.get("count") or 1)
+            if it in self.D.rule:
+                _, a, _, always = self.D.rule[it]; out += self._sign(t, te - self.LEAD, max(1, n // a) if always else 1, "%s %d" % (it, n))
+            elif it in self.D.coins: out += self._sign(t, te - self.LEAD, 1, "coins")
+        while self.hits and t - self.hits[0] >= self.WAIT:
+            h = self.hits.pop(0)
+            if self.mark < h - self.BESIDE and h - self.t_hit > self.BESIDE: self.t_hit = h; out += self._sign(t, h - self.LEAD, 1, "hit, no mark")
+        c = self.cur
+        if c and c["last"] is not None and t - c["last"] > self.POST: out += self._close(c["last"] + self.POST)
+        c = self.cur
+        if c and c["last"] is None and (not use or t - c["a"] > self.CAP): out += self._close(t)
+        if use and self.cur is None: self.cur = dict(a=self.end if t - self.end < self.POST + 1 else t, s=t, last=None, n=0, w=[])
+        return out
+
+    def close(self, t):
+        return self._close(t) if self.cur else []
+
+
 class Kills:
     def __init__(self, store=None):
         self.D = Drops.load(store)
+        self.R = Rows(self.D); self.rows = []       # the ceiling's signs; rows closed since the last take_rows
         self.eps = []            # closed episodes
         self.open = None         # the open episode
         self.last_swing = None   # t of the last tick my swing was active
@@ -108,9 +202,12 @@ class Kills:
         self.not_mine = []
 
     # ---- inputs
-    def feed(self, t, text=(), bars=(), swing=None):
+    def take_rows(self): r, self.rows = self.rows, []; return r
+
+    def feed(self, t, text=(), bars=(), swing=None, read=None):
         out = []
         a = _ok_swing(swing)
+        self.rows += self.R.feed(t, text, bars, a, read)
         if a: self.last_swing = t
         if isinstance(swing, dict) and swing.get("reach"): self.reach = float(swing["reach"])
         for e in bars or ():
@@ -215,7 +312,7 @@ class Kills:
         S["kind"] = kinds; S["kinds"] = per
         S["last"] = [dict(t=round(ep["t0"], 1), w=ep.get("_w") or self.witnesses(ep)) for ep in self.eps[-5:]]
         S["open"] = self.open is not None
-        S["best"] = self.best()
+        S["best"] = self.best(); S["ceiling"] = self.R.total
         return S
 
     # ---- the best estimate (count.kill_best): each episode with a bar or a drop of a known kind is at least one kill and at least
@@ -270,6 +367,7 @@ class LoopKills:
         self.K = Kills(store); self.M = None; self.proc = proc; self.t_give = -9.0; self.noted = {}; self.ms = []
         self.ring = [] if ring else None; self.ring_t0 = None; self.ring_dir = None; self.ring_bytes = 0; self.ring_written = set()
         self.ring_meta = dict(t0=None, every=self.EVERY, frames=[], capped=False); self.ring_job = None
+        self.gid = None; self.row_n = 0; self.room = None; self.wait = []
 
     def _ring_add(self, c, now):
         if self.ring is None: return
@@ -277,27 +375,54 @@ class LoopKills:
         self.ring.append((now, c))
         while self.ring and now - self.ring[0][0] > self.RING_S: self.ring.pop(0)
 
-    def ring_write(self, why=""):
-        """writes the ring's crops not written yet, in a thread (JPEG coding never sits in a tick); -> how many it will write"""
-        if not self.ring or self.ring_meta["capped"]: return 0
-        todo = [(t, c) for t, c in self.ring if t not in self.ring_written]
-        if not todo: return 0
+    # THE ROWS' PICTURES (23 Dec): for a goal with an exact count (kills.py exact N) every closed row's crops are written as it closes, past
+    # RING_MB (up to ROWS_MB a loop), and the row goes to its goal's ledger, which outlives the loop: RING_DIR/rows_<goal id>.jsonl
+    ROWS_MB = 80.0
+
+    def _rows(self, L, now, last=False):
+        """the rows closed since the last tick, numbered on through the goal's loops, with the names of their pictures"""
+        G = getattr(getattr(L, "goal", None), "G", None); new = self.K.take_rows()
+        if self.ring is None or not G or not G.get("kill_exact") or G.get("ended"): self.wait = []; return
+        if G.get("id") != self.gid: self.gid = G.get("id"); self.row_n = len(ledger(self.gid, self.RING_DIR)[0])
+        self.wait += new
+        # a mark reader's picture is given before it is read: a row is written once the pictures up to its end are in the ring
+        while self.wait and (last or now - self.wait[0]["b"] > self.EVERY):
+            r = self.wait.pop(0); self.row_n += 1
+            keep = [(t, c) for t, c in self.ring if r["a"] - .05 <= t <= r["b"] + self.EVERY]
+            row = dict(row=self.row_n, a=round(r["a"], 2), b=round(r["b"], 2), n=r["n"], w=r["w"])
+            self.ring_write("row %d" % self.row_n, keep, row)
+
+    def ring_write(self, why="", keep=None, row=None):
+        """writes the ring's crops not written yet (keep: only these, a row's), in a thread (JPEG coding never sits in a tick); -> how
+        many it will write"""
+        if row is None and (not self.ring or self.ring_meta["capped"]): return 0
+        todo = [(t, c) for t, c in (self.ring if keep is None else keep) if t not in self.ring_written]
+        if not todo and row is None: return 0
         self.ring_written.update(t for t, _ in todo)
-        if self.ring_dir is None:
+        if self.ring_dir is None and self.ring_t0 is not None:
             self.ring_dir = os.path.join(self.RING_DIR, time.strftime("%Y%m%d_%H%M%S", time.localtime(self.ring_t0)))
-        meta, d, t0, cap = self.ring_meta, self.ring_dir, self.ring_t0, self.RING_MB * 1e6
+        meta, d, t0, cap = self.ring_meta, self.ring_dir, self.ring_t0, (self.RING_MB if row is None else self.ROWS_MB) * 1e6
+        path = ledger_path(self.gid, self.RING_DIR) if row is not None else None
         meta["ms_tick"] = round(sum(self.ms) / len(self.ms), 3) if self.ms else None
         def job(prev=self.ring_job):
             if prev is not None: prev.join()
             from PIL import Image; import io
-            os.makedirs(d, exist_ok=True)
+            if d is not None: os.makedirs(d, exist_ok=True)
             for t, c in todo:
-                if self.ring_bytes >= cap: meta["capped"] = True; break
+                if self.ring_bytes >= cap:
+                    if row is None: meta["capped"] = True
+                    break
                 b = io.BytesIO(); Image.fromarray(c).save(b, "JPEG", quality=95); b = b.getvalue()
                 with open(os.path.join(d, "%05d.jpg" % int(round((t - t0) * 10))), "wb") as f: f.write(b)
                 self.ring_bytes += len(b); meta["frames"].append(round(t, 3))
-            meta["why"] = meta.get("why", []) + [why]
-            with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as f: json.dump(meta, f)
+            if row is not None:
+                has = set(meta["frames"]); row["dir"] = d and os.path.basename(d)
+                row["pics"] = [["%05d.jpg" % int(round((t - t0) * 10)), round(t, 2)] for t, _ in keep if round(t, 3) in has]
+                os.makedirs(os.path.dirname(path), exist_ok=True)
+                with open(path, "a", encoding="utf8") as f: f.write(json.dumps(row) + "\n")
+            else: meta["why"] = meta.get("why", []) + [why]
+            if d is not None:
+                with open(os.path.join(d, "meta.json"), "w", encoding="utf8") as f: json.dump(meta, f)
         import threading
         self.ring_job = threading.Thread(target=job, daemon=True); self.ring_job.start()
         return len(todo)
@@ -307,7 +432,9 @@ class LoopKills:
         text = [e for e in (body.__dict__.get("_text_new") or ()) if isinstance(e, dict) and not e.get("_kills")]
         for e in text: e["_kills"] = 1
         sw = getattr(getattr(L, "doing", None), "swing", None)
-        bars = []
+        bars, read = [], None
+        room = getattr(L, "count", {}).get("kill_room")
+        if room is not None and self.room is not None and room > self.room: self.K.R.forget()       # judged while this loop lives
         a = getattr(body, "a", None)
         if a is not None:
             if self.M is None:
@@ -317,8 +444,9 @@ class LoopKills:
                 if self.proc:
                     if self.M.give(c, now): self.t_give = now; self._ring_add(c, now)
                 else: bars = self.M.feed(c, now); self.t_give = now; self._ring_add(c, now)
-            if self.proc: bars = self.M.poll()
-        for e in self.K.feed(now, text=text, bars=bars, swing=sw):
+            if self.proc: read = None if getattr(self.M, "busy", True) else self.t_give; bars = self.M.poll()      # busy read first: what it had is in the poll
+            else: read = self.t_give
+        for e in self.K.feed(now, text=text, bars=bars, swing=sw, read=read):
             if e["kind"] in ("count unsure", "kill", "kill not mine"): self.ring_write(e["kind"])
             if e["kind"] == "count unsure": L._emit("count unsure", why=e["why"], low=e["low"], high=e["high"])
             elif e["kind"] == "kill": L._emit("kill", **{("at" if k == "t" else k): v for k, v in e.items() if k != "kind"})
@@ -326,18 +454,136 @@ class LoopKills:
         s = self.K.state(now); L.kills = s
         # count.kill / kill_<kind> (kill_slime) follow LOW (at least this many: for "at least N"). count.kill_high /
         # kill_<kind>_high (kill_slime_high) follow HIGH:
-        # an EXACT count stops on count.kill_best >= N - 3 (the module's header: the labelled data), then looks at each kill.
+        # an EXACT count uses neither: count.kill_room and my eye (the module's header).
         # high can miss a kill no witness saw (claude_66 19:31: one kill, no bar, its coin line unread live).
-        names = [("kill", s["low"]), ("kill_high", s["high"]), ("kill_best", s["best"])]
+        names = [("kill", s["low"]), ("kill_high", s["high"]), ("kill_best", s["best"]), ("kill_ceiling", s["ceiling"])]
         for k, P in s["kinds"].items(): names += [("kill_" + safe(k), P["low"]), ("kill_" + safe(k) + "_high", P["high"])]
         for name, v in names:
             d = v - self.noted.get(name, 0)
-            if d > 0: L.note(name, d); self.noted[name] = v
+            if d > 0:
+                L.note(name, d); self.noted[name] = v
+                if name == "kill_ceiling" and room is not None: L.note("kill_room", -d)
+        self.room = getattr(L, "count", {}).get("kill_room"); self._rows(L, now); self._L = L; self._now = now
         self.ms.append((time.perf_counter() - t0) * 1000)
         return s
 
     def close(self, wait=False):
         """the loop's end: the ring is written (wait: until on disk), the marks process ends"""
         self.ring_write("loop end")
+        if getattr(self, "_L", None) is not None: self.K.rows += self.K.R.close(self._now); self._rows(self._L, self._now, last=True)
         if wait and self.ring_job is not None: self.ring_job.join()
         if self.M is not None and hasattr(self.M, "close"): self.M.close()
+
+
+# ---------------------------------------------------------------- the audit: my eye on the rows (no key, no game; the files only)
+VERDICT = {"no": 0, "kill": 1, "two": 2}
+
+
+def ledger_path(gid, d=None): return os.path.join(d or LoopKills.RING_DIR, "rows_%s.jsonl" % gid)
+
+
+def ledger(gid, d=None):
+    """-> (the goal's rows in order, {row number: my verdict as a number})"""
+    rows, said = [], {}
+    try:
+        with open(ledger_path(gid, d), encoding="utf8") as f: L = [json.loads(l) for l in f if l.strip()]
+    except OSError: return rows, said
+    for e in L:
+        if "row" in e: rows.append(e)
+        else: said.update({int(k): v for k, v in e["judged"].items()})
+    return rows, said
+
+
+def room_now(G, d=None):
+    """count.slain and count.kill_room of the goal from its ledger: room = N - slain - the possible kills not judged. A possible kill
+    counted by a loop that ended before its row was kept is never judged and stays in (the safe side); -> how many such"""
+    rows, said = ledger(G["id"], d); C = G.setdefault("count", {})
+    left = C.get("kill_ceiling", 0) - G.get("kill_base", 0) - sum(r["n"] for r in rows if r["row"] in said)
+    C["slain"] = float(sum(said.values())); C["kill_room"] = float(G["kill_exact"] - C["slain"] - left)
+    return left - sum(r["n"] for r in rows if r["row"] not in said)
+
+
+def to_look(rows, said=(), cut=Rows.LEAD):
+    """the rows not judged that need my eye, those with a drop or coin line first; -> (them, how many quiet ones are left out). A loop's rows of
+    its last `cut` s are always there: the sign of a kill in them may have come after its end"""
+    end = {}
+    for r in rows: end[r.get("dir")] = max(end.get(r.get("dir"), 0), r["b"])
+    todo = [r for r in rows if r["row"] not in said]; L = [r for r in todo if r["n"] or r["b"] >= end[r.get("dir")] - cut]
+    return sorted(L, key=lambda r: (all(w in ("mark lost", "hit, no mark") for w in r["w"]), not r["n"], r["row"])), len(todo) - len(L)
+
+
+PICS, SIZE, PAGE = 6, (384, 144), 10         # pictures a row, the size of one, rows a page (see `audit`)
+
+
+def pick(pics, n):
+    """n of a row's pictures, evenly spread, its first and last among them"""
+    return pics if len(pics) <= n else [pics[round(i * (len(pics) - 1) / (n - 1))] for i in range(n)]
+
+
+def sheet(rows, out, d=None, pics=None, size=None, page=None):
+    """rows of the ledger -> the contact sheet, page by page: -> the files written"""
+    from PIL import Image, ImageDraw
+    pics, (w, h), page = pics or PICS, size or SIZE, page or PAGE; files = []; stem, ext = os.path.splitext(out); top = 13
+    for p in range(0, len(rows), page):
+        part = rows[p:p + page]; S = Image.new("RGB", (pics * w, len(part) * (h + top)), (30, 30, 30)); D = ImageDraw.Draw(S)
+        for i, r in enumerate(part):
+            y = i * (h + top); words = {}
+            for x in r["w"]: words[x] = words.get(x, 0) + 1
+            D.text((4, y + 1), "ROW %d   %s   %.1f s   possible kills %d   %s%s" % (r["row"], time.strftime("%H:%M:%S", time.localtime(r["a"])), r["b"] - r["a"], r["n"],
+                   ", ".join(k + (" x%d" % v if v > 1 else "") for k, v in words.items()) or "no sign", "" if r["pics"] else "   NO PICTURES KEPT"), fill=(255, 230, 0))
+            for j, (f, t) in enumerate(pick(r["pics"], pics)):
+                try: im = Image.open(os.path.join(d or LoopKills.RING_DIR, r["dir"], f)).convert("RGB").resize((w, h), Image.LANCZOS)
+                except OSError: continue
+                g = im.convert("L").resize((1, 1), Image.BOX).getpixel((0, 0))
+                if g < 45: im = im.point([round(255 * (v / 255) ** .5) for v in range(256)] * 3)       # night: brightened, or a dark row cannot be judged
+                S.paste(im, (j * w, y + top)); D.text((j * w + 3, y + top + 2), "+%.1f" % (t - r["a"]), fill=(255, 255, 0))
+        f = out if len(rows) <= page else "%s_%d%s" % (stem, p // page + 1, ext)
+        S.save(f, quality=88); files.append(f)
+    return files
+
+
+def main(a, path=None, status=None, d=None, say=print):
+    """kills.py exact N | audit [OUT.jpg] [--all: the quiet rows too] | judge ROW=no|kill|two|NUMBER ... [A-B=...] [rest=...: all others shown] [quiet=...: the hidden rows]: on the current goal (goal.json)"""
+    import goalrec
+    path, status = path or goalrec.GOAL, status or goalrec.STATUS; G = goalrec.load(path); cmd = a[0] if a else ""
+    if cmd not in ("exact", "audit", "judge"): say(main.__doc__); return 2
+    if G is None: say("no goal: set it first (live.py goal set ...)"); return 2
+    if cmd == "exact":
+        if not G.get("kill_exact"): G["kill_base"] = G.get("count", {}).get("kill_ceiling", 0)       # counted before the rows were kept: not of this count
+        G["kill_exact"] = int(a[1]); room_now(G, d); goalrec.save(G, path, status)
+        say("exact count %d: count.kill_room = %g. Sheet: when count.kill_room<=0 -> call; orders until: count.kill_room<1" % (G["kill_exact"], G["count"]["kill_room"])); return 0
+    if not G.get("kill_exact"): say("this goal has no exact count: kills.py exact N"); return 2
+    rows, said = ledger(G["id"], d); todo = [r for r in rows if r["row"] not in said]
+    if cmd == "judge":
+        new = {}
+        try:
+            for x in a[1:]:
+                k, _, v = x.partition("="); v = VERDICT[v] if v in VERDICT else int(v)
+                if v < 0: raise ValueError(x)
+                if k in ("rest", "quiet"):                      # rest: what `audit` showed; the hidden ones stay open until I have looked (--all)
+                    seen = {r["row"] for r in to_look(rows, said)[0]}; hit = [r["row"] for r in todo if r["row"] not in new and (r["row"] in seen) == (k == "rest")]
+                else:
+                    lo, _, hi = k.partition("-"); hit = list(range(int(lo), int(hi or lo) + 1))
+                    if not set(hit) <= {r["row"] for r in rows}: raise ValueError(x + ": no such row")
+                new.update({i: v for i in hit})
+        except (ValueError, KeyError) as e: say("judge: %s; nothing recorded. ROW=no|kill|two|NUMBER, A-B=..., rest=..., quiet=..." % e); return 2
+        if not new: say("judge: nothing given"); return 2
+        with open(ledger_path(G["id"], d), "a", encoding="utf8") as f: f.write(json.dumps(dict(judged=new, at=round(time.time(), 1))) + "\n")
+        said.update(new); todo = [r for r in rows if r["row"] not in said]
+    lost = room_now(G, d); goalrec.save(G, path, status); C = G["count"]
+    if cmd == "audit":
+        every = "--all" in a; a = [x for x in a if x != "--all"]; look, quiet = (todo, 0) if every else to_look(rows, said)
+        out = os.path.abspath(a[1]) if len(a) > 1 else os.path.join(d or LoopKills.RING_DIR, "audit_%s.jpg" % G["id"])
+        if look:
+            for f in sheet(look, out, d): say(f)
+        if quiet: say("%d quiet row(s) without a sign left out (audit --all shows them, then judge quiet=no). Do that from 5 kills to go on: a kill whose signs were all missed is only there" % quiet)
+        say("%d row(s) to judge%s. A row counts the creatures of mine that die IN it; a drop line alone at a row's start is the row before's kill." % (
+            len(look), ", among rows %d-%d, drop and coin lines first" % (todo[0]["row"], todo[-1]["row"]) if look else ""))
+    say("slain %g of %d, count.kill_room %g; rows not judged %d%s" % (C["slain"], G["kill_exact"], C["kill_room"], len(todo),
+        "; %g possible kill(s) with no row on record (a loop that did not end by itself): they keep the room short" % lost if lost > 0 else ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.path[:0] = [p for p in (os.path.dirname(os.path.abspath(__file__)),) if p not in sys.path]
+    sys.exit(main(sys.argv[1:]))

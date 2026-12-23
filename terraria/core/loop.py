@@ -847,6 +847,9 @@ class Loop:
         if event == "loop ended" and getattr(self, "killc", None) is not None:      # the kill counter's crop ring is written (kills.py)
             try: self.killc.close(wait=True)
             except Exception: pass
+        if event in ("frozen", "loop ended") and self.goal is not None:            # counts still in memory go to the goal's file (goalrec.SAVE_S)
+            try: self.goal.flush()
+            except Exception: pass
         if self.places and event in ("dead", DONE):
             try: self.places.on_event(self, e)
             except Exception: pass
