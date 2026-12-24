@@ -398,6 +398,22 @@ def creature_pictures(out=None):
     z = np.load(p); return {k: z[k] for k in z.files}
 
 
+TILES = 'tile_sheets.npz'
+
+
+def tile_sheet(tile, out=None, game=None):
+    """the installed game's picture sheet of one tile id -> (h, w, 4) uint8 RGBA, premultiplied. Cached in TILES (never in git) at the
+    first use, so a new entry in knowledge/known_things.json needs no build step."""
+    p = os.path.join(out or OUT, TILES); key = str(int(tile)); have = {}
+    if os.path.exists(p):
+        z = np.load(p)
+        if key in z.files: return z[key]
+        have = {k: z[k] for k in z.files}
+    have[key] = texture(os.path.join(game or game_dir()[0], 'Content', 'Images', 'Tiles_%s.xnb' % key))
+    os.makedirs(os.path.dirname(p), exist_ok=True); np.savez_compressed(p, **have)
+    return have[key]
+
+
 def check(out):
     ok = True
     for f in FILES:

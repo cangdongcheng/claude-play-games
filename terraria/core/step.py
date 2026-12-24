@@ -412,7 +412,7 @@ def run(tasks, budget=40.0, first=None, box=None, scale=.5, dry=False, anyway=Fa
             say(f"  {r.get('wall')} {r['event']} {r.get('unit') or ''} {str((r.get('why') if r['event'] in ('refused', 'goal pace') else None) or r.get('seen') or r.get('why') or '')[:300 if r['event'] == 'refused' else 120]}{lock}")
     if refused: say("  body refused [lock: dark guard]: " + ", ".join(f"{k} x{n}" for k, n in refused.items()))
     look = subprocess.run(next(c for how, c, _t in cmds if how == "look"), cwd=HERE, capture_output=True, text=True, encoding="utf-8"); T["look"] = time.time()
-    say("look: " + " | ".join(l.strip()[:70] for l in (look.stdout or "").splitlines() if l.strip().startswith(("life", "menu", "lit", "parked", "slain", "night", "NOT SAFE", "safe"))))
+    say("look: " + " | ".join(l.strip()[:160 if l.strip().startswith("known") else 70] for l in (look.stdout or "").splitlines() if l.strip().startswith(("life", "menu", "lit", "parked", "slain", "night", "NOT SAFE", "safe", "known"))))
     fs = glob.glob(os.path.join(RUNS, "*_look.png"))
     if fs:
         f = max(fs, key=os.path.getmtime); out = (os.path.join(RUNS, "step_last.jpg"), os.path.join(RUNS, "step_last_br.jpg"))

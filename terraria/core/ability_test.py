@@ -2,6 +2,7 @@
 
     ability_test.py [ID ...] [--seeds N] [--quick] [-v]     the board (all, or the named abilities); written to runs/ability_board.json
     ability_test.py hunt [ID ...] [--plan patrol|hunt]           the "hunt" abilities (kill exactly N): hunt_test.py
+    ability_test.py heart [ID ...] [--seeds N] [--seed0 K]     the "heart" abilities, on real terrain: heart_test.py
     ability_test.py agree                                   the live events of 23 Dec beside what the stand-in gives for the same order
 
 The player is the real one: loop.Loop, holds.make(), the guards, a goal and a sheet, opened and stepped by rehearse.py (new, step).
@@ -263,6 +264,7 @@ def main(a):
     D = json.load(open(FILE, encoding="utf-8")); settings(D); quick = "--quick" in a; t0 = time.time(); said = print if "-v" in a else (lambda *x: None)
     if a[:1] == ["agree"]: return agree(said)
     if a[:1] == ["hunt"]: import hunt_test; return hunt_test.main(a)
+    if a[:1] == ["heart"]: import heart_test; return heart_test.main(a)
     n = int(a[a.index("--seeds") + 1]) if "--seeds" in a else None; ids = [x for i, x in enumerate(a) if not x.startswith("-") and a[i - 1:i] != ["--seeds"]]; board = []
     for A in D["abilities"]:
         if ids and A["id"] not in ids: continue

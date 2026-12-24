@@ -57,7 +57,7 @@ graveyard: rate x2, cap x1.5). Every number: NUMBERS below with its status. Worl
 What I read after each step is step.py's print (preflight and rules per task, NOT SENT when preflight predicts a refusal unless --anyway,
 each task's result, the events that matter with their lock, the dark guard's refusals by key) and ONE look: clock, life, day or night
 and minutes to the change, the light on me as the guard reads it, water and bubbles, sight.line() made from the world's TRUTH limited to
-LIT tiles (no picture is read: sight.py's own misreadings are NOT rehearsed), things lit and on screen (a plain name within CLOSE tiles,
+LIT tiles (no picture is read: sight.py's own misreadings are NOT rehearsed), things lit and on screen (a plain name within NUMBERS "named",
 else "something"), my place, what I carry, and runs/rehearse_last.png (16 px tiles, unlit black). Lines marked "(truth, not shown live)"
 are for the score only. Not modelled: chests, rope climbing, background walls (a torch "beside" uses world.py's floor rule), Demon Eyes,
 other creatures, life regeneration, ore, the map and minimap, sound, the game's names other than the few here, my own pointer."""
@@ -98,7 +98,10 @@ NUMBERS = {   # value, status (measured | wiki | documented | GUESS), why
     "mount_reach":  (2.0, "GUESS", "tiles from my middle to a track for Quick Mount to take"),
     "pick_side":    (5.0, "documented", "pick reach sideways (CLAUDE.md '4 down, 5 sideways')"),
     "pick_down":    (4.0, "documented", "pick reach up/down (CLAUDE.md)"),
-    "close":        (8.0, "GUESS", "tiles within which I can tell a lit thing's kind by eye in a 16 px picture; beyond: 'something'"),
+    # 24 Dec: was one number for everything ("close": 8, a guess about my eye). A thing the look's reader knows by its own picture (known.py,
+    # knowledge/known_things.json) is named wherever it is lit and in the frame
+    "named":        ({"Life Crystal": 70.0, "Pot": 0.0, "*": 8.0}, "measured film (Life Crystal: 17 finds first seen at a median of 17 tiles, up to about 59, the frame's corner is 69 off; marked down to brightness 2 of 255); GUESS (*: my eye in a 16 px picture)",
+                     "tiles within which a lit thing on the screen is named in a look; beyond it, or 0: 'something'"),
     "shaft_fall":   (12.0, "GUESS", "tiles down an OPEN shaft (sky over it) the sky's light reaches; world.SKY_FALL (4) under rock"),
     "throw_v":      (8.0, "GUESS", "tiles/s a thrown torch leaves my hand sideways"),
     "torches":      ((15, 40), "GUESS", "torches carried at the start (seeded)"),
@@ -841,11 +844,11 @@ def sight_truth(W):
 
 
 def things_seen(W):
-    """[(text, dx, dy_down, truth)] for what is lit and on screen: a plain name within CLOSE tiles, else 'something'."""
+    """[(text, dx, dy_down, truth)] for what is lit and on screen: a plain name within the thing's own `named` tiles, else 'something'."""
     out = []; mid = W.my + 1.5
     def add(name, x, y, truth):
         dx, dy = x - W.mx, mid - y; d = math.hypot(dx, dy)
-        out.append((name if d <= N["close"] else "something", round(dx, 1), round(dy, 1), truth, d))
+        out.append((name if d <= N["named"].get(name, N["named"]["*"]) else "something", round(dx, 1), round(dy, 1), truth, d))
     for d in W.crystals:
         if not d["taken"] and _onscreen(W, d["c"] + 1, d["r"] + 1) and any(W.seen_tile(c, r) for c in (d["c"], d["c"] + 1) for r in (d["r"], d["r"] + 1)):
             add("Life Crystal", d["c"] + 1, d["r"] + 1, ("crystal", d))
@@ -1563,7 +1566,7 @@ def policy_play(seed, minutes=60.0, quiet=True, max_steps=400):
         W = S["W"]
         if W.t + S["over"] >= S["minutes"] * 60: break
         Lk = look(S, mark=False)
-        named = [t for t in Lk["things"] if t[0] == "Life Crystal"]
+        named = [t for t in Lk["things"] if t[0] == "Life Crystal" and t[4] <= N["named"]["*"]]      # this player only picks: a far heart is no order of its
         foes_ = [t for t in Lk["things"] if t[3][0] == "enemy" and t[4] <= 7]
         pre = ['found why="policy: next way"'] if (S.get("missed_units") or S["missed"]) else []
         if W.items["crystal"]: tasks = pre + ['use item="Life Crystal"']

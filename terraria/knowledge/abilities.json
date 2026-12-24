@@ -555,5 +555,75 @@
     ]
    }
   }
+ },
+ "heart": {
+  "about": "24 Dec, the user: 'today's quiz is to find heart crystal, build simulation first'. Pass marks below were set on 24 Dec BEFORE any heart test was built or scored, from five readings of that afternoon (scratch wf_heart1_result.json; numbers in knowledge/heart_findings_2026-12-24.json). What they found: in my two test worlds no heart is in the surface layer and 97-99 % cannot be reached by open cave alone; real caves are closed pockets (a walk ends after 6-7 tiles); the owner's films show the way that works: a natural mouth by day, follow open cave down, light ahead, take what shows on the lit screen (first heart 4 minutes after entering, in both runs; seen at a median of 17 tiles; 3 of 23 needed real digging; 5 of 23 under water). My own hour of 21 Dec: 7 of 55 minutes in natural cave, no heart seen, nothing in the code knows a heart.",
+  "task": "find a heart crystal (a Life Crystal picked up, confirmed)",
+  "abilities": [
+   {
+    "id": "see_known",
+    "level": "sense",
+    "ability": "Known thing in the picture: find a named tile picture anywhere in a look, at any light; names and pictures are data",
+    "pass": "films not used to tune it: at least 8 of the 9 located hearts of player_10, 11, 12 marked at least once in the 30 s before their pickup; over all 23 located hearts at least 90 %; at most 1 false place per 200 looks (by eye); at most 1.0 s per 1920 x 1080 look",
+    "where": "film"
+   },
+   {
+    "id": "get_under",
+    "level": "body+choice",
+    "ability": "Get underground by a natural opening found from the surface by day",
+    "pass": "from 20 real surface starts with a mouth within 200 tiles: standing 40 tiles deep within 8 minutes of clock in at least 16 of 20; no death",
+    "where": "sim on real terrain"
+   },
+   {
+    "id": "cover",
+    "level": "body",
+    "ability": "Cover new cave: one call carries me a long way through real cave with its own light, and stops only for what needs me",
+    "pass": "in real cave windows, 40 starts: a median of 15 tiles gained per call of 30 asked (24 Dec: 2); at most 5 % of calls with no gain; at least 70 % of a run's steps end in a 10 x 10 place not stood in before",
+    "where": "sim on real terrain"
+   },
+   {
+    "id": "down",
+    "level": "body",
+    "ability": "Go down an open drop I can see, with what I carry, and stand on its floor",
+    "pass": "50 real drops of 6-40 tiles: on the floor with under 20 life lost in at least 45; none stuck; none into water unseen",
+    "where": "sim on real terrain"
+   },
+   {
+    "id": "through",
+    "level": "body",
+    "ability": "Cross from one cave pocket to the next by a short dig, keeping my heading",
+    "pass": "30 real walls up to 12 tiles thick between two pockets: in the next pocket within 3 calls in at least 24; no flood or fall death",
+    "where": "sim on real terrain"
+   },
+   {
+    "id": "reach",
+    "level": "body+choice",
+    "ability": "Go to a thing I have seen until it is within the pick's reach: level, below, above, across a gap, under water",
+    "pass": "40 real hearts first seen 5-45 tiles away: within reach in at most 4 calls in at least 32; the ones under water counted apart",
+    "where": "sim on real terrain"
+   },
+   {
+    "id": "take",
+    "level": "body+sense",
+    "ability": "Act on an aimed tile and know it worked: the pick on the heart, then the pickup text or the bag",
+    "pass": "once within reach: taken and confirmed in at most 2 calls in at least 90 % (simulator); live: never run, the first live take is its only validation",
+    "where": "sim, then live"
+   },
+   {
+    "id": "alive",
+    "level": "body",
+    "ability": "Stay alive underground without giving up the task: fight or pass what comes, heal by half life",
+    "pass": "no death in 20 runs of 30 minutes; heal used at or under half life every time",
+    "where": "sim (underground enemies beyond slimes are NOT in the simulator: not testable until they are data)"
+   },
+   {
+    "id": "whole",
+    "level": "all",
+    "ability": "The whole task on real terrain from the surface by day",
+    "pass": "a heart taken within 30 minutes of clock (my thinking time counted) in at least 12 of 20 starts; no run that ends by its own choice before the clock",
+    "where": "sim on real terrain"
+   }
+  ],
+  "sim": "real terrain: windows cut from my two test worlds' files (worldfile.py), their place and the hearts' places hidden from me; the made corridor worlds stay for the older tests"
  }
 }
