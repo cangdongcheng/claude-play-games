@@ -372,13 +372,17 @@ def selftest_exact():
                 def text_events(s): s._text_new = s.q.pop(round(T[0], 1), []); return s._text_new
             class M:                                         # a marks reader that sees nothing
                 def feed(s, a, t): return []
-            def run(drops, secs=12.0, until=True):
+            def kept(L):                                     # no sign of the ledger is missing from the goal's file
+                if L.killc.ring_job is not None: L.killc.ring_job.join()
+                G = goalrec.load(gp); r = sum(x["n"] for x in kills.ledger(G["id"], tmp)[0]); assert r <= G["count"].get("kill_ceiling", 0), (r, G["count"])
+            def run(drops, secs=12.0, until=True, ending=None):
                 b = B(); L = loop.Loop(b, mode="practice", clock=lambda: T[0]); goalrec.attach(L, goalrec.Tracker(gp, wall=lambda: T[0], status=st))
                 if until: L.orders["until"] = ["count.kill_room<1"]
                 L.killc = kills.LoopKills(proc=False); L.killc.M = M(); L.killc.K.R.used = T[0]; end = T[0] + secs
                 b.q = {round(T[0] + d, 1): [dict(kind="pickup", item="Gel", count=n, t=T[0] + d)] for d, n in drops}
-                while T[0] < end and not L.frozen: L.killc.K.last_swing = L.killc.K.R.used = T[0]; L.tick(); T[0] = round(T[0] + .1, 1)
-                L._emit("loop ended"); return L
+                while T[0] < end and not L.frozen:
+                    L.killc.K.last_swing = L.killc.K.R.used = T[0]; L.tick(); T[0] = round(T[0] + .1, 1)
+                (ending or (lambda L: None))(L); L._emit("loop ended"); kept(L); return L
             L = run([(1.0, 1), (4.0, 2), (8.0, 1)]); G = goalrec.load(gp)
             assert L.frozen and "count.kill_room" in L.alarm and G["count"]["kill_ceiling"] == 3 and G["count"]["kill_room"] == 0, (L.alarm, G["count"])
             L = run([]); assert L.frozen and L.last_tick - L.t_start < .2, (L.frozen, L.alarm)          # again without an audit: stopped at once
@@ -402,8 +406,36 @@ def selftest_exact():
             L = run([(1.0, 1)]); r = kills.ledger(G["id"], tmp)[0]; s = [x["row"] for x in r if x["n"]][-1]
             kills.main(["judge", "%d=kill" % s, "rest=no"], gp, st, tmp, say.append); L = run([], 3.0)
             assert L.frozen and L.alarm == "goal ended" and goalrec.load(gp)["ended"].startswith("reached"), L.alarm
+            # every ending of a loop keeps every count, with signs up to its last tick (24 Dec: 3 signs lost at a death, the room 3 too large)
+            goalrec.cli_goal(["set", "what=99 kills", "limit=none:asked", "measure=count.slain>=99", "predict=2/min"], gp, st, say=say.append, extra=False)
+            kills.main(["exact", "99"], gp, st, tmp, say.append); n = 0
+            def dies(L): L.body.vitals = lambda: dict(life=0.0, slain=True); L.tick()
+            for end in (None, lambda L: L.stop(), dies):
+                for gap in (1, 2, 7):
+                    L = run([(i / 10, 1) for i in range(3, 133, gap)], 13.3, False, end); n += L.killc.K.R.total; assert goalrec.load(gp)["count"]["kill_ceiling"] == n, (n, goalrec.load(gp)["count"])
         finally: kills.LoopKills.RING_DIR = keep
-    print("kills selftest ok: exact count on the real loop: calls at room 0, stops a restart before the audit, a verdict gives the room back, slain = N ends the goal")
+    print("kills selftest ok: exact count on the real loop: calls at room 0, stops a restart before the audit, a verdict gives the room back, slain = N ends the goal; no ending loses a sign")
+    selftest_rehearsed()
+
+
+def selftest_rehearsed():
+    """A rehearsed step ends its loop as live does: the counts of its last second are in the goal's file, also when I die in it."""
+    import tempfile, goalrec, rehearse as R
+    q = lambda *a: None; keep = os.environ.get("REHEARSE_DIR")
+    with tempfile.TemporaryDirectory() as tmp:
+        os.environ["REHEARSE_DIR"] = tmp
+        try:
+            for dies in (False, True):
+                S = R.new(0, "count", say=q, W=R.surface_world(0, "day", flat=True), goal='what=count limit=none:asked measure="count.Gel>=99" predict=2/min'); t0 = S["W"].t; n = [0]
+                def stop(W, L):
+                    L.note("Gel"); n[0] += 1
+                    if W.t - t0 > 6 and L.goal.owed:
+                        if dies: W.life = 0.0
+                        return True
+                R.step(["go way=east tiles=40"], first=[], say=q, S=S, think=0.0, stop=stop); G = goalrec.load(R.goal_path())
+                assert n[0] and len(S["deaths"]) == dies and G["count"]["Gel"] == n[0], (dies, n, G["count"], S["last_res"])
+        finally: os.environ.pop("REHEARSE_DIR") if keep is None else os.environ.update(REHEARSE_DIR=keep)
+    print("kills selftest ok: a rehearsed step keeps the counts of its last second, alive or dead")
 
 
 if __name__ == "__main__":

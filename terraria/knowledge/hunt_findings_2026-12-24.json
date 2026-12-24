@@ -51,11 +51,7 @@
   "no_loss": "kills_test.py selftest, ceiling and exact still exit 0; film windows not under 11 of 27"
  },
  "next": [
-  "count lost at a death (above)",
-  "the last kills: my look before each last leg, lone target with height, leave a pit or group first; measured by exposure",
-  "the count design: one stop count.kill_room<1 for every leg, no leg timers; kill signs in the simulator at the live delay and the films' rate",
-  "pockets and stairs cut short; endings that carry their own key words",
-  "live, when runs resume: slimes met a minute standing, back and forth, and in the jungle; the bars and texts as kill signs at live speed"
+  "closed (see 'closed'); the open items stay recorded here and are not worked on"
  ],
  "sheet_match_fault": {
   "seen": "the call 'ended go: no way out east fired 4 times in 45 s' rose from 0 to 28 firings in the 20 exact seeds after the chase was limited (27 in seed 5, standing about 1,000 s at x -1460)",
@@ -112,7 +108,7 @@
    "a swing hits every slime in its arc once; slimes may overlap fully and gather in a pit",
    "the kill sign comes in 0-0.1 s; live it is 0.25-1 s"
   ],
-  "status": "open. What stands: at room for one, ask who is in reach BEFORE the swing (my look at the parked picture), get out of a pit or a group first, take one alone. To be built with height counted and leaving first, and measured by swings begun with too many in reach, not by 0 runs in 20"
+  "status": "open, and left open on 24 Dec by the owner's call on marginal benefit (about 2-5 % of finished runs). What stands: at room for one, look who is in reach BEFORE the swing, get out of a pit or a group first, take one alone. A scratch measurement of that rule by exposure was stopped unfinished (scratch wf_hunt8/lone2)"
  },
  "births_reader_attempt": {
   "what": "24 Dec: one editor built the births design in gametext.Events (one track per item; a line with its digits in doubt may start or keep a text; fields birth and count), tuned on sample A only; two verifiers followed. Scorer: kills_test.py births --sample A|B",
@@ -130,8 +126,25 @@
   "sample_B": "spent: scored once with the change. A new reader attempt needs new held-out labels (81 kills_cam folders are in neither sample)"
  },
  "count_lost_at_a_death": {
-  "seen": "exact seed 7: after a death the ledger's rows hold 350 signs and count.kill_ceiling says 347, so at 19 judged kills the room read 4, not 1: the stop is too loose, the unsafe side",
-  "likely": "goalrec writes counts at most once a second and those still owed when I die are not saved (not proven)",
-  "status": "to trace and upgrade next: this one is in the counter itself"
+  "seen": "exact seed 7: after a death the ledger's rows hold 350 signs and count.kill_ceiling says 347, so the room read 3 too large: the unsafe side",
+  "cause": "traced (reproduced on the old code): counts are written at most once a second (goalrec.SAVE_S) and the last write happens on 'frozen' or 'loop ended'. The simulator's step (rehearse.step) had its own ending: it closed the kill counter (rows to the ledger) but stopped the loop only when alive and never said 'loop ended', so after a death the rows were on disk and the owed counts were lost",
+  "live": "NOT on the live path: live.run_loop always says 'loop ended', dead or not (read, and run with a stand-in body on 5 endings: file and ledger equal)",
+  "upgrade": "rehearse.step ends with L._emit('loop ended'), live's one ending, in place of its own killc.close(). Seed 7 after it: ledger and ceiling agree at all 69 checks (373 = 373). kills_test selftest: every ending keeps every count; a rehearsed step keeps the counts of its last second, alive or dead",
+  "not_taken": "a second line (write the counts before every ledger row, kills.py _rows) covered a process that vanishes mid-loop (4 of 25 runs lost up to 2 signs) but brought in a new fault (a verdict given mid-loop could go unseen: 1 of 65 trials) and made a failed write at the loop's end worse. Taken out. Rule instead: after a loop that ended without its ending (crash, kill), audit before going on",
+  "open_recorded": [
+   "a goal.json write that fails at the loop's last write is swallowed (loop._emit)",
+   "a judge running at the same moment as a loop's write can wipe it",
+   "one failed read of goal.json drops the goal for that loop with no event",
+   "boards with deaths before this change are not comparable with later ones"
+  ]
+ },
+ "closed": {
+  "when": "2026-12-24 afternoon",
+  "why": "the owner: 'Consider marginal benefit, if you know the ability is there i think its not worth it to continue'. The abilities are there in simulation (find, attack on the move, count: never 19, 21 only by a same-swing double kill); what is missing is slimes met a minute, which only live play can measure",
+  "left": [
+   "the 10-minute mark: 0 of 20 in simulation at about 1 slime a minute",
+   "kill_moving and survive marks failed",
+   "live, when runs resume: slimes a minute standing, back and forth, jungle"
+  ]
  }
 }

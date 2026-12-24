@@ -1395,8 +1395,8 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0) + (W.t - g0)
         if end is None or end["event"] in ("frozen", "no outcome", "refused", "dead", "held"): break
     if L.places is not None: L.places.close(L)
-    if W.film: L.killc.close()                                             # live: the loop's end writes the counter's last rows
     if not L.frozen and W.life > 0: L.stop()                               # step.py: send stop (no order for it = the freeze, as live)
+    L._emit("loop ended")                                                  # live's one end (loop._emit): the last rows and every count still owed, dead or not
     W.kheld = set(); gamepad._downs.clear(); W.look_since = None
     if W.item_back: W.item = W.item_back; W.item_back = None
     S["missed"] = sorted(L.missed)
