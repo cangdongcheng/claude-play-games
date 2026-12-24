@@ -7,8 +7,8 @@ COND words (from the look only): night, day, dusk_in<S, wet, dark, foe_near, cry
 heart: a named Life Crystal at any distance that I have not given up ("give_up": looks with it in view; crystal: only one close by); reach: it is
 within the pick's reach; hx: tiles sideways to it, hy: tiles down (up: below 0), and in a task {hs} its side, {hn} the tiles sideways to come
 within reach, {hd} {hu} the tiles down or up to its level. "sheet" may be a file of core/plans.
-still: steps in a row that left me where I was (under 1.5 tiles), a death and its respawn too. "anyway": send what preflight warns of, as step.py does live since 23 Dec. "light": a task put before a step's own when the look is black and I am dry.
-"set": {"phase": NAME} on an entry changes the pilot's phase after it runs.
+wets: steps in a row that told of water. still: steps in a row that left me where I was (under 1.5 tiles), a death and its respawn too. "anyway": send what preflight warns of, as step.py does live since 23 Dec.
+"set": {"phase": NAME} on an entry changes the pilot's phase after it runs ("turn": to the other of `ways`).
 usage: rehearse_pilot.py PLAN SEEDS(a-b) STARTS OUT.jsonl"""
 import json, os, sys, re, io, contextlib, shlex, random, math
 CORE = os.path.dirname(os.path.abspath(__file__))
@@ -113,7 +113,7 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         way = phase_way(P, phase)
         ends = [x["at"] for x in rows if x.get("at")]; still = 0
         while still + 1 < len(ends) and math.dist(ends[-1 - still], ends[-2 - still]) < 1.5: still += 1
-        ctx["still"] = still
+        ctx["still"] = still; ctx["wets"] = next((k for k, x in enumerate(x for x in reversed(rows) if x.get("tasks")) if "water" not in f"{x['txt']} {x['own']}".lower()), len(rows))
         fl = Lk["s"]["floor"]["E" if way == "east" else "W"]; flo = Lk["s"]["floor"]["W" if way == "east" else "E"]
         ctx.update(cave_in=W.first_cave is not None and not W.near_surface(), floor=fl, floor_back=flo, way=way, last=last or "", tod=left if why == "dusk" else -left)
         e = next((e for e in P["cycle"] if cond_ok(e.get("if", ""), ctx)), None) if True else None
@@ -123,7 +123,6 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         tasks = [t.format(hx=hx, hy=hy, hs="east" if hx > 0 else "west", hn=hn, hd=hv, hu=hv, cx=ctx["crystal"][1] if ctx["crystal"] else 0, cy=ctx["crystal"][2] if ctx["crystal"] else 0, way=way, back=back,
                           fl=int(fl), fl45=int(min(P.get("cap", 45), fl)), flb=int(min(P.get("cap", 45), flo)),
                           fx=ctx["foe"][1] if ctx.get("foe") else 0, fside=("east" if ctx.get("foe") and ctx["foe"][1] > 0 else "west")) for t in e["tasks"]]
-        if P.get("light") and Lk["blind"] and not ctx["wet"] and "torch" in W.bar().values(): tasks = [P["light"]] + tasks              # the look is black: light first, in the same step
         first = [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": bool(Lk["blind"])}] + P.get("first", [])
         out = []
         S = rehearse.step(pre + tasks, first=first, budget=float(e.get("budget", 25)), anyway=bool(P.get("anyway")), say=out.append, S=S, think=think, stop=(lambda W, L: bool(ask(W, L))) if stop else None)
@@ -140,7 +139,7 @@ def run(P, seed, start, W=None, stop=None, calls=400):
                          idle=round(idle, 1), refused=refs, x=round(W.mx - W.spawn_x, 1), life=round(max(0, W.life)), night=W.is_night(), picks=picks,
                          sheet=[f"{x.get('unit')}->{x.get('do')}" for x in evs if x.get("event") == "sheet line"], held=[str(x.get("seen") or x.get("why"))[:100] for x in evs if x.get("event") == "held"]))
         last = f"{ev}: {txt}"
-        if e.get("set"): phase = e["set"].get("phase", phase)
+        if e.get("set"): p = e["set"].get("phase", phase); phase = next((w for w in P["ways"] if w != phase), phase) if p == "turn" else p
     W = S["W"]; G = goalrec.load(rehearse.goal_path()) or {}
     sk = [k for k in W.kills if not str(k[1]).startswith("z")]; zk = [k for k in W.kills if str(k[1]).startswith("z")]
     r = dict(seed=seed, start=start, surprises=texts, clock=round(rehearse.wall(S), 1), game=round(W.t, 1), x=round(W.mx - W.spawn_x, 1), depth=round(W.prof.get(0, 0) - W.my, 1),

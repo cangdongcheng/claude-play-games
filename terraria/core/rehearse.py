@@ -293,6 +293,7 @@ class RehearseWorld(scenario.ScenarioWorld):
         if self.fault("blank"): return world.Reading(False, None, "no reading (a sense fault)")
         if name == "wet":
             w = bool(self.waist_wet()); return world.Reading(True, {"wet": w, "depth": ("head" if self.head_under() else "waist") if w else None})
+        if name == "in_sight": return world.Reading(True, [dict(what=n, dx=dx, dy=dy) for n, dx, dy, truth, _ in things_seen(self) if truth[0] == "crystal" and n != "something"])      # the known things of a look (knowledge/known_things.json), as `named` gives them; live: nobody tells it yet
         if name == "scene" and getattr(self, "scene_on", False): return world.Reading(True, self.scene_truth())
         return super().reading(name)
 

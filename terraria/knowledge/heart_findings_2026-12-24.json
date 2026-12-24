@@ -211,5 +211,27 @@
   "reading": "the verifier: 46 % of the clock ends less than 40 tiles deep, only 4 of 20 runs reach 200 deep while the shallowest heart in a window is at a median of 205; thinking is about 61 % of the clock; a straight-down plan took 1 of 20, 2 of 20 with light reaching 30 tiles. Slower digging (stone) makes get_under worse: 8, 4, 3 of 20 at .6, 1.2, 2.0 s a tile",
   "weak_points_of_the_test": "dig time .6 s for every tile (measured on dirt); falls, light reach, lava are guesses; windows from two worlds repeat (20 seeds use 16); cover cases lie deeper (median 487) than the whole runs get; no cave creatures",
   "first_upgrade": "the walk under ground presses on: through what it cannot pass on foot by the tunnel's own motion, in the same task, and back to me only for what needs me"
+ },
+ "upgrade_1_press_on": {
+  "what": "explore ... through=1 (off by default): at a wall, after 3 jumps with no gain, or 2.5 s without a tile, the walk goes on by Tunnel's own motion inside the same call, lights as it goes, and comes back for a known thing in sight, water, a drop with no floor in sight, unlit ground, a hit, the asked tiles, its time. Sheet lines chaining tunnel back to explore did not give it (median stayed 1.0)",
+  "targets_set_before": "cover: median 15 of 30, no gain at most 5 %, new places 70 %; whole: thinking at most 40 % of the clock, a heart in view in 6 of 20, deaths in at most 8 runs; through 24 of 30; no other test worse by more than 2",
+  "scores_seeds_0": "my own run, same as the verifier's. cover FAILED: median 13.5 (was 0), no gain 24 % (was 56 %), new places 71 %. whole FAILED: 1 of 20 took a heart (was 0), in view in 1, thinking 70 % (was 76 %), deaths in 7 runs, deepest median 134. get_under 10 of 20 (was 8). through 28 of 30 with one lava death. reach 21 of 40 (was 22). down 19 of 50. take 40 of 40",
+  "scores_seeds_100": "the verifier's: cover median 13.0, no gain 23 %; whole 0 of 20, in view 0, thinking 70 %; get_under 13 (was 7); through 30 of 30",
+  "kept": "default off gives identical runs (60 of 60) and identical suite outputs; no per-seed rule; test, marks and simulator numbers untouched. Net +53 lines, plan + sheet 67 -> 53 lines. One crash path closed in review (Explore.before now clears last_ph, end_kept, hit_pending)",
+  "why_whole_still_fails": "too little lit ground where hearts are. Hearts at 200+ deep: about 0.029 per 1000 tiles (totals over the windows), i.e. one per about 34,000 tiles lit. My runs light about 350 tiles a minute there at best (unlimited torches), so about 0.3 hearts in 30 full minutes at depth. Unlimited torches did not change hearts found. Clock by depth: under 40 tiles 47 / 33 %, 200+ 8 / 18 %; 26 of 40 runs never reach 200 deep. An estimate that assumes an even spread and the simulator's light",
+  "open": [
+   "live, nothing gives 'in_sight': a through=1 call will not stop for a heart; only the look after the call shows it",
+   "lava is named by no sense: 20 lava deaths in 80 cover runs, 14 of them with lava lit within 8 tiles before the touch",
+   "live, 'a drop with no floor in sight' is mostly not sensed; this word walks down drops to 8 tiles",
+   "the plan repeats the same explore after 'no light where I dig' (64 of 344 calls in whole)",
+   "one start is a death loop in the plan, before and after (west dies, east water, 16 times)",
+   "falls that hurt in the descend the sheet sends after 'done' or 'drop': 11 in the cover replay (was 6)"
+  ],
+  "next_in_order": [
+   "get down sooner and more surely",
+   "light much more ground per minute at depth: open cave followed, light ahead, not level digging in rock",
+   "fewer calls: thinking is about 70 % of the clock"
+  ],
+  "marginal_benefit": "the simulator's light (12 tiles, through rock) and dig time are guesses, so the rate per minute is its least certain number. What is left is learned in the game: the reader on a live screen under Retro lighting, explore under ground, a torch's real reach"
  }
 }

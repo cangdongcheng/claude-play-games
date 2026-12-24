@@ -1417,7 +1417,7 @@ class Explore(Go):
     principle"; their way, measured from their films: accept a dark screen, carry the torch in hand while moving in the dark (the
     Smart Select key held), drop a torch where it is really dark, none where it is lit).
 
-        explore way=east|west [tiles=60] [trail=13] [things=1]
+        explore way=east|west [tiles=60] [trail=13] [things=1] [through=1]
 
     Legs: Go's (its jumps, its blocked count, its precise stop at N tiles), but only while the lit floor ahead (the view: core/view.py
     live, world.World.view in the sims; shifted by how far I went since it was read) is longer than my stopping way at this speed
@@ -1430,7 +1430,13 @@ class Explore(Go):
         no outcome  any named stop above with under GAIN_MIN (1) tile gained ("NO GAIN, not done; stopped by: ...") | a hit (the loop's orders take over) | fell into water (breath meter: swims back out first, as go) | the view
                  unreadable | out of time
     The result is what I read instead of a picture: "explore east: +34 tiles, 3 torch taps, 21 s; ended: water ahead at 5 tiles".
-    NOT VALIDATED LIVE: the stand-ins and world.py's light (guesses) are all it has met."""
+    NOT VALIDATED LIVE: the stand-ins and world.py's light (guesses) are all it has met.
+
+    through=1 (24 Dec; my order to dig, off by default): the call PRESSES ON. In real caves a walk ends after 6-7 tiles at a wall and each
+    ending cost me 35 s. A wall above my jump, three jumps with no gain or PRESS_S s with none is then dug by Tunnel's own motion, level, in
+    this same call, a torch placed when the light on me falls; the walk goes on where the view shows a room (OPEN lit columns). It comes back
+    for: a known thing newly in sight (the body's reading "in_sight", with where it is), water, a drop with no floor in sight, unlit ground,
+    a hit, N tiles, its time, or nothing giving where it digs."""
     name, channels, priority, needs = "explore", ("legs", "hand", "pointer"), 3, ()     # 3: the hand is the torch's (above guard, pulse)
     expect = ("walks lit ground that way until N tiles or a named stop (water, pit, wall, unlit ground, a thing), standing at the end; "
               "never more than 3 tiles onto ground that was not lit when I stepped")
@@ -1450,12 +1456,17 @@ class Explore(Go):
     JUMP, DROP = 5, 6                # scene.JUMP; scene.step_ahead's pit
     rate = dict(expect=3.0, span=4.0, unit="tiles")
     GAIN_MIN = 1.0                   # tiles: less gained than this by a named stop is no gain (one unit, as loop._stalled counts it)
+    PRESS_S, OPEN, PAST, SIGHT_EVERY = 2.5, 5, 3.0, .5      # through=: s with no tile gained = dig; lit columns that are a room to walk in, PAST tiles from where the dig began; s between asks for a known thing
 
-    def before(self, L, way="east", tiles=60, trail=13, things=1, **_):
+    def before(self, L, way="east", tiles=60, trail=13, things=1, through=0, **_):
         b = Go.before(self, L, way=way, tiles=tiles)
-        self.budget = float(tiles) / 2.0 + 12.0; self.t_start = L.clock()
+        self.press = str(through) not in ("0", "", "None"); self.dig = None; self.digs = 0; self.kind = ""; self.known0 = self.lamp_x = None; self.sight_t = -9.0
+        self.DROP = int(travel("floor_seen_deepest", 8)) if self.press else type(self).DROP      # a drop whose floor I see is walked down (the free fall is 25)
+        self.rate = Tunnel.rate if self.press else type(self).rate
+        self.budget = self.full = float(tiles) * (Tunnel.PER_TILE if self.press else .5) + 12.0; self.t_start = L.clock(); self.gain = (0.0, self.t_start)
         self.dark, self.dark_tiles, self.taps, self.tap_now, self.torch_x = False, 0.0, 0, False, []
         self.end = None; self.hit = False; self.braking = False; self.stand = 0; self.wait_t = None; self.noview_t = None
+        self.last_ph = None; self.end_kept = None; self.hit_pending = False          # 24 Dec review: one Explore serves the whole loop; a call cut short while its end torch went down left these behind (TypeError in the next call)
         self.seen0 = None; self.cand = {}; self.prev_x = L.body.x(); self.speed = 0.0; self.stop_at = None; self.out_phase = False
         return b
 
@@ -1473,7 +1484,7 @@ class Explore(Go):
 
     def _say_end(self, L, before, why):
         secs = L.clock() - self.t_start
-        return f"explore {self.way}: {self._got(L, before):+.0f} tiles, {self.taps} torch tap(s), {secs:.0f} s; ended: {why}"
+        return f"explore {self.way}: {self._got(L, before):+.0f} tiles, {self.taps} torch tap(s), {secs:.0f} s" + (f", dug through {self.digs} time(s)" if self.digs else "") + f"; ended: {why}"
 
     def _things(self, v, moved):
         """New things in the view: not there at the start (the caller saw those), not within 1.5 tiles of a torch I placed, not on me,
@@ -1510,6 +1521,8 @@ class Explore(Go):
     # ends dark and dry, before the end is told: stand, point "beside" as place does, hold use LAST_PRESS s with Smart Select held,
     # and say in the result whether the light stayed once the hand let go. The trail taps aim "beside" the same way.
     LAST_AIM, LAST_PRESS, LAST_SETTLE = .16, .2, .35
+    LAMP_NEAR = 4.0                  # tiles: a torch I placed on the way (through=) this near needs no second one at the end
+    TORCH_LAG = .5                   # s from Smart Select's key to the torch in hand (.1-.45 on film, LightPulse): the aim lasts this long where the pick was in it
 
     def want(self, L, now, before, **kw):
         if not self.way: return {}
@@ -1517,29 +1530,94 @@ class Explore(Go):
         if getattr(self, "last_ph", None) is None:
             if getattr(self, "hit_pending", False) and not self.end:
                 self.end = (False, self._say_end(L, before, "a hit (the loop's orders take over)")); c = {"legs": {}}
-            else: c = self._walk(L, now, before, **kw)
+            else: c = (self._press_on if self.press else self._walk)(L, now, before, **kw)
             if not self.end or self.hit or not self.dark or getattr(self, "last_said", None) is not None: return c
+            if self.lamp_x is not None and self._got(L, before) - self.lamp_x <= self.LAMP_NEAR: self.last_said = "my last torch lights where I stand"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c
             wet, _b = water_now(L); wb = getattr(L.body, "water_below", None)
             if wet or wet_now(L)[0] is True or (wb and wb()): self.last_said = "no torch at the end (water)"; self.end = (self.end[0], self.end[1] + "; " + self.last_said); return c
             self.end_kept, self.end = self.end, None; self.last_ph, self.last_t = "aim", now
             self.budget = (now - self.t_start) + self.LAST_AIM + self.LAST_PRESS + self.LAST_SETTLE + .6
         aim = {"at": "beside", "toward": OPP[self.way], "far": False}; el = now - self.last_t
         if self.last_ph == "aim":
-            if el >= self.LAST_AIM: self.last_ph, self.last_t = "press", now
+            if el >= (self.TORCH_LAG if self.dig else self.LAST_AIM): self.last_ph, self.last_t = "press", now
             return {"legs": {}, "hand": {"look": True}, "pointer": aim}
         if self.last_ph == "press":
             if el >= self.LAST_PRESS: self.last_ph, self.last_t = "settle", now
             return {"legs": {}, "hand": {"look": True, "use": True}, "pointer": aim}
-        if el >= self.LAST_SETTLE:                                             # the hand has let go: what light is left is the placed torch's
+        if el >= self.LAST_SETTLE and self.dig: self.last_ph = None            # a torch on the way through: dig on
+        elif el >= self.LAST_SETTLE:                                           # the hand has let go: what light is left is the placed torch's
             d, l = L.body.light(); ok = l >= LIT
             self.last_said = f"a torch placed where I stand (light on me {l:.0%} with the hand off)" if ok else f"NO light where I stand with the hand off ({l:.0%}): the end torch did not hold; place one before reading the look"
             self.end = (self.end_kept[0], self.end_kept[1] + "; " + self.last_said); self.last_ph = None; self.budget = 0.0
         return {"legs": {}}
 
-    def _walk(self, L, now, before, way="east", tiles=60, trail=13, things=1, **_):
+    def _pace(self, L, now):
         x = L.body.x(); side = 1 if self.way == "east" else -1
         step = (x - self.prev_x) * side / TILE; dt = max(1e-3, now - getattr(self, "t_prev", now - .1)); self.t_prev = now
         raw = abs(step) / dt; self.speed = max(raw, .5 * self.speed + .5 * raw); self.prev_x = x      # never under the last tick's
+        return x, side, step
+
+    def _ahead(self, L, v, x, side):
+        """-> the view's columns ahead of where I am now, how many of them I can walk, what ends them (kind, tiles) or None."""
+        moved = (x - v["x"]) * side / TILE
+        dy = L.body.y() - v.get("y", L.body.y())                                # tiles I went down since it was read: the ground ahead rises by it
+        A = [(c + int(round(dy))) if isinstance(c, int) else c for c in (__import__("view").ahead(v, self.way, moved) or [])]
+        # each column against the one before it (from my feet): a rise over my jump is a wall, a drop over DROP a pit; a stair is walkable
+        n, prev = 0, 0
+        while n < len(A) and isinstance(A[n], int) and -self.DROP <= A[n] - prev <= self.JUMP: prev = A[n]; n += 1
+        stop = None
+        if n < len(A):
+            c = A[n]
+            k = c if not isinstance(c, int) else ("wall" if c - prev > self.JUMP else "deep")
+            stop = (k, n + 1)                                                    # (what ends the lit floor, at how many tiles)
+        return moved, A, n, stop
+
+    def _need(self): return self.BRAKE * (self.speed + self.GAIN) + self.MARGIN if self.speed >= .5 else self.MARGIN + .5      # lit columns I need to stop inside them
+
+    def _in_sight(self, L, now):
+        """A known thing (the body's reading "in_sight": [{what, dx, dy}], dy down) that was not in sight when I was sent, or None."""
+        if now - self.sight_t < self.SIGHT_EVERY: return None
+        self.sight_t = now; r = L.body.reading("in_sight"); X, Y = L.body.x() / TILE, L.body.y()
+        P = [(t, (X + t["dx"], Y + t["dy"])) for t in r.value] if r.known and r.value else []
+        if self.known0 is None: self.known0 = [p for _, p in P]
+        return next((t for t, p in P if all(math.dist(p, q) > 3 for q in self.known0)), None)
+
+    def _press_on(self, L, now, before, tiles=60, **kw):
+        """One tick of through=: the walk; where it ends at what a pick opens, Tunnel's motion, until the view shows a room again."""
+        say = lambda ok, kind, why: (setattr(self, "kind", kind), setattr(self, "end", (ok, self._say_end(L, before, why))), setattr(self, "dig", None), setattr(self, "budget", 0.0), {})[-1]
+        t = self._in_sight(L, now); got = self._got(L, before)
+        if t and not self.end: return say(False, "known", f"IN SIGHT: {t['what']} at ({t['dx']:+.0f}, {t['dy']:+.0f}) tiles from me (east, down)")
+        if got >= self.gain[0] + 1.0: self.gain = (got, now)
+        q = water_q(self, L, now)
+        if self.dig and (q["under"] or q["agreed"]): self.dig = None               # the walk's own way out of water
+        if not self.dig:
+            c = self._walk(L, now, before, tiles=tiles, **kw)
+            if self.water_ahead and not self.end:                              # water far off (the minimap shows 20 tiles) is no end yet: on to KEEP before it
+                if self.water_ahead[0] <= self.KEEP: return say(True, "water", f"water ahead at {self.water_ahead[0]} tiles ({self.water_ahead[2]})")
+                self.water_ahead, self.budget = None, self.full
+            stuck = not self.end and now - self.gain[1] >= self.PRESS_S and not self.braking and not self.out_phase
+            wall = self.stop_at and self.stop_at[0] == "wall"                  # no need to stand before what I dig through
+            if not (stuck or wall or self.end and self.kind in ("wall", "blocked")): return c
+            self.dig = d = Tunnel(); self.dig0 = d.before(L, way=self.way, tiles=tiles); self.dig_x = got; self.digs += 1
+            self.end = self.stop_at = self.ahead = self.last = self.wait_t = None; self.budget, self.kind, self.braking, self.dark, self.phase = self.full, "", False, True, "run"
+            self.still, self.jumps, self.stand = 0.0, 0, 0; return {}
+        x, side, step = self._pace(L, now); v = self._steady(L, now, view_now(L)); d = self.dig
+        _, A, n, stop = self._ahead(L, v, x, side) if v else (0, [], 0, None); k = stop[0] if stop else None
+        if got >= float(tiles): self.stopped = True; self.budget = 0.0; return {}
+        if (got >= self.dig_x + self.PAST and k != "wall" and n >= self.OPEN
+                or got >= self.dig_x + 1.0 and k in ("water", "deep", "drop") and n < self._need()):      # a room, or no floor behind what I dug: the walk's, torch in hand (where the dig began the walk has judged)
+            self.dig = None; self.gain = (got, now); return {}
+        if L.body.light()[1] < self.LOW_LIT:
+            if self.lamp_x is not None and got < self.lamp_x + 1.0: return say(False, "dark", "no light where I dig: the torch did not hold, or none is left")
+            self.lamp_x = got; self.taps += 1; self.end_kept, self.last_ph, self.last_t = None, "aim", now; return {}
+        c = d.want(L, now, self.dig0, way=self.way, tiles=tiles)
+        if d.stalled: _smart_miss(d, L); return say(False, "nothing gives", f"nothing gives: neither walk, jump nor dig gained a tile ({d.STALL:g} s with the pick on it: it does not break, or it is out of reach)")
+        if d.water_ahead and d.water_ahead[0] <= self.KEEP: return say(True, "water", f"water ahead at {d.water_ahead[0]} tiles (sight and the minimap)")
+        d.water_ahead, d.budget = None, self.full
+        return c
+
+    def _walk(self, L, now, before, way="east", tiles=60, trail=13, things=1, **_):
+        x, side, step = self._pace(L, now)
         if self.end: return {}
         # under water (the breath meter) or waist deep (the minimap, WET_AGREE reads running): Go's swim out (_swim, back the way
         # I came: that ground was lit), then end. Go.want opens and closes the episode by the same witnesses.
@@ -1570,18 +1648,7 @@ class Explore(Go):
             self.noview_t = self.noview_t if self.noview_t is not None else now
             if now - self.noview_t >= self.VIEW_WAIT: self.end = (False, self._say_end(L, before, "the view unreadable (no lit look to read): nothing walked on it")); self.budget = 0.0
             self.last = None; return {"hand": {"look": True}, "pointer": {"toward": self.way, "far": False}}   # 22 Dec rehearsal: no view yet is not "dark" (it dropped a torch every 13 tiles by day)
-        self.noview_t = None
-        moved = (x - v["x"]) * side / TILE
-        dy = L.body.y() - v.get("y", L.body.y())                                # tiles I went down since it was read: the ground ahead rises by it
-        A = [(c + int(round(dy))) if isinstance(c, int) else c for c in (__import__("view").ahead(v, self.way, moved) or [])]
-        # each column against the one before it (from my feet): a rise over my jump is a wall, a drop over 6 a pit; a stair is walkable
-        n, prev = 0, 0
-        while n < len(A) and isinstance(A[n], int) and -self.DROP <= A[n] - prev <= self.JUMP: prev = A[n]; n += 1
-        stop = None
-        if n < len(A):
-            c = A[n]
-            k = c if not isinstance(c, int) else ("wall" if c - prev > self.JUMP else "deep")
-            stop = (k, n + 1)                                                    # (what ends the lit floor, at how many tiles)
+        self.noview_t = None; moved, A, n, stop = self._ahead(L, v, x, side)
         if not self.dark and ((stop and stop[0] in ("dark", "drop") and stop[1] <= self.LIGHT_AT) or L.body.light()[1] < self.LOW_LIT):
             self.dark = True; cmd = {"hand": {"look": True}, "pointer": {"toward": self.way, "far": False}}      # stays for the call
         if int(things) and self.stop_at is None:
@@ -1589,7 +1656,7 @@ class Explore(Go):
             if t: self.stop_at = ("thing", f"something stands out at ({t[0]:+.0f}, {t[1]:+.0f}) tiles from me: {t[2]}")
         # my stopping way: at a run, the speed I may have by the time the key is up; from a stand, a creep of one tick (sim 21 Dec
         # night, dim torches: standing 3-5 tiles off an unlit drop with a reach too short to show its floor; one tile off, it showed)
-        need = self.BRAKE * (self.speed + self.GAIN) + self.MARGIN if self.speed >= .5 else self.MARGIN + .5
+        need = self._need()
         if stop and stop[0] in ("water", "deep", "wall") and n < need + self.KEEP_OFF: need = max(need, n + 1.0)   # a seen hazard: kept off
         # sim 21 Dec night (rough floor, seed 8): a jump onto a step, then 9 t/s down a stair of 1-tile drops: in the air nothing slows
         # me, I coasted 10 tiles into a pool. On uneven lit ground, or on a view older than OLD s, no pressing above CAP tiles/s.
@@ -1597,7 +1664,7 @@ class Explore(Go):
         rough = any(b - a <= -1 or b - a >= 2 for a, b in zip(hs, hs[1:]))
         if (rough or now - v.get("t", now) > self.OLD) and self.speed > self.CAP: need = max(need, n + 1.0)
         if self.stop_at is None and stop and stop[0] in ("water", "deep", "wall") and n < need + self.KEEP_OFF:
-            self.stop_at = (stop[0], {"water": f"water ahead at {stop[1]} tiles", "deep": f"a pit deeper than 6 at {stop[1]} tiles",
+            self.stop_at = (stop[0], {"water": f"water ahead at {stop[1]} tiles", "deep": f"a pit deeper than {self.DROP} at {stop[1]} tiles",
                                       "wall": f"a wall above my jump at {stop[1]} tiles"}[stop[0]])
         if self.stop_at is not None or n < need:
             # brake: let go, coast to a stand inside the lit floor
@@ -1607,7 +1674,7 @@ class Explore(Go):
                 if self.stop_at is not None:
                     said = self.stop_at[1]
                     if self.stop_at[0] != "thing" and stop and stop[0] == self.stop_at[0]: said = said.rsplit(" at ", 1)[0] + f" at {stop[1]} tiles (standing)"
-                    self.end = (True, self._say_end(L, before, said)); self.budget = 0.0; return cmd
+                    self.kind = self.stop_at[0]; self.end = (True, self._say_end(L, before, said)); self.budget = 0.0; return cmd
                 if stop and stop[0] in ("dark", "drop") and self.dark:
                     self.wait_t = self.wait_t if self.wait_t is not None else now
                     if now - self.wait_t >= self.LIGHT_WAIT:
@@ -1622,9 +1689,9 @@ class Explore(Go):
         # The view says what is next: no jump unless the next column is a step up (1 is taken by walking) or unknown
         if c.get("legs") and A and isinstance(A[0], int) and A[0] <= 1 and not self.leap: c["legs"] = dict(c["legs"], jump=False); self.still = 0.0
         if getattr(self, "ahead", None):
-            k, h, dx = self.ahead; self.end = (True, self._say_end(L, before, f"the remembered look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) ahead"))
+            k, h, dx = self.ahead; self.kind = k; self.end = (True, self._say_end(L, before, f"the remembered look shows a {k} of {h:+d} tiles {abs(dx)} tile(s) ahead"))
         elif self.jumps >= 3 and self.still > 1.0:
-            self.end = (True, self._say_end(L, before, "blocked: 3 jumps, no gain (a wall I cannot jump, or something unseen)")); self.budget = 0.0
+            self.kind = "blocked"; self.end = (True, self._say_end(L, before, "blocked: 3 jumps, no gain (a wall I cannot jump, or something unseen)")); self.budget = 0.0
         c.update(cmd); return c
 
     def seen(self, L, before, way="east", tiles=60, trail=13, things=1, **_):
