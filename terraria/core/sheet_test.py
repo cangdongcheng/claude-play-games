@@ -278,6 +278,14 @@ def tests():
     B = Walker(); B.night = True; L = make_loop(B, dict(hold="freeze", lines=[dict(when="ended go: done", do="task go way=east tiles=6 until=night", why="again")]))
     L.set_stance("guard"); L.set_task("go", way="east", tiles=6, until="night"); run(L, B, 450); d = ev(L, "done")
     check(len(d) == loop.REFIRE + 1 and L.frozen and ev(L, "answer did not work"), f"S10 a task that ends done at once, {len(d)} times: the holding state, not a repeat for ever")
+    # S11 (24 Dec, the hunt board): a side named in a line is the way the task went, not every side the ending's text names
+    bank = dict(hold="freeze", lines=[dict(when="ended go: no way out east", do="task go way=west tiles=40", why="the other bank"), dict(when="ended go: no way out west", do="task go way=east tiles=40", why="the other bank"),
+                                      dict(when="ended go: west", do="task go way=east tiles=6", why="turn")])
+    L = make_loop(day(Walker()), bank); said = "no outcome NO WAY OUT west: 3 jumps from the floor with no tile gained, the highest 2 tiles: a bank. Not again this way: the other bank (east), or blocks under my feet"
+    got = [(L._line_ended("go", said, w) or {}).get("when") for w in ("west", None)]
+    check(got == ["ended go: no way out west", "ended go: no way out east"], f"S11 a walk west that found no way out west is answered by the west line (with its way; without it the old wrong match): {got}")
+    got = (L._line_ended("go", "no outcome +3.0 tiles west; walked into water (wet 2 s): back out east, the way I came", "west") or {}).get("when")
+    check(got != "ended go: no way out east", f"S11 a walk west that backed out east is not sent west again (known: its words still fit the west line by chance, which sends me east; endings should carry their own key words): {got}")
     print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

@@ -408,7 +408,7 @@ class Loop:
 
     def _has(self, event): return bool(self.orders.get(event) or self._line_for(event))
 
-    def _line_ended(self, unit, text):
+    def _line_ended(self, unit, text, way=None):
         """The sheet's line for a task's ending (goalrec.OUTCOME): the first whose unit fits (or names none) and whose words are all in
         the ending's text. None: no such line."""
         if not self.sheet: return None
@@ -418,6 +418,9 @@ class Loop:
         # 23 Dec (live, 13:04): "ended go: blocked" answered a walk that ended done: "0 after being blocked" stood in its notes.
         # The notes are description too: cut where the walk marks them (holds.NOTES).
         low = text.lower().split("; remembered:")[0].split(holds.NOTES)[0]
+        # 24 Dec (hunt board): "ended go: no way out east" answered a walk WEST that ended "NO WAY OUT west ... the other bank (east)", and sent
+        # me west again: 202 of 204 firings in three stuck runs. A side named in a line is the way the task went, not every side its text names.
+        if way in holds.OPP: low = re.sub(r"(?<!\w)" + holds.OPP[way] + r"(?!\w)", "", low)
         has = lambda w: re.search(r"(?<!\w)" + re.escape(w) + r"(?!\w)", low) is not None
         return next((l for l in self.sheet["lines"] if l["kind"] == "outcome" and l.get("unit") in (None, unit) and all(has(w) for w in l["words"])), None)
 
@@ -720,7 +723,7 @@ class Loop:
                 except Exception: pass
         # 23 Dec: the sheet's line for this ending, if I wrote one (goalrec.OUTCOME): said IN the end event (`then`), so whoever waits
         # for the task's end (step.py, rehearse.step) knows the loop goes on by itself
-        nxt = None if k["name"] == "hold" or self.frozen else self._line_ended(k["name"], f"{got} {'away' if got == DONE and k['target'].get('way') == 'away' else ''} {saw} {why}")      # a flight that ended done says only east or west
+        nxt = None if k["name"] == "hold" or self.frozen else self._line_ended(k["name"], f"{got} {'away' if got == DONE and k['target'].get('way') == 'away' else ''} {saw} {why}", k['target'].get('way'))      # a flight that ended done says only east or west
         self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
                    owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode),
                    **({"then": nxt["do"]} if nxt else {}))

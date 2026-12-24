@@ -51,22 +51,31 @@
   "no_loss": "kills_test.py selftest, ceiling and exact still exit 0; film windows not under 11 of 27"
  },
  "next": [
-  "sheet match upgrade (above), scored on the full board",
-  "the births reader in gametext.Events by the filed marks: tuned on sample A, scored once on sample B",
-  "then coin lines in the simulator at the measured rate, and the count design: one stop count.kill_room<1 for every leg, no leg timers, weapon put away in the last 3 kills (simulated: 54 to 37.5 checks a run)",
-  "back and forth by place; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate)"
+  "the births reader in gametext.Events by the filed marks: tuned on sample A, scored once on sample B (being built)",
+  "the 21 hazard (above), then coin lines in the simulator at the measured rate and the count design: one stop count.kill_room<1 for every leg, no leg timers",
+  "pockets and stairs cut short (sheet_match_fault.kept_apart); endings that carry their own key words",
+  "back and forth by place, judged live; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate)"
  ],
  "sheet_match_fault": {
   "seen": "the call 'ended go: no way out east fired 4 times in 45 s' rose from 0 to 28 firings in the 20 exact seeds after the chase was limited (27 in seed 5, standing about 1,000 s at x -1460)",
   "cause": "loop._line_ended takes a sheet line when all its words stand anywhere in the ending's text. 'ended go: no way out east' also fits 'NO WAY OUT west ... the other bank (east)' and 'walked into water ... back out east, the way I came', and answers go west: the way that just failed. Of 204 firings in three stuck replays, 2 endings really said no way out east",
   "not_the_chase": "with the old chase line switched back on at the place I stay stuck (10 calls by 900 s); the board from before the change has the same call (seed 304: 16, whole seed 5: 1). The chase change only moved the runs onto paths that reach such a pond",
   "places": "x -1460: a lake cut by the simulator's invisible stop 40 tiles inside its edge (hunt_test.field lays the first western feature across it); x -899: my own stair cut short by an audit; x +1101: open ground beside a lake",
-  "upgrade_next": "one rule in loop._line_ended: a side named in a sheet line is the way the task went (the other side's name is taken out of the text before matching). In a scratch copy: this call 0 in 6 of 6 runs; 5 calls by another line remain (a pocket shut on the east with water on the west). To score on the full board before keeping it",
   "kept_apart": [
+   "a pocket shut on one side with water on the other still loops by the line 'ended go: east'",
    "a stair cut by an audit is not taken up again",
    "the simulator's stop should not have a lake across it",
-   "this is the third patch to matching words against prose (two on 23 Dec): endings should carry their own key words"
-  ]
+   "the words of 'no way out west' still fit 'walked into water ... back out east, the way I came' by chance (it sends me east, the right way): this is the third patch to matching words against prose, and endings should carry their own key words"
+  ],
+  "upgrade": "loop._line_ended: a side named in a sheet line is the way the task went (the other side's name is taken out of the ending's text before the words are matched); sheet_test S11",
+  "board_with_it": {
+   "_note": "full board in a scratch copy, 24 Dec 10:20-11:17; the simulator is chaotic per seed, so single seeds move both ways",
+   "calls_fired_4_times": "lines in the board output, before to after: exact 28 to 6, films' counter 23 to 66, fresh seeds 31 to 30, hard supply 31 to 16. 'no way out east' is gone; what is left is 'ended go: east' in pockets shut on one side with water on the other (x -1445 at the simulator's stop, +862, +513, -77, -899)",
+   "finished": "exact 12 to 11 of 20, films' counter 16 to 17 of 20, fresh 9 to 9 of 10, hard 4 to 5 of 10: no change I can measure",
+   "exact_mark": "FAILED on this board: seed 19 ended at 21 and said 21. At 19, in one last leg of 4.8 s under held swings, two slimes died (19 to 21). The sheet match has no part in that; the path changed. The same was seen without this upgrade in a home-range trial (one run at 21 in 10)",
+   "survive": "FAILED: 1 of 20 seeds died (fresh: 1 of 10)",
+   "clock": "FAILED: 0 of 20"
+  }
  },
  "roam_range": {
   "measured": "the patrol keeps one way: 16 of 20 exact seeds reach the simulated edge (|x| 1460), walking 4,100 to 11,700 tiles a run. Kills a minute do not rise with distance from the start (0-250 tiles .85, over 1250 .58)",
@@ -86,5 +95,16 @@
    "clock": "0 of 20 in 10 minutes with audits; 20th kill at play minute median 18.8, done at wall minute median 73.9 (None)",
    "after": "kills 62 in 20 of 20 seeds; deaths 0; life left median 82 (None)"
   }
+ },
+ "the_21_hazard": {
+  "seen": "2 runs at 21 in about 120 simulated runs (with the sheet upgrade: exact seed 19; a home-range trial)",
+  "cause": "with room for one kill, the weapon is held in use until the kill sign stops the loop. The sign comes 0.2-0.5 s after the kill and is read about 3 times a second, so one or two more swings land; a second slime that was one hit from death dies too",
+  "what_a_player_does": "at 19: one slime alone, and stop swinging the moment it dies",
+  "candidates": [
+   "with room for one kill: one swing at a time, the kill sign read between swings",
+   "with room for one kill: fight only a creature that is alone within reach, step away from two",
+   "the weapon put away in the last 3 kills except against what I hurt (the count design: simulated 0 above in 10 seeds, not proven on 20)"
+  ],
+  "status": "open; it is the next thing for the count design, after the births reader is scored"
  }
 }
