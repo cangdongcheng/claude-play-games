@@ -6,6 +6,8 @@
     kills_test.py score tune|held|dense      kills.Kills on the saved witnesses: the marks table
     kills_test.py ceiling                    every labelled window through kills.Kills: count.kill_ceiling against the eye, each kill in a row
     kills_test.py exact [ORDERS]             the exact stop (kills.py exact N) with a perfect auditor, over the windows end to end
+    kills_test.py births [--sample A|B]      the pickup texts' births (gametext.Events) against those labelled by eye on my live crops
+                                             (births_labels.json). B was scored once on 24 Dec (a reader change that failed the marks and was taken out): no longer held out
     kills_test.py rows OUT SOURCE [T0 T1]    the live path (LoopKills, its ledger, the audit's sheet) on a film stretch or a crop folder
     kills_test.py selftest                   a stand-in feed (no films): the bound, low never above, the unsure event, the hook
 Sends no input."""
@@ -192,6 +194,48 @@ def exact(n=200):
                       max(r[0] for r in R), dict(collections.Counter(r[2] for r in R)), sum(a) / max(1, len(a)), a[len(a) // 2] if a else 0, max(a or [0])), " rows looked at %.0f" % (sum(r[3] for r in R) / len(R)))
 
 
+PLACES = 3                   # a reader birth matches a label at most this many crops from its first crop
+
+
+def births(sample="A"):
+    """every labelled folder of the sample through a fresh gametext.Events (crops in name order), its births against the eye's: same folder and
+    item (coin texts are one item), within PLACES crops, one to one in time order. -> were the marks met? (hunt_findings_2026-12-24.json)"""
+    import glob, numpy as np, gametext
+    from PIL import Image
+    with open(os.path.join(STORE, "births_labels.json"), encoding="utf8") as f: J = json.load(f)
+    R = gametext.Reader(save_unknown=False); hit, miss, extra, net, ms, n = [], [], [], [], [], 0
+    for d in sorted(k for k, v in J["folders"].items() if v["sample"] == sample):
+        fs = sorted(glob.glob(os.path.join(kills.LoopKills.RING_DIR, d, "*.jpg"))); at = {os.path.basename(f): i for i, f in enumerate(fs)}; E = gametext.Events(R); got = {}
+        assert len(fs) == J["folders"][d]["crops"], (d, len(fs))
+        for i, f in enumerate(fs):
+            for e in E.feed(np.asarray(Image.open(f).convert("RGB")), int(os.path.basename(f)[:5]) / 10):
+                if e["kind"] == "pickup" and e.get("birth", (e["count"] or 0) > 0): got.setdefault("coin" if e["item"].endswith(" Coin") else e["item"], []).append((i, e.get("text")))
+        want = {}
+        for b in J["births"]:
+            if b["folder"] == d: want.setdefault(b["item"].partition(":")[2] or b["item"], []).append((at[b["first_crop"]], b))
+        for it in sorted(set(got) | set(want)):
+            G, W = sorted(got.get(it, []), key=lambda x: x[0]), sorted(want.get(it, []), key=lambda x: x[0]); net.append((d, it, len(G) - len(W)))
+            while G or W:
+                if not W or G and G[0][0] < W[0][0] - PLACES: i, txt = G.pop(0); extra.append((d, os.path.basename(fs[i]), it, txt))
+                elif not G or G[0][0] > W[0][0] + PLACES: miss.append((d, it, W.pop(0)[1]))
+                else: hit.append((d, it, W.pop(0)[1], G.pop(0)))
+        ms += E.ms; n += len(fs)
+    for d, f, it, txt in extra: print("EXTRA %s %s %-12s read %r" % (d, f[:5], it, txt))
+    for d, it, b in miss: print("MISS  %s %s %-12s eye %r%s%s" % (d, b["first_crop"][:5], it, b["text_by_eye"][:60], "" if b["rebirth"] == "no" else "  rebirth " + b["rebirth"], "" if b["clear"] == "clear" else "  FAINT"))
+    def part(name, ok):
+        h, m = sum(b["clear"] == "clear" and ok(it, b) for _, it, b, _ in hit), sum(b["clear"] == "clear" and ok(it, b) for _, it, b in miss)
+        print("  %-22s %3d of %3d%s" % (name, h, h + m, "  %.1f %%" % (100 * h / (h + m)) if h + m else "")); return h, m
+    print("SAMPLE %s: %d crops, %d reader births, %d labels; ms a feed mean %.1f worst %.0f\nclear births found:" % (sample, n, len(hit) + len(extra), len(hit) + len(miss), sum(ms) / len(ms), max(ms)))
+    h, m = part("all", lambda it, b: True); is_ = lambda b: b["rebirth"] == "yes"
+    for name, of in (("coin", lambda it: it == "coin"), ("Gel", lambda it: it == "Gel"), ("other items", lambda it: it not in ("coin", "Gel"))):
+        for w, ok in (("", lambda b: True), (", new", lambda b: b["rebirth"] == "no"), (", rebirths", is_)): part(name + w, lambda it, b: of(it) and ok(b))
+    part("new births", lambda it, b: b["rebirth"] == "no"); _, pairs = part("rebirths", lambda it, b: is_(b))
+    print("net count error (reader - eye):", ", ".join("%s %s %+d" % x for x in net if x[2]) or "none", "| sum %+d" % sum(x[2] for x in net))
+    recall, false = h / max(1, h + m), len(extra) / max(1, len(hit) + len(extra)); ok = (recall >= .9, false <= .05, pairs == 0)
+    print("MARKS: recall %.1f %% (>= 90) %s | false %d of %d = %.1f %% (<= 5) %s | clear rebirths with no birth of their own %d (0) %s" % (100 * recall, "ok" if ok[0] else "NOT MET", len(extra),
+          len(hit) + len(extra), 100 * false, "ok" if ok[1] else "NOT MET", pairs, "ok" if ok[2] else "NOT MET")); return all(ok)
+
+
 def rows_of(out, source, t0=0.0, t1=1e9):
     """The live path on pictures kept: a stand-in loop whose body shows them, LoopKills with the marks reader in this process, the text
     reader on the same crops, a goal with an exact count in a folder of its own (OUT); then the audit's sheet. My swing: a film's key
@@ -368,5 +412,6 @@ if __name__ == "__main__":
     elif a[0] == "score": score(a[1])
     elif a[0] == "ceiling": sys.exit(1 if ceiling() else 0)
     elif a[0] == "exact": exact(int(a[1]) if len(a) > 1 else 200)
+    elif a[0] == "births": sys.exit(0 if births(a[a.index("--sample") + 1] if "--sample" in a else "A") else 1)
     elif a[0] == "rows": rows_of(a[1], a[2], *[float(x) for x in a[3:5]])
     else: selftest()

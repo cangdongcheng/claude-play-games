@@ -1,0 +1,392 @@
+diff --git a/terraria/core/gametext.py b/terraria/core/gametext.py
+index 526df7d..0d9c95e 100644
+--- a/terraria/core/gametext.py
++++ b/terraria/core/gametext.py
+@@ -7,7 +7,7 @@
+     read_pickups(a) -> [(text, box, mean, margin)]: pickup and coin lines read with the game's own font (since 22 Dec; at
+         1080 scale only). Damage numbers and hover names are still read by Reader.
+     Events(): stateful, fed (picture, t) about 3 a second; returns only NEW things:
+-        pickup (item, count gained), damage_dealt / damage_taken (value), name (hover text "Slime: 11/14").
++        pickup (item, birth 1 or 0, count gained or None while its digits are in doubt), damage_dealt / damage_taken (value), name (hover text "Slime: 11/14").
+ 
+     gametext.py label ID "Gel (2)"      teach: the line saved as ID reads "Gel (2)" (per glyph when the glyph count equals the
+                                         number of non-space characters, else the whole line is kept as one shape)
+@@ -40,7 +40,7 @@ gamefiles.py build (not in git); without them pickups stay unread and a note say
+ part (lower contrast than lines()) with a like-coloured part after it and none before it; the line is read left to right by a beam over
+ the grammar [prefix] name [(count)] | coin groups, each letter scored by its rendered template (fill minus its black border)
+ within 1 px. A line is accepted only if its mean, weakest letter, evidence, margin over another meaning, digit lead and
+-no-letter-before checks all pass; else it stays unread (a doubtful one only keeps its popup alive). Truth and tools:
++no-letter-before checks all pass; else it stays unread (a doubtful one gives its popup's birth, not its count). Truth and tools:
+ runs/gametext/truth (eval_truth.py, study.py, sweep.py, misses.py, bench.py). Known misses: popups tilted when new (first
+ letter scores ~.25), letters covered by damage numbers at the start, a faint '7' read as '1' (p08 418 s, '74 Copper').
+ UPGRADE OF 22 DEC NIGHT (claude_66 film round its nine kills, every frame: runs/gametext/c66_rate.py, c66_causes.py; lines read at
+@@ -70,7 +70,8 @@ CONSTANTS (and where their values came from; scale = picture width / 1920 multip
+                        (481 glyphs, 22 Dec): nearest same-letter from another label p95 0.055; nearest other letter p1 0.087.
+                        At 0.12 an unseen red '9' was read as '5' (w03 held out); at 0.07 it stays unread and is saved.
+     GEO_W = 1,1,1      weights of width, height and middle in that distance (not tuned)
+-    POP_GONE = 1.0 s   a pickup popup unseen this long is over (popups live 1-2 s; w03 'Gel' -> 'Gel (3)' had a 0.7 s gap)
++    POP_GONE = 1.0 s   a pickup popup unread this long and then read with another sure count is a new one (popups live 1-2 s;
++                       w03 'Gel' -> 'Gel (3)' had a 0.7 s gap); LIFE = 3 s when a count is in doubt or the same
+     NUM_LIFE = 1.2 s   a damage number with the same value within 40 px and rising is the same number (seen 2-4 frames)
+ """
+ import json, os, sys, time, re
+@@ -864,6 +865,11 @@ class FontReader:
+                 best[txt] = (tot, float(np.mean(scs)), min(let), pen, scs[0], o, pl, float(sum(let)) - TAU * len(let))
+         if not best: return None
+         ranked = sorted(best.items(), key=lambda kv: -kv[1][0])
++        # of strings this close with a number, one with a digit that another digit beats at its own place is no reading: '0)' is as wide as
++        # '11)' and earns less, so 'Dirt Block (10)' was read '(111)' or stayed in doubt against it (live crops, 24 Dec)
++        if len(ranked) > 1 and ranked[1][1][0] > ranked[0][1][0] - MARGIN:
++            fit = [x for x in ranked if x[1][0] <= ranked[0][1][0] - MARGIN or self.digit_lead(F, x[1][6], x[1][5][2]) >= 0]
++            if fit and any(c.isdigit() for c in fit[0][0]): ranked = fit
+         txt, (tot, m, mn, pen, b0, (pen0, top0, s0), pl, evid) = ranked[0]
+         meaning = parse(txt, 'white', ())
+         other = [v[0] for t, v in ranked[1:] if parse(t, 'white', ()) != meaning]
+@@ -880,7 +886,7 @@ class FontReader:
+             sc, _, _ = self.scores(F, dig, x, y, s, r=2)        # each other digit at its own best place nearby
+             if not inside: sc = sc[:10]                         # a count digit must also beat the closing bracket: ')' read as
+             i = '0123456789'.index(ch)                          # '1' made 'Gel (21)' of 'Gel (2)' (claude_66 311.5 s)
+-            lead = min(lead, float(sc[i] - np.delete(sc, i).max()))
++            lead = min(lead, float(sc[i] - max(np.delete(sc, i).max(), MIN_LET - DIGIT_LEAD)))      # nor is a digit sure that fits nothing
+         return lead
+ 
+ 
+@@ -1015,7 +1021,8 @@ def line_starts(a, st=None):
+ def read_pickups(a, st=None, seen=None):
+     """pickup lines in picture a (1080-scale pixels): -> [(text, box, mean, margin)]. Each line start (line_starts) is read
+     with the font; a start inside a line already read is skipped. seen: a list to get (text, box) of lines that look like
+-    text but are not sure (count or meaning in doubt): enough to know a popup is still there, never to count it."""
++    text but are not sure (text, box, hidden): the count or the meaning in doubt, or (hidden) all is sure but a letter of the
++    name that something covers (my smart cursor's tile, another line): enough for a popup that is up, never to name one."""
+     fr = font_reader(); out = []; taken = []
+     if fr is None: return out
+     PAD = 40; V = a.max(axis=2)
+@@ -1041,9 +1048,8 @@ def read_pickups(a, st=None, seen=None):
+             continue
+         txt, m, margin, mn, pen, b0 = r[:6]
+         box = (int(x0), int(y0), int(pen - PAD + x0b), int(y0 + gh))
+-        sure = accept(m, margin, mn, b0) and r[10] >= EVIDENCE_MIN
+-        looks = m >= ACCEPT and mn >= MIN_LET and r[10] >= EVIDENCE_MIN
+-        if sure or looks or RAWLOG is not None:
++        hidden = mn < MIN_LET; looks = m >= ACCEPT and r[10] >= EVIDENCE_MIN
++        if looks or RAWLOG is not None:
+             el = fr.left_letter(F, r[6], r[7], r[8]); dl = fr.digit_lead(F, r[9], r[8])
+             # the end: just past the last letter no letter stroke ('Cloud' read from 'Claude', a name in the game's interface, live
+             # crop 20261222_213621/00111: its 'e' stood there); the start: not at the picture's left edge, else it may be a tail
+@@ -1051,17 +1057,16 @@ def read_pickups(a, st=None, seen=None):
+             ee = fr.blank(F, pen, r[9][-1][2], r[8], END_W * r[8], strict=True)
+             inside_l = x0 >= EDGE_L * r[8]
+             if RAWLOG is not None: RAWLOG.append((txt, m, margin, mn, b0, box, el, dl, r[8], r[10], ee, inside_l))
+-        if sure and el < LEFT_MAX and dl >= DIGIT_LEAD and ee >= END_MIN and inside_l:
+-            taken.append(box); out.append((txt, box, m, margin))
+-        elif looks and el < LEFT_MAX and seen is not None:
+-            seen.append((txt, box))
++        if not looks or el >= LEFT_MAX or ee < END_MIN: continue
++        sure = accept(m, margin, max(mn, MIN_LET), b0) and dl >= DIGIT_LEAD and inside_l
++        if sure and not hidden: taken.append(box); out.append((txt, box, m, margin))
++        elif seen is not None and (not hidden or sure and not txt[0].isdigit()): seen.append((txt, box, hidden))
+     return out
+ 
+ 
+ # ---------------------------------------------------------------- events
+ NAME_RE = re.compile(r'^(.+?):\s*(\d+)/(\d+)$')
+ ITEM_RE = re.compile(r'^(.+?)(?:\s*\((\d+)\))?$')
+-COIN_RE = re.compile(r'^(\d+)\s*(Copper|Silver|Gold|Platinum)$')
+ # THE GAME'S ITEM-LINE GRAMMAR (22 Dec, claude_65 night: the loop counted 'pper', 'ppe', 'Gel_(', 'Gel_)', 'Copper' as items).
+ # A pickup popup is the item's name, then ' (n)' when more than one: names start with a capital and are words of letters
+ # (minor words such as 'of', 'in', 'a' are lower case; ' and - occur: "Hermes Boots", "Band of Regeneration", "Cloud in a
+@@ -1070,8 +1075,8 @@ COIN_RE = re.compile(r'^(\d+)\s*(Copper|Silver|Gold|Platinum)$')
+ # not counted, since a wrong item count is worse than a missed one (the loop's `until count.X` trusts it).
+ ITEM_NAME_RE = re.compile(r"^[A-Z][A-Za-z'\-]*(?: [A-Za-z'\-]+)*$")
+ COIN_WORDS = {'Copper', 'Silver', 'Gold', 'Platinum'}
+-# a coin popup with several kinds (claude_65: '1 Silver 57 Copper') is counted as its value in Copper Coins (100 a Silver, as the game)
+-COINS_RE = re.compile(r'^\d+ (?:Platinum|Gold|Silver|Copper)(?: \d+ (?:Gold|Silver|Copper))+$')
++# a coin popup ('26 Copper', '1 Silver 57 Copper') is one item, Copper Coin, counted as its value in copper (100 a Silver, as the game)
++COINS_RE = re.compile(r'^\d+\s*(?:Platinum|Gold|Silver|Copper)(?: \d+ (?:Gold|Silver|Copper))*$')
+ COIN_VALUE = {'Copper': 1, 'Silver': 100, 'Gold': 10000, 'Platinum': 1000000}
+ 
+ 
+@@ -1107,10 +1112,8 @@ def parse(text, colour, vocab=()):
+         if colour == 'red': return ('taken', int(text))
+         if colour in ('orange', 'yellow'): return ('dealt', int(text))
+         return None
+-    m = COIN_RE.match(text)
+-    if m: return ('pickup', m.group(2) + ' Coin', int(m.group(1)), True)
+-    if COINS_RE.match(text):                             # '9 Silver 23 Copper': one popup, several coins -> its value in copper
+-        v = sum(int(n) * COIN_VALUE[c] for n, c in re.findall(r'(\d+) (Platinum|Gold|Silver|Copper)', text))
++    if COINS_RE.match(text):
++        v = sum(int(n) * COIN_VALUE[c] for n, c in re.findall(r'(\d+)\s*(Platinum|Gold|Silver|Copper)', text))
+         return ('pickup', 'Copper Coin', v, True)
+     m = ITEM_RE.match(text)
+     if m and re.match(r'[A-Za-z]{2}', m.group(1)) and colour not in ('red', 'orange'):
+@@ -1155,12 +1158,14 @@ def popup_region(shape):
+ 
+ class Events:
+     """fed (picture, t) ~3/s. region: (x0, y0, x1, y1) to look in (default: whole picture). pointer: optional (x, y) per call."""
+-    POP_GONE = 1.0          # s unseen after which a pickup popup is over (popups live 1-2 s; frames every ~0.33 s)
++    POP_GONE = 1.0          # s unread after which another sure count is another popup (frames every ~0.33 s)
++    LIFE = 3.0              # s unread after which any line is a new popup (a coin line went unread for 2.3 s, runs/cam/w02)
++    REST, MOVED, TAIL = 3, 8, 6     # px: a popup at rest between two reads | away from its rest: reborn | narrower: a tail of the line
+     NUM_LIFE = 1.2          # s a damage number lives and rises (seen 2-4 frames in w02)
+ 
+     def __init__(self, reader=None, region=None, tag=''):
+         self.r = reader or Reader(); self.region = region; self.tag = tag
+-        self.pops = {}      # item -> [count shown, last t]
++        self.pops = {}      # item -> its popup: v shown, got (given out), sure, x (middle), y, w, still (at rest), t
+         self.nums = []      # [kind, value, x, y, t]
+         self.last_name = (None, -9)
+         self.ms = []
+@@ -1214,27 +1219,26 @@ class Events:
+                     same[0][2:] = [cx, cy, t]
+                 else:
+                     self.nums.append([kind, p[1], cx, cy, t]); out.append({'t': t, 'kind': kind, 'value': p[1], 'box': [int(v) for v in (ln.box[0] + ox, ln.box[1] + oy, ln.box[2] + ox, ln.box[3] + oy)]})
+-        # pickups and coins: the game's own font (FONT section); a popup's count only rises while it lives. A line seen but not
+-        # sure (count in doubt) keeps its popup alive: w03 'Gel' 35.0 s, unsure 35.4-36.3 s, 'Gel (3)' 37.0 s is +2, not +3
+-        for txt, box in seen:
+-            p = parse(txt, 'white', ())
+-            if p and p[0] == 'pickup' and p[1] in self.pops and t - self.pops[p[1]][1] <= self.POP_GONE: self.pops[p[1]][1] = t
+-        for txt, box, m, mg in picks:
+-            p = parse(txt, 'white', ())
+-            if p is None or p[0] != 'pickup': continue
+-            item, c = p[1], p[2]
+-            old = self.pops.get(item)
+-            if old is None or t - old[1] > self.POP_GONE:
+-                gain = c
+-            elif c > old[0]:
+-                gain = c - old[0]
++        # PICKUPS: a popup's BIRTH is a sign (a kill makes one), its count a reading: birth 1 = a new popup, or one reborn with more of its
++        # item; count None while its digits are in doubt, given out later with birth 0. One line an item and picture, the sure one first.
++        done = set()
++        for txt, box, hidden, fit in [(x[0], x[1], False, x[2]) for x in picks] + [(*x, None) for x in seen]:
++            p = parse(txt, 'white', ()); sure = hidden or fit is not None; o = p and self.pops.get(p[1])
++            if p is None or p[0] != 'pickup' or p[1] in done or hidden and (o is None or t - o['t'] > self.LIFE): continue
++            item, v = p[1], p[2]; done.add(item); x, y, w = (box[0] + box[2]) / 2 + ox, box[1] + oy, box[2] - box[0]
++            if o is None or t - o['t'] > (self.POP_GONE if sure and o['sure'] and v != o['v'] else self.LIFE):
++                birth = True; o = self.pops[item] = dict(got=0, still=False, sure=False)
+             else:
+-                gain = 0
+-                c = max(c, old[0])     # a misread lower count does not lower what was shown
+-            self.pops[item] = [c, t]
+-            if gain > 0:
+-                out.append({'t': t, 'kind': 'pickup', 'text': txt, 'item': item, 'count': gain,
+-                            'box': [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], 'fit': round(m, 3)})
++                if not sure and w < o['w'] - self.TAIL: o['t'] = t; continue
++                off = max(abs(x - o['x']), abs(y - o['y']))
++                birth = v > o['v'] and (sure and o['sure'] or o['still'] and off > self.MOVED)
++                o['still'] = off <= self.REST and not birth
++                if not birth and o['sure'] and fit is None: v = o['v']
++            gain = max(0, v - o['got']) if sure else None
++            o.update(v=v, got=o['got'] + (gain or 0), sure=sure or not birth and o['sure'], x=x, y=y, w=w, t=t)
++            if birth or gain:
++                out.append({'t': t, 'kind': 'pickup', 'text': txt, 'item': item, 'birth': int(birth), 'count': gain,
++                            'box': [box[0] + ox, box[1] + oy, box[2] + ox, box[3] + oy], 'fit': fit and round(fit, 3)})
+         return out
+ 
+ 
+diff --git a/terraria/core/gametext_test.py b/terraria/core/gametext_test.py
+index 8e758c0..121f448 100644
+--- a/terraria/core/gametext_test.py
++++ b/terraria/core/gametext_test.py
+@@ -69,7 +69,7 @@ def run_window(w, store):
+ def score(w, events, after=0.0):
+     truth = [x for x in TRUTH[w] if x[2] >= after]; got = [0] * len(truth); false = []
+     for e in events:
+-        if e['kind'] != 'pickup' or e['t'] < after - SLACK: continue
++        if e['kind'] != 'pickup' or not e['count'] or e['t'] < after - SLACK: continue
+         best = None
+         for i, (item, n, t0, t1) in enumerate(truth):
+             if e['item'] == item and t0 - SLACK <= e['t'] <= t1 + SLACK: best = i
+diff --git a/terraria/core/kills.py b/terraria/core/kills.py
+index 8c2c8ec..e4a9e89 100644
+--- a/terraria/core/kills.py
++++ b/terraria/core/kills.py
+@@ -97,6 +97,12 @@ class Drops:
+                 self.rule[it] = (k, r.get("min"), r.get("max"), always)
+         self.coins = {_item(c) for c in (d.get("coins") or {}).get("items", ())}
+ 
++    def pickup(self, e):
++        """a pickup event as a sign: (its item, how many); None when it is not one: birth 0 is the late count of a popup already told.
++        Count in doubt: the most the item drops at a kill (the safe side of the ceiling)"""
++        if e.get("kind") != "pickup" or not e.get("item") or not e.get("birth", 1): return None
++        it = _item(e["item"]); return it, int(e.get("count") or self.rule.get(it, (0, 0, 1))[2] or 1)
++
+     @classmethod
+     def load(cls, src=None):
+         if isinstance(src, Drops): return src
+@@ -116,7 +122,7 @@ def _ok_swing(sw):
+ class Rows:
+     """The ceiling and the evidence. SIGNS (each a possible kill of mine, wherever it was, while my weapon was in use or up to OLD_S after):
+         lost    a creature's mark not found in the next picture read; once for each mark (near or far, low or high, at the edge or not)
+-        drop    a drop line: as many kills as it can stand for (Gel 2 = two); a coin line: one
++        drop    a drop line's birth: as many kills as it can stand for (Gel 2 = two); a coin line's: one
+         hit     a damage number of mine with no creature mark beside it in time: the thing hit was dead or out of the crop
+     total = their sum, never paired with each other: two signs of one kill count two, so a kill needs only ONE sign to be in it.
+     Rows tile all the time my weapon was in use (a sign's row begins up to LEAD before it: a line comes after its kill; ends POST
+@@ -171,8 +177,7 @@ class Rows:
+             te = e.get("t", t)
+             if not use: continue
+             if e.get("kind") == "damage_dealt": self.hits.append(te)
+-            if e.get("kind") != "pickup" or not e.get("item"): continue
+-            it = _item(e["item"]); n = int(e.get("count") or 1)
++            it, n = self.D.pickup(e) or (None, 0)
+             if it in self.D.rule:
+                 _, a, _, always = self.D.rule[it]; out += self._sign(t, te - self.LEAD, max(1, n // a) if always else 1, "%s %d" % (it, n))
+             elif it in self.D.coins: out += self._sign(t, te - self.LEAD, 1, "coins")
+@@ -220,8 +225,7 @@ class Kills:
+                 continue
+             out += self._add(ls, "bar", 1)
+         for e in text or ():
+-            if e.get("kind") != "pickup" or not e.get("item"): continue
+-            it = _item(e["item"]); n = int(e.get("count") or 1); te = e.get("t", t)
++            it, n = self.D.pickup(e) or (None, 0); te = e.get("t", t)
+             if self.last_swing is None or te - self.last_swing > OLD_S: continue      # not from a kill of mine
+             if it in self.D.rule: out += self._add(te, "item", n, it)
+             elif it in self.D.coins: out += self._add(te, "coin", 1)
+diff --git a/terraria/core/kills_test.py b/terraria/core/kills_test.py
+index 5199748..e84265d 100644
+--- a/terraria/core/kills_test.py
++++ b/terraria/core/kills_test.py
+@@ -6,6 +6,8 @@
+     kills_test.py score tune|held|dense      kills.Kills on the saved witnesses: the marks table
+     kills_test.py ceiling                    every labelled window through kills.Kills: count.kill_ceiling against the eye, each kill in a row
+     kills_test.py exact [ORDERS]             the exact stop (kills.py exact N) with a perfect auditor, over the windows end to end
++    kills_test.py births [--sample A|B]      the pickup texts' births (gametext.Events) against those labelled by eye on my live crops
++                                             (births_labels.json); B is held out: once, on a frozen reader
+     kills_test.py rows OUT SOURCE [T0 T1]    the live path (LoopKills, its ledger, the audit's sheet) on a film stretch or a crop folder
+     kills_test.py selftest                   a stand-in feed (no films): the bound, low never above, the unsure event, the hook
+ Sends no input."""
+@@ -57,7 +59,7 @@ def harvest(split):
+             except Exception as e: tx = [{"kind": "failed", "why": str(e)[:80]}]
+             br = M.feed(c, t)
+             d = F.at(t); sw = d.swing if d is not None else None
+-            rows.append(dict(t=round(t, 3), text=[{k: v for k, v in e.items() if k in ("kind", "item", "count", "value", "box", "t", "text")} for e in tx],
++            rows.append(dict(t=round(t, 3), text=[{k: v for k, v in e.items() if k in ("kind", "item", "birth", "count", "value", "box", "t", "text")} for e in tx],
+                              bars=[e if e["kind"] != "creature_at" else dict(t=e["t"], kind="creature_at", bars=[{k: b[k] for k in ("id", "dx", "dy")} for b in e["bars"]])
+                                    for e in br], swing=sw))
+         with open(out, "w", encoding="utf8") as f: json.dump(dict(seg=s["id"], film=s["film"], t0=s["t0"], t1=s["t1"], every=EVERY, rows=rows), f)
+@@ -192,6 +194,48 @@ def exact(n=200):
+                       max(r[0] for r in R), dict(collections.Counter(r[2] for r in R)), sum(a) / max(1, len(a)), a[len(a) // 2] if a else 0, max(a or [0])), " rows looked at %.0f" % (sum(r[3] for r in R) / len(R)))
+ 
+ 
++PLACES = 3                   # a reader birth matches a label at most this many crops from its first crop
++
++
++def births(sample="A"):
++    """every labelled folder of the sample through a fresh gametext.Events (crops in name order), its births against the eye's: same folder and
++    item (coin texts are one item), within PLACES crops, one to one in time order. -> were the marks met? (hunt_findings_2026-12-24.json)"""
++    import glob, numpy as np, gametext
++    from PIL import Image
++    with open(os.path.join(STORE, "births_labels.json"), encoding="utf8") as f: J = json.load(f)
++    R = gametext.Reader(save_unknown=False); hit, miss, extra, net, ms, n = [], [], [], [], [], 0
++    for d in sorted(k for k, v in J["folders"].items() if v["sample"] == sample):
++        fs = sorted(glob.glob(os.path.join(kills.LoopKills.RING_DIR, d, "*.jpg"))); at = {os.path.basename(f): i for i, f in enumerate(fs)}; E = gametext.Events(R); got = {}
++        assert len(fs) == J["folders"][d]["crops"], (d, len(fs))
++        for i, f in enumerate(fs):
++            for e in E.feed(np.asarray(Image.open(f).convert("RGB")), int(os.path.basename(f)[:5]) / 10):
++                if e["kind"] == "pickup" and e.get("birth", (e["count"] or 0) > 0): got.setdefault("coin" if e["item"].endswith(" Coin") else e["item"], []).append((i, e.get("text")))
++        want = {}
++        for b in J["births"]:
++            if b["folder"] == d: want.setdefault(b["item"].partition(":")[2] or b["item"], []).append((at[b["first_crop"]], b))
++        for it in sorted(set(got) | set(want)):
++            G, W = sorted(got.get(it, []), key=lambda x: x[0]), sorted(want.get(it, []), key=lambda x: x[0]); net.append((d, it, len(G) - len(W)))
++            while G or W:
++                if not W or G and G[0][0] < W[0][0] - PLACES: i, txt = G.pop(0); extra.append((d, os.path.basename(fs[i]), it, txt))
++                elif not G or G[0][0] > W[0][0] + PLACES: miss.append((d, it, W.pop(0)[1]))
++                else: hit.append((d, it, W.pop(0)[1], G.pop(0)))
++        ms += E.ms; n += len(fs)
++    for d, f, it, txt in extra: print("EXTRA %s %s %-12s read %r" % (d, f[:5], it, txt))
++    for d, it, b in miss: print("MISS  %s %s %-12s eye %r%s%s" % (d, b["first_crop"][:5], it, b["text_by_eye"][:60], "" if b["rebirth"] == "no" else "  rebirth " + b["rebirth"], "" if b["clear"] == "clear" else "  FAINT"))
++    def part(name, ok):
++        h, m = sum(b["clear"] == "clear" and ok(it, b) for _, it, b, _ in hit), sum(b["clear"] == "clear" and ok(it, b) for _, it, b in miss)
++        print("  %-22s %3d of %3d%s" % (name, h, h + m, "  %.1f %%" % (100 * h / (h + m)) if h + m else "")); return h, m
++    print("SAMPLE %s: %d crops, %d reader births, %d labels; ms a feed mean %.1f worst %.0f\nclear births found:" % (sample, n, len(hit) + len(extra), len(hit) + len(miss), sum(ms) / len(ms), max(ms)))
++    h, m = part("all", lambda it, b: True); is_ = lambda b: b["rebirth"] == "yes"
++    for name, of in (("coin", lambda it: it == "coin"), ("Gel", lambda it: it == "Gel"), ("other items", lambda it: it not in ("coin", "Gel"))):
++        for w, ok in (("", lambda b: True), (", new", lambda b: b["rebirth"] == "no"), (", rebirths", is_)): part(name + w, lambda it, b: of(it) and ok(b))
++    part("new births", lambda it, b: b["rebirth"] == "no"); _, pairs = part("rebirths", lambda it, b: is_(b))
++    print("net count error (reader - eye):", ", ".join("%s %s %+d" % x for x in net if x[2]) or "none", "| sum %+d" % sum(x[2] for x in net))
++    recall, false = h / max(1, h + m), len(extra) / max(1, len(hit) + len(extra)); ok = (recall >= .9, false <= .05, pairs == 0)
++    print("MARKS: recall %.1f %% (>= 90) %s | false %d of %d = %.1f %% (<= 5) %s | clear rebirths with no birth of their own %d (0) %s" % (100 * recall, "ok" if ok[0] else "NOT MET", len(extra),
++          len(hit) + len(extra), 100 * false, "ok" if ok[1] else "NOT MET", pairs, "ok" if ok[2] else "NOT MET")); return all(ok)
++
++
+ def rows_of(out, source, t0=0.0, t1=1e9):
+     """The live path on pictures kept: a stand-in loop whose body shows them, LoopKills with the marks reader in this process, the text
+     reader on the same crops, a goal with an exact count in a folder of its own (OUT); then the audit's sheet. My swing: a film's key
+@@ -304,7 +348,55 @@ def selftest():
+         import replay
+         assert len(list(replay.frames(os.path.dirname(fs[0]), 0, 1e9, .3))) == 12
+     print("kills selftest ok: ring: 12 crops written at the loop's end, replay.frames reads them; keeping a crop %.3f ms" % ring_ms)
+-    selftest_exact()
++    selftest_births(); selftest_exact()
++
++
++def selftest_births():
++    """what makes a birth (gametext.Events on made-up lines, no pictures), and what the kill counter and the loop's counters make of one"""
++    import numpy as np, gametext, loop
++    class E(gametext.Events):
++        """fed [(t, line, ...)]: line = (text, box middle, box top, width, '+' sure | '?' in doubt | '~' a hidden letter)"""
++        def lines(self, rows):
++            out = []; keep = gametext.read_pickups
++            def read(a, st=None, seen=None):
++                L = [(x, (int(m - w / 2), y, int(m + w / 2), y + 13), k) for x, m, y, w, k in now]; seen += [(x, b, k == "~") for x, b, k in L if k != "+"]
++                return [(x, b, .7, .5) for x, b, k in L if k == "+"]
++            gametext.read_pickups = read
++            try:
++                for t, *now in rows: out += self.feed(np.zeros((40, 60, 3), np.uint8), t)
++            finally: gametext.read_pickups = keep
++            return [(e["birth"], e["count"]) for e in out]
++    R = gametext.Reader(save_unknown=False); born = lambda *rows: E(R).lines([(i * .3, r) if isinstance(r[0], str) else r for i, r in enumerate(rows)])
++    c = lambda x, k="+", m=250, y=60, w=80: (x, m, y, w, k)
++    for why, got, want in (
++        ("a coin line in doubt for 5 reads", born(*[c("26 Copper", "?")] * 5), [(1, None)]),
++        ("in doubt, then sure", born(c("26 Copper", "?"), c("24 Copper")), [(1, None), (0, 24)]),
++        ("Gel, then Gel (3) higher up", born(c("Gel"), c("Gel (3)", y=40)), [(1, 1), (1, 2)]),
++        ("reborn with its digits in doubt", born(c("22 Copper"), c("22 Copper"), c("28 Copper", "?", m=278)), [(1, 22), (1, None)]),
++        ("the tail of a line", born(c("1 Silver 30 Copper", w=144), c("1 Silver 30 Copper", w=144), c("711 Copper", "?", m=283, w=78)), [(1, 130)]),
++        ("the same Gel (2), I move", born(c("Gel (2)"), c("Gel (2)", y=77), c("Gel (2)", y=43)), [(1, 2)]),
++        ("digits in doubt on a text still rising", born(c("42 Copper", "?", y=83), c("92 Copper", "?")), [(1, None)]),
++        ("unread for 1.2 s", born((0, c("Dirt Block (2)")), (1.2, c("Dirt Block (2)"))), [(1, 2)]),
++        ("digits in doubt while I walk", born(c("14 Copper", "?"), c("4 Copper", "?", m=262, w=70), c("34 Copper", "?", m=274), c("14 Copper", "?", m=286)), [(1, None)]),
++        ("another sure count after 1.2 s", born((0, c("50 Copper")), (1.2, c("20 Copper"))), [(1, 50), (1, 20)]),
++        ("a letter hidden: only a popup that is up", born(c("Mud Block (2)", "~"), c("Mud Block (2)"), c("Mud Block (3)", "~"), c("Mud Block (1)", "~"), c("Mud Block (3)")), [(1, 2), (1, 1)]),
++        ("misread high once", born(c("Gel (9)"), c("Gel (2)"), c("Gel (3)")), [(1, 9), (1, 0)])): assert got == want, (why, got, want)
++    sw = dict(active=True, reach=3.75); ev = lambda t, item, birth, n: dict(kind="pickup", item=item, birth=birth, count=n, t=t)
++    K = kills.Kills(); up = lambda t, *a: (K.feed(t, text=[ev(t, *a)], swing=sw), K.state()["ceiling"])[1]
++    assert (up(1.0, "Copper Coin", 1, None), up(1.3, "Copper Coin", 0, 24)) == (1, 1), "a coin birth and its late value: one possible kill"
++    assert (up(2.0, "Gel", 1, None), up(2.3, "Gel", 0, 2)) == (3, 3), "a Gel birth of unknown count: the most a slime drops, its late value nothing"
++    K.feed(9.0, swing=sw); n = len(K.eps); up(9.1, "Gel", 0, 1); assert K.open is None and len(K.eps) == n, "a late value opens no episode"
++    class B:
++        q = [[ev(0, "Gel", 1, None)], [ev(0, "Gel", 0, 2)], [ev(0, "Gel", 1, 1)]]
++        def vitals(s): return dict(life=100.0, slain=False)
++        def need(s, n): return []
++        def freeze(s): pass
++        def apply(s, c): pass
++        def text_events(s): return s.q.pop(0) if s.q else []
++    T = [0.0]; L = loop.Loop(B(), mode="practice", clock=lambda: T[0]); L.killc = kills.LoopKills(proc=False, ring=False)
++    for _ in range(4): L.tick(); T[0] += .1
++    assert L.count.get("Gel") == 3, L.count                                        # every value reaches count.<item> once
++    print("kills selftest ok: births: 12 made-up line runs, a birth is the sign, a late count adds none, count.Gel gets each value once")
+ 
+ 
+ def selftest_exact():
+@@ -368,5 +460,6 @@ if __name__ == "__main__":
+     elif a[0] == "score": score(a[1])
+     elif a[0] == "ceiling": sys.exit(1 if ceiling() else 0)
+     elif a[0] == "exact": exact(int(a[1]) if len(a) > 1 else 200)
++    elif a[0] == "births": sys.exit(0 if births(a[a.index("--sample") + 1] if "--sample" in a else "A") else 1)
+     elif a[0] == "rows": rows_of(a[1], a[2], *[float(x) for x in a[3:5]])
+     else: selftest()
+diff --git a/terraria/core/replay.py b/terraria/core/replay.py
+index 935b54b..5f2854b 100644
+--- a/terraria/core/replay.py
++++ b/terraria/core/replay.py
+@@ -95,7 +95,7 @@ class GametextSense:
+     def feed(self, a, t): return self.e.feed(a, t)
+ 
+     def show(self, out):
+-        return '; '.join(f"{e['kind']} {e.get('value', e.get('text', ''))}" + (f" x{e['count']}" if 'count' in e else '') for e in out) or '-'
++        return '; '.join(f"{e['kind']} {e.get('value', e.get('text', ''))}" + (f" x{e['count']}" if e.get('count') else '') for e in out) or '-'
+ 
+     def cost(self): return self.e.ms
+ 

@@ -51,10 +51,10 @@
   "no_loss": "kills_test.py selftest, ceiling and exact still exit 0; film windows not under 11 of 27"
  },
  "next": [
-  "the births reader in gametext.Events by the filed marks: tuned on sample A, scored once on sample B (being built)",
-  "the 21 hazard (above), then coin lines in the simulator at the measured rate and the count design: one stop count.kill_room<1 for every leg, no leg timers",
+  "the 21 hazard: with room for one kill, two slimes in reach can die in the same swing; find the mechanism in the simulated run and a general rule for the last kills",
+  "then the count design: one stop count.kill_room<1 for every leg, no leg timers; coin lines in the simulator at the measured rate (about 0.8 a kill)",
   "pockets and stairs cut short (sheet_match_fault.kept_apart); endings that carry their own key words",
-  "back and forth by place, judged live; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate)"
+  "back and forth by place, judged live; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate); the line finder for coin texts over trunks"
  ],
  "sheet_match_fault": {
   "seen": "the call 'ended go: no way out east fired 4 times in 45 s' rose from 0 to 28 firings in the 20 exact seeds after the chase was limited (27 in seed 5, standing about 1,000 s at x -1460)",
@@ -106,5 +106,20 @@
    "the weapon put away in the last 3 kills except against what I hurt (the count design: simulated 0 above in 10 seeds, not proven on 20)"
   ],
   "status": "open; it is the next thing for the count design, after the births reader is scored"
+ },
+ "births_reader_attempt": {
+  "what": "24 Dec: one editor built the births design in gametext.Events (one track per item; a line with its digits in doubt may start or keep a text; fields birth and count), tuned on sample A only; two verifiers followed. Scorer: kills_test.py births --sample A|B",
+  "marks": "FAILED on both samples. Recall of clear births: A 89.7 % (227 of 253), B 83.6 % (97 of 116), mark 90 %. Clear rebirths with no birth of their own: A 24, B 14, mark 0. False births MET: A 0 of 263, B 4 of 108 = 3.7 %. no_loss MET (film windows 16 of 27)",
+  "present_reader_same_labels": "mine, after taking the change out: A 74.7 % (189 of 253), B 67.2 % (78 of 116); false A 2 of 222, B 4 of 85; rebirths with no birth A 61, B 31",
+  "coin_texts_which_count_kills": "present reader: A 10 of 11, B 12 of 17 (22 of 28 = 79 %). With the change: A 10 of 11, B 14 of 17 (86 %). Gel: 14 of 15 both ways. On B the two slime kills whose coin text was never read both had a 'Gel (2)' birth within 3 crops",
+  "what_the_misses_are": "most are block texts reborn every 3-4 crops while digging. Coin misses: the text over a tree trunk of a like colour, overlapped by the Gel text, or small and dim when new: the line is not found at all, so tracking rules do not help",
+  "count_faults_found_by_the_code_verifier": [
+   "a second kill whose text shows the same number 1.0-3.0 s after the first text's last read makes no birth (the 3 s life for equal values): the ceiling goes too low",
+   "a sure number that dips once and comes back makes a false birth, counted as the item's most per kill",
+   "a Gel number that becomes sure late no longer raises the ceiling ('Gel (6)': 6 signs before, 2 after)"
+  ],
+  "decision": "taken out of the tree: on my live crops it gained 2 coin texts of 28 and brought three ways to a wrong count. The scorer and the labels stay. The diff is kept as knowledge/kills/births_reader_attempt_2026-12-24.patch",
+  "what_it_means": "a text birth is a good hint (about 4 kills in 5 by the coin text alone, nearly none false) but not a counter: 'not 21' cannot rest on it. The bound stays the ledger and my own eye",
+  "sample_B": "spent: scored once with the change. A new reader attempt needs new held-out labels (81 kills_cam folders are in neither sample)"
  }
 }
