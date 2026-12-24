@@ -51,10 +51,11 @@
   "no_loss": "kills_test.py selftest, ceiling and exact still exit 0; film windows not under 11 of 27"
  },
  "next": [
-  "the 21 hazard: with room for one kill, two slimes in reach can die in the same swing; find the mechanism in the simulated run and a general rule for the last kills",
-  "then the count design: one stop count.kill_room<1 for every leg, no leg timers; coin lines in the simulator at the measured rate (about 0.8 a kill)",
-  "pockets and stairs cut short (sheet_match_fault.kept_apart); endings that carry their own key words",
-  "back and forth by place, judged live; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate); the line finder for coin texts over trunks"
+  "count lost at a death (above)",
+  "the last kills: my look before each last leg, lone target with height, leave a pit or group first; measured by exposure",
+  "the count design: one stop count.kill_room<1 for every leg, no leg timers; kill signs in the simulator at the live delay and the films' rate",
+  "pockets and stairs cut short; endings that carry their own key words",
+  "live, when runs resume: slimes met a minute standing, back and forth, and in the jungle; the bars and texts as kill signs at live speed"
  ],
  "sheet_match_fault": {
   "seen": "the call 'ended go: no way out east fired 4 times in 45 s' rose from 0 to 28 firings in the 20 exact seeds after the chase was limited (27 in seed 5, standing about 1,000 s at x -1460)",
@@ -97,15 +98,21 @@
   }
  },
  "the_21_hazard": {
-  "seen": "2 runs at 21 in about 120 simulated runs (with the sheet upgrade: exact seed 19; a home-range trial)",
-  "cause": "with room for one kill, the weapon is held in use until the kill sign stops the loop. The sign comes 0.2-0.5 s after the kill and is read about 3 times a second, so one or two more swings land; a second slime that was one hit from death dies too",
-  "what_a_player_does": "at 19: one slime alone, and stop swinging the moment it dies",
-  "candidates": [
-   "with room for one kill: one swing at a time, the kill sign read between swings",
-   "with room for one kill: fight only a creature that is alone within reach, step away from two",
-   "the weapon put away in the last 3 kills except against what I hurt (the count design: simulated 0 above in 10 seeds, not proven on 20)"
+  "seen": "2 runs at 21 in about 120 simulated runs (exact seed 19 on the present code; a home-range trial)",
+  "mechanism": "replayed tick by tick (seed 19): the 19th kill's sign stopped the loop in 0.05 s, as it should. My check then gave room for one and sent the hunt again with two weak slimes on top of me in a 2-wide pit (17 of 23 and 13 of 14 life gone). The FIRST swing of the new leg met both and both died in the same instant: 19 to 21. No faster sign, stop or 'one swing at a time' prevents that; only not swinging with two in reach does",
+  "base_rate": "6 seeds, 115 gaps between kills: two kills inside one swing 3 times (2.6 %); a swing hit two or more slimes in 13 of 503 swings that hit. About 2-5 % of finished runs would end at 21. On film close pairs are more common (5 of 18 kills followed by another within 2.6 s) but nobody can say 'same swing' at 3-4 pictures a second",
+  "senses": "nothing tells the body how many creatures are in reach. The life bars (L.hurt keeps every bar with its place and life left) give the hurt ones only; touching bars are the bar reader's main miss. My own look at the parked picture before each last leg shows all of them, and the game stands still for it",
+  "arms_tried_in_scratch": {
+   "weapon_gate": "weapon only after a hit on me or near what I hurt, in the last 3: put into the same moment it still made 21 (the hit on me opens the gate). 20 seeds: 0 above (seed 19 took another path), 11 finished, one new death at 19, last 3 kills 4.0 min instead of 2.5. Not taken",
+   "one_swing_at_a_time": "with room for one: the same first swing still kills both. 20 seeds: 0 above, 8 finished instead of 11, 2 new deaths, 1.9 instead of 1.1 min a kill at the end. Not taken. It aims at the late kill sign live (0.25-1.05 s, one to three more swings begun), which the simulator cannot judge: it gives the sign in 0.05 s",
+   "lone_target": "my look before each last leg gives who is near; the guard puts the weapon away while more creatures than the room are in reach. It stopped this 21 (true 20), but acted in only 3 of 20 runs and cost one death: weapon away for 13 s in the pit with a slime on me. With the life bars alone (no look): still 21. Not taken as built"
+  },
+  "simulator_choices_that_matter": [
+   "half the slimes are 'silent' (no bar, no number, no text): a chosen hard test of the counter, not what films show; it also hid both slimes from the life bars and left the weapon in use 4.4 s after the 20th kill",
+   "a swing hits every slime in its arc once; slimes may overlap fully and gather in a pit",
+   "the kill sign comes in 0-0.1 s; live it is 0.25-1 s"
   ],
-  "status": "open; it is the next thing for the count design, after the births reader is scored"
+  "status": "open. What stands: at room for one, ask who is in reach BEFORE the swing (my look at the parked picture), get out of a pit or a group first, take one alone. To be built with height counted and leaving first, and measured by swings begun with too many in reach, not by 0 runs in 20"
  },
  "births_reader_attempt": {
   "what": "24 Dec: one editor built the births design in gametext.Events (one track per item; a line with its digits in doubt may start or keep a text; fields birth and count), tuned on sample A only; two verifiers followed. Scorer: kills_test.py births --sample A|B",
@@ -121,5 +128,10 @@
   "decision": "taken out of the tree: on my live crops it gained 2 coin texts of 28 and brought three ways to a wrong count. The scorer and the labels stay. The diff is kept as knowledge/kills/births_reader_attempt_2026-12-24.patch",
   "what_it_means": "a text birth is a good hint (about 4 kills in 5 by the coin text alone, nearly none false) but not a counter: 'not 21' cannot rest on it. The bound stays the ledger and my own eye",
   "sample_B": "spent: scored once with the change. A new reader attempt needs new held-out labels (81 kills_cam folders are in neither sample)"
+ },
+ "count_lost_at_a_death": {
+  "seen": "exact seed 7: after a death the ledger's rows hold 350 signs and count.kill_ceiling says 347, so at 19 judged kills the room read 4, not 1: the stop is too loose, the unsafe side",
+  "likely": "goalrec writes counts at most once a second and those still owed when I die are not saved (not proven)",
+  "status": "to trace and upgrade next: this one is in the counter itself"
  }
 }
