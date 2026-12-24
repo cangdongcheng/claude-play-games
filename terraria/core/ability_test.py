@@ -1,6 +1,7 @@
 """core/ability_test.py   The abilities of knowledge/abilities.json, each measured on its FAMILY of generated situations (23 Dec 2026).
 
     ability_test.py [ID ...] [--seeds N] [--quick] [-v]     the board (all, or the named abilities); written to runs/ability_board.json
+    ability_test.py hunt [ID ...] [--plan patrol|hunt]           the "hunt" abilities (kill exactly N): hunt_test.py
     ability_test.py agree                                   the live events of 23 Dec beside what the stand-in gives for the same order
 
 The player is the real one: loop.Loop, holds.make(), the guards, a goal and a sheet, opened and stepped by rehearse.py (new, step).
@@ -37,9 +38,9 @@ def shift(W, x, h):
     for c in range(x, world.X1 - 4):
         top = W.prof[c] + h; W.solid[c - world.X0, :top - world.Y0] = True; W.solid[c - world.X0, top - world.Y0:] = False; W.prof[c] = W.surface[c] = top
     R._clear_trees(W, x - 2, x + 2); W._top = None
-def rough(W, r, p, upto):
+def rough(W, r, p, upto, x=14):
     """Rises, dips, pits, trunks at random spacing up to `upto`. -> text."""
-    x, out = 14, []
+    out = []
     while x < upto:
         k = r.choice(p["kinds"]); q = lambda n: r.randint(*p[n])
         if k == "rise": h, w = q("rise_h"), q("rise_w"); out.append(R.add_ledge(W, x, h, w)); x += w + 3 * h
@@ -261,6 +262,7 @@ def settings(D):
 def main(a):
     D = json.load(open(FILE, encoding="utf-8")); settings(D); quick = "--quick" in a; t0 = time.time(); said = print if "-v" in a else (lambda *x: None)
     if a[:1] == ["agree"]: return agree(said)
+    if a[:1] == ["hunt"]: import hunt_test; return hunt_test.main(a)
     n = int(a[a.index("--seeds") + 1]) if "--seeds" in a else None; ids = [x for i, x in enumerate(a) if not x.startswith("-") and a[i - 1:i] != ["--seeds"]]; board = []
     for A in D["abilities"]:
         if ids and A["id"] not in ids: continue

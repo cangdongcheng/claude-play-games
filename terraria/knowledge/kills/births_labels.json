@@ -1,0 +1,5108 @@
+{
+"_what": "By-eye labels of pickup-text births on my crisp live crops (runs/kills_cam, 512x192 around me), made 24 Dec 2026 by four labellers and a checker each, with no reader and no meta.json. A birth = a pickup text that appears, or is reborn small above my head with a higher number (rebirth yes). Sample A (tune) = sorted folder index % 4 == 0; sample B (held out, score once) = index % 4 == 2. Folders listed with no birth were looked at and showed none. Pass marks: knowledge/hunt_findings_2026-12-24.json, births_reader_pass_marks.",
+"not_checked": [
+"pickups inside crop gaps (no picture exists)",
+"blank white first crops",
+"creature_near and last_crop were not checked label by label"
+],
+"folders": {
+"20261222_212522": {
+"sample": "A",
+"part": "A1",
+"crops": 39
+},
+"20261222_212657": {
+"sample": "B",
+"part": "B1",
+"crops": 60
+},
+"20261222_212845": {
+"sample": "A",
+"part": "A2",
+"crops": 7
+},
+"20261222_213007": {
+"sample": "B",
+"part": "B2",
+"crops": 8
+},
+"20261222_213202": {
+"sample": "A",
+"part": "A1",
+"crops": 2
+},
+"20261222_213545": {
+"sample": "B",
+"part": "B1",
+"crops": 12
+},
+"20261222_213737": {
+"sample": "A",
+"part": "A2",
+"crops": 7
+},
+"20261222_214003": {
+"sample": "B",
+"part": "B2",
+"crops": 3
+},
+"20261223_012121": {
+"sample": "A",
+"part": "A1",
+"crops": 2
+},
+"20261223_013223": {
+"sample": "B",
+"part": "B1",
+"crops": 50
+},
+"20261223_013732": {
+"sample": "A",
+"part": "A2",
+"crops": 57
+},
+"20261223_014132": {
+"sample": "B",
+"part": "B2",
+"crops": 54
+},
+"20261223_015014": {
+"sample": "A",
+"part": "A1",
+"crops": 119
+},
+"20261223_020234": {
+"sample": "B",
+"part": "B1",
+"crops": 252
+},
+"20261223_020640": {
+"sample": "A",
+"part": "A2",
+"crops": 59
+},
+"20261223_022715": {
+"sample": "B",
+"part": "B2",
+"crops": 63
+},
+"20261223_022938": {
+"sample": "A",
+"part": "A1",
+"crops": 11
+},
+"20261223_023044": {
+"sample": "B",
+"part": "B1",
+"crops": 44
+},
+"20261223_023357": {
+"sample": "A",
+"part": "A2",
+"crops": 82
+},
+"20261223_023745": {
+"sample": "B",
+"part": "B2",
+"crops": 136
+},
+"20261223_024319": {
+"sample": "A",
+"part": "A1",
+"crops": 18
+},
+"20261223_030702": {
+"sample": "B",
+"part": "B1",
+"crops": 56
+},
+"20261223_030825": {
+"sample": "A",
+"part": "A2",
+"crops": 15
+},
+"20261223_095508": {
+"sample": "B",
+"part": "B2",
+"crops": 5
+},
+"20261223_095720": {
+"sample": "A",
+"part": "A1",
+"crops": 57
+},
+"20261223_100449": {
+"sample": "B",
+"part": "B1",
+"crops": 83
+},
+"20261223_100840": {
+"sample": "A",
+"part": "A2",
+"crops": 31
+},
+"20261223_125811": {
+"sample": "B",
+"part": "B2",
+"crops": 122
+},
+"20261223_130047": {
+"sample": "A",
+"part": "A1",
+"crops": 54
+},
+"20261223_130514": {
+"sample": "B",
+"part": "B1",
+"crops": 86
+},
+"20261223_130719": {
+"sample": "A",
+"part": "A2",
+"crops": 2
+},
+"20261223_133411": {
+"sample": "B",
+"part": "B2",
+"crops": 20
+},
+"20261223_133510": {
+"sample": "A",
+"part": "A1",
+"crops": 9
+},
+"20261223_141439": {
+"sample": "B",
+"part": "B1",
+"crops": 49
+},
+"20261223_141745": {
+"sample": "A",
+"part": "A2",
+"crops": 53
+},
+"20261223_142014": {
+"sample": "B",
+"part": "B2",
+"crops": 59
+},
+"20261223_150224": {
+"sample": "A",
+"part": "A1",
+"crops": 113
+},
+"20261223_150610": {
+"sample": "B",
+"part": "B1",
+"crops": 102
+},
+"20261223_150909": {
+"sample": "A",
+"part": "A2",
+"crops": 45
+},
+"20261223_151014": {
+"sample": "B",
+"part": "B2",
+"crops": 24
+},
+"20261223_151133": {
+"sample": "A",
+"part": "A1",
+"crops": 133
+},
+"20261223_153041": {
+"sample": "B",
+"part": "B1",
+"crops": 10
+},
+"20261223_153242": {
+"sample": "A",
+"part": "A2",
+"crops": 61
+},
+"20261223_153417": {
+"sample": "B",
+"part": "B2",
+"crops": 109
+},
+"20261223_154040": {
+"sample": "A",
+"part": "A1",
+"crops": 59
+},
+"20261223_154416": {
+"sample": "B",
+"part": "B1",
+"crops": 52
+},
+"20261223_154640": {
+"sample": "A",
+"part": "A2",
+"crops": 59
+},
+"20261223_155010": {
+"sample": "B",
+"part": "B2",
+"crops": 2
+},
+"20261223_155236": {
+"sample": "A",
+"part": "A1",
+"crops": 1
+},
+"20261223_155437": {
+"sample": "B",
+"part": "B1",
+"crops": 70
+},
+"20261223_155730": {
+"sample": "A",
+"part": "A2",
+"crops": 93
+},
+"20261223_160052": {
+"sample": "B",
+"part": "B2",
+"crops": 56
+},
+"20261223_160225": {
+"sample": "A",
+"part": "A1",
+"crops": 36
+},
+"20261223_164005": {
+"sample": "B",
+"part": "B1",
+"crops": 22
+},
+"20261223_164056": {
+"sample": "A",
+"part": "A2",
+"crops": 56
+},
+"20261223_165114": {
+"sample": "B",
+"part": "B2",
+"crops": 56
+},
+"20261223_165418": {
+"sample": "A",
+"part": "A1",
+"crops": 52
+},
+"20261223_165529": {
+"sample": "B",
+"part": "B1",
+"crops": 30
+},
+"20261223_165655": {
+"sample": "A",
+"part": "A2",
+"crops": 71
+},
+"20261223_172333": {
+"sample": "B",
+"part": "B2",
+"crops": 44
+},
+"20261223_172932": {
+"sample": "A",
+"part": "A1",
+"crops": 47
+},
+"20261223_173638": {
+"sample": "B",
+"part": "B1",
+"crops": 26
+},
+"20261223_174033": {
+"sample": "A",
+"part": "A2",
+"crops": 8
+},
+"20261223_174124": {
+"sample": "B",
+"part": "B2",
+"crops": 6
+},
+"20261223_174236": {
+"sample": "A",
+"part": "A1",
+"crops": 6
+},
+"20261223_174817": {
+"sample": "B",
+"part": "B1",
+"crops": 18
+},
+"20261223_174911": {
+"sample": "A",
+"part": "A2",
+"crops": 10
+},
+"20261223_175048": {
+"sample": "B",
+"part": "B2",
+"crops": 14
+},
+"20261223_175152": {
+"sample": "A",
+"part": "A1",
+"crops": 35
+},
+"20261223_175335": {
+"sample": "B",
+"part": "B1",
+"crops": 1
+},
+"20261223_183924": {
+"sample": "A",
+"part": "A2",
+"crops": 11
+},
+"20261223_184044": {
+"sample": "B",
+"part": "B2",
+"crops": 7
+},
+"20261223_184323": {
+"sample": "A",
+"part": "A1",
+"crops": 18
+},
+"20261223_184508": {
+"sample": "B",
+"part": "B1",
+"crops": 18
+},
+"20261223_184631": {
+"sample": "A",
+"part": "A2",
+"crops": 27
+},
+"20261223_184754": {
+"sample": "B",
+"part": "B2",
+"crops": 20
+},
+"20261223_184916": {
+"sample": "A",
+"part": "A1",
+"crops": 18
+},
+"20261223_185028": {
+"sample": "B",
+"part": "B1",
+"crops": 5
+},
+"20261223_185137": {
+"sample": "A",
+"part": "A2",
+"crops": 6
+},
+"20261223_185851": {
+"sample": "B",
+"part": "B2",
+"crops": 22
+},
+"20261223_190024": {
+"sample": "A",
+"part": "A1",
+"crops": 80
+},
+"20261223_190154": {
+"sample": "B",
+"part": "B1",
+"crops": 3
+}
+},
+"births": [
+{
+"sample": "A",
+"folder": "20261223_015014",
+"first_crop": "00167.jpg",
+"last_crop": "00189.jpg",
+"item": "coin",
+"text_by_eye": "83 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_015014",
+"first_crop": "00339.jpg",
+"last_crop": "00353.jpg",
+"item": "coin",
+"text_by_eye": "1 Silver 17 Copper [grey-white text, not orange]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_015014",
+"first_crop": "00339.jpg",
+"last_crop": "00353.jpg",
+"item": "other:Wooden Arrow",
+"text_by_eye": "Wooden Arrow (3)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_095720",
+"first_crop": "00135.jpg",
+"last_crop": "00147.jpg",
+"item": "coin",
+"text_by_eye": "1 Silver 15 Copper [grey-white; I jumped, so it is below me; slides off left]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_130047",
+"first_crop": "00240.jpg",
+"last_crop": "00247.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block [next crop is 00257, gap]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_150224",
+"first_crop": "00265.jpg",
+"last_crop": "00272.jpg",
+"item": "coin",
+"text_by_eye": "58 Copper [no crops 00237-00264, so its start is not seen]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "other:vulture (last seen at 00225, before the crop gap)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00081.jpg",
+"last_crop": "00081.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00085.jpg",
+"last_crop": "00089.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00089.jpg",
+"last_crop": "00103.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00093.jpg",
+"last_crop": "00093.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00099.jpg",
+"last_crop": "00099.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00103.jpg",
+"last_crop": "00110.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00107.jpg",
+"last_crop": "00107.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00110.jpg",
+"last_crop": "00124.jpg",
+"item": "Gel",
+"text_by_eye": "Gel? [a short white word almost fully hidden under \"35 Copper\"; only its top and right edge show; Gel (2) follows]",
+"rebirth": "no",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00110.jpg",
+"last_crop": "00124.jpg",
+"item": "coin",
+"text_by_eye": "35 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00110.jpg",
+"last_crop": "00117.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00110.jpg",
+"last_crop": "00156.jpg",
+"item": "other:Present",
+"text_by_eye": "Present [blue; from 00138 only its lower edge is inside the crop]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00114.jpg",
+"last_crop": "00121.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00121.jpg",
+"last_crop": "00124.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00124.jpg",
+"last_crop": "00138.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00128.jpg",
+"last_crop": "00156.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00128.jpg",
+"last_crop": "00163.jpg",
+"item": "coin",
+"text_by_eye": "86 Copper",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00128.jpg",
+"last_crop": "00128.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00131.jpg",
+"last_crop": "00134.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (6)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00138.jpg",
+"last_crop": "00141.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00141.jpg",
+"last_crop": "00148.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00144.jpg",
+"last_crop": "00152.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (8)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00152.jpg",
+"last_crop": "00159.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00156.jpg",
+"last_crop": "00156.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00159.jpg",
+"last_crop": "00163.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00163.jpg",
+"last_crop": "00173.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00166.jpg",
+"last_crop": "00170.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (11)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00173.jpg",
+"last_crop": "00180.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (12)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00177.jpg",
+"last_crop": "00177.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (11)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00180.jpg",
+"last_crop": "00191.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (12)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00184.jpg",
+"last_crop": "00184.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (13)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00188.jpg",
+"last_crop": "00195.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (14)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00195.jpg",
+"last_crop": "00219.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (13)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00198.jpg",
+"last_crop": "00198.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (15)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00202.jpg",
+"last_crop": "00205.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (16)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00208.jpg",
+"last_crop": "00208.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (17)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00212.jpg",
+"last_crop": "00212.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00215.jpg",
+"last_crop": "00215.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00219.jpg",
+"last_crop": "00219.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (20)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00222.jpg",
+"last_crop": "00226.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (21)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00229.jpg",
+"last_crop": "00236.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (22)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00232.jpg",
+"last_crop": "00232.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00236.jpg",
+"last_crop": "00247.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00239.jpg",
+"last_crop": "00243.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (23)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00247.jpg",
+"last_crop": "00251.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (24)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00251.jpg",
+"last_crop": "00270.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00255.jpg",
+"last_crop": "00280.jpg",
+"item": "Gel",
+"text_by_eye": "Gel [at 00255 tiny, hidden under the tiny 38 Copper; clear from 00258]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00255.jpg",
+"last_crop": "00286.jpg",
+"item": "coin",
+"text_by_eye": "38 Copper [tiny at 00255, full at 00258]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00255.jpg",
+"last_crop": "00255.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (25)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00258.jpg",
+"last_crop": "00258.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (26)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00262.jpg",
+"last_crop": "00262.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (27)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00267.jpg",
+"last_crop": "00286.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (28)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00273.jpg",
+"last_crop": "00286.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00277.jpg",
+"last_crop": "00283.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00286.jpg",
+"last_crop": "00286.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00685.jpg",
+"last_crop": "00685.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (52) [already up when first seen; no crop just before shows its start]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00689.jpg",
+"last_crop": "00692.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (53)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00695.jpg",
+"last_crop": "00695.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (54)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00699.jpg",
+"last_crop": "00699.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (55)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00702.jpg",
+"last_crop": "00706.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (56)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00709.jpg",
+"last_crop": "00709.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (57)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00713.jpg",
+"last_crop": "00713.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (58)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00716.jpg",
+"last_crop": "00716.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (59)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00720.jpg",
+"last_crop": "00723.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (60)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00726.jpg",
+"last_crop": "00726.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (61)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00730.jpg",
+"last_crop": "00743.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (62)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00736.jpg",
+"last_crop": "00740.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00743.jpg",
+"last_crop": "00766.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00746.jpg",
+"last_crop": "00749.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (63)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00753.jpg",
+"last_crop": "00753.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (64)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00756.jpg",
+"last_crop": "00756.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (65)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00759.jpg",
+"last_crop": "00759.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (66)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00763.jpg",
+"last_crop": "00766.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (67)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00770.jpg",
+"last_crop": "00770.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (68)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00773.jpg",
+"last_crop": "00773.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (69)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00776.jpg",
+"last_crop": "00780.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (70)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00783.jpg",
+"last_crop": "00787.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (71)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00787.jpg",
+"last_crop": "00817.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00790.jpg",
+"last_crop": "00796.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (72)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00796.jpg",
+"last_crop": "00810.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00800.jpg",
+"last_crop": "00803.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (73)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00806.jpg",
+"last_crop": "00813.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (74)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00813.jpg",
+"last_crop": "00817.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00817.jpg",
+"last_crop": "00841.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (75)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00822.jpg",
+"last_crop": "00841.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00864.jpg",
+"last_crop": "00867.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00871.jpg",
+"last_crop": "00875.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_151133",
+"first_crop": "00881.jpg",
+"last_crop": "00884.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "A",
+"folder": "20261223_154040",
+"first_crop": "00595.jpg",
+"last_crop": "00612.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2) [full size at 00595, not there at 00592; a damage 6 on it]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (black picture; damage number 6 near)"
+},
+{
+"sample": "A",
+"folder": "20261223_154040",
+"first_crop": "00595.jpg",
+"last_crop": "00612.jpg",
+"item": "coin",
+"text_by_eye": "49 Copper [full size at 00595, not there at 00592]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (black picture; damage number 6 near)"
+},
+{
+"sample": "A",
+"folder": "20261223_160225",
+"first_crop": "00035.jpg",
+"last_crop": "00043.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5) [no text at 00031, yet the count is already 5]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00016.jpg",
+"last_crop": "00020.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2) [tiny over the face at 00016, full size at 00020]",
+"rebirth": "unsure",
+"clear": "faint",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00024.jpg",
+"last_crop": "00024.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00027.jpg",
+"last_crop": "00031.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00031.jpg",
+"last_crop": "00087.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2) [shrinks at 00066, full again at 00070 at the same world place with the same number: I count one birth]",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie (right, ~190 px away; no slime seen)"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00036.jpg",
+"last_crop": "00036.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00039.jpg",
+"last_crop": "00039.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00042.jpg",
+"last_crop": "00046.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00050.jpg",
+"last_crop": "00050.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00054.jpg",
+"last_crop": "00054.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00058.jpg",
+"last_crop": "00062.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00066.jpg",
+"last_crop": "00066.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (11)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00070.jpg",
+"last_crop": "00070.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (12)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00073.jpg",
+"last_crop": "00073.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (13)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00080.jpg",
+"last_crop": "00090.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (14)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_165418",
+"first_crop": "00112.jpg",
+"last_crop": "00116.jpg",
+"item": "other:Mushroom",
+"text_by_eye": "Mushroom",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00004.jpg",
+"last_crop": "00009.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (30) [already up when first seen; no crop just before shows its start]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "other:slime and zombie above me"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00004.jpg",
+"last_crop": "00004.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block [already up when first seen; no crop just before shows its start]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "other:slime and zombie above me"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00009.jpg",
+"last_crop": "00021.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:slime and zombie above me"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00012.jpg",
+"last_crop": "00044.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (31)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "other:slime and zombie above me"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00025.jpg",
+"last_crop": "00029.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:slime and zombie above me"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00033.jpg",
+"last_crop": "00036.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00039.jpg",
+"last_crop": "00044.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (5)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00048.jpg",
+"last_crop": "00052.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00055.jpg",
+"last_crop": "00059.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00062.jpg",
+"last_crop": "00069.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (8)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00072.jpg",
+"last_crop": "00076.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00079.jpg",
+"last_crop": "00079.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00113.jpg",
+"last_crop": "00116.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2) [already up when first seen; no crop just before shows its start]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00113.jpg",
+"last_crop": "00113.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (12) [already up when first seen; no crop just before shows its start]",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00116.jpg",
+"last_crop": "00130.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (13)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00119.jpg",
+"last_crop": "00123.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00127.jpg",
+"last_crop": "00135.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00135.jpg",
+"last_crop": "00149.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (14)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00138.jpg",
+"last_crop": "00138.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00142.jpg",
+"last_crop": "00153.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00153.jpg",
+"last_crop": "00159.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (15)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00156.jpg",
+"last_crop": "00174.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00163.jpg",
+"last_crop": "00167.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (16)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00171.jpg",
+"last_crop": "00181.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (17)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00178.jpg",
+"last_crop": "00185.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00185.jpg",
+"last_crop": "00192.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00188.jpg",
+"last_crop": "00205.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00195.jpg",
+"last_crop": "00199.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (19)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00202.jpg",
+"last_crop": "00225.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (20)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00209.jpg",
+"last_crop": "00212.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00215.jpg",
+"last_crop": "00215.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (11)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00218.jpg",
+"last_crop": "00228.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (12)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00228.jpg",
+"last_crop": "00251.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (21)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00232.jpg",
+"last_crop": "00235.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (13)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00238.jpg",
+"last_crop": "00238.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (14)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00242.jpg",
+"last_crop": "00245.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (15)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00248.jpg",
+"last_crop": "00248.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (16)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "zombie"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00251.jpg",
+"last_crop": "00255.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (17)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00258.jpg",
+"last_crop": "00261.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00264.jpg",
+"last_crop": "00264.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00267.jpg",
+"last_crop": "00270.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (20)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00273.jpg",
+"last_crop": "00273.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (21)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00277.jpg",
+"last_crop": "00280.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (22)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00284.jpg",
+"last_crop": "00284.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (23)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00289.jpg",
+"last_crop": "00289.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (24)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_190024",
+"first_crop": "00292.jpg",
+"last_crop": "00306.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (25)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "other:something unseen hitting me (12, 13 damage), drowning bubbles"
+},
+{
+"sample": "A",
+"folder": "20261223_023357",
+"first_crop": "00060.jpg",
+"last_crop": "00068.jpg",
+"item": "coin",
+"text_by_eye": "44 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_023357",
+"first_crop": "00060.jpg",
+"last_crop": "00068.jpg",
+"item": "Gel",
+"text_by_eye": "Gel",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_141745",
+"first_crop": "00089.jpg",
+"last_crop": "00113.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:blue slime-like body at top edge of crop, not beside me"
+},
+{
+"sample": "A",
+"folder": "20261223_141745",
+"first_crop": "00092.jpg",
+"last_crop": "00113.jpg",
+"item": "coin",
+"text_by_eye": "72 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:blue slime-like body at top edge of crop, not beside me"
+},
+{
+"sample": "A",
+"folder": "20261223_150909",
+"first_crop": "00036.jpg",
+"last_crop": "00041.jpg",
+"item": "other:Rope",
+"text_by_eye": "Rope (40)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00157.jpg",
+"last_crop": "00177.jpg",
+"item": "other:Clay Block",
+"text_by_eye": "Clay Block (12) - already up at start",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00157.jpg",
+"last_crop": "00157.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (18) - already up at start",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00161.jpg",
+"last_crop": "00167.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00171.jpg",
+"last_crop": "00171.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (20)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00174.jpg",
+"last_crop": "00174.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (21)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00177.jpg",
+"last_crop": "00177.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (22)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00181.jpg",
+"last_crop": "00181.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (23)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00184.jpg",
+"last_crop": "00184.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (24)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00188.jpg",
+"last_crop": "00191.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (25)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00194.jpg",
+"last_crop": "00194.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (26)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00198.jpg",
+"last_crop": "00198.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (27)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00201.jpg",
+"last_crop": "00204.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (28)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00208.jpg",
+"last_crop": "00208.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (29)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00211.jpg",
+"last_crop": "00211.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (30)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00214.jpg",
+"last_crop": "00217.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (31)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00221.jpg",
+"last_crop": "00224.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (32)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00224.jpg",
+"last_crop": "00247.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00227.jpg",
+"last_crop": "00230.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (33)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00234.jpg",
+"last_crop": "00234.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (34)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00237.jpg",
+"last_crop": "00237.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (35)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00241.jpg",
+"last_crop": "00244.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (36)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00247.jpg",
+"last_crop": "00250.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (37)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00250.jpg",
+"last_crop": "00254.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00254.jpg",
+"last_crop": "00260.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (38)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00257.jpg",
+"last_crop": "00274.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00264.jpg",
+"last_crop": "00264.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (39) - last digit partly hidden",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00267.jpg",
+"last_crop": "00267.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (40)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00271.jpg",
+"last_crop": "00277.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (41)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00277.jpg",
+"last_crop": "00294.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00281.jpg",
+"last_crop": "00281.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (42)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00284.jpg",
+"last_crop": "00284.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (43)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00287.jpg",
+"last_crop": "00290.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (44)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00294.jpg",
+"last_crop": "00297.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (45)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00297.jpg",
+"last_crop": "00357.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00300.jpg",
+"last_crop": "00304.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (46) - only a trace at 00300, readable at 00304",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00307.jpg",
+"last_crop": "00307.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (47)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00310.jpg",
+"last_crop": "00310.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (48)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00314.jpg",
+"last_crop": "00317.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (49) - only a trace at 00314, readable at 00317",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00320.jpg",
+"last_crop": "00320.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (50)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00324.jpg",
+"last_crop": "00324.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (51)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00327.jpg",
+"last_crop": "00331.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (52)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00334.jpg",
+"last_crop": "00334.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (53)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00337.jpg",
+"last_crop": "00337.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (54)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00340.jpg",
+"last_crop": "00340.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (55)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00344.jpg",
+"last_crop": "00347.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (56)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00350.jpg",
+"last_crop": "00350.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (57)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00354.jpg",
+"last_crop": "00354.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (58)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00357.jpg",
+"last_crop": "00357.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (59) - last digit hidden, 59 is my guess",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00357.jpg",
+"last_crop": "00357.jpg",
+"item": "other:Jungle Torch",
+"text_by_eye": "Jungle Torch (10)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_153242",
+"first_crop": "00357.jpg",
+"last_crop": "00357.jpg",
+"item": "coin",
+"text_by_eye": "1 Silver 50 Copper (greyish-white text, not orange)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00312.jpg",
+"last_crop": "00316.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2) - already up at start, small",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00319.jpg",
+"last_crop": "00319.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00322.jpg",
+"last_crop": "00326.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00329.jpg",
+"last_crop": "00339.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00336.jpg",
+"last_crop": "00357.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00343.jpg",
+"last_crop": "00343.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00346.jpg",
+"last_crop": "00346.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00350.jpg",
+"last_crop": "00367.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00360.jpg",
+"last_crop": "00363.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00367.jpg",
+"last_crop": "00374.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00371.jpg",
+"last_crop": "00414.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00377.jpg",
+"last_crop": "00384.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (4)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00387.jpg",
+"last_crop": "00391.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00395.jpg",
+"last_crop": "00398.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00401.jpg",
+"last_crop": "00404.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00408.jpg",
+"last_crop": "00414.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00418.jpg",
+"last_crop": "00422.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00426.jpg",
+"last_crop": "00429.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00433.jpg",
+"last_crop": "00436.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (11)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00440.jpg",
+"last_crop": "00446.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (12)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00450.jpg",
+"last_crop": "00464.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (13)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00453.jpg",
+"last_crop": "00456.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00461.jpg",
+"last_crop": "00467.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00467.jpg",
+"last_crop": "00474.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (14)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00471.jpg",
+"last_crop": "00511.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00477.jpg",
+"last_crop": "00480.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (15) - only a trace at 00477, readable at 00480",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00484.jpg",
+"last_crop": "00490.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (16) - only a trace at 00484, readable at 00487",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00494.jpg",
+"last_crop": "00497.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (17)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00500.jpg",
+"last_crop": "00504.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_154640",
+"first_crop": "00507.jpg",
+"last_crop": "00511.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00014.jpg",
+"last_crop": "00018.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00021.jpg",
+"last_crop": "00021.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00024.jpg",
+"last_crop": "00028.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00032.jpg",
+"last_crop": "00032.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00035.jpg",
+"last_crop": "00038.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00041.jpg",
+"last_crop": "00041.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00045.jpg",
+"last_crop": "00045.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00049.jpg",
+"last_crop": "00052.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8) - only a trace at 00049, readable at 00052",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00106.jpg",
+"last_crop": "00106.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (16) - first crop after a gap 00052-00106; small, so just reborn",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00106.jpg",
+"last_crop": "00209.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2) - already up after a gap 00052-00106; shrinks and regrows at 00109, 00128, 00150, 00169, 00189 with the SAME number: not counted as births",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00109.jpg",
+"last_crop": "00113.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (17)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00117.jpg",
+"last_crop": "00117.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00120.jpg",
+"last_crop": "00124.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00128.jpg",
+"last_crop": "00128.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (20)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00132.jpg",
+"last_crop": "00132.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (21)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00136.jpg",
+"last_crop": "00136.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (22)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00140.jpg",
+"last_crop": "00143.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (23)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00147.jpg",
+"last_crop": "00147.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (24)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00150.jpg",
+"last_crop": "00150.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (25)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00157.jpg",
+"last_crop": "00157.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (26)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00161.jpg",
+"last_crop": "00161.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (27)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00169.jpg",
+"last_crop": "00169.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (28)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00173.jpg",
+"last_crop": "00173.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (29)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00176.jpg",
+"last_crop": "00176.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (30)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00182.jpg",
+"last_crop": "00182.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (31)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00186.jpg",
+"last_crop": "00189.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (32)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00192.jpg",
+"last_crop": "00192.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (33)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00196.jpg",
+"last_crop": "00199.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (34)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00202.jpg",
+"last_crop": "00202.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (35)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00206.jpg",
+"last_crop": "00206.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (36)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00212.jpg",
+"last_crop": "00212.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (37)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00216.jpg",
+"last_crop": "00219.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (38)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00223.jpg",
+"last_crop": "00223.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (39)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00226.jpg",
+"last_crop": "00226.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (40)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00230.jpg",
+"last_crop": "00234.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (41)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00237.jpg",
+"last_crop": "00237.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (42)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00240.jpg",
+"last_crop": "00243.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (43) - barely readable at 00240, clear at 00243",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00247.jpg",
+"last_crop": "00247.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (44)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00250.jpg",
+"last_crop": "00250.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (45)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00254.jpg",
+"last_crop": "00257.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (46)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00260.jpg",
+"last_crop": "00264.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (47)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00268.jpg",
+"last_crop": "00268.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (48)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00271.jpg",
+"last_crop": "00271.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (49)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00278.jpg",
+"last_crop": "00278.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (50)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00282.jpg",
+"last_crop": "00286.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (51)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00289.jpg",
+"last_crop": "00289.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (52)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00293.jpg",
+"last_crop": "00293.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (53)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00296.jpg",
+"last_crop": "00299.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (54)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_165655",
+"first_crop": "00303.jpg",
+"last_crop": "00303.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (55)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_174033",
+"first_crop": "00011.jpg",
+"last_crop": "00015.jpg",
+"item": "other:Acorn",
+"text_by_eye": "Acorn - at 00011 only a tiny unreadable trace over my head, readable at 00015",
+"rebirth": "no",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_174033",
+"first_crop": "00015.jpg",
+"last_crop": "00015.jpg",
+"item": "other:Wood",
+"text_by_eye": "Wood (47)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_174033",
+"first_crop": "00019.jpg",
+"last_crop": "00026.jpg",
+"item": "other:Wood",
+"text_by_eye": "Wood (50)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "A",
+"folder": "20261223_174911",
+"first_crop": "00004.jpg",
+"last_crop": "00007.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (10) - already up at start (00000 is a blank crop)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261222_212657",
+"first_crop": "00068.jpg",
+"last_crop": "00084.jpg",
+"item": "other:Daybloom Seeds",
+"text_by_eye": "Daybloom Seeds (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261222_212657",
+"first_crop": "00068.jpg",
+"last_crop": "00084.jpg",
+"item": "other:Daybloom",
+"text_by_eye": "Daybloom",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261222_212657",
+"first_crop": "00090.jpg",
+"last_crop": "00104.jpg",
+"item": "other:Mushroom",
+"text_by_eye": "Mushroom",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00035.jpg",
+"last_crop": "00046.jpg",
+"item": "coin",
+"text_by_eye": "4 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00035.jpg",
+"last_crop": "00046.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2) (first crop: overlaps the coin text, half hidden)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00206.jpg",
+"last_crop": "00225.jpg",
+"item": "coin",
+"text_by_eye": "30 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (a vulture was near too)"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00206.jpg",
+"last_crop": "00225.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (hidden under the end of \"30 Copper\"; only its last letter shows until 00225, where it reads \"Gel\")",
+"rebirth": "no",
+"clear": "faint",
+"creature_near": "slime (a vulture was near too)"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00206.jpg",
+"last_crop": "00225.jpg",
+"item": "other:Present",
+"text_by_eye": "Present",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (a vulture was near too)"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00250.jpg",
+"last_crop": "00254.jpg",
+"item": "other:Present",
+"text_by_eye": "Present (00250: only a tiny grey unreadable mark beside me, may be this text; readable at 00254)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:vulture"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00254.jpg",
+"last_crop": "00269.jpg",
+"item": "coin",
+"text_by_eye": "57 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:vulture"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00262.jpg",
+"last_crop": "00272.jpg",
+"item": "other:Mushroom",
+"text_by_eye": "Mushroom",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:vulture (dead, body parts)"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00681.jpg",
+"last_crop": "00691.jpg",
+"item": "coin",
+"text_by_eye": "40 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "00681.jpg",
+"last_crop": "00691.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "01149.jpg",
+"last_crop": "01162.jpg",
+"item": "coin",
+"text_by_eye": "22 Copper (first crop: overlapped by the Gel text)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_020234",
+"first_crop": "01149.jpg",
+"last_crop": "01159.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_100449",
+"first_crop": "00190.jpg",
+"last_crop": "00200.jpg",
+"item": "coin",
+"text_by_eye": "41 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (dark)"
+},
+{
+"sample": "B",
+"folder": "20261223_130514",
+"first_crop": "00163.jpg",
+"last_crop": "00185.jpg",
+"item": "coin",
+"text_by_eye": "8 Copper (small and dim at 00163; above the crop 00167-00178; back in view 00181)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:demon eye"
+},
+{
+"sample": "B",
+"folder": "20261223_153041",
+"first_crop": "00049.jpg",
+"last_crop": "00057.jpg",
+"item": "coin",
+"text_by_eye": "3 Copper (tiny at 00049)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153041",
+"first_crop": "00049.jpg",
+"last_crop": "00057.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (tiny at 00049, half behind my head)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153041",
+"first_crop": "00053.jpg",
+"last_crop": "00057.jpg",
+"item": "other:Present",
+"text_by_eye": "Present",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_154416",
+"first_crop": "00254.jpg",
+"last_crop": "00260.jpg",
+"item": "other:Rope",
+"text_by_eye": "Rope (28)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (a pot broke)"
+},
+{
+"sample": "B",
+"folder": "20261223_154416",
+"first_crop": "00257.jpg",
+"last_crop": "00260.jpg",
+"item": "other:Lesser Healing Potion",
+"text_by_eye": "Lesser Healing Potion",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen (a pot broke)"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00027.jpg",
+"last_crop": "00031.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (tiny and unreadable at 00027; readable at 00031)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00034.jpg",
+"last_crop": "00034.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00037.jpg",
+"last_crop": "00041.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3) (tiny and unreadable at 00037; readable at 00041)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00044.jpg",
+"last_crop": "00044.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00047.jpg",
+"last_crop": "00051.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00055.jpg",
+"last_crop": "00055.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00059.jpg",
+"last_crop": "00059.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00062.jpg",
+"last_crop": "00065.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00068.jpg",
+"last_crop": "00068.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00074.jpg",
+"last_crop": "00074.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_164005",
+"first_crop": "00078.jpg",
+"last_crop": "00081.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (11)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:Guide"
+},
+{
+"sample": "B",
+"folder": "20261223_185028",
+"first_crop": "00003.jpg",
+"last_crop": "00014.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block - already up at start (00000 is a blank white crop, 00003 is the first real one)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_185028",
+"first_crop": "00003.jpg",
+"last_crop": "00014.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5) - already up at start (00000 is a blank white crop, 00003 is the first real one)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime"
+},
+{
+"sample": "B",
+"folder": "20261223_023745",
+"first_crop": "00742.jpg",
+"last_crop": "00756.jpg",
+"item": "coin",
+"text_by_eye": "38 Copper (cut by the edge in the last crop)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_023745",
+"first_crop": "00742.jpg",
+"last_crop": "00752.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_023745",
+"first_crop": "00814.jpg",
+"last_crop": "00817.jpg",
+"item": "coin",
+"text_by_eye": "30 Copper (still up when folder ends)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_023745",
+"first_crop": "00814.jpg",
+"last_crop": "00817.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (still up when folder ends)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_125811",
+"first_crop": "00240.jpg",
+"last_crop": "00250.jpg",
+"item": "coin",
+"text_by_eye": "93 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:demon eye"
+},
+{
+"sample": "B",
+"folder": "20261223_125811",
+"first_crop": "00340.jpg",
+"last_crop": "00351.jpg",
+"item": "other:Daybloom",
+"text_by_eye": "Daybloom",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "zombie (about 10 tiles left at 00330)"
+},
+{
+"sample": "B",
+"folder": "20261223_142014",
+"first_crop": "00037.jpg",
+"last_crop": "00055.jpg",
+"item": "coin",
+"text_by_eye": "29 Copper",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look) and a small bird-like flyer"
+},
+{
+"sample": "B",
+"folder": "20261223_142014",
+"first_crop": "00037.jpg",
+"last_crop": "00055.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look) and a small bird-like flyer"
+},
+{
+"sample": "B",
+"folder": "20261223_142014",
+"first_crop": "00037.jpg",
+"last_crop": "00055.jpg",
+"item": "other:Present",
+"text_by_eye": "Present",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look) and a small bird-like flyer"
+},
+{
+"sample": "B",
+"folder": "20261223_142014",
+"first_crop": "00087.jpg",
+"last_crop": "00097.jpg",
+"item": "coin",
+"text_by_eye": "34 Copper (no crops between 00074 and 00087, birth in that gap)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (pale blue one, and a gift-parcel one)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00004.jpg",
+"last_crop": "00015.jpg",
+"item": "coin",
+"text_by_eye": "5 Silver 79 Copper, grey-white; already up at start (crop 00000 is blank white)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00004.jpg",
+"last_crop": "00012.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (66), cut by the top edge; already up at start (only letter bottoms at the top edge in 00004)",
+"rebirth": "unsure",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00090.jpg",
+"last_crop": "00090.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00097.jpg",
+"last_crop": "00097.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (3); (2) was never seen, 00093 shows no text, so maybe two pickups",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00100.jpg",
+"last_crop": "00100.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00104.jpg",
+"last_crop": "00104.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00110.jpg",
+"last_crop": "00110.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00114.jpg",
+"last_crop": "00114.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00117.jpg",
+"last_crop": "00121.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (8)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00125.jpg",
+"last_crop": "00125.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (9)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00129.jpg",
+"last_crop": "00129.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (10)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00132.jpg",
+"last_crop": "00135.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (11)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00139.jpg",
+"last_crop": "00139.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (12)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00143.jpg",
+"last_crop": "00146.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (13)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00146.jpg",
+"last_crop": "00178.jpg",
+"item": "coin",
+"text_by_eye": "89 Copper (tiny in 00146; still up at the gap, next crop is 00622)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00150.jpg",
+"last_crop": "00150.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (14)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00154.jpg",
+"last_crop": "00154.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (15)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00158.jpg",
+"last_crop": "00158.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (16)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00161.jpg",
+"last_crop": "00161.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (17)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "other:brown flying creature with a health bar"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00164.jpg",
+"last_crop": "00168.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (18)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00172.jpg",
+"last_crop": "00172.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (19)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00175.jpg",
+"last_crop": "00175.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (20)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00178.jpg",
+"last_crop": "00178.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (21); still up at the gap, next crop is 00622",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00622.jpg",
+"last_crop": "00622.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (19); already up at the first crop after the gap 00178-00622",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00625.jpg",
+"last_crop": "00625.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (20)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00629.jpg",
+"last_crop": "00629.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (21)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00632.jpg",
+"last_crop": "00635.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (22); tiny and unreadable in 00632, number read in 00635",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00639.jpg",
+"last_crop": "00639.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (23)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00643.jpg",
+"last_crop": "00643.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (24)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00646.jpg",
+"last_crop": "00646.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (25)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00653.jpg",
+"last_crop": "00653.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (26)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00657.jpg",
+"last_crop": "00657.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (27)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00660.jpg",
+"last_crop": "00660.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (28)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00664.jpg",
+"last_crop": "00664.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (29)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00667.jpg",
+"last_crop": "00671.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (30)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00674.jpg",
+"last_crop": "00674.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (31)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00678.jpg",
+"last_crop": "00681.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (32); tiny and unreadable over the hat in 00678, number read in 00681",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00685.jpg",
+"last_crop": "00685.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (33)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00689.jpg",
+"last_crop": "00689.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (34)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00692.jpg",
+"last_crop": "00696.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (35)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00700.jpg",
+"last_crop": "00700.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (36)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00704.jpg",
+"last_crop": "00704.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (37)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00707.jpg",
+"last_crop": "00707.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (38)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00711.jpg",
+"last_crop": "00711.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (39)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00715.jpg",
+"last_crop": "00718.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (40); tiny in 00715, number read in 00718",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00722.jpg",
+"last_crop": "00722.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (41)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00725.jpg",
+"last_crop": "00725.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (42)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00729.jpg",
+"last_crop": "00729.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (43)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00732.jpg",
+"last_crop": "00736.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (44)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00740.jpg",
+"last_crop": "00740.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (45)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00743.jpg",
+"last_crop": "00743.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (46)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00747.jpg",
+"last_crop": "00747.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (47)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00751.jpg",
+"last_crop": "00751.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (48)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00754.jpg",
+"last_crop": "00754.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (49)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00761.jpg",
+"last_crop": "00761.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (50)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00765.jpg",
+"last_crop": "00765.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (51)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00768.jpg",
+"last_crop": "00768.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (52)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00771.jpg",
+"last_crop": "00775.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (53)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00778.jpg",
+"last_crop": "00778.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (54)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00781.jpg",
+"last_crop": "00781.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (55)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00785.jpg",
+"last_crop": "00785.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (56)",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00789.jpg",
+"last_crop": "00803.jpg",
+"item": "other:Mud Block",
+"text_by_eye": "Mud Block (57); only a tiny remnant left in 00803",
+"rebirth": "yes",
+"clear": "faint",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00806.jpg",
+"last_crop": "00819.jpg",
+"item": "other:Jungle Grass Seeds",
+"text_by_eye": "Jungle Grass Seeds (only a tiny remnant left in 00819)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00823.jpg",
+"last_crop": "00827.jpg",
+"item": "coin",
+"text_by_eye": "7 Silver 75 Copper, grey; tiny and unreadable over the hat in 00823, read in 00827 (last crop of the folder)",
+"rebirth": "no",
+"clear": "faint",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_153417",
+"first_crop": "00827.jpg",
+"last_crop": "00827.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (2) (last crop of the folder)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (green, in or on the water above)"
+},
+{
+"sample": "B",
+"folder": "20261223_174124",
+"first_crop": "00003.jpg",
+"last_crop": "00008.jpg",
+"item": "other:Wood",
+"text_by_eye": "Wood (12); already up at start (crop 00000 is blank white)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_174124",
+"first_crop": "00015.jpg",
+"last_crop": "00019.jpg",
+"item": "other:Acorn",
+"text_by_eye": "Acorn (still up when folder ends)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "nothing seen"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00005.jpg",
+"last_crop": "00036.jpg",
+"item": "coin",
+"text_by_eye": "30 Copper; already up at start (crop 00000 is blank white)",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00005.jpg",
+"last_crop": "00033.jpg",
+"item": "Gel",
+"text_by_eye": "Gel; already up at start, mostly hidden behind the coin text until 00013",
+"rebirth": "unsure",
+"clear": "faint",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00009.jpg",
+"last_crop": "00050.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (tiny in 00009)",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00016.jpg",
+"last_crop": "00016.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2); a text without number was never seen",
+"rebirth": "unsure",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00020.jpg",
+"last_crop": "00020.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00024.jpg",
+"last_crop": "00024.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00028.jpg",
+"last_crop": "00036.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (5)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00036.jpg",
+"last_crop": "00050.jpg",
+"item": "Gel",
+"text_by_eye": "Gel (3) (small in 00036)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00039.jpg",
+"last_crop": "00039.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (6)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00039.jpg",
+"last_crop": "00050.jpg",
+"item": "coin",
+"text_by_eye": "75 Copper",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_175048",
+"first_crop": "00046.jpg",
+"last_crop": "00050.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (7)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (gift-parcel look)"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00033.jpg",
+"last_crop": "00040.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00040.jpg",
+"last_crop": "00047.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block",
+"rebirth": "no",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00047.jpg",
+"last_crop": "00054.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00051.jpg",
+"last_crop": "00058.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (2)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00058.jpg",
+"last_crop": "00068.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00065.jpg",
+"last_crop": "00071.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (3)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00071.jpg",
+"last_crop": "00075.jpg",
+"item": "other:Stone Block",
+"text_by_eye": "Stone Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+},
+{
+"sample": "B",
+"folder": "20261223_185851",
+"first_crop": "00075.jpg",
+"last_crop": "00075.jpg",
+"item": "other:Dirt Block",
+"text_by_eye": "Dirt Block (4)",
+"rebirth": "yes",
+"clear": "clear",
+"creature_near": "slime (blue) and zombies, on the ground above my shaft"
+}
+]
+}

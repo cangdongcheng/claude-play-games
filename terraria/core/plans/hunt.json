@@ -1,0 +1,10 @@
+{
+ "_what": "Kill exactly 20 (hunt_test.py). The order and the sheet are the body's; `exact` is mine between the loops: a leg ends when t reaches what is left x s_per_kill (its first file's `until`), then the audit (kills.py audit, judge). In the last kills the leg ends when the counter has no room. After the last kill the loop is frozen; `after` leaves with no weapon in use.",
+ "resume": true,
+ "order": ["go way=east tiles=400 fight=3 chase=1 swim=out dark=\"open surface by day\""],
+ "other": ["go way=west tiles=400 fight=3 chase=1 swim=out dark=\"open surface by day\""],
+ "first": "plans/hunt_first.jsonl",
+ "sheet": "plans/hunt_sheet.json",
+ "exact": {"s_per_kill": {"value": 4.06, "source": "the highest kill rate measured: 5 kills in 20.3 s (kills_test window c65_d, claude_65 by night)"}, "last": 3, "last_until": "count.kill_room<1", "last_timed": true, "audit": "--all"},
+ "after": {"order": ["go way=east tiles=400 fight=0 dark=\"open surface by day: leaving\""], "first": "plans/hunt_after_first.jsonl", "sheet": "plans/hunt_after_sheet.json"}
+}

@@ -1,0 +1,90 @@
+{
+ "_what": "The 20-slime hunt, offline (no live play): what two review workflows of 23-24 Dec found. Agents' reports; what I reran myself is marked 'mine'. Pass marks are in abilities.json (hunt) and were not moved.",
+ "board_plan_hunt": {
+  "_note": "simulator, seeds 0-19 unless said, scored 24 Dec 08:30-10:50 on the committed code; `PASS by the mark's words` is not `the task is done`",
+  "find": "FAILED: 1.30 slimes a minute within reach (mark 3); into view 1.76, killed 1.04",
+  "kill_moving": "FAILED: 36 of 64 dead within 10 s of coming within 8 tiles; 16.5 life lost a kill (mark under 10); 0 calls",
+  "exact": "0 runs above 20, 0 under by choice (the mark's words met); but only 12 of 20 finish in 30 min of play; play 25.6 min, real time 120 min (unfinished counted as longer); 61.5 ledger checks a run; 0 deaths. Fresh seeds 300-309 (films' counter): 9 of 10 finish, 2 deaths",
+  "exact_hard": "at the owner's film supply (1.0 a minute, close pairs 5 of 18): 4 of 10 finish in 30 min, 1 death",
+  "survive": "FAILED: 2 of 20 seeds died (fresh: 2 of 10)",
+  "clock": "FAILED: 0 of 20 at 20 kills in 10 min; the 20th kill at play minute 22.8 (16 of 20 got there), done at real minute 96.6",
+  "after": "0 kills in the 60 s after the stop in 20 seeds; 1 death",
+  "first_day": "0 of 20 runs reach 20 before the first dusk when the test does not put the clock back (median 10-11 kills by then)",
+  "before_the_chase_was_limited": "exact finished 15 of 20 (1 death), survive 1 of 20 died, hard 1 of 10. Per seed the kills moved both ways (seed 13: 14 to 20; seed 12: 18 to 10); sums 372 to 361 kills, life lost 6190 to 6507: the runs part at the first chase and take other paths"
+ },
+ "where_the_time_goes": {
+  "play": "patrol over old ground 48 %, new ground 19 %, the guard has the legs 11 %, stuck or slow 9 %, standing for life 6 %, tunnelling 4 %, land's edge 3 %",
+  "checks": "of ~76 ledger checks a run: leg timers with more than 3 left 31; kill_room<1 from false signs in the last 3 kills 30; timers in the last 3: 14; real kills 2. The last 3 kills: 3.2-3.5 min of play, 39-58 min of real time",
+  "false_signs": "17-22 signs a kill, from holding the weapon in use ~95 % of play. Sharper rules on the present readers cannot cut them without losing the safe ceiling",
+  "life": "17.5 a kill; 75 % lost with the sword facing the slime; 70 % from slimes already hurt hopping back; all 3 traced deaths followed a check that restarted the hunt at life 14-35",
+  "behind_me": "slimes ahead: 77 % killed; behind: 18 %"
+ },
+ "owner_films": {
+  "_from": "21.8 min of day surface in player_13, player_10, player_08 (player_04 never opened)",
+  "supply": "about 1.0 slime a minute met while running (11 in 11.1 min; range 0.5-1.8); 1.3 standing or chopping; about 2 in jungle. The simulator's new-ground supply of 2.4 a minute is ~2.5 times too high; --hard uses 1.0",
+  "kill": "runs INTO the slime with direction and use held, starts swinging 1-2 swings early, never backs off; first hit to dead: median 1.4 s (n 7, about 4 hits); life lost: median 0, mean 4; leaves slimes off the path alive",
+  "finding": "by sight; the pointer's name line ('Slime: 23/23') seen in 2 of 7; a Radar line in player_10",
+  "ten_minutes": "20 in 10 min needs ~2.3 kills a minute; no measured supply reaches it on plain surface by day"
+ },
+ "kill_sign_pickup_text": {
+  "_from": "34 kills looked at by eye on the labelled film windows (kills_test.py) and 6 extra owner kills; reader figures from logged reads, no code written",
+  "by_eye": "a coin text ('NN Copper'; silver for zombies and eyes) within 3 s in 34 of 34; independent of the labels: 24 of 24 slime kills. Gel readable in 22 of 24. First visible 0.2-0.5 s after the death, lives 1.9-3.3 s, stays in the WORLD (slides ~390 px behind a running player in 2.2 s)",
+  "false_texts": "surface windows (~625 s): 0 coin texts without a kill; cave: 3 pots in ~105 s. Non-slimes give the same text (bird 30 Copper)",
+  "merge_rule": "a pickup while the old text of the same item is still up: ONE text with the sum, born again small above my head with a new 2-3 s life (4 of 4 slime pairs within 2.4 s). So count BIRTHS, never values: single slime values 2-64 Copper, smallest pair sum 28",
+  "present_reader": "gametext.Events: a coin event in 11 of 27 labelled kills (720p film blown up); crisp 1080 crops 3 of 5 and 16 of 22. Misses: digits in doubt (8 of 16: the line is read as 'NN Copper' and held back), no line found on brown ground in film blur (8 of 16). The region is not the cause; nor is speed (27-145 ms a read)",
+  "one_reader_change": "let a coin line whose word is read but whose digits are in doubt count as 'coin line, value unknown', once per text birth: 11 -> 19 of 27 on film, 19 of 22 on crisp live crops (upper estimate). With Gel too: 24 of 27. POP_GONE 1.0 s is shorter than a text's life and counts one line twice",
+  "verdict": "not exact alone (0.89^20 = 10 % to see all 20), but ~1 sign a kill where the ceiling has 7.3: it can replace the ceiling for the bulk and leave eye checks to the last kills. Ambiguous by nature: two deaths in one swing, a pair inside one 0.3 s read, drops that do not reach me (water, pits), late pickups",
+  "simulator_gap": "rehearse.py gives real kills no coin line and treats 18 coin events per 556 s as noise; 13 of the 17 were real kills"
+ },
+ "designs_tried_in_simulation": "five count protocols on the ledger approach: best 'read while it runs' median 34 min of real time for 7 finishers of 12 and hangs at 19; none met the clock; a weapon gate in the last 3 kills finished 5 of 10. Not adopted",
+ "chase_of_what_I_hurt": {
+  "what": "holds.hurt_now: the game's life bar under a creature I hit gives the guard a side and a distance; the guard goes after it for 6 s (owner's way: direction held into the slime)",
+  "upgrades_24_dec": "stops at water AND holes (holds.no_ground, one check shared with the walk and the Bridge), sooner at a run; the 6 s clock restarts only after the bar is gone 1 s or my hit lands; only for a task that asks (chase=1) or a standing guard",
+  "open": "one clock for all creatures (a fresh hurt one is ignored while an old bar stays in view: 3.5 s in ~97 min of play); at a hole the turn-only press is dropped too; a hurt flyer is taken for a walker; a recovery stand also stands under water (m7 pond run drowns); 'NOT done: IN WATER' still matches sheet lines asking for 'done'; the call 'no way out east fired 4 times' (16 in 10 fresh runs) untraced"
+ },
+ "births_reader_pass_marks": {
+  "_set": "24 Dec, before any label existed; not to be moved",
+  "truth": "by-eye labels of text births on runs/kills_cam crops: sample A = folders with sorted index % 4 == 0 (the reader change may be tuned on it), sample B = index % 4 == 2 (held out, scored once)",
+  "recall": "a reader birth within 3 crops of at least 90 % of the labelled clear births, on A and on B",
+  "false": "at most 5 % of reader births with no labelled birth within 3 crops",
+  "pairs": "every labelled rebirth counted as its own birth",
+  "no_loss": "kills_test.py selftest, ceiling and exact still exit 0; film windows not under 11 of 27"
+ },
+ "next": [
+  "sheet match upgrade (above), scored on the full board",
+  "the births reader in gametext.Events by the filed marks: tuned on sample A, scored once on sample B",
+  "then coin lines in the simulator at the measured rate, and the count design: one stop count.kill_room<1 for every leg, no leg timers, weapon put away in the last 3 kills (simulated: 54 to 37.5 checks a run)",
+  "back and forth by place; recovery follows my life at a leg's start; slimes behind me; the pointer's name line as an enemy sense (candidate)"
+ ],
+ "sheet_match_fault": {
+  "seen": "the call 'ended go: no way out east fired 4 times in 45 s' rose from 0 to 28 firings in the 20 exact seeds after the chase was limited (27 in seed 5, standing about 1,000 s at x -1460)",
+  "cause": "loop._line_ended takes a sheet line when all its words stand anywhere in the ending's text. 'ended go: no way out east' also fits 'NO WAY OUT west ... the other bank (east)' and 'walked into water ... back out east, the way I came', and answers go west: the way that just failed. Of 204 firings in three stuck replays, 2 endings really said no way out east",
+  "not_the_chase": "with the old chase line switched back on at the place I stay stuck (10 calls by 900 s); the board from before the change has the same call (seed 304: 16, whole seed 5: 1). The chase change only moved the runs onto paths that reach such a pond",
+  "places": "x -1460: a lake cut by the simulator's invisible stop 40 tiles inside its edge (hunt_test.field lays the first western feature across it); x -899: my own stair cut short by an audit; x +1101: open ground beside a lake",
+  "upgrade_next": "one rule in loop._line_ended: a side named in a sheet line is the way the task went (the other side's name is taken out of the text before matching). In a scratch copy: this call 0 in 6 of 6 runs; 5 calls by another line remain (a pocket shut on the east with water on the west). To score on the full board before keeping it",
+  "kept_apart": [
+   "a stair cut by an audit is not taken up again",
+   "the simulator's stop should not have a lake across it",
+   "this is the third patch to matching words against prose (two on 23 Dec): endings should carry their own key words"
+  ]
+ },
+ "roam_range": {
+  "measured": "the patrol keeps one way: 16 of 20 exact seeds reach the simulated edge (|x| 1460), walking 4,100 to 11,700 tiles a run. Kills a minute do not rise with distance from the start (0-250 tiles .85, over 1250 .58)",
+  "home_range_in_scratch": "turn back at R tiles from the start, seeds 0-9: none .73 kills a minute (6 of 10 finish), R=200 .77 (8 of 10, 2 deaths, one run at 21), R=500 .74 (7 of 10, 1 death). No gain I can measure; the deaths fit a range line that turns back a body fleeing at low life",
+  "simulator_supply": "rehearse.py gives more slimes on new ground (2.49 a minute) than on old (1.64) or standing (1.28), from 36 slimes on my own films; the owner's films say about 1.0 running and 1.3 standing. So the simulator cannot say whether moving raises the supply: only a live count can",
+  "owner": "24 Dec: 'Maybe go to jungle, spawn rates are higher, or moving back and forth. If really cannot push up then give up'",
+  "decision": "no range added now (no measured gain, a fault of its own). Back and forth by place needs one reading ('home' = my place minus the start mark) and two sheet lines; to be tried after the sheet match upgrade, with the low-life fault closed, and judged live by slimes met a minute"
+ },
+ "births_labels": "knowledge/kills/births_labels.json: 426 births by eye on 3,548 crops of 82 folders (A 295, B 131; coin 29, Gel 18), each part checked by a second pair of eyes (0 removed, 0 added, 6 fields changed); my own look at 6 coin births: 6 held",
+ "patrol_plan_dropped": {
+  "what": "plans/hunt_patrol* (the first hunt plan: walk and fight with fight=3, no chase of what I hurt) was taken out of the tree on 24 Dec; plans/hunt.json is the one hunt plan",
+  "its_last_board": {
+   "find": "1.06 a minute within reach (median of 10 seeds; 0.40-2.00); came into view 1.53 a minute, killed 0.97 (None)",
+   "kill_moving": "21 of 49 slimes that came within 8 tiles dead within 10 s; 15.7 life lost a kill (44 kills, 45 min of play); calls 56, deaths 1 (None)",
+   "exact": "above 1, under 0, finished 15 of 20 (None)",
+   "survive": "2 of 20 seeds died (4 deaths); potion used 0 times in 10 seeds that carried 2, at life - (None)",
+   "clock": "0 of 20 in 10 minutes with audits; 20th kill at play minute median 18.8, done at wall minute median 73.9 (None)",
+   "after": "kills 62 in 20 of 20 seeds; deaths 0; life left median 82 (None)"
+  }
+ }
+}

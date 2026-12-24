@@ -1,0 +1,3 @@
+{"cmd": "set_orders", "orders": {"idle": {"drop": []}}}
+{"cmd": "tell", "name": "blind", "value": false}
+{"cmd": "set_stance", "name": "guard", "p": {"item": "sword"}}

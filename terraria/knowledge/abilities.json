@@ -435,14 +435,21 @@
     "level": "body+sense",
     "ability": "Meet slimes: go to where they are, turn to one that is near or behind, do not wait",
     "pass": "at least 3 slimes a minute within reach of the weapon by day",
-    "where": "sim+film"
+    "where": "sim+film",
+    "params": {
+     "seeds": 10,
+     "play_s": 300
+    }
    },
    {
     "id": "kill_moving",
     "level": "body",
     "ability": "Kill while moving: walk in, face it, swing; a hit does not stop the hunt",
     "pass": "a kill within 10 s of the slime coming within 8 tiles; under 10 life lost per kill on average; 0 calls",
-    "where": "sim"
+    "where": "sim",
+    "params": {
+     "seeds": 10
+    }
    },
    {
     "id": "count",
@@ -456,29 +463,97 @@
     "level": "mind+body",
     "ability": "Stop at exactly 20: slow down before the target, one slime at a time at the end",
     "pass": "0 runs at 21 or more and 0 ending under 20 by its own choice, over 20 seeds with a counter that misses half the kills",
-    "where": "sim"
+    "where": "sim",
+    "params": {
+     "seeds": 20,
+     "cap_s": 1800
+    }
    },
    {
     "id": "after",
     "level": "body",
     "ability": "Not kill a 21st: weapon away, clear of slimes that follow, alive",
     "pass": "0 kills in the 60 s after the stop with 3 slimes following",
-    "where": "sim"
+    "where": "sim",
+    "params": {
+     "seeds": 20
+    }
    },
    {
     "id": "survive",
     "level": "body",
     "ability": "Stay alive at 100 life: back off and recover when low, then return to the hunt without a call",
     "pass": "no death in 20 seeds; heal item used at or under half life",
-    "where": "sim"
+    "where": "sim",
+    "params": {
+     "seeds": 20
+    }
    },
    {
     "id": "clock",
     "level": "mind",
     "ability": "Fit the limit",
     "pass": "20 in 10 minutes of play including my audits, in 15 of 20 seeds",
-    "where": "sim"
+    "where": "sim",
+    "params": {
+     "seeds": 20
+    }
    }
-  ]
+  ],
+  "sim": {
+   "about": "the generated land of core/hunt_test.py: open surface by day, both ways, the films' slimes (core/rehearse.py FILM). rough: the ranges of the ability 'night' (GUESS)",
+   "wide": 1500,
+   "following": 3,
+   "hard": {
+    "new": {
+     "value": 1.0,
+     "source": "the owner's films: 11 slimes in 11.1 min of running over open ground (film study of 24 Dec 2026; 95 % range .5-1.8); rehearse.FILM has 2.49 from my own films"
+    },
+    "pair": {
+     "value": 0.278,
+     "source": "knowledge/kills/truth.json: 5 of 18 sure slime kills followed by another within 2.6 s; here the share of arrivals that bring a second slime"
+    }
+   },
+   "rough": {
+    "kinds": [
+     "rise",
+     "dip",
+     "pit",
+     "lake"
+    ],
+    "rise_h": [
+     1,
+     4
+    ],
+    "rise_w": [
+     8,
+     30
+    ],
+    "dip_d": [
+     1,
+     6
+    ],
+    "pit_d": [
+     2,
+     6
+    ],
+    "pit_w": [
+     2,
+     4
+    ],
+    "spacing": [
+     20,
+     60
+    ],
+    "lake_w": [
+     5,
+     30
+    ],
+    "lake_d": [
+     3,
+     7
+    ]
+   }
+  }
  }
 }

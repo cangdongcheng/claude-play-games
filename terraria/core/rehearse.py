@@ -77,7 +77,7 @@ def _offline(*a, **k): raise RuntimeError("rehearse.py is offline: no key, click
 
 
 for _n in ("keybd_event", "mouse_event", "SetCursorPos"): setattr(win32api, _n, _offline)
-import scenario, foes, holds, goalrec, readers
+import scenario, foes, holds, goalrec, readers, kills, types
 from loop import Loop
 from spine import Board
 # 22 Dec: breath and drowning by the wiki (terraria.wiki.gg Breath_meter, Drowning; read 22 Dec): 200 breath, 1 lost every 7 ticks =
@@ -135,6 +135,35 @@ EYE = {
     "per_s":   (1 / 25.0, "GUESS", "arrivals a second at night near me (not counted)"),
     "cap":     (2, "GUESS", "eyes alive near me at most"),
 }
+# 23 Dec night: the day's slimes as the films show them (knowledge/slime_hunt_live.json; the sections `supply`, `kills`, `sim_should_use`), only in a
+# world that asks for them (film_slimes(W): the hunt families). The general placeholder (day_slime_per_s, day_slime_cap) stays elsewhere.
+FILM = {
+    "per_min":   (dict(new=2.49, patrol=1.64, stand=1.28), "measured n=10, 8, 18 film", "slimes coming into view a minute by day: walking over new ground / back and forth on one patch / standing"),
+    "first":     (dict(new=[39, -13, -28, 47, 31, 60, 34, 43.6, 51], patrol=[58, 24, 59.5, 51, 52, 46, 48, 52],
+                       stand=[55, 52, 21, 48, 57, 54, 43, 50, 60, 50, 45, 51.5, 56, 57, 57.6, 43.6, 45, 43.6]), "measured n=9, 8, 18 film",
+                  "tiles away when first seen. new: + ahead of my walk, - behind it (my way from the films' key logs: 2 of 9 behind); the tenth, 4 tiles, left out: 'slime far below'. patrol, stand: either side"),
+    "in_view":   (3, "measured film", "at most this many in view at once"),
+    "asleep":    (62.0, "GUESS", "tiles: a slime farther than the view's edge (60) does not move; within it, it follows (film: 20 tiles behind after 2.6 s, out of view by 12 s)"),
+    "gone":      (100.0, "GUESS", "tiles: farther than this the game has taken it away (the game's own rule not read)"),
+    "plain":     (3 / 11.0, "measured n=11 film", "share of the plain green ones, killed by 1-2 hits"),
+    "life":      (dict(plain=(14, 14), other=(22, 25)), "wiki (Green Slime 14); measured film (22-25, by the sum of the damage numbers)", "life points"),
+    "my_dmg":    (dict(sword=(5, 8), shortsword=(3, 5)), "measured film", "my damage a hit: Wooden Sword / Copper Shortsword (its thrust is not modelled: the sword's swing is used)"),
+    "dmg":       ([5, 6, 7, 7, 8, 9], "measured n=16 film (median 7, 5-9)", "life a touch takes from me"),
+    "rest":      ((2.0, 2.5), "measured film", "seconds on the ground between hops"),
+    "toward":    (24 / 25.0, "measured n=25 film", "share of hops toward me (foes.py). The wiki says a green or blue slime is passive by day until hurt; the films do not show that"),
+    "still":     ((10.0, 10.0), "GUESS", "under this many tiles gained in this many seconds I stand; new ground: a column of this run reached for the first time in that time"),
+    # what the kill counter is given (marks reader, text reader): computed 23 Dec night over kills_test.windows() without the 'cam' ones: 32 kills,
+    # 556 s of weapon in use, 233 signs = 7.3 a kill; the windows with no kill (162 s in use) give the signs of nothing
+    "mark_false": (25 / 161.7, "measured film", "a second of use: a bar tracked that is no kill's (a creature still alive, or nothing), lost again"),
+    "mark_reads": ([4, 6, 3, 3, 4, 1, 1, 1, 1, 3, 1, 4, 1, 1, 1, 1, 3, 6, 2, 3, 2, 1, 1, 5, 1, 9, 3, 14, 7, 9], "measured n=30 film", "readings such a track lasts"),
+    "mark_miss":  (.13, "GUESS", "a reading in which a hurt creature's bar is lost and found again as another: set so that a kill's own marks lost come to about the film's 2.1"),
+    "text_false": (dict(damage_dealt=38 / 556.0, coin=18 / 556.0), "measured film", "a second of use: a damage number with no mark beside it / a coin line"),
+    "drop_read":  (16 / 19.0, "measured n=19 film", "a slime's kill whose Gel line is read"),
+    "hit_read":   (.9, "GUESS", "a damage number of mine read"),
+}
+# My life coming back by itself (terraria.wiki.gg/wiki/Health_regeneration, read 23 Dec; wiki, not measured): seconds since the last damage ->
+# life a second standing still / moving, for a maximum of 100 life and nothing worn. Using an item is not moving.
+REGEN = ((60, 2, 1), (50, 2, .5), (40, 1.5, .5), (30, 1.5, .5), (25, 1, .5), (20, 1, .5), (15, .5, .5), (10, .5, 0))
 # The zombie of the ocean worlds walks at the measured median 3.73 t/s (zombie_calib.json, n 4, a lower bound in game seconds);
 # scenario.V keeps its 3.0 for every older test: OCEAN_ZOMBIE is set only while an ocean run plays (ocean_run).
 OCEAN_ZOMBIE = 3.73
@@ -341,6 +370,19 @@ class RehearseWorld(scenario.ScenarioWorld):
     # truth for the columns from where the view was read, "water" where water lies within 3 rows of my feet's row, else 0;
     # the first column is my icon (blind). Sight's water bodies ("wet") stay absent: the sim's sight is not modelled for water.
     MM_SPAN = 40
+    def seen_tile(self, c, r): return bool(self.film) and r >= self.prof.get(c, 0) and not self.is_night() or super().seen_tile(c, r)      # open land by day: lit
+    DIRS, SHIFTS = {"up_west": (-1, 1), "up_east": (1, 1), "up": (0, 1)}, 3
+    def undiggable(self, c, r): return self.rooted(c, r)
+    def target(self, way):
+        """In the hunt's worlds a stair's box is shaft_test's: live it rose about 1 tile for each tile on (film claude_66); world's own took the riser away."""
+        if self.film and way in self.DIRS: import shaft_test; return shaft_test.StairWorld.target(self, way)
+        return super().target(way)
+    def _still_top(self):
+        """groundline.from_world's `top` for a land that does not change (the films' slimes' worlds: nothing is dug or laid there)."""
+        k = (len(self.broken), len(self.plat))
+        if getattr(self, "_nb", (None,))[0] != k:
+            S = self.solid | self.wet; self._nb = k, np.maximum.accumulate(np.where(S, np.arange(S.shape[1]), -1), axis=1).tolist()
+        nb, X0, Y0 = self._nb[1], world.X0, world.Y0; return lambda c, r: nb[c - X0][r - Y0] + Y0
     def view(self):
         if self.fault("blank"): return getattr(self, "_seen", None)
         v = self._seen = super().view()
@@ -360,7 +402,7 @@ class RehearseWorld(scenario.ScenarioWorld):
             h = v["sky"]["ahead"][w]
             if h and any(not seen and abs(x + s * h["d"] - m) < 6 for m, seen in self.mouths): v["sky"]["ahead"][w] = None
         import groundline                           # the far ground line, as the live view carries it (23 Dec)
-        v["far"] = groundline.from_world(lambda c, r: self.s(c, r) or r < ft and (c, r) in self.plat, lambda c, r: self.is_wet(c, r) and (c, r) not in self.plat, a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1)
+        v["far"] = groundline.from_world(lambda c, r: self.s(c, r) or r < ft and (c, r) in self.plat, lambda c, r: self.is_wet(c, r) and (c, r) not in self.plat, a, b, ft, self.seen_tile, x0=world.X0, x1=world.X1, top=self._still_top() if self.film else None)
         v["mm"] = {"E": ["icon"] + [code(b + d) for d in range(2, self.MM_SPAN + 1)], "W": ["icon"] + [code(a - d) for d in range(2, self.MM_SPAN + 1)]}
         return v
     def _water(self, dt):
@@ -472,14 +514,51 @@ class RehearseWorld(scenario.ScenarioWorld):
         if self.head_under(): self.mounted = False                                         # the wiki: water throws me off a mount
         self._foes(dt); self._truth_step(); self.t = round(self.t + dt, 6)
 
+    film = None                                                                            # film_slimes(W): the day's slimes by the films
     def _foes(self, dt):
+        far = FILM["asleep"][0] if self.film else 45
         for s in self.slimes:                                                              # far slimes sleep (the game despawns or idles them)
-            if s.alive and not s.air and abs(s.x - self.mx) > 45: s.wait = max(s.wait, .5)
+            if s.alive and not s.air and abs(s.x - self.mx) > far: s.wait = max(s.wait, .5)
+        if self.film: self._film_tick(dt)
         super()._foes(dt)
+
+    def _film_tick(self, dt):
+        """The sword keeps the side my body faced when the use began, whatever the pointer does (weapons.json: turn next_use; live 21 Dec); my life
+        comes back by itself (REGEN)."""
+        F = self.film; self.mx = min(max(self.mx, world.X0 + 40.0), world.X1 - 40.0)      # the game stops me at the world's end (three runs fell off this one)
+        if self._use:
+            k = (self.use_t0, int((self.t - self.use_t0) // self.N.swing))
+            if F.get("use") != k: F["use"], F["side"] = k, "east" if self.facing > 0 else "west"
+            self._side = F["side"]
+        if self.life < F["life"] - 1e-9: F["hurt_t"] = self.t
+        if 0 < self.life < self.life_max:
+            q = self.t - F["hurt_t"]; still = abs(self.vx) < .1 and not self.air
+            self.life = min(self.life_max, self.life + dt * next((s if still else m for a, s, m in REGEN if q >= a), 0.0))
+        F["life"] = self.life
+
+    def _arrivals(self):
+        """A slime comes into my view: how often by what I do, how far away and on which side of my walk, at most in_view at once."""
+        F = self.film; V_ = {k: v[0] for k, v in FILM.items()}; r = self.srng; still, span = V_["still"]; x, t = self.mx, self.t
+        F["trail"] = [q for q in F["trail"] if t - q[0] <= span] + [(t, x)]
+        if x > F["hi"] or x < F["lo"]: F["new_t"] = t; F["lo"], F["hi"] = min(F["lo"], x), max(F["hi"], x)
+        way = x - F["trail"][0][1]; mode = "stand" if abs(way) < still else "new" if t - F["new_t"] < span / 2 else "patrol"
+        F["mode_s"][mode] = F["mode_s"].get(mode, 0.0) + world.DT
+        for s in self.slimes:
+            if s.alive and abs(s.x - x) > V_["gone"]: s.alive = False
+        if self.is_night() or not self.near_surface() or self.life <= 0 or sum(s.alive and abs(s.x - x) <= 60 for s in self.slimes) >= V_["in_view"]: return
+        if r.random() >= F["per_min"][mode] / 60 * world.DT / (1 + F["pair"]): return
+        d = r.choice(V_["first"][mode]); at = x + (d * math.copysign(1, way) if mode == "new" else d * r.choice((-1, 1))); c = int(math.floor(at))
+        if world.X0 + 6 <= c < world.X1 - 6: two = 1 + bool(F["pair"] and r.random() < F["pair"]); [self.film_slime(at + 2 * k) for k in range(two)]; F["came"][mode] = F["came"].get(mode, 0) + two
+
+    def film_slime(self, x):
+        plain = self.srng.random() < FILM["plain"][0]; s = self.add_slime(x, "green slime" if plain else "blue slime")
+        s.hp = self.srng.randint(*FILM["life"][0]["plain" if plain else "other"]); s.plain = "Green Slime" if plain else "slime"
+        s.silent = self.srng.random() < self.film["silent"]; return s
 
     def near_surface(self): return self.my >= self.prof.get(int(math.floor(self.mx)), 0) - 12
 
     def _spawn(self):
+        if self.film: return self._arrivals()
         r = self.srng
         for z in self.zombies:
             if z.alive and abs(z.x - self.mx) > 110: z.alive = False                          # far enemies go (the game despawns them)
@@ -1202,6 +1281,7 @@ def open_loop(S, first, say=print):
     if S.get("places"):                                    # (world name, folder): the memory of places as live.py run_loop attaches it
         import places; L.places = places.attach(*S["places"])
     L.missed = set(S["missed"])
+    if W.film: L.killc = StandKills(W)
     W.loop_t0 = W.t; W.frozen = False; W.lag = W.t + world.START_LAG; W.legq = []; W._prev_cmd = None
     goalrec.first_check(L, W.t)
     # 22 Dec (seed 101): every command of --first, in order, as live.dispatch does at the first tick. Before this, set_stance /
@@ -1315,6 +1395,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
         S["kinds"][KIND.get(name, "other")] = S["kinds"].get(KIND.get(name, "other"), 0.0) + (W.t - g0)
         if end is None or end["event"] in ("frozen", "no outcome", "refused", "dead", "held"): break
     if L.places is not None: L.places.close(L)
+    if W.film: L.killc.close()                                             # live: the loop's end writes the counter's last rows
     if not L.frozen and W.life > 0: L.stop()                               # step.py: send stop (no order for it = the freeze, as live)
     W.kheld = set(); gamepad._downs.clear(); W.look_since = None
     if W.item_back: W.item = W.item_back; W.item_back = None
@@ -1551,6 +1632,69 @@ def surface_world(seed, start="day", flat=False):
     W.t_off = rng.uniform(60.0, 300.0) if start == "day" else scenario.DAY_S - 240.0 if start == "dusk" else scenario.DAY_S + 60.0
     W.spawn = dict(day_slimes=True, night_zombies=True)
     return W
+
+
+def film_slimes(W, silent=0.0, weapon="sword", new=None, pair=0.0):
+    """The day's slimes by the films (FILM), my life's own return (REGEN) and the sword's locked side in this world. silent: the share of slimes
+    whose death gives the kill counter no sign at all (no bar, no number, no drop line). new: slimes a minute over new ground in place of FILM's.
+    pair: the share of arrivals that bring a second slime (the slimes a minute stay the same). -> W"""
+    N_ = W.N; lo, hi = FILM["my_dmg"][0][weapon]; N_.sword_dmg = dict(values=list(range(lo, hi + 1)) * 2, min=lo, max=hi)
+    d = FILM["dmg"][0]; N_.dmg = dict(values=d, min=min(d), max=max(d)); a, b = FILM["rest"][0]; N_.ground = dict(min=a, max=b); N_.toward = FILM["toward"][0]
+    W.film = dict(per_min=dict(FILM["per_min"][0], **({} if new is None else dict(new=new))), pair=pair, silent=silent, rng=random.Random(W.seed * 31 + 7 if hasattr(W, "seed") else 7), trail=[], lo=W.mx, hi=W.mx, new_t=-1e9, hurt_t=-1e9, life=W.life, mode_s={}, came={}, bars={}, bar_n=0, signs=0)
+    W.spawn = dict(day_slimes=True, night_zombies=False); return W
+
+
+class StandKills(kills.LoopKills):
+    """The loop's kill counter (kills.LoopKills, unchanged) with readers as loose as the real ones: what the marks reader and the text reader
+    would have given for this world's truth, at the films' rates (FILM). Its rows go to the goal's ledger without pictures."""
+    RING_DIR = None
+
+    def __init__(self, W):
+        super().__init__(proc=False); self.W = W; self.M = self; self.RING_DIR = _p("kills"); self.r = W.film["rng"]; self.false = {}; self.dir = "%.1f" % W.t
+        self.nh, self.nk = len(W.sword_hits), len(W.kills)
+        for s in W.slimes: s.bar = None                                       # a new loop's marks reader knows no track
+    def _ring_add(self, c, now): pass
+    def ring_write(self, why="", keep=None, row=None):
+        if row is not None:
+            os.makedirs(self.RING_DIR, exist_ok=True); row.update(dir=self.dir, pics=[])
+            with open(kills.ledger_path(self.gid, self.RING_DIR), "a", encoding="utf8") as f: f.write(json.dumps(row) + "\n")
+        return 0
+    def close(self, wait=False): self.M = None; super().close(wait)
+
+    def feed(self, c, now):
+        """marks.Marks.feed's answer: the bars over the creatures I hurt (none over one never hurt), and the ones lost"""
+        W, r, out, live = self.W, self.r, [], []
+        def track(dx, dy, fill): W.film["bar_n"] += 1; return dict(id=W.film["bar_n"], dx=dx, dy=dy, fill=fill, colour="green")
+        def gone(b, kill): out.append(dict(t=now, kind="creature_gone", id=b["id"], dx=b["dx"], dy=b["dy"], fill=b["fill"], kill=kill, why="stand-in", last_seen=now - self.EVERY))
+        for s in W.slimes:
+            b = getattr(s, "bar", None); dx, dy = s.x - W.mx, s.y - W.my; seen = s.alive and getattr(s, "hurt", 0) and not s.silent and abs(dx) <= 16 and -4 <= dy <= 8
+            if b and (not seen or r.random() < FILM["mark_miss"][0]): gone(b, not s.alive); b = s.bar = None
+            elif seen:
+                fill = max(0.0, 1 - s.hurt / s.hp); b = s.bar = dict(b, dx=dx, dy=dy, fill=fill) if b else track(dx, dy, fill)
+            if b: live.append(dict(b))
+        if W._use and r.random() < FILM["mark_false"][0] * self.EVERY: b = track(r.uniform(-14, 14), r.uniform(-2.2, 4), 1.0); self.false[b["id"]] = [b, r.choice(FILM["mark_reads"][0])]
+        for i, q in list(self.false.items()):
+            q[1] -= 1
+            if q[1] < 0: gone(self.false.pop(i)[0], False)
+            else: live.append(dict(q[0]))
+        if live: out.append(dict(t=now, kind="creature_at", bars=live))
+        return out
+
+    def tick(self, L, now):
+        W, r, txt = self.W, self.r, []; say = lambda k, **kw: txt.append(dict(kind=k, t=now, **kw))
+        for t, i, d in W.sword_hits[self.nh:]:
+            if not W.slimes[i].silent and r.random() < FILM["hit_read"][0]: say("damage_dealt", value=d)
+        for t, i in W.kills[self.nk:]:
+            if not W.slimes[i].silent and r.random() < FILM["drop_read"][0]: say("pickup", item="Gel", count=r.randint(*N["gel_per_kill"]))
+        self.nh, self.nk = len(W.sword_hits), len(W.kills)
+        if W._use:
+            q = FILM["text_false"][0]
+            if r.random() < q["damage_dealt"] * world.DT: say("damage_dealt", value=5)
+            if r.random() < q["coin"] * world.DT: say("pickup", item="Copper Coin", count=1)
+        W._text_new, W.a, keep = txt, BLANK, L.doing; L.doing = types.SimpleNamespace(swing=dict(active=bool(W._use), side=W.facing, reach=W.N.ph["sword_reach_side"]))
+        try: return super().tick(L, now)
+        finally: W.a, L.doing = None, keep; del W._text_new
+BLANK = np.broadcast_to(np.uint8(0), (1080, 1920, 3))
 
 
 def _clear_trees(W, a, b): W.tree -= set(range(a - 1, b + 2))
