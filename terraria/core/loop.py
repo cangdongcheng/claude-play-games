@@ -65,6 +65,7 @@ def default_for(event, hold, orders=None, timed=True):
 
 
 REFIRE, REFIRE_S = 3, 45.0   # a line for a task's ending may fire this often in this many seconds; more = its answer does not work
+DONE_S = 1.0                  # s: a task that ends done this soon after its start gained nothing
 DEAD_MAX = 60.0   # s: the respawn wait with no life read; then freeze
 
 
@@ -719,13 +720,15 @@ class Loop:
                 except Exception: pass
         # 23 Dec: the sheet's line for this ending, if I wrote one (goalrec.OUTCOME): said IN the end event (`then`), so whoever waits
         # for the task's end (step.py, rehearse.step) knows the loop goes on by itself
-        nxt = None if k["name"] == "hold" or self.frozen else self._line_ended(k["name"], f"{got} {saw} {why}")
+        nxt = None if k["name"] == "hold" or self.frozen else self._line_ended(k["name"], f"{got} {'away' if got == DONE and k['target'].get('way') == 'away' else ''} {saw} {why}")      # a flight that ended done says only east or west
         self._emit(got, unit=k["name"], target=k["target"], expected=t.expect, seen=saw, why=why, seconds=round(now - k["t0"], 2),
                    owner=None if got == DONE else (CALLER if starved else k["name"]), score=self.board.score(k["name"], self.mode),
                    **({"then": nxt["do"]} if nxt else {}))
         if nxt:
-            # an answer that keeps firing has not changed the outcome: that is the unforeseen, not a decision (rule 12)
-            fired = [x for x in self.sheet_on.get(("ended", nxt["when"]), []) if now - x < REFIRE_S] + [now]; self.sheet_on[("ended", nxt["when"])] = fired
+            # an answer that keeps firing has not changed the outcome: that is the unforeseen, not a decision (rule 12). 23 Dec night: a
+            # task that ended `done` changed it (a patrol's legs froze the hunt at their fourth turn): only the others count, and a
+            # done within DONE_S of its start, which gained nothing (450 of them in 45 s, the review of 24 Dec)
+            fired = [x for x in self.sheet_on.get(("ended", nxt["when"]), []) if now - x < REFIRE_S] + [now] * (got != DONE or now - k["t0"] <= DONE_S); self.sheet_on[("ended", nxt["when"])] = fired
             if len(fired) > REFIRE:
                 self._emit("answer did not work", unit=nxt["when"], seen=f"fired {len(fired)} times in {REFIRE_S:g} s", why=f"the line '{nxt['do']}' keeps meeting the same ending: not an answer")
                 self._hold(f"sheet: {nxt['when']} fired {len(fired)} times in {REFIRE_S:g} s")

@@ -366,8 +366,8 @@ class FoeWorld(world.World):
                 meets = lambda b: overlap(zone, b)
             for i, s in enumerate(self.slimes):
                 if s.alive and s.hit_by != (k, self.use_t0) and meets(s.box(N)):
-                    s.hit_by = (k, self.use_t0); s.hits += 1; self.sword_hits.append((round(t, 2), i, round(N.draw(N.sword_dmg, self.rng))))
-                    if s.hits >= s.hpk: s.alive = False; self.kills.append((round(t, 2), i)); continue
+                    s.hit_by = (k, self.use_t0); s.hits += 1; self.sword_hits.append((round(t, 2), i, round(N.draw(N.sword_dmg, self.rng)))); s.hurt = getattr(s, "hurt", 0) + self.sword_hits[-1][2]
+                    if (s.hurt >= s.hp if getattr(s, "hp", None) else s.hits >= s.hpk): s.alive = False; self.kills.append((round(t, 2), i)); continue
                     th = N.ph["slime_throw_s"]; s.vy = SG * th / 2; s.vx = side * N.ph["slime_throw_tiles"] / th; s.air = True
         # contact
         if t >= self.imm_until and self.life > 0:

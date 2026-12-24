@@ -266,6 +266,18 @@ def tests():
     check(not L4.frozen and not ev(L4, "sheet line"), f"S9 the next loop starts with the count still 2: the same truth, no second call ({[e['event'] for e in L4.events][-3:]})")
     L4.note("Gel", 1); run(L4, B4, 2)
     check(L4.frozen and [e["unit"] for e in ev(L4, "sheet line")] == ["count.Gel>=3"], "S9 the count reaches 3 in that loop: its own line calls, once")
+    # S10 (23 Dec night, the hunt): a patrol's legs that end `done` go on turning; an answer that meets `no outcome` again and again is held
+    turn = dict(hold="freeze", lines=[dict(when="ended go: east", do="task go way=west tiles=6", why="turn"), dict(when="ended go: west", do="task go way=east tiles=6", why="turn")])
+    B = day(Walker()); L = make_loop(B, turn); L.set_stance("guard"); L.set_task("go", way="east", tiles=6); run(L, B, 450)
+    n = len(ev(L, "done")); check(n >= 10 and not L.frozen and not ev(L, "answer did not work"), f"S10 {n} legs ended done in 45 s: still turning")
+    B = day(Walker()); L = make_loop(B, dict(hold="freeze", lines=[dict(when="ended go: east", do="task go way=east tiles=6", why="again")]))
+    L.set_stance("guard"); L.T["go"].on_miss = None; go0 = L.T["go"].before; B.wall = (0.0, -9.0)
+    def short(*a, **k): r = go0(*a, **k); L.T["go"].budget = 4.0; return r
+    L.T["go"].before = short; L.set_task("go", way="east", tiles=6); run(L, B, 450); m = ev(L, "no outcome")
+    check(len(m) == loop.REFIRE + 1 and L.frozen and ev(L, "answer did not work"), f"S10 {len(m)} endings with no outcome in {m[-1]['t'] if m else 0:.0f} s: the holding state ({ev(L, 'frozen')[-1]['why'][:70] if L.frozen else 'not frozen'})")
+    B = Walker(); B.night = True; L = make_loop(B, dict(hold="freeze", lines=[dict(when="ended go: done", do="task go way=east tiles=6 until=night", why="again")]))
+    L.set_stance("guard"); L.set_task("go", way="east", tiles=6, until="night"); run(L, B, 450); d = ev(L, "done")
+    check(len(d) == loop.REFIRE + 1 and L.frozen and ev(L, "answer did not work"), f"S10 a task that ends done at once, {len(d)} times: the holding state, not a repeat for ever")
     print("sheet_test: " + ("ALL OK" if ok else "SOMETHING IS WRONG")); return ok
 
 

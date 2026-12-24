@@ -273,16 +273,17 @@ class Walk:
         return dict(limit=max(CRAWL, speed_limit(k)), known=k, read=self.r is not None, pit=(ahead[0][0], "the ground line, two readings running: " + ahead[0][1]) if ahead else None)
 
 
-def from_world(solid, wet, a, b, ft, seen=lambda c, r: True, fade=14, up=OFF, x0=-10 ** 9, x1=10 ** 9):
-    """read()'s dict from a simulated world: solid(c, r), wet(c, r) tiles, my feet's columns a..b, ft the row above my floor. A hole's
-    light is gone about `fade` rows down (the chasm of film claude78_0141-42: 12-16 rows): deeper reads as "pit", as live."""
+def from_world(solid, wet, a, b, ft, seen=lambda c, r: True, fade=14, up=OFF, x0=-10 ** 9, x1=10 ** 9, top=None):
+    """read()'s dict from a simulated world: solid(c, r), wet(c, r) tiles, my feet's columns a..b, ft the row above my floor.
+    top(c, r), optional: the highest row <= r that is solid or wet. A hole's light is gone about `fade` rows down (the chasm of film claude78_0141-42: 12-16 rows): deeper reads as "pit", as live."""
     code, h, src = {}, {}, {}
     for d in range(-SPAN, SPAN + 1):
         c = b + d if d >= 0 else a + d + 1; code[d] = None
         if not x0 <= c < x1: continue
         r = ft + up
         if solid(c, r): continue
-        while r > ft - 24 and not solid(c, r) and not wet(c, r): r -= 1
+        if top is not None: r = max(ft - 24, top(c, r))            # the same scan, looked up (a world whose land does not change)
+        while top is None and r > ft - 24 and not solid(c, r) and not wet(c, r): r -= 1
         k = r + 1 - ft
         if not seen(c, r + 1) and not (k < -fade and seen(c, ft)): continue        # a floor out of sight under a lit mouth is a hole, not nothing
         h[d], src[d] = k, "map"

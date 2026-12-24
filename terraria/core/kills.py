@@ -446,6 +446,8 @@ class LoopKills:
                 else: bars = self.M.feed(c, now); self.t_give = now; self._ring_add(c, now)
             if self.proc: read = None if getattr(self.M, "busy", True) else self.t_give; bars = self.M.poll()      # busy read first: what it had is in the poll
             else: read = self.t_give
+            for e in bars or ():                                    # where the creatures I have hurt are, for whoever faces them (holds.hurt_now); no count
+                if e["kind"] == "creature_at": L.hurt = (now, body.x() if hasattr(body, "x") else 0.0, e["bars"], {b["id"] for b in getattr(L, "hurt", ((), 0, ()))[2]})
         for e in self.K.feed(now, text=text, bars=bars, swing=sw, read=read):
             if e["kind"] in ("count unsure", "kill", "kill not mine"): self.ring_write(e["kind"])
             if e["kind"] == "count unsure": L._emit("count unsure", why=e["why"], low=e["low"], high=e["high"])

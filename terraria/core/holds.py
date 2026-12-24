@@ -237,6 +237,21 @@ def harm_now(L):
     return h
 
 
+HURT_S = .8                          # s a bar's place is believed: two readings of the marks reader (kills.LoopKills.EVERY) and the time each takes
+
+
+def hurt_now(L):
+    """The nearest creature I have hurt, as harm_now gives a harm: the game itself draws a life bar under it (marks.py's creature_at, kept on the
+    loop by kills.LoopKills), the place moved by what I walked since. Seen in two readings running (one alone is often no bar: 154 lost for 32
+    kills on film). {} when there is none. A creature I have not hurt has no bar: it is not located here."""
+    # Known gaps (the review of 24 Dec): a hurt flyer is taken for a walker (flying=False); known=True also in the dark, so no torch first.
+    if not getattr(L, "hurt", None): return {}
+    t, x, bars, before = L.hurt
+    if L.clock() - t > HURT_S: return {}
+    E = [dict(_harm_entry(dict(east=b["dx"] - (L.body.x() - x) / TILE, up=b["dy"], flying=False)), bar=(b["id"], b.get("fill") or 0.0)) for b in bars if b["id"] in before]
+    return dict(min(E, key=lambda e: e["dist"]), hurt=True, sides={}) if E else {}
+
+
 def side_dark(L, side):
     """-> (True | False | None, how): the harm's side too dark to read. The body's luminance on that side when it has the reader
     (body.light_side(side): mean 0-255 of the tiles there; another agent's, 22 Dec night) under Guard.DARK_SIDE; else at night (the
@@ -325,10 +340,12 @@ class Guard(Stance):
     OUT_N, OUT_S = 3, 6.0            # hits taken while FACING their side, this many in this many s -> "outmatched" (30 a minute: 4x
                                      # the player's pooled 7.5 a minute in their fights; my quiz: 5 in 3.6 s)
     LEND_STEP = 2.0                  # s added at a time to a walk's budget (and its stall clock) while the guard has its legs
+    SHORE = 4                        # tiles: water or a hole this near on the side I step to: I stand and swing (the coast is 3: travel.json)
+    CHASE_S = 6.0                    # s of going after one I hurt with no hit landed: then no more, until I land one or its bar is gone for LEAVE_S
     TURN_GAP = 3.0                   # s after a turn by a hit (harm unread) in which further hits do not turn me again (one bout)
 
     def __init__(self):
-        self.off = None; self.said = False; self.face = self.mv = self.use_t0 = self._pt = None; self.mv_s = 0.0
+        self.chase_t = self.chase_seen = -9.0; self.chase_b = (None, 0.0); self.off = None; self.said = False; self.face = self.mv = self.use_t0 = self._pt = None; self.mv_s = self.v = 0.0
         self.bout = False; self.far_t = None; self.hit_t = -9.0; self.hits = []; self.state = None; self.lending = None
         self.tap_till = -9.0; self.tap_end = -9.0; self.tap_way = None; self.away_due = False; self.light_n = 0; self.light_t = None
         self.seq = None; self.torches = 0; self.told = set(); self.w_said = False; self.turn_side = None
@@ -353,7 +370,9 @@ class Guard(Stance):
         lg, hd = c.get("legs") or {}, c.get("hand") or {}
         m = {"right": "east", "left": "west"}.get(lg.get("move"), lg.get("move"))
         use = bool(hd.get("use")) and not hd.get("look")
-        dt = (now - self._pt) if self._pt is not None else 0.0; self._pt = now
+        dt = (now - self._pt) if self._pt is not None else 0.0; self._pt = now; x = L.body.x()
+        if dt: self.v = abs(x - self._px) / TILE / dt                             # tiles/s
+        self._px = x
         if use and self.use_t0 is None: self.use_t0 = now - dt
         if not use: self.use_t0 = None
         if m in OPP:
@@ -401,7 +420,15 @@ class Guard(Stance):
         # 20 Dec, death 78: told "west", hit 5 times in 7 s from the other side. With the harm unread a hit while I guard one side
         # turns the guard round (on_hit), unless the caller is sure (a wall at my back: 21 Dec, death 82, the lean-to).
         if getattr(self, "turned", False) and enemy_side(L) is None and not sure: side = OPP[side]
+        # 23 Dec night (the slime hunt): the enemy reading is unknown live, and what I had struck rested behind me out of reach. The bar over it is
+        # the game's own word. Only a walk that asked (chase=1) or a standing guard is turned by it (a journey between two zombies died of it: review of 24 Dec); a chase that lands no hit for CHASE_S is given up.
         h = harm_now(L)
+        if not h and getattr(T, "chase", T is None): h = hurt_now(L) or h
+        if (h or {}).get("hurt"):
+            i, fill = h["bar"]; j, was = self.chase_b
+            if now - self.chase_seen >= self.LEAVE_S or i == j and fill < was - .05: self.chase_t = now      # gone a while, or its bar fell: my hit
+            self.chase_seen, self.chase_b = now, h["bar"]
+            if now - self.chase_t > self.CHASE_S: h = {}
         # the bout: a harm read near, or a hit within QUIET_S. It ends when the harm is gone (none near / beyond LEAVE) for LEAVE_S.
         near = bool(h) and h["dist"] <= self.LEAVE
         # raised (set or set again: the sheet's line, an order) is the mind's word that harm is about: a bout for QUIET_S as a hit is
@@ -421,8 +448,9 @@ class Guard(Stance):
         # speed is fought only once it is within the band. Explore, hold, heal, place are above me: they keep the legs anyway.
         walk = way in OPP and T is not None and getattr(T, "priority", 0) < self.priority and getattr(T, "name", "") != "ride"
         fight, why = not walk, ""
-        if walk and h and not h["flying"] and (h["dist"] <= hi + self.AHEAD or (self.lending is not None and h["side"] == way and near)):
-            if h["side"] == way: fight, why = True, f"harm AHEAD {h['dist']:.1f} tiles, inside the band {lo:g}-{hi:g} (+{self.AHEAD:g})"
+        if walk and h and not h["flying"] and (h["dist"] <= hi + self.AHEAD or h.get("hurt") or (self.lending is not None and h["side"] == way and near)):
+            if h.get("hurt"): fight, why = near, f"what I hurt {h['dist']:.1f} tiles {h['side']}"
+            elif h["side"] == way: fight, why = True, f"harm AHEAD {h['dist']:.1f} tiles, inside the band {lo:g}-{hi:g} (+{self.AHEAD:g})"
             else:
                 v = creature_facts(h.get("name"))[0].get("speed"); run = travel("run_speed", 11.36)
                 if v is not None and float(v) < run: self._state(L, "left behind", f"{h.get('name')} {h['dist']:.1f} tiles behind, {float(v):g} t/s against my run {run:g} t/s (knowledge): the walk goes on")
@@ -484,12 +512,16 @@ class Guard(Stance):
                 # within LEAVE only: a standing guard does not walk to a harm far off. "Too far" past the middle of the hits' upper half
                 # (Wooden Sword: 3.4 + .5 = 3.9): the player's hits at 2.5-4.4 came from taps that kept it nearer than the edge
                 d = h["dist"]; med = float(W.get("hit_median") or (lo + hi) / 2); far = med + .5 * (hi - med)
-                if d > far: legs = self._tap(now, side, self.TAP_S); self._state(L, "too far", f"{d:.1f} tiles > {far:.2f}: taps {side}")
+                if d > far: legs = {"move": side, "jump": False} if h.get("hurt") else self._tap(now, side, self.TAP_S); self._state(L, "too far", f"{d:.1f} tiles > {far:.2f}: taps {side}")
                 elif d < lo:
                     if self._phase_ok(now, swing, self.TAP_S): legs = self._tap(now, OPP[side], self.TAP_S)
                     self._state(L, "too near", f"{d:.1f} tiles < {lo:g}: taps {OPP[side]} inside the use")
                 else: self._state(L, "in band", f"{d:.1f} tiles in {lo:g}-{hi:g}: standing, swinging")
         w = {"hand": dict(hand, **{"for": "defence", "why": f"the guard's swing with '{item}'"}) if not hand.get("look") else hand, "pointer": ptr}
+        if legs is not None and (h or {}).get("hurt") and legs["move"] in OPP:      # my own steps after one I hurt stop at water and holes, as a walk's do; at a run, sooner
+            import view
+            d = no_ground(L, legs["move"])
+            if d is not None and d <= max(self.SHORE, view.FIRST + Go.STOP * self.v): legs = None
         if legs is not None and (fight or not walk): w["legs"] = dict(legs, **{"for": "defence", "why": "the guard faces what is on me, or steps out of its touch"})
         quiet = not self.bout and self.seq is None
         return quiet_yield(self, L, w, quiet, why=(f"no harm read within {self.LEAVE:g} tiles, no hit for {self.QUIET_S:g} s" if quiet else
@@ -621,6 +653,33 @@ def far_bank(v, way, moved=0.0):
     return (k + 1 - moved, j - k, j < len(codes) and isinstance(codes[j], int))
 
 
+def gap_at(L, way):
+    """The nearest hole ahead with no floor in view: (tiles to it, its width, far lip seen), from the ground line (core/groundline.py)
+    and the view's 9 near columns; None = none seen."""
+    v = view_now(L)
+    if not v: return None
+    import view, groundline
+    deep = int(travel("floor_seen_deepest", 8)); gone = (L.body.x() - v.get("x", L.body.x())) * (1 if way == "east" else -1) / TILE; got = None
+    A = view.ahead(v, way, gone) or []
+    hole = lambda c: c in ("drop", "deep") or isinstance(c, int) and c <= -deep - 1
+    i = next((i for i, c in enumerate(A) if hole(c)), None)
+    if i is not None:
+        j = i
+        while j < len(A) and hole(A[j]): j += 1
+        got = (i + view.FIRST, j - i, j < len(A) and isinstance(A[j], int))
+    if v.get("far"):
+        e = next((e for e in groundline.events(v["far"], way) if e["kind"] == "pit" and "far" in e), None)
+        if e and e.get("far") is not None and e["far"] < -deep: e = dict(e, far=None)       # a floor deep down is no far lip
+        if e and (got is None or not got[2] and e["d"] - gone <= got[0] + 4): got = (e["d"] - gone, e["size"], e.get("far") is not None)
+    return got
+
+
+def no_ground(L, way):
+    """Tiles to the nearest place that way with no safe ground: water (far_bank) or a hole (gap_at), what a walk stops for. None = none seen."""
+    v = view_now(L); gone = (L.body.x() - (v or {}).get("x", L.body.x())) * (1 if way == "east" else -1) / TILE
+    return min((f[0] for f in (far_bank(v, way, gone), gap_at(L, way)) if f), default=None)
+
+
 NOTES = "; on the way: "          # what a walk did to keep going: description, cut off before a sheet line is matched (loop._line_ended)
 
 
@@ -632,7 +691,7 @@ class Go(Task):
             "no 'sight' need: it relies on light_pulse for the dark (the caller's choice)")
     budget = 5.0
 
-    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
+    def before(self, L, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None, chase=None):
         # 22 Dec evening (rehearsal fault 3): want and seen took swim=, before did not: `go ... swim=out`, the one way out of water that
         # the wet gate's own refusal names, crashed with a TypeError before a key. swim= is read in want (wet_gate, the swim-out).
         self.way = way if way in ("east", "west") else None; self.t0 = L.clock()
@@ -656,6 +715,7 @@ class Go(Task):
             except Exception: pass
         self.leap = float(leap) if leap else None     # 21 Dec quiz: jump held for this long from the start, to clear a narrow pit I looked at
         self.fight = self.FIGHT if fight is None else float(fight); self.fight_till = -9.0
+        self.chase = bool(float(chase or 0))          # 24 Dec: a hunt asks the guard to go after what I hurt (holds.hurt_now); a journey does not
         self.budget = float(tiles) / 4.0 + 3.0 + (self.AWAY if way == "away" else 0.0)
         # 22 Dec rehearsal (a zombie 13 tiles ahead at a night spawn; walking into it with the sword cost 7 hits in 10 s): the player's
         # way is "jump over it at a run". leap_after=S delays the leap by S seconds of run: S = (its distance - 3) / 15 from the look.
@@ -698,9 +758,8 @@ class Go(Task):
         if self.obst is None or cap < self.obst[1]: self.obst = (kind, cap, at, detail)
 
     def _pit_wide(self, L):
-        """How wide the hole ahead is by my eyes (Bridge._gap_at): wider than a jump at a run takes, or no far lip = a floor is laid over it."""
-        try:
-            B = Bridge(); B.way, B.sd, B.kind = self.way, 1 if self.way == "east" else -1, "gap"; g = B._gap_at(L)
+        """How wide the hole ahead is by my eyes (gap_at): wider than a jump at a run takes, or no far lip = a floor is laid over it."""
+        try: g = gap_at(L, self.way)
         except Exception: g = None
         if g is None: return ""
         W = int(travel("gap_jump_max", 4))
@@ -791,7 +850,7 @@ class Go(Task):
     START = .8                       # seconds from a standstill in which "not moving" is not "blocked"
     AWAY = .5                        # seconds after the hit in which the land's slide must say which way I was thrown
 
-    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
+    def want(self, L, now, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None, chase=None):
         # 21 Dec quiz (death 85, the player: "why not jumping in the dark?"): under water, light cannot be made and walking in the
         # dark is not the danger, drowning is. So: the way out of water (_swim: the way, and fresh jumps from the floor), nothing else
         # judged, until the breath meter is gone ("out of water", said in the outcome).
@@ -1278,7 +1337,7 @@ class Go(Task):
         self.last = (now, x)
         return {"legs": {"move": self.way, "jump": getattr(self, "jump_from", 0.0) <= now < self.jump_till}}
 
-    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None):
+    def seen(self, L, before, way="east", tiles=10, until=None, jump="blocked", fight=None, leap=None, dark=None, leap_after=None, swim=None, cross=None, chase=None):
         if getattr(self, "refused", None): return False, self.refused
         ok, saw = self._seen(L, before, way, tiles, until, jump, fight, leap, dark, leap_after)
         saw += self._run_said()
@@ -2415,25 +2474,7 @@ class Bridge(Go):
         if isinstance(k, tuple): return ((k[0] - .5) if self.sd > 0 else -(k[0] + .5), k[1])          # (tiles to the aimed point, row over my feet)
         return (k if self.sd > 0 else -(k + 1), -1)
 
-    def _gap_at(self, L):
-        """The nearest hole ahead with no floor in view: (tiles to it, its width, far lip seen), from the ground line (core/groundline.py)
-        and the view's 9 near columns; None = none seen."""
-        v = view_now(L)
-        if not v: return None
-        import view, groundline
-        gone = self.X(L) - v.get("x", L.body.x()) * self.sd / TILE; got = None
-        A = view.ahead(v, self.way, gone) or []
-        hole = lambda c: c in ("drop", "deep") or isinstance(c, int) and c <= -int(travel("floor_seen_deepest", 8)) - 1
-        i = next((i for i, c in enumerate(A) if hole(c)), None)
-        if i is not None:
-            j = i
-            while j < len(A) and hole(A[j]): j += 1
-            got = (i + view.FIRST, j - i, j < len(A) and isinstance(A[j], int))
-        if v.get("far"):
-            e = next((e for e in groundline.events(v["far"], self.way) if e["kind"] == "pit" and "far" in e), None)
-            if e and e.get("far") is not None and e["far"] < -int(travel("floor_seen_deepest", 8)): e = dict(e, far=None)       # a floor deep down is no far lip
-            if e and (got is None or not got[2] and e["d"] - gone <= got[0] + 4): got = (e["d"] - gone, e["size"], e.get("far") is not None)
-        return got
+    def _gap_at(self, L): return gap_at(L, self.way)
 
     def _water_at(self, L, fb=None):
         if self.kind == "gap":
