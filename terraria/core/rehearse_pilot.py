@@ -71,6 +71,11 @@ def run(P, seed, start, W=None, stop=None, calls=400):
     calls: steps of mine at most."""
     sink = []; ended = None; tries = {}; ask = stop or (lambda W, L: None)
     watch = P.get("watch_crystals", False)
+    navigator = None
+    downhill = False
+    if P.get("cave_route"):
+        from cave_route import CaveRoute
+        navigator = CaveRoute()
     survey = None
     if P.get("survey"):
         from cave_survey import Survey
@@ -171,6 +176,18 @@ def run(P, seed, start, W=None, stop=None, calls=400):
                 ctx["detour"] = True
         ends = [x["at"] for x in rows if x.get("at")]; still = 0
         while still + 1 < len(ends) and math.dist(ends[-1 - still], ends[-2 - still]) < 1.5: still += 1
+        if navigator and not (h or ctx["have_crystal"]):
+            action, direction = navigator.choose(*location(W, 0, 0), way, Lk["s"]["floor"],
+                                                 Lk["s"]["water"], ctx["surface"], ctx["wet"], passage, Lk["s"].get("slope", {}))
+            if action:
+                ctx["route"] = action
+                way = direction
+                # Preserve a chosen downhill route during recovery. In a
+                # blind shaft, follow the climb away from the flooded side.
+                if action == "scout":
+                    downhill = True
+                if action != "escape" and (action != "climb" or not downhill):
+                    phase = way
         ctx["still"] = still; ctx["wets"] = next((k for k, x in enumerate(x for x in reversed(rows) if x.get("tasks")) if "water" not in f"{x['txt']} {x['own']}".lower()), len(rows))
         fl = Lk["s"]["floor"]["E" if way == "east" else "W"]; flo = Lk["s"]["floor"]["W" if way == "east" else "E"]
         ctx.update(cave_in=W.first_cave is not None and not W.near_surface(), floor=fl, floor_back=flo, way=way, last=last or "", tod=left if why == "dusk" else -left)
@@ -185,6 +202,8 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         out = []
         S = rehearse.step(pre + tasks, first=first, budget=float(e.get("budget", 25)), anyway=bool(P.get("anyway")), say=out.append, S=S, think=think, stop=interrupt if stop or watch else None)
         evs = S.get("last_events") or []
+        if navigator:
+            navigator.update(evs, W.life <= 0 or any(x["event"] == "dead" for x in evs))
         if watch:
             passage = next((x["way"] for x in evs if x["event"] == "passage"), None)
             if W.life <= 0 or any(x["event"] == "dead" for x in evs):

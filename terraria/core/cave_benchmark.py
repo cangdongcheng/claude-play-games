@@ -2,7 +2,7 @@
 import json
 from pathlib import Path
 import random
-import sys
+import argparse
 import tempfile
 import os
 
@@ -36,14 +36,20 @@ def trial(h, plan, seed, trace=None):
 
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--baseline", action="store_true", help="original search without survey or routing")
+    mode.add_argument("--memory", action="store_true", help="prior survey policy without routing")
+    parser.add_argument("seeds", nargs="*", type=int)
+    args = parser.parse_args()
     from verify_sim import pin
     print("Logical CPU", pin(), flush=True)
     with tempfile.TemporaryDirectory() as tmp:
         os.environ["REHEARSE_DIR"] = tmp
         import heart_test as h
         plan = json.loads(Path("plans/heart.json").read_text(encoding="utf8"))
-        if "--baseline" in sys.argv:
-            plan.pop("survey", None)
-        for seed in [int(x) for x in sys.argv[1:] if x.isdigit()] or range(6):
+        if args.baseline or args.memory:
+            plan.update(survey=args.memory, cave_route=False)
+        for seed in args.seeds or range(6):
             with h.Q.grid():
                 print(json.dumps(trial(h, plan, seed)), flush=True)

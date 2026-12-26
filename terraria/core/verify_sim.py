@@ -60,6 +60,7 @@ def suite():
     checks = {
         "controls": ["loop_test.py", "stand"],
         "ocean regression": ["quiz_ocean_test.py"],
+        "cave routes": ["cave_route_test.py"],
         "dark caves": ["cave_search_test.py"],
         "routes": ["travel_route_test.py"],
         "Eye model": ["verify_sim.py", "boss"],

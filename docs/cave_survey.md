@@ -10,7 +10,7 @@ The rehearsal pilot remembers lit floor in eight-tile areas. After three observa
 From terraria/core on Windows, run the following with the project interpreter. Each benchmark pins itself to one logical CPU. Use the local terrain_heart_windows.npz data.
 
     python cave_benchmark.py --baseline
-    python cave_benchmark.py
+    python cave_benchmark.py --memory
     python -m unittest cave_survey_test cave_search_test
 
 The six development samples start on the surface with 30 simulated minutes including planning. The clock can pass the deadline during a decision. The score counts distinct original underground open tiles in a local 25 by 25 view above the renderer light threshold. Sampling occurs at task checks about every half second of game time. Newly mined rock does not count. Rates use actual elapsed simulation time.
@@ -51,4 +51,4 @@ The original policy is the better baseline for further tests. The earlier gain d
 To repeat, use the project interpreter from terraria/core.
 
     python cave_benchmark.py --baseline 6 7 9 11 12 13 14 15 17 19
-    python cave_benchmark.py 6 7 9 11 12 13 14 15 17 19
+    python cave_benchmark.py --memory 6 7 9 11 12 13 14 15 17 19

@@ -750,11 +750,11 @@ class Go(Task):
     OBST = {"water": "WATER about {n} tiles ahead", "drop": "a DROP about {n} tiles ahead", "wall": "a WALL above my jump about {n} tiles ahead",
             "pit": "a PIT deeper than 6 about {n} tiles ahead", "roof": "ROOF AHEAD about {n} tiles ahead"}
 
-    def _mark(self, L, before, kind, d, detail):
+    def _mark(self, L, before, kind, d, detail, clearance=None):
         """An obstacle seen d tiles ahead of me now: the walk may go on to KEEP tiles before it (the nearest one seen counts)."""
         if kind == "pit": detail += self._pit_wide(L)
         got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
-        at = got + float(d); cap = at - self.KEEP
+        at = got + float(d); cap = at - (self.KEEP if clearance is None else clearance)
         if self.obst is None or cap < self.obst[1]: self.obst = (kind, cap, at, detail)
 
     def _pit_wide(self, L):
@@ -976,7 +976,7 @@ class Go(Task):
                 f"its far bank NOT in view (at least {fb[1]} tiles of water on the minimap)" if fb else "its far bank unknown (no minimap)")
         if getattr(self, "cross", None):
             if fb and fb[2] and fb[1] <= W:
-                self.crossing = True; self.cross_seen = (round(d), fb[1])
+                self.crossing = True; self.cross_no = None; self.cross_seen = (round(d), fb[1])
                 if getattr(self, "obst", None) is not None and self.obst[0] == "water": self.obst = None
                 return
             self.cross_no = "not crossed: " + bank + (f", wider than {W:g} (a third of my breath at the water speed: knowledge/travel.json)" if fb and fb[2] else "")
@@ -985,7 +985,14 @@ class Go(Task):
         # 23 Dec (events 114-127): "water far bank" on the sheet fitted a lake 45 wide that this walk refuses at 40: its answer, the same
         # walk again, was refused 3 times. The two waters end by different words now: walkable | bridge-it (too wide, or no far bank in view)
         if fb and not (fb[2] and fb[1] <= W): bank += ": bridge-it (task bridge): not to be walked under"
-        self._mark(L, before, "water", d, f"{detail}; {bank}")
+        # A 34-tile lake plus the normal 8-tile buffer exceeds the
+        # 40-column minimap. Approach on level, lit ground to read again.
+        clearance = self.KEEP
+        if getattr(self, "cross", None) and fb and not fb[2] and 4 < d <= self.KEEP and abs(L.body.x() - before["x"]) <= TILE:
+            ground = v.get("E" if self.way == "east" else "W", [])[:4]
+            if len(ground) == 4 and all(type(h) is int and h == 0 for h in ground):
+                clearance = 4
+        self._mark(L, before, "water", d, f"{detail}; {bank}", clearance)
 
     def _run_said(self):
         """What the walk did to keep going, for the outcome (only what happened)."""
@@ -1359,9 +1366,9 @@ class Go(Task):
         if ob is not None and getattr(self, "wet_t", None) is None and (until is not None or ob[1] < float(tiles)):
             got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
             what = self.OBST[ob[0]].format(n=max(0, round(ob[2] - got))) + f" ({ob[3]})" + (f"; {self.cross_no}" if ob[0] == "water" and getattr(self, "cross_no", None) else "")
-            if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {self.KEEP:g} tiles before {what}"
+            if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {ob[2] - ob[1]:g} tiles before {what}"
             said = (f"{got:+.1f} tiles {self.way} of {float(tiles):g} asked ({float(tiles) - got:.1f} short), standing, {self.presses} press(es); "
-                    f"ended: {what}: stopped {self.KEEP:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
+                    f"ended: {what}: stopped {ob[2] - ob[1]:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
             if got < self.GAIN_MIN: return False, said.replace("; ended: ", "; NO GAIN, not done; stopped by: ", 1)
             return True, said
         if getattr(self, "expect_seen", None):
@@ -1937,6 +1944,7 @@ class Descend(Task):
         if wet: self.wet = f"under water ({bub} bubbles left): stopped at {L.body.y() - before:+.1f} tiles"; self.budget = 0.0; return {}
         wb = getattr(L.body, "water_below", None)
         if wb and self.smart and wb():
+            L._emit("water below", unit=self.name)
             self.wet = f"dug into water: stopped at {L.body.y() - before:+.1f} tiles (water seen right below my feet, my head above it)"
             self.budget = 0.0; return {}
         # Leave the previous room before accepting a new passage. Five lit

@@ -821,12 +821,16 @@ def sight_truth(W):
     s["U"] = sight._join([dict(ray([(c, ft + 3 + d) for d in range(VIEW_R)], VIEW_R - 2), col=c, prof=[]) for c in (a, b)])
     s["D"] = sight._join([dict(ray([(c, ft - 1 - d) for d in range(VIEW_R)], VIEW_R - 2), col=c, prof=[]) for c in (a, b)])
     fl = {}
+    s["slope"] = {}
     for way, sg, c0 in (("W", -1, a - 1), ("E", 1, b + 1)):
         n, prev = 0, 0
         for d in range(VIEW_C - 1):
             k = W._column(c0 + sg * d, ft)
             if not isinstance(k, int) or k - prev > 5 or k - prev < -6: break
             prev = k; n += 1
+            # The near end of the visible walkable floor, not terrain in darkness.
+            if n <= 12:
+                s["slope"][way] = k
         fl[way] = n
     s["floor"] = fl
     wat = []

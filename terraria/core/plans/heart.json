@@ -13,6 +13,11 @@
  "cycle": [
   {"if": "have_crystal", "tasks": ["use item=\"Life Crystal\""]},
   {"if": "reach & !dark", "tasks": ["use item=pick dx={hx} dy={hy}"]},
+  {"if": "route==scout", "tasks": ["go way={way} tiles=40"]},
+  {"if": "route==climb", "tasks": ["tunnel way={way} tiles=5 aim=up_{way}"]},
+  {"if": "route==escape", "tasks": ["go way={way} tiles=8 swim=out"]},
+  {"if": "route==cross", "tasks": ["go way={way} tiles=50 cross=visible_bank"]},
+  {"if": "route==branch", "tasks": ["explore way={way} tiles=45 things=0 trail=12 through=1"]},
   {"if": "wet & heart & !submerged & still<1", "tasks": ["go way={hs} tiles={hn} swim=out"]},
   {"if": "wet & still>=1", "tasks": ["tunnel way={back} tiles=5 aim=up_{back}"], "set": {"phase": "turn"}},
   {"if": "wet", "tasks": ["go way={back} tiles=10 swim=out"]},
@@ -30,6 +35,7 @@
   {"tasks": ["explore way={way} tiles=65 things=0 trail=14 through=1"]}
  ],
  "orders": {"down": ["go way={way} tiles=4 leap=.05 dark=\"the drop is my way\""], "through": ["tunnel way={way} tiles=14"]},
- "survey": true,
+ "survey": false,
+ "cave_route": true,
  "watch_crystals": true
 }
