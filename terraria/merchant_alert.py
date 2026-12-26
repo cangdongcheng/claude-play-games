@@ -146,10 +146,14 @@ def resume():
     ok = stop_process(open(FROZEN).read().strip(), False); print("the game runs again" if ok else "could NOT start the game again"); return 0 if ok else 1
 
 
-def clicked_on_game():
-    """the player clicks while the game (or the grey 'not responding' copy Windows shows of a stopped one) is in front."""
+def clicked_on_game(rect=None):
+    """the player clicks inside the game's place on the screen (rect), or while the game (or the grey 'not responding' copy
+    Windows shows of a stopped one) is in front. 27 Dec, first real arrival: a stopped window did not come to the front at
+    the player's click, so the front-window test alone left the game stopped until '--resume'."""
     import win32api, win32gui
-    return bool(win32api.GetAsyncKeyState(0x01) & 0x8000) and win32gui.GetWindowText(win32gui.GetForegroundWindow()).startswith("Terraria")
+    if not win32api.GetAsyncKeyState(0x01) & 0x8000: return False
+    x, y = win32api.GetCursorPos()
+    return bool(rect and rect[0] <= x < rect[2] and rect[1] <= y < rect[3]) or win32gui.GetWindowText(win32gui.GetForegroundWindow()).startswith("Terraria")
 
 
 def plays_unfocused():
@@ -187,11 +191,12 @@ def watch(pause=True, beep=600.0):
             if not pause: frozen = stopped = False
             elif runs_on:                                                     # focus does not pause it: stop its process until the player clicks on it
                 import win32process
-                pid = win32process.GetWindowThreadProcessId(h)[1]; frozen = stopped = stop_process(pid, True)
+                import win32gui
+                pid = win32process.GetWindowThreadProcessId(h)[1]; rect = win32gui.GetWindowRect(h); frozen = stopped = stop_process(pid, True)
             else: frozen = windows.park(); stopped = False
             print(time.strftime("%H:%M:%S"), f"THE TRAVELING MERCHANT HAS ARRIVED (fit {v[0]:.2f}).",
                   "Game stopped: click on it to go on." if stopped else "Game paused: click it to go on." if frozen else "Game NOT paused: it runs on.", flush=True)
-            try: alarm(beep, until=(lambda: time.time() - t0 > 2 and clicked_on_game()) if stopped else None) if (t0 := time.time()) else None
+            try: alarm(beep, until=(lambda: time.time() - t0 > 2 and clicked_on_game(rect)) if stopped else None) if (t0 := time.time()) else None
             finally:
                 if stopped: print(time.strftime("%H:%M:%S"), "the game runs again" if stop_process(pid, False) else "could NOT start the game again: merchant_alert.py --resume", flush=True)
             return 0
