@@ -21,6 +21,7 @@
   {"if": "heart & hy>=4", "tasks": ["tunnel way={hs} tiles={hn} aim=down_{hs}"]},
   {"if": "heart & hy<=-4", "tasks": ["tunnel way={hs} tiles={hu} aim=up_{hs}"]},
   {"if": "heart", "tasks": ["explore way={hs} tiles={hn} things=0 through=1"]},
+  {"if": "detour", "tasks": ["explore way={way} tiles=45 things=0 trail=10 through=1"]},
   {"if": "surface & still>=1", "tasks": ["tunnel way={back} tiles=24"], "set": {"phase": "turn"}},
   {"if": "passage", "tasks": ["explore way={way} tiles=65 things=0 trail=14 through=1"]},
   {"if": "surface & still<1|depth<250 & still<1 & floor<5", "tasks": ["stance:light_pulse", "descend tiles=60 cave=1"]},
@@ -29,5 +30,6 @@
   {"tasks": ["explore way={way} tiles=65 things=0 trail=14 through=1"]}
  ],
  "orders": {"down": ["go way={way} tiles=4 leap=.05 dark=\"the drop is my way\""], "through": ["tunnel way={way} tiles=14"]},
+ "survey": true,
  "watch_crystals": true
 }

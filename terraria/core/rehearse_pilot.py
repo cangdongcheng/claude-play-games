@@ -71,6 +71,10 @@ def run(P, seed, start, W=None, stop=None, calls=400):
     calls: steps of mine at most."""
     sink = []; ended = None; tries = {}; ask = stop or (lambda W, L: None)
     watch = P.get("watch_crystals", False)
+    survey = None
+    if P.get("survey"):
+        from cave_survey import Survey
+        survey = Survey()
     target = None
     sightings = 0
     passage = None
@@ -160,12 +164,17 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         if passage:
             phase = passage
         way = phase_way(P, phase)
+        if survey and not (h or ctx["have_crystal"]):
+            route = survey.detour(*location(W, 0, 0), Lk["s"]["floor"], way, Lk["s"]["water"])
+            if route and not (ctx["wet"] or passage):
+                phase = way = route
+                ctx["detour"] = True
         ends = [x["at"] for x in rows if x.get("at")]; still = 0
         while still + 1 < len(ends) and math.dist(ends[-1 - still], ends[-2 - still]) < 1.5: still += 1
         ctx["still"] = still; ctx["wets"] = next((k for k, x in enumerate(x for x in reversed(rows) if x.get("tasks")) if "water" not in f"{x['txt']} {x['own']}".lower()), len(rows))
         fl = Lk["s"]["floor"]["E" if way == "east" else "W"]; flo = Lk["s"]["floor"]["W" if way == "east" else "E"]
         ctx.update(cave_in=W.first_cave is not None and not W.near_surface(), floor=fl, floor_back=flo, way=way, last=last or "", tod=left if why == "dusk" else -left)
-        e = next((e for e in P["cycle"] if cond_ok(e.get("if", ""), ctx)), None) if True else None
+        e = next((e for e in P["cycle"] if cond_ok(e.get("if", ""), ctx)), None)
         if e is None: ended = "no line of the plan fits"; break
         back = "west" if way == "east" else "east"
         hn, hv = max(1, math.ceil(abs(hx) - rehearse.N["pick_side"])), max(1, math.ceil(abs(hy) - 1))
