@@ -25,3 +25,30 @@ The six development samples start on the surface with 30 simulated minutes inclu
 | 5 | 1247 | 1247 | 56.8 | 56.8 | Yes | 1 |
 
 Sample 2 accounts for 716 of 717 extra tiles. Both policies collected one crystal in six runs and had five deaths. A broader policy that ranked every fork lost the only pickup and was discarded. These are development runs on saved terrain. They do not establish a higher pickup rate or live performance.
+
+## Ten additional surface starts
+
+Tested revision 05fadfe on logical CPU 15. Selected the first ten seeds after 5 that mapped to distinct terrain windows outside the original six. All samples still come from the same two source worlds. Both versions had the same 30-minute budget per start. No settings changed during the comparison.
+
+| Seed | Original tiles | Memory tiles | Difference | Original deaths | Memory deaths |
+|---|---:|---:|---:|---:|---:|
+| 6 | 1918 | 2159 | 241 | 0 | 0 |
+| 7 | 1676 | 1676 | 0 | 0 | 1 |
+| 9 | 738 | 738 | 0 | 0 | 0 |
+| 11 | 1129 | 1177 | 48 | 2 | 2 |
+| 12 | 3052 | 1847 | -1205 | 0 | 3 |
+| 13 | 1444 | 929 | -515 | 1 | 0 |
+| 14 | 528 | 528 | 0 | 0 | 0 |
+| 15 | 2831 | 2831 | 0 | 1 | 1 |
+| 17 | 462 | 462 | 0 | 0 | 0 |
+| 19 | 1575 | 1553 | -22 | 3 | 1 |
+| Total | 15353 | 13900 | -1453 | 7 | 8 |
+
+Memory increased coverage on two starts, tied on five and reduced it on three. Mean coverage fell from 50.65 to 45.82 new tiles per simulated minute. All 20 runs timed out with no crystal sighting. Both versions had six drownings. The original had one fatal fall and the memory version had two. Sample 12 accounts for 1205 of the net 1453 tiles lost.
+
+The original policy is the better baseline for further tests. The earlier gain did not generalize. The [raw records](cave_survey_extra.jsonl) contain the settings and results for each seed.
+
+To repeat, use the project interpreter from terraria/core.
+
+    python cave_benchmark.py --baseline 6 7 9 11 12 13 14 15 17 19
+    python cave_benchmark.py 6 7 9 11 12 13 14 15 17 19
