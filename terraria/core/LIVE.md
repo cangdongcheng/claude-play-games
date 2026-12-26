@@ -143,3 +143,13 @@ is refused until `live.py found "why"`.
 - `goals.py takein "TASK" MIN`: measure per minute, means, what is not a means, what to look at first, the stop (clock or player).
   `goals.py cases`: the same value() on general means in the quiz's four situations and with one fact changed (10 of 10 as I expected).
 - `scenario.py compare night [N]`: case (i) in L3 (hide in the pit / dig where I stand / walk on guarded). SIMULATOR ONLY.
+
+## Surface travel
+
+Send `set_task travel way=east tiles=80 item=dirt` to the loop. Use east or west and 1 to 1000 tiles. Omit item to prevent construction.
+Travel measures net horizontal displacement from the starting point using the existing screen motion estimate. It cannot identify an ocean.
+It walks in segments of up to 40 tiles. A confirmed stop before water, a pit or a high wall can start the bridge skill.
+The skill uses the named material for a level bridge or stairs. Travel resumes after construction.
+A failed skill or a repeated build without one tile of net gain ends the task with no outcome.
+Watch the travel stage events for the active skill. The existing standing orders still handle injuries.
+Offline checks from this directory use `python travel_route_test.py` and `python travel_test.py`.

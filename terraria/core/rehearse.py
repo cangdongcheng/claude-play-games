@@ -174,7 +174,7 @@ THINK_S, FOUND_S, RESPAWN_S = N["think_s"], N["found_s"], N["respawn_s"]
 TO_TASK = 2.4        # step.py (measured 21 Dec): loop started -> first task; the game runs meanwhile
 SKY = world.SKY_LIT
 VIEW_C, VIEW_R = 60, 34          # a 1920 x 1080 screen at 16 px: 120 x 67.5 tiles, me in the middle
-KIND = dict(go="travel", ladder="travel", bridge="travel", explore="travel", ride="travel", mount="travel", descend="digging", dig="digging", tunnel="digging",
+KIND = dict(travel="travel", go="travel", ladder="travel", bridge="travel", explore="travel", ride="travel", mount="travel", descend="digging", dig="digging", tunnel="digging",
             place="light", throw="light", light_pulse="light", select="other", wait="waiting", use="other", heal="other",
             name="other", open="other", found="other", guard="other")
 
@@ -1073,7 +1073,7 @@ def parse(t):
     return ("stance" if stance else "task"), p[0].split(":", 1)[-1], {k: _val(v) for k, v in (a.split("=", 1) for a in p[1:] if "=" in a)}
 
 
-LOOP_TASKS = ("go", "bridge", "ladder", "explore", "descend", "place", "select", "dig", "tunnel", "ride")
+LOOP_TASKS = ("go", "travel", "bridge", "ladder", "explore", "descend", "place", "select", "dig", "tunnel", "ride")
 SIM_UNITS = ("use", "throw", "mount", "name", "heal", "wait", "found", "open", "walk")
 
 
@@ -1332,7 +1332,7 @@ def step(tasks, first=None, budget=20.0, anyway=False, say=print, S=None, think=
     go = True; cleared = False; walked = {}
     for i, (kind, name, kv) in enumerate(parsed):
         if name == "go" and kv.get("way"): kv["_before"] = walked.get(kv["way"], 0); walked[kv["way"]] = walked.get(kv["way"], 0) + float(kv.get("tiles", 0) or 0)
-        elif name in ("explore", "descend", "tunnel", "ride", "dig", "bridge", "ladder"): walked = {"east": 999.0, "west": 999.0}
+        elif name in ("travel", "explore", "descend", "tunnel", "ride", "dig", "bridge", "ladder"): walked = {"east": 999.0, "west": 999.0}
         if name in ("use", "open", "name") and walked and "dx" in kv:      # as step.py: 22 Dec rehearsal, step 10: `go 4` then `use dx=1 dy=1` at a pot seen 5 tiles away: I went 5.6, the pot was under me, the swing hit air. An aim written before a move is the 19 Dec quiz's blind aim again.
             say(f"preflight {name}: REFUSED by 'aim older than my move': a spot (dx, dy) is read from a look, and a move comes before it in this step. Clears: end the step after the move; aim from the new look")
             go = False; S["refusals"]["NOT SENT: aim older than my move"] = S["refusals"].get("NOT SENT: aim older than my move", 0) + 1; continue

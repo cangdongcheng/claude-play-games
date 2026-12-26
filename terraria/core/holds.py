@@ -3062,7 +3062,88 @@ class Hold(Task):
         return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe mark" + (", IN WATER" if wet else "") + (", not standing (falling or y moving)" if falling else ""))
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Ladder, Explore, Ride, Hold)
+class Travel(Task):
+    """One surface destination. Delegate motor control to the existing skills."""
+    name, channels, parts = "travel", Bridge.channels, ("go", "bridge")
+    expect = "net horizontal distance reached on dry ground"
+    rate = Go.rate
+
+    def before(self, L, way="east", tiles=50, item=None):
+        self.way, self.item = way, item
+        self.start, self.sign = L.body.x(), 1 if way == "east" else -1
+        self.last_build = None
+        self.error = None
+        try:
+            self.distance = float(tiles)
+        except (TypeError, ValueError):
+            self.distance = 0
+        if way not in ("east", "west") or not 1 <= self.distance <= 1000:
+            self.error, self.budget = "expected east or west and 1..1000 tiles", 0
+            return
+        self.budget = 30 + self.distance
+        self.begin(L, Go(), tiles=min(40, self.distance))
+
+    def progress(self, L, before, **target):
+        return (L.body.x() - self.start) * self.sign / TILE
+
+    def begin(self, L, skill, **params):
+        self.skill = skill
+        self.rate = skill.rate
+        self.params = dict(way=self.way, **params)
+        self.started = L.clock()
+        self.state = skill.before(L, **self.params)
+        L._emit("travel stage", unit=skill.name, target=self.params,
+                seen=f"{self.progress(L, None):.1f} tiles gained")
+
+    def want(self, L, now, before, **target):
+        if self.error:
+            return {}
+        command = self.skill.want(L, now, self.state, **self.params)
+        # Brake before momentum carries us past the near view. Bridge checks
+        # the actual edge before placement. Keep ordinary Go unchanged.
+        s = self.skill
+        pit = getattr(s, "far_pit", None)
+        if s.name == "go" and pit and not s.obst:
+            ahead = pit[0] - L.body.x() * self.sign / TILE
+            if 0 < ahead <= s.KEEP + 5:
+                s._mark(L, self.state, "pit", ahead, pit[1])
+                return {}
+        return command
+
+    def fail(self, reason):
+        self.error, self.budget = reason, 0
+        return False, reason
+
+    def seen(self, L, before, **target):
+        if self.error:
+            return False, self.error
+        s = self.skill
+        ok, report = s.seen(L, self.state, **self.params)
+        gain = self.progress(L, before)
+        status = f"{gain:.1f}/{self.distance:g} tiles {self.way}, {s.name}: {report}"
+        if not ok and L.clock() - self.started < s.budget:
+            return False, status
+        if ok and gain >= self.distance:
+            return True, status
+        # Go can complete short of its target, or report no gain at the lip.
+        obstacle = s.obst[0] if s.name == "go" and s.obst and s.stopped else None
+        if obstacle and gain < self.distance:
+            if obstacle not in ("water", "pit", "wall") or not self.item:
+                return self.fail(status)
+            if self.last_build is not None and gain < self.last_build + 1:
+                return self.fail("no forward progress after building: " + status)
+            if L._in_water() or L.body.need(Bridge.needs):
+                return self.fail("cannot verify bridge conditions: " + status)
+            self.last_build = gain
+            self.begin(L, Bridge(), item=self.item, rise=obstacle == "wall")
+        elif ok:
+            self.begin(L, Go(), tiles=min(40, self.distance - gain))
+        else:
+            return self.fail(status)
+        return False, status
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Travel, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Ladder, Explore, Ride, Hold)
 
 
 DARK_EVERY = 4.5                     # s between two openings of the dark guard while a unit told dark= runs (one opening is at most 5 s: gamepad)
