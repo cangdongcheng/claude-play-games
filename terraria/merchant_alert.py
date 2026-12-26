@@ -1,5 +1,6 @@
 """Wake the player when the Traveling Merchant arrives:   merchant_alert.py            watch until he comes (Ctrl+C ends it)
                                                          merchant_alert.py --no-pause  alarm only, the game runs on
+                                                         merchant_alert.py --resume    start a game again that I stopped
                                                          merchant_alert.py --test PICTURE [...]   say what it sees in screenshots
 
 The game writes "<name> the Traveling Merchant has arrived!" in blue at the bottom left for about ten seconds. Twice a second
@@ -10,7 +11,9 @@ the game, never Escape), a picture is saved as merchant_seen.png, and it beeps u
 
 It looks at the game's place on the screen, so the line must not be covered by another window. With the game's "Pause When
 Unfocused: On" it looks only while the game is in front; with it Off the game runs on behind other windows, I look all the
-time, and on arrival I cannot pause it: I put it in front and beep. It cannot know of a merchant who came before it started. Every word must fit on its own, so "the Merchant has arrived!" and "... has departed!" do not count.
+time, and on arrival I stop the game's process (it gets no processor time: a hard pause) and beep until the player clicks on
+the game, which starts it again. If that ever fails: merchant_alert.py --resume. It cannot know of a merchant who came before
+it started. Every word must fit on its own, so "the Merchant has arrived!" and "... has departed!" do not count.
 
 Checked (27 Dec): 48 drawn lines (the right one in three wordings, three wrong ones, eight sizes and dimmings each) all told apart; in the player's
 films, enlarged from 720 to the live size, "Gus the Merchant has arrived!" (player_08, 4083 s) and "Fikod the Demolitionist has
@@ -104,13 +107,49 @@ def corner(pic):
     return pic[int(AREA[1] * H):int(AREA[3] * H), int(AREA[0] * W):int(AREA[2] * W)]
 
 
-def alarm(seconds):
+def alarm(seconds, until=None):
+    """beep for so long, or until a key is pressed here, or until until() says so; with until, then wait for it in silence."""
     import winsound, msvcrt
     end = time.time() + seconds
-    while time.time() < end:
-        for hz in (1400, 1000, 1400): winsound.Beep(hz, 250)
-        time.sleep(0.6)
+    while time.time() < end or until:
+        if time.time() < end:
+            for hz in (1400, 1000, 1400):
+                winsound.Beep(hz, 250)
+                if until and until(): return
+        for _ in range(12):
+            time.sleep(0.05)
+            if until and until(): return
         if msvcrt.kbhit(): msvcrt.getch(); return
+
+
+FROZEN = os.path.join(HERE, "merchant_frozen.txt")       # the process I stopped, so "--resume" finds it whatever happened to me
+
+
+def stop_process(pid, stop):
+    """stop (True) or start again (False) every thread of a process: the one pause left when the game runs on unfocused.
+    Nothing of the game is read or changed; it simply gets no processor time until it is started again."""
+    import ctypes
+    k = ctypes.windll.kernel32; k.OpenProcess.restype = ctypes.c_void_p; k.CloseHandle.argtypes = [ctypes.c_void_p]
+    f = ctypes.windll.ntdll.NtSuspendProcess if stop else ctypes.windll.ntdll.NtResumeProcess; f.argtypes = [ctypes.c_void_p]
+    hp = k.OpenProcess(0x0800, False, int(pid))
+    if not hp: return False
+    try: ok = f(hp) == 0
+    finally: k.CloseHandle(hp)
+    if ok and stop: open(FROZEN, "w").write(str(pid))
+    if ok and not stop and os.path.exists(FROZEN): os.remove(FROZEN)
+    return ok
+
+
+def resume():
+    """start a game again that I stopped (merchant_alert.py --resume). Only the process I stopped myself."""
+    if not os.path.exists(FROZEN): print("nothing of mine is stopped"); return 0
+    ok = stop_process(open(FROZEN).read().strip(), False); print("the game runs again" if ok else "could NOT start the game again"); return 0 if ok else 1
+
+
+def clicked_on_game():
+    """the player clicks while the game (or the grey 'not responding' copy Windows shows of a stopped one) is in front."""
+    import win32api, win32gui
+    return bool(win32api.GetAsyncKeyState(0x01) & 0x8000) and win32gui.GetWindowText(win32gui.GetForegroundWindow()).startswith("Terraria")
 
 
 def plays_unfocused():
@@ -144,12 +183,18 @@ def watch(pause=True, beep=600.0):
         v = see(t.screen_grab(h, box, own=True)); row = row + 1 if is_line(v) else 0
         if row >= 2:
             full = t.screen_grab(h, (0, 0, t.REF_W, t.REF_H), own=True)
-            if runs_on: frozen = False; windows.bring_to_front(h)             # it cannot be paused by focus: put it in front of the player instead
-            else: frozen = windows.park() if pause else False
             Image.fromarray(full).save(os.path.join(HERE, "merchant_seen.png"))
+            if not pause: frozen = stopped = False
+            elif runs_on:                                                     # focus does not pause it: stop its process until the player clicks on it
+                import win32process
+                pid = win32process.GetWindowThreadProcessId(h)[1]; frozen = stopped = stop_process(pid, True)
+            else: frozen = windows.park(); stopped = False
             print(time.strftime("%H:%M:%S"), f"THE TRAVELING MERCHANT HAS ARRIVED (fit {v[0]:.2f}).",
-                  "Game paused: click it to go on." if frozen else "Game NOT paused: it runs on, get up now.", flush=True)
-            alarm(beep); return 0
+                  "Game stopped: click on it to go on." if stopped else "Game paused: click it to go on." if frozen else "Game NOT paused: it runs on.", flush=True)
+            try: alarm(beep, until=(lambda: time.time() - t0 > 2 and clicked_on_game()) if stopped else None) if (t0 := time.time()) else None
+            finally:
+                if stopped: print(time.strftime("%H:%M:%S"), "the game runs again" if stop_process(pid, False) else "could NOT start the game again: merchant_alert.py --resume", flush=True)
+            return 0
         time.sleep(0.4)
 
 
@@ -159,6 +204,7 @@ if __name__ == "__main__":
         for p in sys.argv[sys.argv.index("--test") + 1:]:
             v = see(corner(np.asarray(Image.open(p).convert("RGB"))))
             print(f"{'ARRIVED' if is_line(v) else 'no     '}  fit {v[0]:.2f}  at {v[1]},{v[2]}  size {v[3]}  {os.path.basename(p)}")
+    elif "--resume" in sys.argv: sys.exit(resume())
     else:
         try: sys.exit(watch(pause="--no-pause" not in sys.argv, beep=float(sys.argv[sys.argv.index("--beep") + 1]) if "--beep" in sys.argv else 600.0))
         except KeyboardInterrupt: print("ended")
