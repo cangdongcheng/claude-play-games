@@ -70,6 +70,32 @@ def run(P, seed, start, W=None, stop=None, calls=400):
     """W: a world made by the caller. stop(W, L): the caller's finish line, asked after every tick (L None: between steps); its words, or None.
     calls: steps of mine at most."""
     sink = []; ended = None; tries = {}; ask = stop or (lambda W, L: None)
+    watch = P.get("watch_crystals", False)
+    target = None
+    sightings = 0
+    passage = None
+
+    def location(body, dx, dy):
+        return round(body.x() / rehearse.world.TILE + dx, 1), round(body.y() + dy, 1)
+
+    def point_key(point):
+        return tuple(round(v) for v in point)
+
+    def interrupt(body, loop):
+        nonlocal target, sightings
+        if ask(body, loop):
+            return True
+        if watch and target is None and loop is not None and not body.head_under():
+            reading = body.reading("in_sight")
+            for obj in reading.value if reading.known else ():
+                point = location(body, obj["dx"], obj["dy"])
+                key = point_key(point)
+                if obj["what"] == "Life Crystal" and tries.get(key, 0) < P.get("give_up", 8):
+                    sightings += 1
+                    target = point
+                    return True
+        return False
+
     world_kind = P.get("world", "surface")
     W = W or (rehearse.surface_world(seed, start) if world_kind == "surface" else rehearse.gen(seed, start))
     if world_kind == "gen": W.start = start
@@ -106,10 +132,33 @@ def run(P, seed, start, W=None, stop=None, calls=400):
                    crystal=next((t for t in th if t[0] == "Life Crystal" and t[4] <= rehearse.N["named"]["*"]), None), foe=next((t for t in th if t[3][0] == "enemy"), None), have_crystal=W.items["crystal"] > 0,
                    gel=(G.get("count") or {}).get("Gel", 0), picks=picks, x=W.mx - W.spawn_x, depth=Lk["depth"], phase=phase, life=W.life,
                    surface=W.near_surface())
-        place = lambda t: (round(W.mx + t[1]), round(W.my - t[2]))
-        h = ctx["heart"] = next((t for t in th if t[0] == "Life Crystal" and tries.get(place(t), 0) < P.get("give_up", 8)), None); hx, hy = (h[1], h[2]) if h else (0.0, 0.0)
-        if h: tries[place(h)] = tries.get(place(h), 0) + 1
+        def place(t):
+            if watch:
+                return point_key(location(W, t[1], t[2]))
+            return round(W.mx + t[1]), round(W.my - t[2])
+        limit_tries = P.get("give_up", 8)
+        h = next((t for t in th if t[0] == "Life Crystal" and tries.get(place(t), 0) < limit_tries), None)
+        if watch:
+            if ctx["have_crystal"]:
+                target = None
+            elif h:
+                target = location(W, h[1], h[2])
+            elif target is not None:
+                if tries.get(point_key(target), 0) >= limit_tries:
+                    target = None
+                else:
+                    x, y = location(W, 0, 0)
+                    h = ("Life Crystal", round(target[0] - x, 1), round(target[1] - y, 1))
+        ctx["heart"] = h
+        hx, hy = (h[1], h[2]) if h else (0.0, 0.0)
+        # Escaping water is not an attempt to approach a crystal.
+        if h and not (watch and ctx["wet"]):
+            tries[place(h)] = tries.get(place(h), 0) + 1
         ctx.update(hx=abs(hx), hy=hy, reach=h and abs(hx) <= rehearse.N["pick_side"] and abs(hy) <= rehearse.N["pick_down"])
+        ctx["passage"] = passage
+        ctx["submerged"] = Lk["under"]
+        if passage:
+            phase = passage
         way = phase_way(P, phase)
         ends = [x["at"] for x in rows if x.get("at")]; still = 0
         while still + 1 < len(ends) and math.dist(ends[-1 - still], ends[-2 - still]) < 1.5: still += 1
@@ -125,8 +174,12 @@ def run(P, seed, start, W=None, stop=None, calls=400):
                           fx=ctx["foe"][1] if ctx.get("foe") else 0, fside=("east" if ctx.get("foe") and ctx["foe"][1] > 0 else "west")) for t in e["tasks"]]
         first = [{"cmd": "tell", "name": "names", "value": dict(W.bar())}, {"cmd": "tell", "name": "blind", "value": bool(Lk["blind"])}] + P.get("first", [])
         out = []
-        S = rehearse.step(pre + tasks, first=first, budget=float(e.get("budget", 25)), anyway=bool(P.get("anyway")), say=out.append, S=S, think=think, stop=(lambda W, L: bool(ask(W, L))) if stop else None)
+        S = rehearse.step(pre + tasks, first=first, budget=float(e.get("budget", 25)), anyway=bool(P.get("anyway")), say=out.append, S=S, think=think, stop=interrupt if stop or watch else None)
         evs = S.get("last_events") or []
+        if watch:
+            passage = next((x["way"] for x in evs if x["event"] == "passage"), None)
+            if W.life <= 0 or any(x["event"] == "dead" for x in evs):
+                target = passage = None
         np_ = sum(1 for x in evs if x.get("event") == "picked up")
         picks += np_
         res = S.get("last_res") or []
@@ -142,7 +195,7 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         if e.get("set"): p = e["set"].get("phase", phase); phase = next((w for w in P["ways"] if w != phase), phase) if p == "turn" else p
     W = S["W"]; G = goalrec.load(rehearse.goal_path()) or {}
     sk = [k for k in W.kills if not str(k[1]).startswith("z")]; zk = [k for k in W.kills if str(k[1]).startswith("z")]
-    r = dict(seed=seed, start=start, surprises=texts, clock=round(rehearse.wall(S), 1), game=round(W.t, 1), x=round(W.mx - W.spawn_x, 1), depth=round(W.prof.get(0, 0) - W.my, 1),
+    r = dict(seed=seed, start=start, sightings=sightings, surprises=texts, clock=round(rehearse.wall(S), 1), game=round(W.t, 1), x=round(W.mx - W.spawn_x, 1), depth=round(W.prof.get(0, 0) - W.my, 1),
              life=round(max(0, W.life)), deaths=len(S["deaths"]), causes=[d["cause"] for d in S["deaths"]], death_clock=[d["clock"] for d in S["deaths"]],
              night=W.is_night(), slime_kills=len(sk), zombie_kills=len(zk), picks=picks, gel=(G.get("count") or {}).get("Gel", 0),
              cave=W.first_cave, surface=W.near_surface(), crystal_seen=min([c["seen"] for c in W.crystals if c["seen"] is not None], default=None),

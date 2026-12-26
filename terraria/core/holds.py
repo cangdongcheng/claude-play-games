@@ -1900,8 +1900,9 @@ class Descend(Task):
         if any("torch" in n.lower() for n in out): out.append("Placed Torch")         # a torch on the bar can be placed
         return out
 
-    def before(self, L, tiles=4, item="pick"):
+    def before(self, L, tiles=4, item="pick", cave=False):
         self.lighting, self.light_off, self.light_y, self.light_failed, self.light_said = None, None, None, 0, ""
+        self.passage = None
         self.lights = self.placed = 0; self.wet = None
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
@@ -1927,7 +1928,7 @@ class Descend(Task):
             self.nudges += 1; self.nudge = (f["nudge"], now + self.NUDGE); return hand_first(L, {**aim, "legs": {"move": f["nudge"], "jump": False}})
         self.phase = "dig"; self.last_change = now; self._start(L, now); return None
 
-    def want(self, L, now, before, tiles=4, item="pick"):
+    def want(self, L, now, before, tiles=4, item="pick", cave=False):
         if self.hit or self.stuck or self.wet: return {}
         # 21 Dec quiz, 23:11: I dug on into a pool's floor and was stuck in my own water-filled shaft with 3 bubbles. Water is a stop,
         # at once: the breath meter (my head is under), or lit water seen right below my feet (before my head is under; the picture
@@ -1938,6 +1939,16 @@ class Descend(Task):
         if wb and self.smart and wb():
             self.wet = f"dug into water: stopped at {L.body.y() - before:+.1f} tiles (water seen right below my feet, my head above it)"
             self.budget = 0.0; return {}
+        # Leave the previous room before accepting a new passage. Five lit
+        # columns are enough to try Explore, which checks each step again.
+        if cave and L.body.y() - before >= 12:
+            view = view_now(L) or {}
+            for side in ("E", "W"):
+                floor = view.get(side, [])[:5]
+                if len(floor) == 5 and all(type(v) is int and -2 <= v <= 2 for v in floor):
+                    self.passage = "east" if side == "E" else "west"
+                    L._emit("passage", unit=self.name, way=self.passage)
+                    return {}
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
             self.smart = L.body.smart("down"); self.t_foot = now
@@ -1999,9 +2010,11 @@ class Descend(Task):
         if getattr(self, "light_off", None): t += f"; no more lights: {self.light_off}"
         return t
 
-    def seen(self, L, before, tiles=4, item="pick"):
+    def seen(self, L, before, tiles=4, item="pick", cave=False):
         got = L.body.y() - before
         if getattr(self, "wet", None): return False, self.wet + f"; {self.light_said_()}"
+        if self.passage:
+            return True, f"{got:+.1f} tiles down, lit passage {self.passage}"
         if got >= float(tiles):
             if getattr(self, "unsure", False): L.body.smart_proved("descend sank with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
             return True, (f"{got:+.1f} tiles down by the sliding land{self.ledge_said()}; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s); {self.light_said_()}"

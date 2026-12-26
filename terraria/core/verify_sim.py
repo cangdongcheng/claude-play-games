@@ -46,9 +46,12 @@ def crystal():
     passed = True
     for case in ("take", "whole"):
         with h.Q.grid():
-            for seed in range(3):
+            for seed in range(6 if case == "whole" else 3):
                 r = h.RUN[case](seed, plan, marks[case])
-                print(f"{case} seed {seed}: ok={r['ok']} calls={r['steps']} end={r['ended']}", flush=True)
+                status = (f"deepest={r['deepest']} tiles, spotted={bool(r['seen'] or r['sightings'])}, "
+                          f"collected={r['taken']}, deaths={r['causes']}" if case == "whole"
+                          else f"used={r['ok']}")
+                print(f"{case} seed {seed}: {status}, calls={r['steps']}, end={r['ended']}", flush=True)
                 passed &= bool(r["ok"])
     return passed
 
@@ -57,6 +60,7 @@ def suite():
     checks = {
         "controls": ["loop_test.py", "stand"],
         "ocean regression": ["quiz_ocean_test.py"],
+        "dark caves": ["cave_search_test.py"],
         "routes": ["travel_route_test.py"],
         "Eye model": ["verify_sim.py", "boss"],
         "Life Crystal": ["verify_sim.py", "crystal"],

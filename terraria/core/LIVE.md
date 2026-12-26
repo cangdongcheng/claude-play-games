@@ -158,7 +158,22 @@ Offline checks from this directory use `python travel_route_test.py` and `python
 
 Run `python verify_sim.py` from this directory. The runner pins itself and its children to one logical CPU and runs one check at a time.
 It returns a nonzero exit code for failures or reported skips. The ocean checks reproduce six incidents. They do not test reaching the ocean.
-The route checks exercise the travel task. The crystal checks use the existing heart plan on three terrain samples for each starting condition.
-They require the local terrain_heart_windows.npz file. All six must pass as a small regression check.
+The route checks exercise the travel task. The crystal checks use the existing heart plan on saved terrain.
+They require the local terrain_heart_windows.npz file. All cases must pass for a green result.
 The separate Eye model uses dodge, 200 life, 10 defence, a gold bow, flaming arrows, five potions and full contact damage.
 Seeds 0 through 99 must give at least 90 wins and 60% mean arrow accuracy. This model does not exercise live screen recognition or input.
+
+## Life Crystal search
+
+The character starts on the surface. The search ends when a Life Crystal enters the inventory.
+The optional `descend tiles=60 cave=1` task can end early after 12 tiles of descent if the body sees five lit floor columns to either side.
+The body reports the direction in a `passage` event. The pilot can then send `explore` toward that opening.
+
+The offline pilot in `rehearse_pilot.py` listens for that event and for a crystal in the current view.
+It remembers the sighting by position when the torch moves. It drops the target after death, collection or eight attempts.
+The live pilot still needs a source of crystal sightings. The simulator supplies them from lit tiles.
+
+- `python cave_search_test.py` checks two constructed passages. Both start in darkness below a flat surface. The player starts above ground.
+- `python verify_sim.py crystal` checks three nearby pickups and six surface searches on saved terrain. Each search has 30 simulated minutes including planning time.
+- The nearby checks include using the crystal to increase maximum health. The surface checks require collection only.
+- The terrain samples have no underground enemies. A simulated success cannot establish live survival.
