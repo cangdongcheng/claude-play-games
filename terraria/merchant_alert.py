@@ -8,8 +8,9 @@ drawn with the game's own font (knowledge/gametext/font_mouse_text.npz, built by
 Seen twice in a row: the game is paused by putting the desktop in front (the "Pause When Unfocused" setting; no key goes to
 the game, never Escape), a picture is saved as merchant_seen.png, and it beeps until a key is pressed here.
 
-It only looks while the game is the front window (the copy is of the screen), and it cannot know of a merchant who came
-before it was started. Every word must fit on its own, so "the Merchant has arrived!" and "... has departed!" do not count.
+It looks at the game's place on the screen, so the line must not be covered by another window. With the game's "Pause When
+Unfocused: On" it looks only while the game is in front; with it Off the game runs on behind other windows, I look all the
+time, and on arrival I cannot pause it: I put it in front and beep. It cannot know of a merchant who came before it started. Every word must fit on its own, so "the Merchant has arrived!" and "... has departed!" do not count.
 
 Checked (27 Dec): 48 drawn lines (the right one in three wordings, three wrong ones, eight sizes and dimmings each) all told apart; in the player's
 films, enlarged from 720 to the live size, "Gus the Merchant has arrived!" (player_08, 4083 s) and "Fikod the Demolitionist has
@@ -112,31 +113,42 @@ def alarm(seconds):
         if msvcrt.kbhit(): msvcrt.getch(); return
 
 
+def plays_unfocused():
+    """the game's "Pause When Unfocused: Off" (it runs on while another window is in front), read from its settings."""
+    try:
+        import machine
+        return bool(machine.settings()[0].get("PlayWhenUnfocused"))
+    except Exception: return False
+
+
 def watch(pause=True, beep=600.0):
     import terra_io as t, windows
     from PIL import Image
     box = (AREA[0] * t.REF_W, AREA[1] * t.REF_H, AREA[2] * t.REF_W, AREA[3] * t.REF_H)
-    print(time.strftime("%H:%M:%S"), "watching for the Traveling Merchant. Keep the game in front. Ctrl+C ends it.", flush=True)
+    print(time.strftime("%H:%M:%S"), "watching for the Traveling Merchant. Ctrl+C ends it.", flush=True)
     try:
         import machine
-        st = machine.settings()[0]; ui = round(float(st.get("UIScale", 1.0)), 3)
+        ui = round(float(machine.settings()[0].get("UIScale", 1.0)), 3)
         if ui not in SCALES: SCALES.insert(0, ui)
         _T["fits"] = ui
-        if st.get("PlayWhenUnfocused"): print("The game's 'play when unfocused' setting is on: it will NOT pause, the alarm still sounds.", flush=True)
     except Exception as e: print(f"settings not read ({type(e).__name__}): trying every text size", flush=True)
-    row = 0; told = 0.0
+    row = 0; told = 0.0; said = None; runs_on = False; asked = 0.0
     while True:
-        h = t.find_terraria()
-        if not h or not t.is_foreground(h):
-            if time.time() - told > 300: print(time.strftime("%H:%M:%S"), "the game is not in front: not looking", flush=True); told = time.time()
-            row = 0; time.sleep(1.0); continue
+        if time.time() - asked > 15: runs_on = plays_unfocused(); asked = time.time()      # the player may change it while I watch
+        h = t.find_terraria(); front = bool(h) and t.is_foreground(h)
+        # Pause When Unfocused On: a game not in front stands still, nothing to see. Off: it runs on, so I look at its place on
+        # the screen (terra_io puts a minimised game back, unfocused); a window over its bottom left corner hides the line from me
+        state = "no game" if not h else "looking" if front else "looking, game not in front (its bottom left corner must stay uncovered)" if runs_on else "game not in front and paused: not looking"
+        if state != said or time.time() - told > 600: print(time.strftime("%H:%M:%S"), state, flush=True); said = state; told = time.time()
+        if not h or not (front or runs_on): row = 0; time.sleep(1.0); continue
         v = see(t.screen_grab(h, box, own=True)); row = row + 1 if is_line(v) else 0
         if row >= 2:
             full = t.screen_grab(h, (0, 0, t.REF_W, t.REF_H), own=True)
-            frozen = windows.park() if pause else None
+            if runs_on: frozen = False; windows.bring_to_front(h)             # it cannot be paused by focus: put it in front of the player instead
+            else: frozen = windows.park() if pause else False
             Image.fromarray(full).save(os.path.join(HERE, "merchant_seen.png"))
             print(time.strftime("%H:%M:%S"), f"THE TRAVELING MERCHANT HAS ARRIVED (fit {v[0]:.2f}).",
-                  "Game paused: click it to go on." if frozen else "Game NOT paused." if pause else "", flush=True)
+                  "Game paused: click it to go on." if frozen else "Game NOT paused: it runs on, get up now.", flush=True)
             alarm(beep); return 0
         time.sleep(0.4)
 
