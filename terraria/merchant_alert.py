@@ -1,5 +1,6 @@
 """Wake the player when the Traveling Merchant arrives:   merchant_alert.py            watch until he comes (Ctrl+C ends it)
                                                          merchant_alert.py --no-pause  alarm only, the game runs on
+                                                         merchant_alert.py --again     after an arrival, watch on for the next
                                                          merchant_alert.py --resume    start a game again that I stopped
                                                          merchant_alert.py --test PICTURE [...]   say what it sees in screenshots
 
@@ -164,7 +165,7 @@ def plays_unfocused():
     except Exception: return False
 
 
-def watch(pause=True, beep=600.0):
+def watch(pause=True, beep=600.0, again=False):
     import terra_io as t, windows
     from PIL import Image
     box = (AREA[0] * t.REF_W, AREA[1] * t.REF_H, AREA[2] * t.REF_W, AREA[3] * t.REF_H)
@@ -199,7 +200,8 @@ def watch(pause=True, beep=600.0):
             try: alarm(beep, until=(lambda: time.time() - t0 > 2 and clicked_on_game(rect)) if stopped else None) if (t0 := time.time()) else None
             finally:
                 if stopped: print(time.strftime("%H:%M:%S"), "the game runs again" if stop_process(pid, False) else "could NOT start the game again: merchant_alert.py --resume", flush=True)
-            return 0
+            if not again: return 0
+            row = 0; said = None; time.sleep(30)                              # --again: watch on for his next visit, once this line has gone
         time.sleep(0.4)
 
 
@@ -211,5 +213,5 @@ if __name__ == "__main__":
             print(f"{'ARRIVED' if is_line(v) else 'no     '}  fit {v[0]:.2f}  at {v[1]},{v[2]}  size {v[3]}  {os.path.basename(p)}")
     elif "--resume" in sys.argv: sys.exit(resume())
     else:
-        try: sys.exit(watch(pause="--no-pause" not in sys.argv, beep=float(sys.argv[sys.argv.index("--beep") + 1]) if "--beep" in sys.argv else 600.0))
+        try: sys.exit(watch(pause="--no-pause" not in sys.argv, again="--again" in sys.argv, beep=float(sys.argv[sys.argv.index("--beep") + 1]) if "--beep" in sys.argv else 600.0))
         except KeyboardInterrupt: print("ended")
