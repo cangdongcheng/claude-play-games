@@ -8,6 +8,24 @@ class CaveRoute:
         self.tried = set()
         self.flooded = False
         self.swim = None
+        self.blocked = False
+        self.progress = None
+
+    def interrupt(self, task, x, now, bubbles):
+        """Stop ordinary digging on immersion. Give a blocked swimmer time to dig out."""
+        if bubbles is None:
+            self.progress = None
+            return False
+        if task.startswith("tunnel ") and "aim=up_" not in task:
+            return bubbles <= 9
+        if "swim=out" not in task:
+            return False
+        if "way=west" in task:
+            x = -x
+        if self.progress is None or x - self.progress[0] >= 1:
+            self.progress = x, now
+        self.blocked = now - self.progress[1] >= 2
+        return self.blocked
 
     def update(self, events, dead):
         self.flooded = not dead and any(e["event"] == "water below" for e in events)
@@ -15,6 +33,8 @@ class CaveRoute:
             self.swim = None
 
     def choose(self, x, y, way, floor, water, surface, wet, passage, slope):
+        self.progress = None
+        blocked, self.blocked = self.blocked, False
         if wet:
             # Bouncing at a wall changes height without gaining ground.
             if self.swim:
@@ -22,7 +42,7 @@ class CaveRoute:
                 gain = (x - start) * (1 if heading == "east" else -1)
                 if climbing and gain < 1:
                     heading = REVERSE[heading]
-                elif not climbing and gain < 1:
+                elif not climbing and (blocked or gain < 1):
                     self.swim = heading, x, True
                     return "climb", heading
             else:

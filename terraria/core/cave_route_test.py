@@ -33,6 +33,27 @@ class WaterTests(unittest.TestCase):
 
         self.assertEqual(self.decide(-4, -3, True), ("escape", "east"))
 
+    def test_climb_after_swimming_into_wall(self):
+        swim = "go way=west tiles=8 swim=out"
+        self.decide(wet=True)
+        self.assertFalse(self.route.interrupt(swim, 0, 0, 10))
+        self.assertFalse(self.route.interrupt(swim, -3, 2, 9))
+        self.assertFalse(self.route.interrupt(swim, -3, 3, 8))
+        self.assertTrue(self.route.interrupt(swim, -1, 4, 8))
+        self.assertEqual(self.decide(-1, wet=True), ("climb", "west"))
+
+    def test_air_resets_stall(self):
+        swim = "go way=west tiles=8 swim=out"
+        self.route.interrupt(swim, 0, 0, 8)
+        self.route.interrupt(swim, 0, 1, None)
+        self.assertFalse(self.route.interrupt(swim, 0, 2, 10))
+
+    def test_underwater_digging(self):
+        dig = "tunnel way=east tiles=25"
+        self.assertFalse(self.route.interrupt(dig, 0, 0, 10))
+        self.assertTrue(self.route.interrupt(dig, 0, 3, 9))
+        self.assertFalse(self.route.interrupt(dig + " aim=up_east", 0, 5, 7))
+
     def test_dry_branch(self):
         self.route.update([{"event": "water below"}], False)
         self.assertEqual(self.decide(water=[{"dx": 3, "way": "E"}], surface=False),

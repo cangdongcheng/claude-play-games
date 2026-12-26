@@ -46,3 +46,18 @@ The ten runs that never chose a downhill approach use the uphill recovery test. 
 On map 12 the pilot turned back into the pool after climbing out. Keeping the uphill direction raised coverage from 245 to 3062 tiles. Applying that rule after scouting a slope lost the pickup on map 13. Preserving the downhill direction recovered it.
 
 On map 15 the pilot tried a crossing and covered much less ground. On map 17 it kept switching sides in a pool. Neither problem is resolved.
+
+## Earlier water recovery
+
+Compared [the previous pilot at 907f2e7](cave_routes.jsonl) with [the new runs](cave_breath.jsonl) on the same 16 starts. Use the second benchmark command above for the new policy. These are offline development results on one logical CPU.
+
+The pilot interrupts ordinary tunneling at nine bubbles or fewer. During an escape it switches to climbing if it cannot gain a tile toward the exit in two seconds underwater. Previously, bouncing back from a wall could reset the timer.
+
+| Measure | Previous | New |
+|---|---:|---:|
+| Drownings | 5 | 0 |
+| Falls that killed the player | 1 | 1 |
+| Cave tiles | 24350 | 26447 |
+| Pickups | 2 | 3 |
+
+The pilot survived the water on maps 1, 11, 14 and 19. It collected a crystal on map 14 and kept the pickups on 5 and 13. The fatal fall on map 3 disappeared, but map 11 now has a fatal 64-tile fall. Map 17 still has only 250 tiles of coverage. These runs cannot establish the pickup rate on new terrain.

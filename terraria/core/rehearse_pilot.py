@@ -94,6 +94,11 @@ def run(P, seed, start, W=None, stop=None, calls=400):
         nonlocal target, sightings
         if ask(body, loop):
             return True
+        if navigator and loop is not None:
+            meter = body.reading("water")
+            bubbles = meter.value.get("bubbles") if meter.known and meter.value.get("under") else None
+            if navigator.interrupt(tasks[-1], location(body, 0, 0)[0], body.t, bubbles):
+                return True
         if watch and target is None and loop is not None and not body.head_under():
             reading = body.reading("in_sight")
             for obj in reading.value if reading.known else ():
