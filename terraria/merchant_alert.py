@@ -1,0 +1,152 @@
+"""Wake the player when the Traveling Merchant arrives:   merchant_alert.py            watch until he comes (Ctrl+C ends it)
+                                                         merchant_alert.py --no-pause  alarm only, the game runs on
+                                                         merchant_alert.py --test PICTURE [...]   say what it sees in screenshots
+
+The game writes "<name> the Traveling Merchant has arrived!" in blue at the bottom left for about ten seconds. Twice a second
+I copy that corner of the game's window, keep the pixels of that blue, and lay the words "Traveling Merchant has arrived",
+drawn with the game's own font (knowledge/gametext/font_mouse_text.npz, built by core/gamefiles.py build), over them.
+Seen twice in a row: the game is paused by putting the desktop in front (the "Pause When Unfocused" setting; no key goes to
+the game, never Escape), a picture is saved as merchant_seen.png, and it beeps until a key is pressed here.
+
+It only looks while the game is the front window (the copy is of the screen), and it cannot know of a merchant who came
+before it was started. Every word must fit on its own, so "the Merchant has arrived!" and "... has departed!" do not count.
+
+Checked (27 Dec): 48 drawn lines (the right one in three wordings, three wrong ones, eight sizes and dimmings each) all told apart; in the player's
+films, enlarged from 720 to the live size, "Gus the Merchant has arrived!" (player_08, 4083 s) and "Fikod the Demolitionist has
+arrived!" (player_09, 331 s) fit their own words at .58-.65 and these words not at all. No film has the Traveling Merchant's own
+line, and no live screen has been tried: the first real arrival is the first real test.
+"""
+import os, sys, time
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, "core"))
+
+WORDS = "Traveling Merchant has arrived"   # no end mark: this game (1.4.6) also writes "has arrived, looking for a home!" and five like it
+AREA = (0.0, 0.50, 0.60, 1.0)        # the part of the window the chat lines are in: left, top, right, bottom as shares
+SCALES = [round(1 + .04 * k * g, 3) for k in range(8) for g in (1, -1) if k or g > 0][:13]   # text sizes tried, nearest 1 first
+                                     # (0.76 .. 1.28). The game draws chat text at its interface scale whatever the window's size;
+                                     # watch() reads that setting (core/machine.py) and tries it first
+WORD = 0.50                          # each word alone: share of its letters that are blue minus share of its outline that is.
+                                     # Words are placed one by one, so a size a little off the ones tried still fits
+_T = {}
+
+
+def blue(a):
+    """the arrival colour (50, 125, 255) by its proportions, so a line dimmed by the sleeping screen still counts."""
+    a = a.astype(np.int32); r, g, b = a[..., 0], a[..., 1], a[..., 2]
+    return (b > 70) & (3 * r < b) & (100 * g > 36 * b) & (100 * g < 64 * b)
+
+
+def template(s, text=None):
+    """-> [(x of the word in the line, weights)] for each word of WORDS at text size s; weights = letters / their sum -
+    outline / its sum, so a word's score lies in -1 .. 1."""
+    text = text or WORDS
+    if (s, text) in _T: return _T[s, text]
+    from gametext import Font
+    from PIL import Image
+    f = Font(); pen = 0.0; parts = []; words = []; start = None
+    for k, c in enumerate(text):
+        i = f.idx[c if f.has(c) else "n"]; x, y, w, h = (int(v) for v in f.glyph[i]); kx, ky, kz = (float(v) for v in f.kern[i])
+        if k == 0: kx = max(kx, 0.0)
+        if c == " ":
+            if start is not None: words.append((start, pen)); start = None
+        else:
+            if start is None: start = pen
+            if w and h: parts.append((int(round(pen + kx + f.crop[i][0])), int(f.crop[i][1]), f.atlas[y:y + h, x:x + w]))
+        pen += kx + ky + kz
+    words.append((start, pen))
+    pad = 4; H = max(p[1] + p[2].shape[0] for p in parts) + 2 * pad; W = int(pen) + 2 * pad
+    A = np.zeros((H, W), np.float32)
+    for x0, y0, g in parts:
+        v = A[y0 + pad:y0 + pad + g.shape[0], x0 + pad:x0 + pad + g.shape[1]]; np.maximum(v, g[:v.shape[0], :v.shape[1]], out=v)
+    P = np.asarray(Image.fromarray((A * 255).astype(np.uint8)).resize((max(1, int(round(W * s))), max(1, int(round(H * s)))), Image.BILINEAR)) >= 128
+    b = max(1, int(round(2 * s))); D = P.copy()
+    for dy in range(-b, b + 1):
+        for dx in range(-b, b + 1): D |= np.roll(np.roll(P, dy, 0), dx, 1)
+    R = D & ~P; out = []
+    for a, z in words:
+        a, z = max(0, int((a + pad) * s) - 1), int((z + pad) * s) + 1
+        out.append((a, P[:, a:z] / max(P[:, a:z].sum(), 1) - R[:, a:z] / max(R[:, a:z].sum(), 1)))
+    _T[s, text] = out
+    return out
+
+
+def see(a):
+    """a: RGB picture of the chat corner -> (score, x, y, text size); score = the weakest word, >= WORD is the line."""
+    m = blue(a).astype(np.float32); best = (-1.0, 0, 0, 0.0)
+    if m.sum() < 150: return best
+    H, W = m.shape; F = np.fft.rfft2(m)
+    for k in sorted(SCALES, key=lambda k: k != _T.get("fits")):          # the size that fitted last time first
+        s = k; words = template(s)
+        fit = lambda K: np.fft.irfft2(F * np.conj(np.fft.rfft2(K.astype(np.float32), (H, W))), (H, W))
+        first = fit(words[0][1]); first[H - words[0][1].shape[0] + 1:] = -1; maps = None
+        for _ in range(4):                                               # the best places of the first word
+            y, x = np.unravel_index(int(first.argmax()), first.shape); v = float(first[y, x])
+            if v < WORD: break
+            maps = maps or [fit(K) for _, K in words[1:]]                # the other words only where "Traveling" was found
+            for (off, K), mp in zip(words[1:], maps):                    # each later word near where the line puts it
+                tol = 2 + int(.03 * off); x0 = x + off - words[0][0]
+                z = mp[max(0, y - 2):y + 3, max(0, x0 - tol):max(0, x0 + tol + 1)]
+                v = min(v, float(z.max()) if z.size and x0 + K.shape[1] <= W + tol else -1.0)
+            if v > best[0]: best = (v, int(x), int(y), s)
+            first[max(0, y - 6):y + 7, max(0, x - 30):x + 31] = -1
+        if is_line(best): _T["fits"] = k; break
+    return best
+
+
+def is_line(v): return v[0] >= WORD
+
+
+def corner(pic):
+    H, W = pic.shape[:2]
+    return pic[int(AREA[1] * H):int(AREA[3] * H), int(AREA[0] * W):int(AREA[2] * W)]
+
+
+def alarm(seconds):
+    import winsound, msvcrt
+    end = time.time() + seconds
+    while time.time() < end:
+        for hz in (1400, 1000, 1400): winsound.Beep(hz, 250)
+        time.sleep(0.6)
+        if msvcrt.kbhit(): msvcrt.getch(); return
+
+
+def watch(pause=True, beep=600.0):
+    import terra_io as t, windows
+    from PIL import Image
+    box = (AREA[0] * t.REF_W, AREA[1] * t.REF_H, AREA[2] * t.REF_W, AREA[3] * t.REF_H)
+    print(time.strftime("%H:%M:%S"), "watching for the Traveling Merchant. Keep the game in front. Ctrl+C ends it.", flush=True)
+    try:
+        import machine
+        st = machine.settings()[0]; ui = round(float(st.get("UIScale", 1.0)), 3)
+        if ui not in SCALES: SCALES.insert(0, ui)
+        _T["fits"] = ui
+        if st.get("PlayWhenUnfocused"): print("The game's 'play when unfocused' setting is on: it will NOT pause, the alarm still sounds.", flush=True)
+    except Exception as e: print(f"settings not read ({type(e).__name__}): trying every text size", flush=True)
+    row = 0; told = 0.0
+    while True:
+        h = t.find_terraria()
+        if not h or not t.is_foreground(h):
+            if time.time() - told > 300: print(time.strftime("%H:%M:%S"), "the game is not in front: not looking", flush=True); told = time.time()
+            row = 0; time.sleep(1.0); continue
+        v = see(t.screen_grab(h, box, own=True)); row = row + 1 if is_line(v) else 0
+        if row >= 2:
+            full = t.screen_grab(h, (0, 0, t.REF_W, t.REF_H), own=True)
+            frozen = windows.park() if pause else None
+            Image.fromarray(full).save(os.path.join(HERE, "merchant_seen.png"))
+            print(time.strftime("%H:%M:%S"), f"THE TRAVELING MERCHANT HAS ARRIVED (fit {v[0]:.2f}).",
+                  "Game paused: click it to go on." if frozen else "Game NOT paused." if pause else "", flush=True)
+            alarm(beep); return 0
+        time.sleep(0.4)
+
+
+if __name__ == "__main__":
+    if "--test" in sys.argv:
+        from PIL import Image
+        for p in sys.argv[sys.argv.index("--test") + 1:]:
+            v = see(corner(np.asarray(Image.open(p).convert("RGB"))))
+            print(f"{'ARRIVED' if is_line(v) else 'no     '}  fit {v[0]:.2f}  at {v[1]},{v[2]}  size {v[3]}  {os.path.basename(p)}")
+    else:
+        try: sys.exit(watch(pause="--no-pause" not in sys.argv, beep=float(sys.argv[sys.argv.index("--beep") + 1]) if "--beep" in sys.argv else 600.0))
+        except KeyboardInterrupt: print("ended")
