@@ -153,3 +153,12 @@ The skill uses the named material for a level bridge or stairs. Travel resumes a
 A failed skill or a repeated build without one tile of net gain ends the task with no outcome.
 Watch the travel stage events for the active skill. The existing standing orders still handle injuries.
 Offline checks from this directory use `python travel_route_test.py` and `python travel_test.py`.
+
+## Offline verification on Windows
+
+Run `python verify_sim.py` from this directory. The runner pins itself and its children to one logical CPU and runs one check at a time.
+It returns a nonzero exit code for failures or reported skips. The ocean checks reproduce six incidents. They do not test reaching the ocean.
+The route checks exercise the travel task. The crystal checks use the existing heart plan on three terrain samples for each starting condition.
+They require the local terrain_heart_windows.npz file. All six must pass as a small regression check.
+The separate Eye model uses dodge, 200 life, 10 defence, a gold bow, flaming arrows, five potions and full contact damage.
+Seeds 0 through 99 must give at least 90 wins and 60% mean arrow accuracy. This model does not exercise live screen recognition or input.
