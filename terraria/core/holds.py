@@ -1685,6 +1685,8 @@ class Explore(Go):
                 if stop and stop[0] in ("dark", "drop") and self.dark:
                     self.wait_t = self.wait_t if self.wait_t is not None else now
                     if now - self.wait_t >= self.LIGHT_WAIT:
+                        if stop[0] == "drop":
+                            L._emit("unlit drop", unit=self.name, way=self.way, distance=stop[1])
                         what = "a drop whose floor is not lit" if stop[0] == "drop" else "the ground"
                         self.end = (True, self._say_end(L, before, f"{what} at {stop[1]} tiles stays unlit with the torch in hand: unknown is not floor"))
                         self.budget = 0.0

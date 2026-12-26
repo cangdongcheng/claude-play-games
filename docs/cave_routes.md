@@ -61,3 +61,33 @@ The pilot interrupts ordinary tunneling at nine bubbles or fewer. During an esca
 | Pickups | 2 | 3 |
 
 The pilot survived the water on maps 1, 11, 14 and 19. It collected a crystal on map 14 and kept the pickups on 5 and 13. The fatal fall on map 3 disappeared, but map 11 now has a fatal 64-tile fall. Map 17 still has only 250 tiles of coverage. These runs cannot establish the pickup rate on new terrain.
+
+## Ledge safety and shallow passages
+
+Compared the [saved 8cc8e07 results](cave_breath.jsonl) with [the new pilot](cave_footing.jsonl) on the same 16 development starts on CPU 15. The second benchmark command above runs the new policy.
+
+On map 11 Explore reported an unlit drop one tile ahead. The pilot then mined the ledge and fell 64 tiles. It now reverses on an adjacent unlit drop. If water blocks descent nearby, it tunnels away from the ledge. Turning back for drops two tiles away caused repeated reversals and lost the map 5 pickup. A 45-tile exploration limit worked better overall than 12 or 25 in the retreat trials.
+
+When two shallow passages point opposite ways within the first 60 tiles of depth, the pilot tries descending 35 tiles at the second one. This helped maps 15 and 17. Map 17 still stalled in water later.
+
+Deaths fell from one to zero. Both runs collected crystals on maps 5, 13 and 14. Coverage fell by 238 tiles (0.9%). These results do not establish safety on new maps.
+
+| Map | Previous tiles | New tiles | Change |
+|---|---:|---:|---:|
+| 0 | 677 | 677 | +0 |
+| 1 | 2992 | 2992 | +0 |
+| 2 | 1358 | 1358 | +0 |
+| 3 | 2631 | 2704 | +73 |
+| 4 | 1796 | 1261 | -535 |
+| 5 | 1590 | 1457 | -133 |
+| 6 | 1918 | 1863 | -55 |
+| 7 | 1676 | 1676 | +0 |
+| 9 | 738 | 738 | +0 |
+| 11 | 2215 | 1838 | -377 |
+| 12 | 3062 | 2191 | -871 |
+| 13 | 1025 | 1025 | +0 |
+| 14 | 1240 | 1240 | +0 |
+| 15 | 690 | 2262 | +1572 |
+| 17 | 250 | 862 | +612 |
+| 19 | 2589 | 2065 | -524 |
+| Total | 26447 | 26209 | -238 |

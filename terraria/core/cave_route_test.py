@@ -26,6 +26,33 @@ class WaterTests(unittest.TestCase):
     def test_passage_priority(self):
         self.assertIsNone(self.decide(passage="east")[0])
 
+    def test_unlit_drop_and_flooded_retreat(self):
+        self.route.update([{"event": "unlit drop", "distance": 1, "way": "east"}], False)
+        self.assertEqual(self.decide(6, 151, surface=False), ("branch", "west"))
+        self.route.update([{"event": "water below"}], False)
+        self.assertEqual(self.decide(-19, 135, surface=False), ("bypass", "west"))
+        self.assertEqual(self.decide(-60, 135, surface=False), ("branch", "east"))
+
+    def test_drop_beyond_footing(self):
+        self.route.update([{"event": "unlit drop", "distance": 2, "way": "west"}], False)
+        self.assertIsNone(self.decide(surface=False)[0])
+
+    def test_water_escape_has_priority_over_ledge(self):
+        self.route.update([{"event": "unlit drop", "distance": 1, "way": "west"}], False)
+        self.assertEqual(self.decide(wet=True), ("escape", "west"))
+
+    def test_shallow_return_passage(self):
+        self.assertIsNone(self.decide(y=16, passage="east")[0])
+        self.assertIsNone(self.decide(y=28, passage="east")[0])
+        self.assertEqual(self.decide(y=40, passage="west")[0], "deeper")
+        self.assertIsNone(self.decide(y=52, passage="west")[0])
+        self.assertIsNone(self.decide(y=64, passage="east")[0])
+
+    def test_death_resets_route_history(self):
+        self.decide(y=16, passage="east")
+        self.route.update([{"event": "unlit drop", "distance": 1, "way": "west"}], True)
+        self.assertIsNone(self.decide(y=28, passage="west")[0])
+
     def test_swim_then_climb(self):
         self.assertEqual(self.decide(wet=True), ("escape", "west"))
         self.assertEqual(self.decide(-4, 2, True), ("escape", "west"))

@@ -7,6 +7,9 @@ class CaveRoute:
         self.scouted = False
         self.tried = set()
         self.flooded = False
+        self.drop = None
+        self.ledge = None
+        self.shallow = None
         self.swim = None
         self.blocked = False
         self.progress = None
@@ -28,9 +31,11 @@ class CaveRoute:
         return self.blocked
 
     def update(self, events, dead):
+        self.drop = next((e["way"] for e in events
+                          if not dead and e["event"] == "unlit drop" and e["distance"] <= 1), None)
         self.flooded = not dead and any(e["event"] == "water below" for e in events)
         if dead:
-            self.swim = None
+            self.swim = self.ledge = self.shallow = None
 
     def choose(self, x, y, way, floor, water, surface, wet, passage, slope):
         self.progress = None
@@ -51,6 +56,20 @@ class CaveRoute:
             return "escape", heading
 
         self.swim = None
+        # Do not mine the ledge that Explore just stopped on.
+        if self.drop:
+            self.ledge = x, y, self.drop
+            return "branch", REVERSE[self.drop]
+        if self.ledge and self.flooded:
+            lx, ly, side = self.ledge
+            if abs(x - lx) < 32 and abs(y - ly) < 24:
+                return "bypass", REVERSE[side]
+        # Skip a second shallow corridor that leads back over the first.
+        if passage and y < 60:
+            if self.shallow and passage != self.shallow:
+                self.shallow = None
+                return "deeper", way
+            self.shallow = passage
         site = round(x / 8), round(y / 8)
         near = {p["way"] for p in water if abs(p["dx"]) <= 8}
         if surface and not self.flooded and way[0].upper() in near and site not in self.tried:

@@ -17,6 +17,8 @@
   {"if": "route==climb", "tasks": ["tunnel way={way} tiles=5 aim=up_{way}"]},
   {"if": "route==escape", "tasks": ["go way={way} tiles=8 swim=out"]},
   {"if": "route==cross", "tasks": ["go way={way} tiles=50 cross=visible_bank"]},
+  {"if": "route==bypass", "tasks": ["stance:light_pulse", "tunnel way={way} tiles=25"]},
+  {"if": "route==deeper", "tasks": ["stance:light_pulse", "descend tiles=35"]},
   {"if": "route==branch", "tasks": ["explore way={way} tiles=45 things=0 trail=12 through=1"]},
   {"if": "wet & heart & !submerged & still<1", "tasks": ["go way={hs} tiles={hn} swim=out"]},
   {"if": "wet & still>=1", "tasks": ["tunnel way={back} tiles=5 aim=up_{back}"], "set": {"phase": "turn"}},
