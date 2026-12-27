@@ -30,6 +30,12 @@ Early. The person kills the first boss from a new character in about two and a h
 
 Windows, Python with `requirements.txt`, and Terraria in a 1920x1080 window with Pause When Unfocused on. The code is tied to one laptop (fixed paths, one screen layout), and films and model files are not in the repo, so expect to adapt it.
 
+## Utilities
+
+Small helpers for a person playing. They watch the screen and send no keys.
+
+- `terraria/merchant_alert.py`: watches the chat corner for "... the Traveling Merchant has arrived!", then pauses the game and beeps until you click on it. Run `python merchant_alert.py --again` from `terraria/` and leave it open; `--no-pause` only beeps, `--resume` restarts a game it stopped. Windows only. Build the font file once with `python core/gamefiles.py build` (it comes from your installed game and is not in the repo), and keep the game's bottom left corner uncovered.
+
 ## About
 
 A fan project, not affiliated with or endorsed by Re-Logic. Terraria, its item pictures and the screenshots here belong to Re-Logic.

@@ -18,8 +18,11 @@ it started. Every word must fit on its own, so "the Merchant has arrived!" and "
 
 Checked (27 Dec): 48 drawn lines (the right one in three wordings, three wrong ones, eight sizes and dimmings each) all told apart; in the player's
 films, enlarged from 720 to the live size, "Gus the Merchant has arrived!" (player_08, 4083 s) and "Fikod the Demolitionist has
-arrived!" (player_09, 331 s) fit their own words at .58-.65 and these words not at all. No film has the Traveling Merchant's own
-line, and no live screen has been tried: the first real arrival is the first real test.
+arrived!" (player_09, 331 s) fit their own words at .58-.65 and these words not at all. Live (27 Dec, the owner asleep in a bed
+in the game): six real arrivals caught, fit .76 each, no false alarm.
+
+Needs Windows, numpy, pillow and pywin32, and the font file, which is the game's own and so not in the repository: build it
+once from the installed game with   python core/gamefiles.py build
 """
 import os, sys, time
 import numpy as np
