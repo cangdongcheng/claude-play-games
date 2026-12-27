@@ -77,3 +77,4 @@ terraria/core/runs/kills_cam/
 terraria/knowledge/gametext/terrain_*.npz
 # tile pictures cut from the installed game's sheets (terraria/core/gamefiles.py tile_sheet), rebuilt at first use
 terraria/knowledge/gametext/tile_sheets.npz
+terraria/merchant_frozen.txt
