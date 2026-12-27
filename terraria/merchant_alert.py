@@ -182,7 +182,7 @@ def watch(pause=True, beep=600.0, again=False):
         h = t.find_terraria(); front = bool(h) and t.is_foreground(h)
         # Pause When Unfocused On: a game not in front stands still, nothing to see. Off: it runs on, so I look at its place on
         # the screen (terra_io puts a minimised game back, unfocused); a window over its bottom left corner hides the line from me
-        state = "no game" if not h else "looking" if front else "looking, game not in front (its bottom left corner must stay uncovered)" if runs_on else "game not in front and paused: not looking"
+        state = "no game" if not h else "looking" if front else "looking (game in the background is fine; just keep its bottom left corner uncovered)" if runs_on else "game not in front and paused: not looking"
         if state != said or time.time() - told > 600: print(time.strftime("%H:%M:%S"), state, flush=True); said = state; told = time.time()
         if not h or not (front or runs_on): row = 0; time.sleep(1.0); continue
         v = see(t.screen_grab(h, box, own=True)); row = row + 1 if is_line(v) else 0
