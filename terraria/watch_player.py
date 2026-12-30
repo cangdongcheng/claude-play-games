@@ -90,6 +90,21 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
     v = box.add_stream(codec, rate=fps); v.width, v.height, v.pix_fmt, v.time_base = 1280, 720, fmt, Fraction(1, 1000); v.options = {"b": "8000000"} if codec == "h264_amf" else {"preset": "veryfast", "crf": "24"}
     down = lambda c: bool(win32api.GetAsyncKeyState(c) & 0x8000); front = lambda: win32gui.GetForegroundWindow() == h; now = {"begin": None, "quiet": False, "end": False, "keys": 0, "pictures": 0}
 
+    pulse = base + ".pulse"
+    last_report = 0.
+    last_keys = 0
+
+    def mux(packet):
+        nonlocal last_report, last_keys
+        box.mux(packet)
+        stamp = time.time()
+        if prefix == "claude" and stamp-last_report >= .2 and now["keys"] > last_keys:
+            last_keys = now["keys"]
+            out.flush()
+            with open(pulse, "w") as status:
+                status.write(str(stamp))
+            last_report = stamp
+
     def hands(out):
         """Sixty times a second, apart from the pictures, so a slow picture never hides a short tap."""
         chat = Chat()
@@ -135,15 +150,17 @@ def watch(minutes, prefix="player", stop=None, light=False, fps=None, share=True
                     if r is not None: share.publish(r)
                 if pts > last:
                     last = pts; e = light_frame(av, np, f, crop, fmt); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1
-                    for packet in v.encode(e): box.mux(packet)
+                    for packet in v.encode(e): mux(packet)
                 continue
             pic = f.to_ndarray(format="bgra")[y - mon[1]:y - mon[1] + q, x - mon[0]:x - mon[0] + w]
             if pts > last:
                 last = pts; e = av.VideoFrame.from_ndarray(pic.copy(order="C"), format="bgra").reformat(1280, 720, "yuv420p"); e.pts, e.time_base = pts, Fraction(1, 1000); now["pictures"] += 1
-                for packet in v.encode(e): box.mux(packet)
+                for packet in v.encode(e): mux(packet)
         now["end"] = True; hand.join(1)
         for packet in v.encode(): box.mux(packet)
     box.close()
+    if prefix == "claude" and os.path.exists(pulse):
+        os.remove(pulse)
     if share is not None: print(f"Shared with my loop: {share.sent} pictures.", flush=True); share.close()
     print(f"Done{' (' + now['why'] + ')' if now.get('why') else ''}: {now['pictures']} pictures, {now['keys']} looks at the keys. Thank you!", flush=True)
 

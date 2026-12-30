@@ -139,6 +139,8 @@ def run(args, runs):
             p.error("aim at terrain near the player first")
     # Player marker at x=1323 in the reference frame.
     band = (1240,153,1319,187) if o.way == "west" else (1327,153,1406,187)
+    import record
+    film = record.require_recording()
     held = gp.Held()
     wall_start = time.time()
     start = last = progress = time.monotonic()
@@ -157,6 +159,9 @@ def run(args, runs):
     try:
         while time.monotonic() - start < o.seconds:
             t = time.monotonic()
+            if not record.recording_ok(film):
+                reason = "recording lost"
+                break
             if not gp.playing() or cursor != win32api.GetCursorPos():
                 reason = "focus or mouse"
                 break
@@ -234,7 +239,7 @@ def run(args, runs):
         elapsed = time.monotonic()-start
         name = time.strftime("%Y%m%d_%H%M%S_stride.jpg")
         Path(runs, name.replace(".jpg",".json")).write_text(json.dumps(
-            dict(args=list(args), started=wall_start, elapsed=elapsed, reason=reason, samples=trace,
+            dict(args=list(args), film=film, started=wall_start, elapsed=elapsed, reason=reason, samples=trace,
                  sent_events=events+held.log, event_columns=["unix_seconds","key","down"],
                  columns=["seconds","east_tiles","requested_keys"])))
         print(name, reason, round(elapsed,2), round(distance,1), valid, len(dt),

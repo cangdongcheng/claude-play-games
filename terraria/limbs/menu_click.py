@@ -3,13 +3,53 @@ import sys, time, win32api, win32con
 sys.path.insert(0, ".."); sys.path.insert(0, ".")
 import gamepad, windows as w, probe_hunter as p
 w.bring_to_front(gamepad.hwnd()); time.sleep(.2); c = p.Controls(gamepad.hwnd(), False)
+sys.path.insert(0, "../core")
+import record
+film = record.require_recording()
+
+def check_capture():
+    if not gamepad.playing() or not record.recording_ok(film):
+        raise RuntimeError("Terraria focus or recording lost")
+
+def hold_for(duration):
+    end = time.monotonic()+duration
+    while time.monotonic() < end:
+        check_capture()
+        time.sleep(min(.08, max(0, end-time.monotonic())))
+
 def tap(vk, shift=False, hold=.1):
     assert vk != 27, "Escape is never pressed"
+    check_capture()
     if shift: win32api.keybd_event(0x10, 0, 0, 0); time.sleep(.03)
-    win32api.keybd_event(vk, 0, 0, 0); time.sleep(hold); win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.05)
-    if shift: win32api.keybd_event(0x10, 0, win32con.KEYEVENTF_KEYUP, 0); time.sleep(.03)
+    try:
+        win32api.keybd_event(vk, 0, 0, 0)
+        hold_for(hold)
+    finally:
+        win32api.keybd_event(vk, 0, win32con.KEYEVENTF_KEYUP, 0)
+        if shift: win32api.keybd_event(0x10, 0, win32con.KEYEVENTF_KEYUP, 0)
+    time.sleep(.05)
+
 for a in sys.argv[1:]:
+    check_capture()
     # 21 Dec quiz: dark:WHY = the logged 5 s emergency allowance (gamepad.allow_dark), so a menu exit can be sent from a dark place
+    if a.startswith("slider:"):
+        x, start, end = map(int, a[7:].split(","))
+        assert 0 <= x < 1456 and 0 <= min(start,end) <= max(start,end) < 819
+        assert gamepad.playing()
+        pos = gamepad.point(x, start)
+        time.sleep(.3)
+        held = gamepad.Held()
+        try:
+            for i in range(41):
+                if not gamepad.playing() or win32api.GetCursorPos() != pos:
+                    raise RuntimeError("slider interrupted")
+                check_capture()
+                held.hold(["mouse"])
+                pos = gamepad.point(x, start + (end-start)*i/40)
+                time.sleep(.03)
+        finally:
+            held.free()
+        continue
     if a.startswith("dark:"): gamepad.allow_dark(a[5:], 5); continue
     # 21 Dec: also key:NAME (a binding by its name, read from the game's own file; never Escape), key:Enter, text:WORDS (a name box)
     if a.startswith("key:"):
@@ -30,8 +70,22 @@ for a in sys.argv[1:]:
     if a[:2] in ("h:", "r:"):
         x, y = map(int, a[2:].split(",")[:2]); c.aim(x - 6, y - 4); time.sleep(.15); c.aim(x, y); time.sleep(.3)
         if a[0] == "r":
-            win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0); time.sleep(.2); win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0); time.sleep(.8)
+            duration = float(a.split(",")[2]) if a.count(",")==2 else .2
+            assert 0 < duration <= 5 and gamepad.playing()
+            check_capture()
+            win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTDOWN, 0, 0)
+            try:
+                hold_for(duration)
+            finally:
+                win32api.mouse_event(win32con.MOUSEEVENTF_RIGHTUP, 0, 0)
+            time.sleep(.8)
         continue
     x, y = map(int, a.split(",")[:2]); hold = float(a.split(",")[2]) if a.count(",") > 1 else .15       # X,Y or X,Y,HOLD seconds
     c.aim(x - 6, y - 4); time.sleep(.15); c.aim(x, y); time.sleep(.25)                                    # arrive by moving: the game sees a hover first
-    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0); time.sleep(hold); win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0); time.sleep(.8)
+    check_capture()
+    win32api.mouse_event(win32con.MOUSEEVENTF_LEFTDOWN, 0, 0)
+    try:
+        hold_for(hold)
+    finally:
+        win32api.mouse_event(win32con.MOUSEEVENTF_LEFTUP, 0, 0)
+    time.sleep(.8)
