@@ -1,5 +1,6 @@
 """Short, supervised surface runs on foot. Invoke via live.py."""
 import argparse
+import json
 import time
 from pathlib import Path
 import numpy as np
@@ -34,12 +35,62 @@ def dirt_ahead(view, way):
     return int(np.logical_and.accumulate(dirt[1:]).sum())
 
 
-def walk_action(stalled, dirt, behind=0):
+def walk_action(stalled, dirt, behind=0, walk_only=False):
     if dirt < 12 and (dirt >= 2 or behind >= 8):
         return "edge"
     if stalled >= 2:
         return "blocked"
-    return "jump" if .45 <= stalled < .95 else "walk"
+    return "jump" if not walk_only and .45 <= stalled < .95 else "walk"
+
+
+class Footwork:
+    """Distances are signed towards the goal. Only new ground counts as progress."""
+    def __init__(self, target=None):
+        self.target = target
+        self.best = self.anchor = self.since = 0.
+        self.retry = None
+        self.turn = None
+        self.settle = None
+
+    def tick(self, now, pos, speed, front, rear, hop=False, walk_only=False, runup=0):
+        if front < 12 and (front >= 2 or rear >= 8):
+            return "edge"
+        if self.target is not None:
+            left = self.target - pos
+            if left <= .4:
+                return "target"
+            # Allow one sample of latency and coasting after key release.
+            if left <= .4 + max(0, speed)*.24:
+                self.settle = now
+                return "release"
+            if self.settle is not None and now-self.settle < .22:
+                return "release"
+        if pos >= self.best + .375:
+            self.best, self.since, self.retry = pos, now, None
+        stalled = now-self.since
+        if walk_only:
+            return "blocked" if stalled >= 2 else "walk"
+        if stalled < 1.15 and self.retry is None:
+            if hop:
+                return "jump" if now >= runup and (now-runup) % .85 < .52 else "walk"
+            return walk_action(stalled, front, rear)
+        if self.retry is None:
+            self.retry, self.anchor = now, pos
+            self.turn = None
+        if self.turn is None:
+            if 0 < rear < 6:
+                return "blocked"
+            if self.anchor-pos < .75 and now-self.retry < .33:
+                return "back"
+            self.turn = now
+        age = now-self.turn
+        if age < .14:
+            return "release"
+        if age < .32:
+            return "lift"
+        if age < .68:
+            return "jump"
+        return "walk" if age < 1.25 else "blocked"
 
 
 def run(args, runs):
@@ -54,7 +105,17 @@ def run(args, runs):
     p.add_argument("--rest", type=float, default=.32)
     p.add_argument("--runup", type=float, default=0)
     p.add_argument("--bridge", action="store_true", help="select dirt first and start on level ground")
+    p.add_argument("--walk-only", action="store_true", help="stop at obstacles without pressing jump")
+    p.add_argument("--hop", action="store_true", help="jump immediately and repeat on ground")
+    p.add_argument("--dig", action="store_true", help="select pickaxe and aim horizontally with smart cursor")
+    p.add_argument("--tiles", type=float, help="stop near this distance, measured from terrain motion")
     o = p.parse_args(args)
+    if o.tiles is not None and (not 0 < o.tiles <= 1000 or o.way=="up" or o.bridge or o.dig):
+        p.error("--tiles requires horizontal travel, 0 to 1000 tiles")
+    if o.dig and (o.seconds > 15 or o.way=="up" or o.bridge or o.hop or o.walk_only): p.error("horizontal digging only, up to 15 seconds")
+    if o.hop and (o.walk_only or o.bridge or o.way=="up"): p.error("hop needs horizontal travel")
+    if o.walk_only and (o.bridge or o.way == "up"):
+        p.error("walk only requires horizontal movement without building")
     if o.bridge and o.way == "up":
         p.error("bridge requires horizontal movement")
     if not .1 <= o.seconds <= 60:
@@ -71,7 +132,7 @@ def run(args, runs):
     cursor = win32api.GetCursorPos()
     if not gp.playing() or gp.t.client_rect(hwnd)[2:] != (1920,1080):
         raise RuntimeError("need foreground 1920x1080 game")
-    if o.way == "up":
+    if o.way == "up" or o.dig:
         # The current item acts at the pointer. Keep it out of menus and hotbar.
         left, top, _, _ = gp.t.client_rect(hwnd)
         if not (640 <= cursor[0]-left <= 1280 and 100 <= cursor[1]-top <= 980):
@@ -79,6 +140,7 @@ def run(args, runs):
     # Player marker at x=1323 in the reference frame.
     band = (1240,153,1319,187) if o.way == "west" else (1327,153,1406,187)
     held = gp.Held()
+    wall_start = time.time()
     start = last = progress = time.monotonic()
     old = None
     dt = []
@@ -86,6 +148,12 @@ def run(args, runs):
     reason = "time"
     slow = valid = 0
     checked_cycle = -1
+    foot = Footwork(o.tiles)
+    reverse = keys["Left" if o.way == "east" else "Right"]
+    sign = 1 if o.way == "east" else -1
+    trace = []
+    events = []
+    dx = 0.
     try:
         while time.monotonic() - start < o.seconds:
             t = time.monotonic()
@@ -109,6 +177,7 @@ def run(args, runs):
             if slow >= 5 or t-last > .6 or t-progress > 5:
                 reason = "slow" if slow or t-last > .6 else "no measured progress"
                 break
+            speed = sign*(dx or 0)/max(.001,t-last)
             old, last = frame, t
             if not gp.playing():
                 reason = "focus"
@@ -133,17 +202,29 @@ def run(args, runs):
                     held.hold([move])
                 else:
                     held.free()
+            elif o.dig:
+                held.hold([move, "mouse"])
             elif o.way == "up":
                 jumping = t-start >= o.runup and (t-start-o.runup) % (o.hold+o.rest) < o.hold
                 held.hold([jump,"mouse"] if jumping else ["mouse"])
             else:
                 view = a[::2,::2]
-                action = walk_action(t-progress, dirt_ahead(view, o.way),
-                                     dirt_ahead(view[:, ::-1], o.way))
-                if action in ("edge", "blocked"):
+                if dx is None and (o.tiles is not None or t-start-foot.since >= 1.15):
+                    reason = "tracking lost"
+                    break
+                front = dirt_ahead(view, o.way)
+                rear = dirt_ahead(view, "west" if sign == 1 else "east")
+                action = foot.tick(t-start, sign*distance, speed, front, rear,
+                                   o.hop, o.walk_only, o.runup)
+                commands = {"release": [], "lift": [jump], "back": [reverse],
+                            "walk": [move], "jump": [move,jump]}
+                if action not in commands:
                     reason = action
                     break
-                held.hold([move, jump] if action == "jump" else [move])
+                held.hold(commands[action])
+            events.extend(held.log)
+            held.log.clear()
+            trace.append([round(time.monotonic()-start,4), distance, list(map(str,held.down))])
             time.sleep(max(0,.1-(time.monotonic()-t)))
     finally:
         try:
@@ -152,6 +233,10 @@ def run(args, runs):
             gp._release_all()
         elapsed = time.monotonic()-start
         name = time.strftime("%Y%m%d_%H%M%S_stride.jpg")
+        Path(runs, name.replace(".jpg",".json")).write_text(json.dumps(
+            dict(args=list(args), started=wall_start, elapsed=elapsed, reason=reason, samples=trace,
+                 sent_events=events+held.log, event_columns=["unix_seconds","key","down"],
+                 columns=["seconds","east_tiles","requested_keys"])))
         print(name, reason, round(elapsed,2), round(distance,1), valid, len(dt),
               "median,p95,max ms", np.round(np.percentile(dt or [0],[50,95,100])*1000))
         if gp.playing():

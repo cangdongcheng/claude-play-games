@@ -54,3 +54,56 @@ class JourneyTest(unittest.TestCase):
         view[81:] = [110, 83, 63]
         view[81:, 48:56] = 0
         self.assertLess(dirt_ahead(view, "west"), 8)
+
+    def test_walk_only_recovers_after_short_knockback(self):
+        self.assertEqual(walk_action(.6, 0, walk_only=True), "walk")
+        self.assertEqual(walk_action(2, 0, walk_only=True), "blocked")
+        self.assertEqual(walk_action(.6, 4, walk_only=True), "edge")
+
+
+from journey_stride import Footwork
+
+
+class BodyTest(unittest.TestCase):
+    def test_demo_stall(self):
+        # 5.03s clip, terrain x displacement was zero at all 51 samples.
+        body = Footwork()
+        actions = []
+        for i in range(51):
+            actions.append(body.tick(i/10, 0, 0, 0, 0, hop=True))
+            if actions[-1] == "blocked":
+                break
+        self.assertLess(len(actions), 35)
+        self.assertLessEqual(actions.count("back"), 4)
+        self.assertIn("lift", actions)
+        self.assertEqual(actions[-1], "blocked")
+
+    def test_shift_and_retry(self):
+        body = Footwork()
+        self.assertEqual(body.tick(1.2,0,0,0,0), "back")
+        self.assertEqual(body.tick(1.4,-1,-5,0,0), "release")
+        self.assertEqual(body.tick(1.6,-1,0,0,0), "lift")
+        self.assertEqual(body.tick(1.8,-1,0,0,0), "jump")
+        self.assertEqual(body.tick(2,0,5,0,0), "jump")
+        self.assertEqual(body.tick(2.2,1,5,0,0), "walk")
+        self.assertIsNone(body.retry)
+
+    def test_edge_during_hop(self):
+        self.assertEqual(Footwork().tick(.2,1,10,5,16,hop=True), "edge")
+        self.assertEqual(Footwork().tick(1.2,0,0,0,3), "blocked")
+
+    def test_braking(self):
+        for target in (1,3,7,20,80):
+            body = Footwork(target)
+            x = v = 0.
+            for i in range(150):
+                action = body.tick(i/10,x,v,0,0,walk_only=True)
+                v = min(10.6,v+2.5) if action=="walk" else max(0,v-4)
+                x += v*.1
+                if action=="target":
+                    while v>0:
+                        v=max(0,v-4)
+                        x+=v*.1
+                    break
+            self.assertEqual(action,"target")
+            self.assertLessEqual(abs(target-x),.65)
