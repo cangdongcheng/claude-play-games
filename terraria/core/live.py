@@ -1689,6 +1689,10 @@ def goal_tracker(safety=None, path=None):
 
 
 def main():
+    if sys.argv[1:2] == ["journey-stride"]:
+        second_sender("journey-stride")
+        import journey_stride
+        return journey_stride.run(sys.argv[2:], RUNS)
     a = parser()
     o = a.parse_args()
     err = flag_error(o.cmd, flags_given(a, o))
