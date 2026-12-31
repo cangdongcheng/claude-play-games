@@ -65,3 +65,26 @@ def keys_of(looks_):
     for name, f in (("walk", lambda q: q["side"]), ("jump", lambda q: q["up"]), ("use", lambda q: q["use"])):
         v = [f(q) for q in looks_]; out[name] = dict(presses=sum(1 for a, b in zip(v, v[1:]) if b and b != a) / T, held=sum(1 for a in v if a) / len(v))
     return out
+
+
+def recording_ok(base):
+    """The filmer updates its pulse only after muxing video and flushing new key samples."""
+    try:
+        with open(base + ".pulse") as f:
+            stamp = float(f.read())
+        return (0 <= time.time()-stamp < 1 and os.path.isfile(base + ".mkv")
+                and os.path.getsize(base + ".jsonl") > 0 and os.path.isfile(base + ".json"))
+    except (OSError, ValueError):
+        return False
+
+
+def require_recording():
+    import live
+    print("film:", live.recorder())
+    deadline = time.monotonic()+10
+    while time.monotonic() < deadline:
+        path = live.film_path()
+        if path and recording_ok(path[:-4]):
+            return path[:-4]
+        time.sleep(.1)
+    raise RuntimeError("No current Terraria video and game-key samples. Input cancelled.")

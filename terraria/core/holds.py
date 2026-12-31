@@ -750,11 +750,11 @@ class Go(Task):
     OBST = {"water": "WATER about {n} tiles ahead", "drop": "a DROP about {n} tiles ahead", "wall": "a WALL above my jump about {n} tiles ahead",
             "pit": "a PIT deeper than 6 about {n} tiles ahead", "roof": "ROOF AHEAD about {n} tiles ahead"}
 
-    def _mark(self, L, before, kind, d, detail):
+    def _mark(self, L, before, kind, d, detail, clearance=None):
         """An obstacle seen d tiles ahead of me now: the walk may go on to KEEP tiles before it (the nearest one seen counts)."""
         if kind == "pit": detail += self._pit_wide(L)
         got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
-        at = got + float(d); cap = at - self.KEEP
+        at = got + float(d); cap = at - (self.KEEP if clearance is None else clearance)
         if self.obst is None or cap < self.obst[1]: self.obst = (kind, cap, at, detail)
 
     def _pit_wide(self, L):
@@ -976,7 +976,7 @@ class Go(Task):
                 f"its far bank NOT in view (at least {fb[1]} tiles of water on the minimap)" if fb else "its far bank unknown (no minimap)")
         if getattr(self, "cross", None):
             if fb and fb[2] and fb[1] <= W:
-                self.crossing = True; self.cross_seen = (round(d), fb[1])
+                self.crossing = True; self.cross_no = None; self.cross_seen = (round(d), fb[1])
                 if getattr(self, "obst", None) is not None and self.obst[0] == "water": self.obst = None
                 return
             self.cross_no = "not crossed: " + bank + (f", wider than {W:g} (a third of my breath at the water speed: knowledge/travel.json)" if fb and fb[2] else "")
@@ -985,7 +985,14 @@ class Go(Task):
         # 23 Dec (events 114-127): "water far bank" on the sheet fitted a lake 45 wide that this walk refuses at 40: its answer, the same
         # walk again, was refused 3 times. The two waters end by different words now: walkable | bridge-it (too wide, or no far bank in view)
         if fb and not (fb[2] and fb[1] <= W): bank += ": bridge-it (task bridge): not to be walked under"
-        self._mark(L, before, "water", d, f"{detail}; {bank}")
+        # A 34-tile lake plus the normal 8-tile buffer exceeds the
+        # 40-column minimap. Approach on level, lit ground to read again.
+        clearance = self.KEEP
+        if getattr(self, "cross", None) and fb and not fb[2] and 4 < d <= self.KEEP and abs(L.body.x() - before["x"]) <= TILE:
+            ground = v.get("E" if self.way == "east" else "W", [])[:4]
+            if len(ground) == 4 and all(type(h) is int and h == 0 for h in ground):
+                clearance = 4
+        self._mark(L, before, "water", d, f"{detail}; {bank}", clearance)
 
     def _run_said(self):
         """What the walk did to keep going, for the outcome (only what happened)."""
@@ -1359,9 +1366,9 @@ class Go(Task):
         if ob is not None and getattr(self, "wet_t", None) is None and (until is not None or ob[1] < float(tiles)):
             got = (L.body.x() - before["x"]) * (1 if self.way == "east" else -1) / TILE
             what = self.OBST[ob[0]].format(n=max(0, round(ob[2] - got))) + f" ({ob[3]})" + (f"; {self.cross_no}" if ob[0] == "water" and getattr(self, "cross_no", None) else "")
-            if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {self.KEEP:g} tiles before {what}"
+            if not self.stopped: return False, f"{got:+.1f} tiles {self.way}; walking on to stand {ob[2] - ob[1]:g} tiles before {what}"
             said = (f"{got:+.1f} tiles {self.way} of {float(tiles):g} asked ({float(tiles) - got:.1f} short), standing, {self.presses} press(es); "
-                    f"ended: {what}: stopped {self.KEEP:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
+                    f"ended: {what}: stopped {ob[2] - ob[1]:g} tiles before it. Not ground: the caller decides (bridge, go round, another way)")
             if got < self.GAIN_MIN: return False, said.replace("; ended: ", "; NO GAIN, not done; stopped by: ", 1)
             return True, said
         if getattr(self, "expect_seen", None):
@@ -1678,6 +1685,8 @@ class Explore(Go):
                 if stop and stop[0] in ("dark", "drop") and self.dark:
                     self.wait_t = self.wait_t if self.wait_t is not None else now
                     if now - self.wait_t >= self.LIGHT_WAIT:
+                        if stop[0] == "drop":
+                            L._emit("unlit drop", unit=self.name, way=self.way, distance=stop[1])
                         what = "a drop whose floor is not lit" if stop[0] == "drop" else "the ground"
                         self.end = (True, self._say_end(L, before, f"{what} at {stop[1]} tiles stays unlit with the torch in hand: unknown is not floor"))
                         self.budget = 0.0
@@ -1900,8 +1909,9 @@ class Descend(Task):
         if any("torch" in n.lower() for n in out): out.append("Placed Torch")         # a torch on the bar can be placed
         return out
 
-    def before(self, L, tiles=4, item="pick"):
+    def before(self, L, tiles=4, item="pick", cave=False):
         self.lighting, self.light_off, self.light_y, self.light_failed, self.light_said = None, None, None, 0, ""
+        self.passage = None
         self.lights = self.placed = 0; self.wet = None
         self.smart, self.hit, self.i, self.sub = None, False, 0, None
         self.tried = {d: 0 for d in self.DIRS}; self.changed = {d: 0 for d in self.DIRS}
@@ -1927,7 +1937,7 @@ class Descend(Task):
             self.nudges += 1; self.nudge = (f["nudge"], now + self.NUDGE); return hand_first(L, {**aim, "legs": {"move": f["nudge"], "jump": False}})
         self.phase = "dig"; self.last_change = now; self._start(L, now); return None
 
-    def want(self, L, now, before, tiles=4, item="pick"):
+    def want(self, L, now, before, tiles=4, item="pick", cave=False):
         if self.hit or self.stuck or self.wet: return {}
         # 21 Dec quiz, 23:11: I dug on into a pool's floor and was stuck in my own water-filled shaft with 3 bubbles. Water is a stop,
         # at once: the breath meter (my head is under), or lit water seen right below my feet (before my head is under; the picture
@@ -1936,8 +1946,19 @@ class Descend(Task):
         if wet: self.wet = f"under water ({bub} bubbles left): stopped at {L.body.y() - before:+.1f} tiles"; self.budget = 0.0; return {}
         wb = getattr(L.body, "water_below", None)
         if wb and self.smart and wb():
+            L._emit("water below", unit=self.name)
             self.wet = f"dug into water: stopped at {L.body.y() - before:+.1f} tiles (water seen right below my feet, my head above it)"
             self.budget = 0.0; return {}
+        # Leave the previous room before accepting a new passage. Five lit
+        # columns are enough to try Explore, which checks each step again.
+        if cave and L.body.y() - before >= 12:
+            view = view_now(L) or {}
+            for side in ("E", "W"):
+                floor = view.get(side, [])[:5]
+                if len(floor) == 5 and all(type(v) is int and -2 <= v <= 2 for v in floor):
+                    self.passage = "east" if side == "E" else "west"
+                    L._emit("passage", unit=self.name, way=self.passage)
+                    return {}
         if self.smart is None:
             if L.body.lit_is(item) is not True: return {"hand": {"item": item, "use": False}}
             self.smart = L.body.smart("down"); self.t_foot = now
@@ -1999,9 +2020,11 @@ class Descend(Task):
         if getattr(self, "light_off", None): t += f"; no more lights: {self.light_off}"
         return t
 
-    def seen(self, L, before, tiles=4, item="pick"):
+    def seen(self, L, before, tiles=4, item="pick", cave=False):
         got = L.body.y() - before
         if getattr(self, "wet", None): return False, self.wet + f"; {self.light_said_()}"
+        if self.passage:
+            return True, f"{got:+.1f} tiles down, lit passage {self.passage}"
         if got >= float(tiles):
             if getattr(self, "unsure", False): L.body.smart_proved("descend sank with the pointer far" + (" after one tap of the toggle (it had been off)" if self.toggled else ""))
             return True, (f"{got:+.1f} tiles down by the sliding land{self.ledge_said()}; {self.footing_said()}; sides used {self.tried['down_east'] + self.tried['down_west']} time(s); {self.light_said_()}"
@@ -3062,7 +3085,88 @@ class Hold(Task):
         return False, (f"back: {'unknown' if dx is None else f'{dx:+.1f}'} tiles from the safe mark" + (", IN WATER" if wet else "") + (", not standing (falling or y moving)" if falling else ""))
 
 
-STANCES, TASKS = (Guard, LightPulse), (Go, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Ladder, Explore, Ride, Hold)
+class Travel(Task):
+    """One surface destination. Delegate motor control to the existing skills."""
+    name, channels, parts = "travel", Bridge.channels, ("go", "bridge")
+    expect = "net horizontal distance reached on dry ground"
+    rate = Go.rate
+
+    def before(self, L, way="east", tiles=50, item=None):
+        self.way, self.item = way, item
+        self.start, self.sign = L.body.x(), 1 if way == "east" else -1
+        self.last_build = None
+        self.error = None
+        try:
+            self.distance = float(tiles)
+        except (TypeError, ValueError):
+            self.distance = 0
+        if way not in ("east", "west") or not 1 <= self.distance <= 1000:
+            self.error, self.budget = "expected east or west and 1..1000 tiles", 0
+            return
+        self.budget = 30 + self.distance
+        self.begin(L, Go(), tiles=min(40, self.distance))
+
+    def progress(self, L, before, **target):
+        return (L.body.x() - self.start) * self.sign / TILE
+
+    def begin(self, L, skill, **params):
+        self.skill = skill
+        self.rate = skill.rate
+        self.params = dict(way=self.way, **params)
+        self.started = L.clock()
+        self.state = skill.before(L, **self.params)
+        L._emit("travel stage", unit=skill.name, target=self.params,
+                seen=f"{self.progress(L, None):.1f} tiles gained")
+
+    def want(self, L, now, before, **target):
+        if self.error:
+            return {}
+        command = self.skill.want(L, now, self.state, **self.params)
+        # Brake before momentum carries us past the near view. Bridge checks
+        # the actual edge before placement. Keep ordinary Go unchanged.
+        s = self.skill
+        pit = getattr(s, "far_pit", None)
+        if s.name == "go" and pit and not s.obst:
+            ahead = pit[0] - L.body.x() * self.sign / TILE
+            if 0 < ahead <= s.KEEP + 5:
+                s._mark(L, self.state, "pit", ahead, pit[1])
+                return {}
+        return command
+
+    def fail(self, reason):
+        self.error, self.budget = reason, 0
+        return False, reason
+
+    def seen(self, L, before, **target):
+        if self.error:
+            return False, self.error
+        s = self.skill
+        ok, report = s.seen(L, self.state, **self.params)
+        gain = self.progress(L, before)
+        status = f"{gain:.1f}/{self.distance:g} tiles {self.way}, {s.name}: {report}"
+        if not ok and L.clock() - self.started < s.budget:
+            return False, status
+        if ok and gain >= self.distance:
+            return True, status
+        # Go can complete short of its target, or report no gain at the lip.
+        obstacle = s.obst[0] if s.name == "go" and s.obst and s.stopped else None
+        if obstacle and gain < self.distance:
+            if obstacle not in ("water", "pit", "wall") or not self.item:
+                return self.fail(status)
+            if self.last_build is not None and gain < self.last_build + 1:
+                return self.fail("no forward progress after building: " + status)
+            if L._in_water() or L.body.need(Bridge.needs):
+                return self.fail("cannot verify bridge conditions: " + status)
+            self.last_build = gain
+            self.begin(L, Bridge(), item=self.item, rise=obstacle == "wall")
+        elif ok:
+            self.begin(L, Go(), tiles=min(40, self.distance - gain))
+        else:
+            return self.fail(status)
+        return False, status
+
+
+STANCES, TASKS = (Guard, LightPulse), (Go, Travel, Bridge, Select, Dig, Descend, Tunnel, Heal, Place, Ladder, Explore, Ride, Hold)
 
 
 DARK_EVERY = 4.5                     # s between two openings of the dark guard while a unit told dark= runs (one opening is at most 5 s: gamepad)

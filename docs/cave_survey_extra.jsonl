@@ -1,0 +1,20 @@
+{"seed": 6, "tiles": 1918, "per_min": 63.0, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 6, "tiles": 2159, "per_min": 70.4, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": true}
+{"seed": 7, "tiles": 1676, "per_min": 54.8, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 7, "tiles": 1676, "per_min": 54.6, "seen": false, "collected": false, "deaths": ["drowning"], "end": "the clock", "survey": true}
+{"seed": 9, "tiles": 738, "per_min": 24.0, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 9, "tiles": 738, "per_min": 24.6, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": true}
+{"seed": 11, "tiles": 1129, "per_min": 37.6, "seen": false, "collected": false, "deaths": ["drowning", "drowning"], "end": "the clock", "survey": false}
+{"seed": 11, "tiles": 1177, "per_min": 39.2, "seen": false, "collected": false, "deaths": ["drowning", "drowning"], "end": "the clock", "survey": true}
+{"seed": 12, "tiles": 3052, "per_min": 101.2, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 12, "tiles": 1847, "per_min": 60.4, "seen": false, "collected": false, "deaths": ["drowning", "drowning", "fall of 55 tiles"], "end": "the clock", "survey": true}
+{"seed": 13, "tiles": 1444, "per_min": 47.5, "seen": false, "collected": false, "deaths": ["drowning"], "end": "the clock", "survey": false}
+{"seed": 13, "tiles": 929, "per_min": 30.9, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": true}
+{"seed": 14, "tiles": 528, "per_min": 17.3, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 14, "tiles": 528, "per_min": 17.2, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": true}
+{"seed": 15, "tiles": 2831, "per_min": 93.8, "seen": false, "collected": false, "deaths": ["fall of 36 tiles"], "end": "the clock", "survey": false}
+{"seed": 15, "tiles": 2831, "per_min": 93.8, "seen": false, "collected": false, "deaths": ["fall of 36 tiles"], "end": "the clock", "survey": true}
+{"seed": 17, "tiles": 462, "per_min": 15.3, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": false}
+{"seed": 17, "tiles": 462, "per_min": 15.3, "seen": false, "collected": false, "deaths": [], "end": "the clock", "survey": true}
+{"seed": 19, "tiles": 1575, "per_min": 52.0, "seen": false, "collected": false, "deaths": ["drowning", "drowning", "drowning"], "end": "the clock", "survey": false}
+{"seed": 19, "tiles": 1553, "per_min": 51.8, "seen": false, "collected": false, "deaths": ["drowning"], "end": "the clock", "survey": true}
